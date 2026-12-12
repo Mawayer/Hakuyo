@@ -17,6 +17,8 @@ config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [autoload]
 
+Controls="*res://scripts/core/controls.gd"
+TimeManager="*res://scripts/core/time_manager.gd"
 Game="*res://scripts/core/game.gd"
 
 [display]
@@ -39,3 +41,18 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=1
 environment/defaults/default_clear_color=Color(0.8, 0.79, 0.9, 1)
+
+[shader_globals]
+
+sun_direction={
+"type": "vec3",
+"value": Vector3(-0.596, 0.775, -0.209)
+}
+sun_color={
+"type": "color",
+"value": Color(1, 0.93, 0.82, 1)
+}
+shade_color={
+"type": "color",
+"value": Color(0.6, 0.53, 0.8, 1)
+}

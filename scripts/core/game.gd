@@ -1,30 +1,231 @@
 extends Node
-## Global game services (autoload "Game").
-## Step 1: command-line screenshot, F11 fullscreen, F12 screenshot.
-## Later steps add pause, restart, debug keys, quality and benchmark here.
+## Global game services (autoload "Game"):
+## tuning access + live reload, quality presets, render-scale cap, pause,
+## debug toggles, screenshots, perf overlay, shared toon/outline materials.
 
+signal tuning_reloaded
+signal debug_draw_changed(enabled: bool)
+signal quality_changed(quality: int)
+
+enum Quality { LOW, MEDIUM }
+
+const TUNING_PATH := "res://config/tuning.tres"
 const SCREENSHOT_DIR := "user://screenshots"
+const TOON_SHADER := preload("res://shaders/toon.gdshader")
+const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
+
+var tuning: CombatTuning
+var quality := Quality.MEDIUM
+var debug_draw := false
+## True when launched for automated capture/benchmark: no focus-loss pause.
+var automated := false
+
+var outline_material: ShaderMaterial
+var _toon_materials: Array[WeakRef] = []
 
 var _cli_screenshot_path := ""
 var _cli_screenshot_delay := 1.5
 
+var _overlay_layer: CanvasLayer
+var _perf_label: Label
+var _pause_panel: Control
+var _perf_timer := 0.0
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_tuning()
+	outline_material = ShaderMaterial.new()
+	outline_material.shader = OUTLINE_SHADER
+	_build_overlay()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--screenshot="):
 			_cli_screenshot_path = arg.get_slice("=", 1)
+			automated = true
 		elif arg.begins_with("--screenshot-delay="):
 			_cli_screenshot_delay = float(arg.get_slice("=", 1))
+		elif arg == "--low":
+			quality = Quality.LOW
+		elif arg == "--debug":
+			debug_draw = true
+		elif arg == "--autotest":
+			automated = true
+			var at: Node = load("res://scripts/core/autotest.gd").new()
+			add_child.call_deferred(at)
+	get_tree().root.size_changed.connect(_apply_render_scale)
+	_apply_quality()
 	if _cli_screenshot_path != "":
 		_take_cli_screenshot.call_deferred()
 
 
+# ---------------------------------------------------------------- tuning
+func _load_tuning() -> void:
+	var res := ResourceLoader.load(TUNING_PATH, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if res is CombatTuning:
+		tuning = res
+	else:
+		push_warning("[Game] %s missing or invalid - using defaults." % TUNING_PATH)
+		tuning = CombatTuning.new()
+
+
+func reload_tuning() -> void:
+	_load_tuning()
+	_apply_quality()
+	tuning_reloaded.emit()
+	print("[Game] tuning.tres reloaded")
+
+
+# ---------------------------------------------------------------- materials
+## Creates a per-actor toon material. Flash/dissolve are per-instance uniforms.
+func make_toon_material(albedo: Texture2D = null, color := Color.WHITE) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = TOON_SHADER
+	mat.set_shader_parameter("albedo_color", color)
+	if albedo:
+		mat.set_shader_parameter("albedo_texture", albedo)
+	mat.next_pass = outline_material if quality != Quality.LOW else null
+	_toon_materials.append(weakref(mat))
+	return mat
+
+
+# ---------------------------------------------------------------- quality
+func set_quality(q: int) -> void:
+	quality = q
+	_apply_quality()
+	quality_changed.emit(quality)
+
+
+func _apply_quality() -> void:
+	var vp := get_viewport()
+	vp.msaa_3d = Viewport.MSAA_DISABLED if quality == Quality.LOW else Viewport.MSAA_2X
+	var alive: Array[WeakRef] = []
+	for w in _toon_materials:
+		var mat := w.get_ref() as ShaderMaterial
+		if mat:
+			mat.next_pass = outline_material if quality != Quality.LOW else null
+			alive.append(w)
+	_toon_materials = alive
+	_apply_render_scale()
+
+
+func _apply_render_scale() -> void:
+	var vp := get_viewport()
+	var win_h := float(maxi(DisplayServer.window_get_size().y, 1))
+	var cap := clampf(float(tuning.max_render_height) / win_h, 0.25, 1.0)
+	var factor := tuning.low_render_scale if quality == Quality.LOW else 1.0
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = clampf(minf(cap, 1.0) * factor, 0.25, 1.0)
+
+
+func quality_name() -> String:
+	return "Low" if quality == Quality.LOW else "Medium"
+
+
+# ---------------------------------------------------------------- input
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	match key.physical_keycode:
+		KEY_F2:
+			debug_draw = not debug_draw
+			debug_draw_changed.emit(debug_draw)
+		KEY_F3:
+			_perf_label.visible = not _perf_label.visible
+		KEY_F4:
+			set_quality(Quality.MEDIUM if quality == Quality.LOW else Quality.LOW)
+		KEY_F6:
+			reload_tuning()
+		KEY_F11:
+			_toggle_fullscreen()
+		KEY_F12:
+			save_screenshot()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not automated:
+		Controls.release_all()
+		set_paused(true)
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		Engine.time_scale = 1.0
+
+
+# ---------------------------------------------------------------- pause
+func toggle_pause() -> void:
+	set_paused(not get_tree().paused)
+
+
+func set_paused(p: bool) -> void:
+	get_tree().paused = p
+	_pause_panel.visible = p
+	if p:
+		Controls.release_all()
+
+
+# ---------------------------------------------------------------- overlay
+func _build_overlay() -> void:
+	_overlay_layer = CanvasLayer.new()
+	_overlay_layer.layer = 100
+	add_child(_overlay_layer)
+
+	_perf_label = Label.new()
+	_perf_label.position = Vector2(1500, 20)
+	_perf_label.size = Vector2(400, 160)
+	_perf_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var ls := LabelSettings.new()
+	ls.font_size = 22
+	ls.font_color = Color(1, 1, 1)
+	ls.outline_size = 6
+	ls.outline_color = Color(0.1, 0.05, 0.15, 0.9)
+	_perf_label.label_settings = ls
+	_perf_label.visible = false
+	_overlay_layer.add_child(_perf_label)
+
+	_pause_panel = ColorRect.new()
+	(_pause_panel as ColorRect).color = Color(0.12, 0.08, 0.2, 0.45)
+	_pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pause_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pl := Label.new()
+	pl.text = "PAUSED\nEsc to resume"
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var pls := LabelSettings.new()
+	pls.font_size = 56
+	pls.outline_size = 10
+	pls.outline_color = Color(0.15, 0.08, 0.2)
+	pl.label_settings = pls
+	_pause_panel.add_child(pl)
+	_pause_panel.visible = false
+	_overlay_layer.add_child(_pause_panel)
+
+
+func _process(delta: float) -> void:
+	if not _perf_label.visible:
+		return
+	_perf_timer -= delta / maxf(Engine.time_scale, 0.001)
+	if _perf_timer > 0.0:
+		return
+	_perf_timer = 0.25
+	var fps := Performance.get_monitor(Performance.TIME_FPS)
+	var frame_ms := 1000.0 / maxf(fps, 1.0)
+	var draws := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	var tris := Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+	_perf_label.text = "%d FPS  (%.1f ms)\ndraw calls %d\ntriangles %d\nquality %s  scale %.2f" % [
+		fps, frame_ms, draws, tris, quality_name(), get_viewport().scaling_3d_scale]
+
+
+# ---------------------------------------------------------------- screenshots
 func _take_cli_screenshot() -> void:
 	await get_tree().create_timer(_cli_screenshot_delay, true, false, true).timeout
 	await RenderingServer.frame_post_draw
 	var err := save_screenshot(_cli_screenshot_path)
 	print("[Game] CLI screenshot -> %s (err %d)" % [_cli_screenshot_path, err])
+	Engine.time_scale = 1.0
 	get_tree().quit(0 if err == OK else 1)
 
 
@@ -38,17 +239,6 @@ func save_screenshot(path: String = "") -> Error:
 	if err == OK:
 		print("[Game] Screenshot saved: %s" % ProjectSettings.globalize_path(path))
 	return err
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	match key.physical_keycode:
-		KEY_F11:
-			_toggle_fullscreen()
-		KEY_F12:
-			save_screenshot()
 
 
 func _toggle_fullscreen() -> void:

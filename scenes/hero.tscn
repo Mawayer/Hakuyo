@@ -1,0 +1,58 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/actors/hero.gd" id="1_hero"]
+[ext_resource type="Script" path="res://scripts/actors/character_visual.gd" id="2_visual"]
+[ext_resource type="Script" path="res://scripts/ui/debug_arrow.gd" id="3_arrow"]
+[ext_resource type="Shader" path="res://shaders/blob_shadow.gdshader" id="4_blob"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_1"]
+radius = 0.3
+height = 1.2
+
+[sub_resource type="ShaderMaterial" id="BlobMat_1"]
+render_priority = -10
+shader = ExtResource("4_blob")
+
+[sub_resource type="PlaneMesh" id="BlobMesh_1"]
+material = SubResource("BlobMat_1")
+size = Vector2(1, 1)
+
+[sub_resource type="StandardMaterial3D" id="AimMat_1"]
+shading_mode = 0
+albedo_color = Color(1, 0.3, 0.6, 1)
+no_depth_test = true
+render_priority = 40
+
+[sub_resource type="TorusMesh" id="AimMesh_1"]
+material = SubResource("AimMat_1")
+inner_radius = 0.16
+outer_radius = 0.22
+rings = 16
+ring_segments = 4
+
+[node name="Hero" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+motion_mode = 1
+script = ExtResource("1_hero")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("Shape_1")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("2_visual")
+config_section = "hero"
+placeholder_kind = "hero"
+
+[node name="BlobShadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+cast_shadow = 0
+mesh = SubResource("BlobMesh_1")
+
+[node name="FacingArrow" type="MeshInstance3D" parent="."]
+script = ExtResource("3_arrow")
+
+[node name="AimMarker" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("AimMesh_1")

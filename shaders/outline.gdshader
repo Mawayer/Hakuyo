@@ -1,0 +1,39 @@
+// Soft inverted-hull outline, used as next_pass of the toon material (Medium quality only).
+// Pushes back-faces out along the normal. Models with split normals may show gaps:
+// those get smoothed normals baked in Blender (see README).
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled;
+
+uniform vec4 outline_color : source_color = vec4(0.17, 0.11, 0.16, 1.0);
+uniform float outline_width = 0.014;
+uniform float noise_scale = 16.0;
+
+instance uniform float dissolve : instance_index(1) = 0.0;
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+			mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+void vertex() {
+	VERTEX += normalize(NORMAL) * outline_width;
+}
+
+void fragment() {
+	if (dissolve > 0.0) {
+		float n = value_noise(UV * noise_scale) * 0.65 + value_noise(UV * noise_scale * 2.7) * 0.35;
+		if (n < dissolve + 0.04) {
+			discard;
+		}
+	}
+	ALBEDO = outline_color.rgb;
+}
