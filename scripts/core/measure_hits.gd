@@ -42,6 +42,10 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	monster.passive = true
+	if _arg("--idle-shots=") != "":
+		await _idle_shots(hero, monster, _arg("--idle-shots="))
+		get_tree().quit(0)
+		return
 	if _arg("--gait-check") != "":
 		await _gait_check(hero)
 		get_tree().quit(0)
@@ -149,6 +153,26 @@ func _gait_check(hero: Hero) -> void:
 		var avg: float = (amps[0] + amps[2]) * 0.5
 		print("[gait] walk+%-4s cycle %.3f  stride walk %.1f  jog %.1f  run %.1f   jog/avg %.0f%%" % [clip, vis.gait_cycle,
 				amps[0], amps[1], amps[2], 100.0 * amps[1] / maxf(avg, 0.001)])
+
+
+## Close-ups of the hero standing in each idle clip (for comparing idles).
+func _idle_shots(hero: Hero, monster: Monster, dir: String) -> void:
+	monster.global_position = Vector3(30, 0, 30)
+	hero.set_physics_process(false)
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = deg_to_rad(-135.0)
+	hero.rotation.y = hero.facing_yaw
+	Game.tuning.camera_ortho_size = 2.6
+	for clip in ["idle_combat", "idle_calm"]:
+		hero.visual.set_loco_clip(0, clip)
+		hero.visual.locomote(0.0, 1.0, 0.0)
+		for w in 60:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var cx := img.get_width() / 2
+		var cy := img.get_height() / 2 - 40
+		img.get_region(Rect2i(cx - 300, cy - 380, 600, 640)).save_png(dir.path_join("idle_%s.png" % clip))
 
 
 func _arg(prefix: String) -> String:

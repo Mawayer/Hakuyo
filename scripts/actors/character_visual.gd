@@ -445,6 +445,8 @@ func _build_tree() -> void:
 	# pose updates on the physics tick, before the actors' hit checks (deterministic hits)
 	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	tree.process_physics_priority = -10
+	# every clip animates the same 24 bones, so the reset-to-rest pass is wasted work
+	tree.deterministic = false
 	tree.tree_root = bt
 	anim_player.get_parent().add_child(tree)
 	tree.root_node = tree.get_path_to(anim_player.get_node(anim_player.root_node))

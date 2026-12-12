@@ -288,6 +288,10 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 			sectors[sec] = maxf(sectors.get(sec, 0.0), f.length())
 		var reach := Vector2(far.x, far.z).length()
 		var dir := Vector3(far.x, 0, far.z).normalized()
+		_at_y = far.y
+		# the capsule's horizontal radius at the tip's height (narrower on its rounded ends)
+		var mon_cap: Array = monster.hurt_capsule()
+		var mr := _radius_at(mon_cap, far.y, mon_r)
 		var path := ""
 		for p in tips:
 			path += " [%+.0f deg %.2f m y%.2f]" % [rad_to_deg(atan2(-p.x, -p.z)), Vector2(p.x, p.z).length(), p.y]
@@ -295,10 +299,10 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 		print("[autotest] slash%d in game: tip reaches %.2f m from the start (lunge included) at %+.0f deg; %d blade poses" % [
 			i + 1, reach, rad_to_deg(atan2(-dir.x, -dir.z)), tips.size()])
 		# just inside the tip's reach -> hit
-		var hit_in := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mon_r - 0.12))
+		var hit_in := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mr - 0.12))
 		_check(hit_in, "slash%d hits a body 0.12 m inside the blade's reach" % (i + 1))
 		# just past it -> miss
-		var hit_out := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mon_r + 0.12))
+		var hit_out := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mr + 0.12))
 		_check(not hit_out, "slash%d misses a body 0.12 m past the blade's reach" % (i + 1))
 		# behind the hero -> miss
 		var back := Vector3(0, 0, 1)
@@ -308,7 +312,7 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 		# the side the swing covers least, at a distance the front WOULD be hit
 		var side_ang := 90 if sectors.get(90, 0.0) <= sectors.get(-90, 0.0) else -90
 		var side_reach: float = sectors.get(side_ang, 0.0)
-		var d := reach + blade_r + mon_r - 0.12
+		var d := reach + blade_r + mr - 0.12
 		if side_reach + blade_r + mon_r + 0.1 < d:
 			var side := Vector3(-sin(deg_to_rad(side_ang)), 0, -cos(deg_to_rad(side_ang)))
 			var hit_side := await _hero_swing_hits(hero, monster, cam, i, side * d)
@@ -394,9 +398,20 @@ func _place_for_swing(hero: Hero, monster: Monster, cam: Camera3D, mon_pos: Vect
 	await _frames(4)
 	# put the body capsule's axis (at blade height) on the target point, not the origin
 	if mon_pos.length() > 0.01:
-		monster.global_position += mon_pos - _axis_at(monster.hurt_capsule(), 0.85)
+		monster.global_position += mon_pos - _axis_at(monster.hurt_capsule(), _at_y)
 		monster.reset_physics_interpolation()
 		await _frames(2)
+
+
+var _at_y := 0.85
+
+
+## Horizontal radius of a capsule at height y (its ends are half-spheres).
+func _radius_at(cap: Array, y: float, r: float) -> float:
+	var lo: float = minf((cap[0] as Vector3).y, (cap[1] as Vector3).y)
+	var hi: float = maxf((cap[0] as Vector3).y, (cap[1] as Vector3).y)
+	var dy := lo - y if y < lo else (y - hi if y > hi else 0.0)
+	return sqrt(maxf(r * r - dy * dy, 0.0))
 
 
 ## Point on a capsule's axis at height y, flattened to the floor.
@@ -494,7 +509,7 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 	for k in 5 * Engine.physics_ticks_per_second:
 		await get_tree().physics_frame
 		saw[monster.state] = true
-		if monster.state == Monster.State.WINDUP:
+		if monster.state == Monster.State.WINDUP and monster.state_time > 0.05:  # drawn on the next frame
 			_check_once(monster.telegraph.visible, "telegraph visible during wind-up")
 		if hero.hp < hp_before:
 			break
