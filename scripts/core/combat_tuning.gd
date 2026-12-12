@@ -10,11 +10,11 @@ extends Resource
 ## Distance of the camera from its ground target (does not change framing in ortho).
 @export var camera_distance := 30.0
 ## Orthographic view height in metres. Smaller = closer.
-@export var camera_ortho_size := 10.5
+@export var camera_ortho_size := 9.4
 ## Higher = camera catches up faster.
 @export var camera_follow_smoothing := 6.0
 ## How far (m) the camera may drift from the arena centre while following the hero.
-@export var camera_follow_max_offset := 1.5
+@export var camera_follow_max_offset := 1.1
 
 @export_group("Arena")
 ## Half the floor side length (4.5 = 9x9 m floor).
