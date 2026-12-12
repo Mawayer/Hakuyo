@@ -1,0 +1,16 @@
+# Godot cache / import data (regenerated automatically)
+.godot/
+*.tmp
+
+# Rejected or scratch asset generations (keep out of git)
+assets/_rejected/
+assets/_scratch/
+
+# Local captures and logs
+screenshots/
+*.log
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store
