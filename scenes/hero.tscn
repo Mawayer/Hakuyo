@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/actors/hero.gd" id="1_hero"]
 [ext_resource type="Script" path="res://scripts/actors/character_visual.gd" id="2_visual"]
@@ -30,9 +30,22 @@ outer_radius = 0.22
 rings = 16
 ring_segments = 4
 
+[sub_resource type="CylinderMesh" id="ShieldMesh_1"]
+top_radius = 0.2
+bottom_radius = 0.2
+height = 0.05
+radial_segments = 16
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="DebugArcMat_1"]
+shading_mode = 0
+albedo_color = Color(1, 0.9, 0.2, 1)
+no_depth_test = true
+render_priority = 45
+
 [node name="Hero" type="CharacterBody3D"]
 collision_layer = 2
-collision_mask = 1
+collision_mask = 5
 motion_mode = 1
 script = ExtResource("1_hero")
 
@@ -56,3 +69,13 @@ script = ExtResource("3_arrow")
 [node name="AimMarker" type="MeshInstance3D" parent="."]
 cast_shadow = 0
 mesh = SubResource("AimMesh_1")
+
+[node name="BlockShield" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, -1, 0, 1, -4.37114e-08, 0.05, 0.55, -0.36)
+cast_shadow = 0
+mesh = SubResource("ShieldMesh_1")
+
+[node name="DebugArc" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+cast_shadow = 0
+material_override = SubResource("DebugArcMat_1")

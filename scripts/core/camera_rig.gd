@@ -10,8 +10,16 @@ extends Node3D
 @onready var camera: Camera3D = $Camera3D
 var target: Node3D
 
+## Screen shake: trauma 0..1, offset = shake_max_offset * trauma^2 * noise. Decays in real time.
+var trauma := 0.0
+var _noise := FastNoiseLite.new()
+var _noise_t := 0.0
+var _last_us := 0
+
 
 func _ready() -> void:
+	_noise.frequency = 0.08
+	_noise.fractal_octaves = 1
 	if not target_path.is_empty():
 		target = get_node_or_null(target_path) as Node3D
 	apply_settings()
@@ -32,11 +40,32 @@ func apply_settings() -> void:
 	camera.far = t.camera_distance + 200.0
 
 
+func add_trauma(amount: float) -> void:
+	trauma = clampf(maxf(trauma, amount), 0.0, 1.0)
+
+
 func _process(delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var real_dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
+	_last_us = now
+	_update_shake(real_dt)
 	if target == null:
 		return
 	var k := 1.0 - exp(-Game.tuning.camera_follow_smoothing * delta)
 	global_position = global_position.lerp(_goal(), k)
+
+
+func _update_shake(real_dt: float) -> void:
+	if trauma <= 0.0:
+		camera.h_offset = 0.0
+		camera.v_offset = 0.0
+		return
+	var t := Game.tuning
+	_noise_t += real_dt * 60.0
+	var amt := t.shake_max_offset * trauma * trauma
+	camera.h_offset = amt * _noise.get_noise_2d(_noise_t, 0.0)
+	camera.v_offset = amt * _noise.get_noise_2d(0.0, _noise_t + 100.0)
+	trauma = maxf(trauma - t.shake_decay * real_dt, 0.0)
 
 
 func _goal() -> Vector3:

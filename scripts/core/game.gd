@@ -127,6 +127,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("restart"):
+		var hero := get_tree().get_first_node_in_group("hero")
+		if hero and hero.state == hero.State.DEAD:
+			restart()
+			return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
@@ -140,6 +145,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_quality(Quality.MEDIUM if quality == Quality.LOW else Quality.LOW)
 		KEY_F6:
 			reload_tuning()
+		KEY_F7:
+			for m in get_tree().get_nodes_in_group("enemy"):
+				m.passive = not m.passive
+				print("[Game] monster passive: %s" % m.passive)
+		KEY_F8:
+			var hero := get_tree().get_first_node_in_group("hero")
+			if hero:
+				hero.god_mode = not hero.god_mode
+				print("[Game] god mode: %s" % hero.god_mode)
+		KEY_F9:
+			for m in get_tree().get_nodes_in_group("enemy"):
+				m.respawn()
 		KEY_F11:
 			_toggle_fullscreen()
 		KEY_F12:
@@ -152,6 +169,13 @@ func _notification(what: int) -> void:
 		set_paused(true)
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
 		Engine.time_scale = 1.0
+
+
+# ---------------------------------------------------------------- restart
+func restart() -> void:
+	TimeManager.clear_all()
+	set_paused(false)
+	get_tree().reload_current_scene()
 
 
 # ---------------------------------------------------------------- pause

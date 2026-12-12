@@ -1,0 +1,43 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/actors/monster.gd" id="1_monster"]
+[ext_resource type="Script" path="res://scripts/actors/character_visual.gd" id="2_visual"]
+[ext_resource type="Script" path="res://scripts/ui/debug_arrow.gd" id="3_arrow"]
+[ext_resource type="Shader" path="res://shaders/blob_shadow.gdshader" id="4_blob"]
+
+[sub_resource type="CapsuleShape3D" id="Shape_1"]
+radius = 0.38
+height = 1.1
+
+[sub_resource type="ShaderMaterial" id="BlobMat_1"]
+render_priority = -10
+shader = ExtResource("4_blob")
+
+[sub_resource type="PlaneMesh" id="BlobMesh_1"]
+material = SubResource("BlobMat_1")
+size = Vector2(1.1, 1.1)
+
+[node name="Monster" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 3
+motion_mode = 1
+script = ExtResource("1_monster")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("Shape_1")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("2_visual")
+config_section = "monster"
+placeholder_kind = "monster"
+pivot_height = 0.4
+
+[node name="BlobShadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 0)
+cast_shadow = 0
+mesh = SubResource("BlobMesh_1")
+
+[node name="FacingArrow" type="MeshInstance3D" parent="."]
+script = ExtResource("3_arrow")
+color = Color(1, 0.45, 0.3, 1)

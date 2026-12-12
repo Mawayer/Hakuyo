@@ -6,6 +6,8 @@ extends Node3D
 
 @export var config_section := "hero"
 @export_enum("hero", "monster") var placeholder_kind := "hero"
+## Height of the pivot (rotations for rolls/leans happen around mid-body, not the feet).
+@export var pivot_height := 0.45
 
 var model_root: Node3D
 var skeleton: Skeleton3D
@@ -29,6 +31,8 @@ func _ready() -> void:
 	if model_root == null:
 		model_root = _build_placeholder()
 		add_child(model_root)
+	position.y = pivot_height
+	model_root.position.y = -pivot_height
 
 
 func set_flash(v: float) -> void:

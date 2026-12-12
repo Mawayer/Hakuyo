@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/camera_rig.gd" id="1_cam"]
 [ext_resource type="Shader" path="res://shaders/floor_grid.gdshader" id="2_floor"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/core/arena.gd" id="5_arena"]
 [ext_resource type="PackedScene" path="res://scenes/hero.tscn" id="6_hero"]
 [ext_resource type="Script" path="res://scripts/core/background.gd" id="7_bg"]
+[ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="8_monster"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
@@ -58,6 +59,9 @@ mesh = SubResource("FloorMesh_1")
 [node name="Hero" parent="." instance=ExtResource("6_hero")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, 0.8)
 
+[node name="Monster" parent="." instance=ExtResource("8_monster")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -1.6)
+
 [node name="CameraRig" type="Node3D" parent="." groups=["camera_rig"]]
 script = ExtResource("1_cam")
 target_path = NodePath("../Hero")
@@ -80,5 +84,5 @@ offset_left = 32.0
 offset_top = 24.0
 offset_right = 1400.0
 offset_bottom = 60.0
-text = "WASD move  ·  mouse aim  ·  Esc pause  ·  F2 debug  ·  F3 perf  ·  F4 quality  ·  F6 reload tuning  ·  F11 fullscreen  ·  F12 screenshot"
+text = "WASD move  ·  LMB attack  ·  RMB block  ·  Space dodge  ·  Esc pause  ·  F2 debug  ·  F3 perf  ·  F4 quality  ·  F6 tuning  ·  F7 passive  ·  F8 god  ·  F9 respawn"
 label_settings = SubResource("LabelSettings_2")
