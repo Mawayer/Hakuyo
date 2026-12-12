@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/camera_rig.gd" id="1_cam"]
 [ext_resource type="Shader" path="res://shaders/floor_grid.gdshader" id="2_floor"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hero.tscn" id="6_hero"]
 [ext_resource type="Script" path="res://scripts/core/background.gd" id="7_bg"]
 [ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="8_monster"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="9_hud"]
 
 [sub_resource type="Environment" id="Env_1"]
 background_mode = 1
@@ -33,8 +34,8 @@ material = SubResource("BgMat_1")
 size = Vector2(80, 50)
 
 [sub_resource type="LabelSettings" id="LabelSettings_2"]
-font_size = 22
-font_color = Color(0.3, 0.26, 0.36, 1)
+font_size = 18
+font_color = Color(0.3, 0.26, 0.36, 0.85)
 
 [node name="Main" type="Node3D"]
 
@@ -80,9 +81,12 @@ script = ExtResource("7_bg")
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="Hint" type="Label" parent="UI"]
-offset_left = 32.0
-offset_top = 24.0
-offset_right = 1400.0
-offset_bottom = 60.0
-text = "WASD move  ·  LMB attack  ·  RMB block  ·  Space dodge  ·  Esc pause  ·  F2 debug  ·  F3 perf  ·  F4 quality  ·  F6 tuning  ·  F7 passive  ·  F8 god  ·  F9 respawn"
+offset_left = 28.0
+offset_top = 1046.0
+offset_right = 1900.0
+offset_bottom = 1074.0
+text = "WASD move  ·  mouse aim  ·  LMB attack  ·  RMB block  ·  Space dodge  ·  Q/E/R skills  ·  Esc pause  ·  F2 debug  ·  F3 perf  ·  F4 quality  ·  F6 tuning  ·  F7 passive  ·  F8 god  ·  F9 respawn  ·  F11 fullscreen  ·  F12 screenshot"
 label_settings = SubResource("LabelSettings_2")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("9_hud")

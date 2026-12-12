@@ -15,6 +15,8 @@ var trauma := 0.0
 var _noise := FastNoiseLite.new()
 var _noise_t := 0.0
 var _last_us := 0
+## Zoom punch: briefly narrows the ortho view (fraction), recovers in real time.
+var _punch := 0.0
 
 
 func _ready() -> void:
@@ -40,6 +42,10 @@ func apply_settings() -> void:
 	camera.far = t.camera_distance + 200.0
 
 
+func zoom_punch(amount: float) -> void:
+	_punch = maxf(_punch, amount)
+
+
 func add_trauma(amount: float) -> void:
 	trauma = clampf(maxf(trauma, amount), 0.0, 1.0)
 
@@ -49,6 +55,8 @@ func _process(delta: float) -> void:
 	var real_dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
 	_last_us = now
 	_update_shake(real_dt)
+	_punch = move_toward(_punch, 0.0, real_dt * 0.25)
+	camera.size = Game.tuning.camera_ortho_size * (1.0 - _punch)
 	if target == null:
 		return
 	var k := 1.0 - exp(-Game.tuning.camera_follow_smoothing * delta)

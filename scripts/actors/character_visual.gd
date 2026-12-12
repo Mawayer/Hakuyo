@@ -2,11 +2,16 @@ class_name CharacterVisual
 extends Node3D
 ## "Visual" pivot of an actor. Loads the model listed in config/assets.cfg
 ## (section = config_section) or builds a primitive chibi placeholder.
-## Applies the toon material and exposes flash / dissolve per instance.
+## Applies the toon material and exposes flash / dissolve per instance (props included).
+##
+## Real models: auto-fitted to `height` metres with the feet on the floor,
+## facing turned by facing_offset_deg, root motion removed from every clip
+## (the game moves the actor, clips play in place), loop modes set from the
+## `<section>_clips` table, props attached to hand bones.
 
 @export var config_section := "hero"
 @export_enum("hero", "monster") var placeholder_kind := "hero"
-## Height of the pivot (rotations for rolls/leans happen around mid-body, not the feet).
+## Height of the pivot (placeholder leans and rolls happen around mid-body).
 @export var pivot_height := 0.45
 
 var model_root: Node3D
@@ -14,6 +19,8 @@ var skeleton: Skeleton3D
 var anim_player: AnimationPlayer
 var is_placeholder := true
 var _geoms: Array[GeometryInstance3D] = []
+var _clips := {}  # logical name -> {clip, loop, start, end, impact, ...}
+var _current := &""
 
 
 func _ready() -> void:
@@ -23,18 +30,15 @@ func _ready() -> void:
 		if model_root:
 			is_placeholder = false
 			add_child(model_root)
-			model_root.rotation_degrees.y = float(AssetConfig.get_value(config_section, "facing_offset_deg", 180.0))
-			model_root.scale = Vector3.ONE * float(AssetConfig.get_value(config_section, "scale", 1.0))
-			_apply_toon(model_root)
-			skeleton = _find(model_root, "Skeleton3D") as Skeleton3D
-			anim_player = _find(model_root, "AnimationPlayer") as AnimationPlayer
+			_setup_model()
 	if model_root == null:
 		model_root = _build_placeholder()
 		add_child(model_root)
-	position.y = pivot_height
-	model_root.position.y = -pivot_height
+		position.y = pivot_height
+		model_root.position.y = -pivot_height
 
 
+# ================================================================ public API
 func set_flash(v: float) -> void:
 	for g in _geoms:
 		g.set_instance_shader_parameter("flash", v)
@@ -45,13 +49,192 @@ func set_dissolve(v: float) -> void:
 		g.set_instance_shader_parameter("dissolve", v)
 
 
-# ---------------------------------------------------------------- model
+func has_anims() -> bool:
+	return anim_player != null and not _clips.is_empty()
+
+
+func has_clip(logical: StringName) -> bool:
+	return _clips.has(logical) and anim_player.has_animation(_clips[logical].clip)
+
+
+func clip(logical: StringName) -> Dictionary:
+	return _clips.get(logical, {})
+
+
+## Plays a logical clip (see [<section>_clips] in assets.cfg).
+## from < 0 = the clip's configured start. Re-playing the current looping clip only updates speed.
+func play(logical: StringName, speed := 1.0, from := -1.0, blend := 0.08, restart := true) -> void:
+	if not has_anims() or not has_clip(logical):
+		return
+	var c: Dictionary = _clips[logical]
+	if logical == _current and not restart:
+		anim_player.speed_scale = speed
+		return
+	_current = logical
+	anim_player.speed_scale = speed
+	anim_player.play(c.clip, blend)
+	var t: float = c.get("start", 0.0) if from < 0.0 else from
+	if t > 0.0:
+		anim_player.seek(t, true)
+
+
+func set_speed(speed: float) -> void:
+	if anim_player:
+		anim_player.speed_scale = speed
+
+
+func current_time() -> float:
+	return anim_player.current_animation_position if anim_player and anim_player.is_playing() else 0.0
+
+
+func current_clip() -> StringName:
+	return _current
+
+
+## Speed that makes the clip go from its start to its impact frame in `seconds`.
+func speed_to_impact(logical: StringName, seconds: float) -> float:
+	var c := clip(logical)
+	if c.is_empty():
+		return 1.0
+	var span: float = c.get("impact", 0.3) - c.get("start", 0.0)
+	return clampf(span / maxf(seconds, 0.01), 0.25, 6.0)
+
+
+## Speed that plays the clip's [start, end] span in `seconds`.
+func speed_to_fit(logical: StringName, seconds: float) -> float:
+	var c := clip(logical)
+	if c.is_empty() or not has_clip(logical):
+		return 1.0
+	var e: float = c.get("end", anim_player.get_animation(c.clip).length)
+	return clampf((e - c.get("start", 0.0)) / maxf(seconds, 0.01), 0.25, 6.0)
+
+
+# ================================================================ model setup
+func _setup_model() -> void:
+	skeleton = _find(model_root, "Skeleton3D") as Skeleton3D
+	anim_player = _find(model_root, "AnimationPlayer") as AnimationPlayer
+	_apply_toon(model_root)
+	var extra := float(AssetConfig.get_value(config_section, "scale", 1.0))
+	if skeleton:
+		# Rigged models come at real size (Meshy rig height); skinned vertices ignore
+		# their node transform, so only the root is scaled and the feet stay at the origin.
+		model_root.scale *= extra
+		print("[Visual] %s: rigged model, height %.2f m (from bones)" % [config_section, _skeleton_height() * extra])
+	else:
+		# static model: fit to `height`, feet on the floor
+		var target_h := float(AssetConfig.get_value(config_section, "height", 1.2))
+		var aabb := _model_aabb()
+		var s := target_h / aabb.size.y if aabb.size.y > 0.001 else 1.0
+		model_root.scale *= s * extra
+		model_root.position = Vector3(0, -aabb.position.y * model_root.scale.y, 0)
+	model_root.rotation_degrees.y = float(AssetConfig.get_value(config_section, "facing_offset_deg", 180.0))
+	_load_clips()
+	_attach_props()
+
+
+## Rest-pose height from the highest and lowest bone (world metres).
+func _skeleton_height() -> float:
+	var lo := INF
+	var hi := -INF
+	for b in skeleton.get_bone_count():
+		var y := (skeleton.global_transform * skeleton.get_bone_global_rest(b)).origin.y
+		lo = minf(lo, y)
+		hi = maxf(hi, y)
+	return hi - lo
+
+
+func _model_aabb() -> AABB:
+	var out := AABB()
+	var first := true
+	var inv := model_root.global_transform.affine_inverse()
+	for n in _all_children(model_root):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var box: AABB = (inv * mi.global_transform) * mi.get_aabb()
+		out = box if first else out.merge(box)
+		first = false
+	return out
+
+
+func _load_clips() -> void:
+	if anim_player == null:
+		return
+	var table: Variant = AssetConfig.get_value(config_section, "clips", {})
+	if typeof(table) != TYPE_DICTIONARY:
+		return
+	_clips = table
+	for logical in _clips:
+		var c: Dictionary = _clips[logical]
+		if not anim_player.has_animation(c.clip):
+			push_warning("[Visual] %s: clip '%s' not in model (logical '%s')" % [config_section, c.clip, logical])
+			continue
+		var a := anim_player.get_animation(c.clip)
+		a.loop_mode = Animation.LOOP_LINEAR if c.get("loop", false) else Animation.LOOP_NONE
+		_strip_root_motion(a)
+	anim_player.playback_default_blend_time = 0.08
+	if has_clip(&"idle"):
+		play(&"idle")
+
+
+## Clips play in place: the root bone keeps its height motion but not its ground travel.
+func _strip_root_motion(a: Animation) -> void:
+	if a.has_meta(&"in_place"):
+		return
+	a.set_meta(&"in_place", true)
+	for t in a.get_track_count():
+		if a.track_get_type(t) != Animation.TYPE_POSITION_3D:
+			continue
+		if not String(a.track_get_path(t)).ends_with(":Hips"):
+			continue
+		var n := a.track_get_key_count(t)
+		if n == 0:
+			continue
+		var v0: Vector3 = a.track_get_key_value(t, 0)
+		for k in n:
+			var v: Vector3 = a.track_get_key_value(t, k)
+			a.track_set_key_value(t, k, Vector3(v0.x, v.y, v0.z))
+
+
+func _attach_props() -> void:
+	if skeleton == null:
+		return
+	for section in AssetConfig.sections():
+		if not String(section).begins_with("prop_"):
+			continue
+		if AssetConfig.get_value(section, "owner", "") != config_section:
+			continue
+		var ps := AssetConfig.load_resource(section, "model") as PackedScene
+		if ps == null:
+			continue
+		var bone := String(AssetConfig.get_value(section, "bone", ""))
+		if skeleton.find_bone(bone) < 0:
+			push_warning("[Visual] prop %s: bone '%s' not found" % [section, bone])
+			continue
+		var att := BoneAttachment3D.new()
+		att.name = "Attach_" + section
+		att.bone_name = bone
+		skeleton.add_child(att)
+		var holder := Node3D.new()
+		att.add_child(holder)
+		var prop := ps.instantiate() as Node3D
+		holder.add_child(prop)
+		# offsets are in world metres / degrees, independent of the model's import scale
+		var parent_scale := att.global_basis.get_scale().x
+		var inv := 1.0 / maxf(parent_scale, 0.000001)
+		holder.position = (AssetConfig.get_value(section, "offset_position", Vector3.ZERO) as Vector3) * inv
+		holder.rotation_degrees = AssetConfig.get_value(section, "offset_rotation_deg", Vector3.ZERO)
+		holder.scale = Vector3.ONE * float(AssetConfig.get_value(section, "size", 0.5)) * inv
+		_apply_toon(prop)
+
+
 func _apply_toon(root: Node) -> void:
 	var cache := {}
 	for n in _all_children(root):
 		var mi := n as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for s in mi.mesh.get_surface_count():
 			var src := mi.get_active_material(s)
 			var tex: Texture2D = null
@@ -81,7 +264,7 @@ func _find(n: Node, type_name: String) -> Node:
 	return null
 
 
-# ---------------------------------------------------------------- placeholder
+# ================================================================ placeholder
 func _build_placeholder() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Placeholder"

@@ -1,9 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/actors/monster.gd" id="1_monster"]
 [ext_resource type="Script" path="res://scripts/actors/character_visual.gd" id="2_visual"]
 [ext_resource type="Script" path="res://scripts/ui/debug_arrow.gd" id="3_arrow"]
 [ext_resource type="Shader" path="res://shaders/blob_shadow.gdshader" id="4_blob"]
+[ext_resource type="Shader" path="res://shaders/telegraph.gdshader" id="5_tele"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_1"]
 radius = 0.38
@@ -16,6 +17,13 @@ shader = ExtResource("4_blob")
 [sub_resource type="PlaneMesh" id="BlobMesh_1"]
 material = SubResource("BlobMat_1")
 size = Vector2(1.1, 1.1)
+
+[sub_resource type="ShaderMaterial" id="TeleMat_1"]
+render_priority = 0
+shader = ExtResource("5_tele")
+
+[sub_resource type="PlaneMesh" id="TeleMesh_1"]
+size = Vector2(3.2, 3.2)
 
 [node name="Monster" type="CharacterBody3D"]
 collision_layer = 4
@@ -41,3 +49,9 @@ mesh = SubResource("BlobMesh_1")
 [node name="FacingArrow" type="MeshInstance3D" parent="."]
 script = ExtResource("3_arrow")
 color = Color(1, 0.45, 0.3, 1)
+
+[node name="Telegraph" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+cast_shadow = 0
+mesh = SubResource("TeleMesh_1")
+material_override = SubResource("TeleMat_1")

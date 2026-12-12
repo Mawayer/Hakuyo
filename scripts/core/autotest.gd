@@ -20,6 +20,9 @@ func _run() -> void:
 		_finish()
 		return
 	var cam: Camera3D = rig.camera
+	for m in get_tree().get_nodes_in_group("enemy"):
+		m.passive = true  # AI attacks are tested on their own below
+		m.global_position = Vector3(-3.5, 0, -3.5)
 	print("[autotest] window %s, viewport visible rect %s" % [DisplayServer.window_get_size(), get_viewport().get_visible_rect().size])
 
 	# --- screen-relative movement: each key should move the hero that way on screen
@@ -55,6 +58,8 @@ func _run() -> void:
 		var err := Vector2(hero.aim_point.x - p.x, hero.aim_point.z - p.z).length()
 		_check(err < 0.15, "mouse aim at %s -> %s (error %.3f m)" % [p, hero.aim_point.snapped(Vector3.ONE * 0.01), err])
 	await _combat_tests(hero, cam)
+	await _skill_tests(hero, cam)
+	await _ai_tests(hero, cam)
 	_finish()
 
 
@@ -187,10 +192,125 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	kill.knock_dir = Vector3.FORWARD
 	monster.take_hit(kill)
 	_check(monster.state == Monster.State.DEAD and not monster.can_be_hit(), "monster dies and cannot be hit while dead")
-	await _seconds(t.monster_respawn_delay + 0.2)
+	for k in 600:
+		await get_tree().physics_frame
+		if monster.state != Monster.State.DEAD:
+			break
 	_check(monster.state != Monster.State.DEAD and monster.hp == monster.max_hp, "monster respawns with full HP")
 	_check(not monster.can_be_hit(), "monster has spawn immunity right after respawn")
 	_check(monster.global_position.distance_to(hero.global_position) > 3.0, "monster respawns away from the hero (%.1f m)" % monster.global_position.distance_to(hero.global_position))
+
+
+func _skill_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var t := Game.tuning
+	# --- Q crescent wave: costs mana, damages at range, then is on cooldown
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3(0, 0, -3.0)
+	monster.reset_physics_interpolation()
+	await _frames(3)
+	Input.warp_mouse(get_viewport().get_screen_transform() * cam.unproject_position(monster.global_position))
+	await _frames(3)
+	hero.mp = hero.max_mp
+	var hp0 := monster.hp
+	await _tap(&"skill_1")
+	await _frames(2)
+	_check(hero.state == Hero.State.SKILL and hero.skill_slot == 0, "Q starts the crescent skill")
+	_check(hero.mp < hero.max_mp - t.skill_q_cost + 2.0, "Q costs %d mana (mp %.0f)" % [t.skill_q_cost, hero.mp])
+	await _seconds(0.6)
+	_check(monster.hp < hp0, "crescent wave hits the monster 4 m away (hp %.0f -> %.0f)" % [hp0, monster.hp])
+	hero._enter_move()
+	await _tap(&"skill_1")
+	await _frames(2)
+	_check(hero.state != Hero.State.SKILL, "Q is refused while on cooldown")
+	# --- not enough mana is refused
+	hero.skill_cd = [0.0, 0.0, 0.0]
+	hero.mp = 5.0
+	await _tap(&"skill_3")
+	await _frames(2)
+	_check(hero.state != Hero.State.SKILL, "R is refused without enough mana")
+	# --- E dash strike: dashes ~3.6 m through the monster and hits it
+	await _place(hero, monster, cam)
+	hero.global_position = Vector3(0, 0, 1.5)
+	hero.reset_physics_interpolation()
+	monster.global_position = Vector3(0, 0, 0)
+	monster.reset_physics_interpolation()
+	await _frames(3)
+	Input.warp_mouse(get_viewport().get_screen_transform() * cam.unproject_position(Vector3(0, 0, -3)))
+	await _frames(3)
+	hero.mp = hero.max_mp
+	hero.skill_cd = [0.0, 0.0, 0.0]
+	var start := hero.global_position
+	hp0 = monster.hp
+	await _tap(&"skill_2")
+	await _seconds(t.skill_e_duration + 0.1)
+	var moved := CombatMath.flat(hero.global_position - start).length()
+	_check(moved > 2.5, "E dash moves the hero forward (%.2f m)" % moved)
+	_check(monster.hp < hp0, "E dash strike damages the monster in its path")
+	# --- R burst hits everything around
+	await _place(hero, monster, cam)
+	hero.mp = hero.max_mp
+	hero.skill_cd = [0.0, 0.0, 0.0]
+	hp0 = monster.hp
+	await _tap(&"skill_3")
+	await _seconds(t.skill_r_windup + 0.2)
+	_check(monster.hp < hp0 - 30.0, "R burst damages the monster (hp %.0f -> %.0f)" % [hp0, monster.hp])
+	await _seconds(0.5)
+	_check(is_equal_approx(Engine.time_scale, 1.0), "time scale back to 1 after skills")
+
+
+func _ai_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var t := Game.tuning
+	# --- the monster notices, closes in, telegraphs and hits an idle hero
+	await _place(hero, monster, cam)
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	monster.global_position = Vector3(0, 0, -2.5)
+	monster.reset_physics_interpolation()
+	monster.passive = false
+	var saw := {}
+	var hp_before := hero.hp
+	for k in 300:
+		await get_tree().physics_frame
+		saw[monster.state] = true
+		if monster.state == Monster.State.WINDUP:
+			_check_once(monster.telegraph.visible, "telegraph visible during wind-up")
+		if hero.hp < hp_before:
+			break
+	_check(saw.has(Monster.State.CHASE), "monster chases the hero")
+	_check(saw.has(Monster.State.WINDUP), "monster telegraphs (wind-up) before attacking")
+	_check(hero.hp < hp_before, "monster attack hits the hero (hp %.0f -> %.0f)" % [hp_before, hero.hp])
+	# --- perfect block on the real timing: raise block just before the hit lands
+	await _seconds(1.5)
+	await _place(hero, monster, cam)
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	monster.global_position = Vector3(0, 0, -0.4)
+	monster.reset_physics_interpolation()
+	monster._attack_cd = 0.0
+	monster.passive = false
+	var results: Array[StringName] = []
+	monster.attack_landed.connect(func(r: StringName) -> void: results.append(r), CONNECT_ONE_SHOT)
+	for k in 300:
+		await get_tree().physics_frame
+		if monster.state == Monster.State.WINDUP and monster.state_time >= t.monster_windup - 0.06 and not Input.is_action_pressed(&"block"):
+			Input.action_press(&"block")
+		if monster.state == Monster.State.RECOVERY or monster.state == Monster.State.STUNNED:
+			break
+	Input.action_release(&"block")
+	_check(results.has(&"perfect"), "block raised just before impact = perfect block on the real attack %s" % [results])
+	_check(monster.state == Monster.State.STUNNED, "monster stunned after perfect block")
+	monster.passive = true
+	await _seconds(1.2)
+
+
+var _once := {}
+func _check_once(ok: bool, what: String) -> void:
+	if _once.has(what):
+		return
+	_once[what] = true
+	_check(ok, what)
 
 
 func _check(ok: bool, what: String) -> void:

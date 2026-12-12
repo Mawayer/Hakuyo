@@ -1,11 +1,11 @@
 // Soft inverted-hull outline, used as next_pass of the toon material (Medium quality only).
-// Pushes back-faces out along the normal. Models with split normals may show gaps:
-// those get smoothed normals baked in Blender (see README).
+// Pushes back-faces out along the normal by outline_width WORLD metres
+// (divided by the model's scale, so imported models at any unit scale get the same width).
 shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_opaque, shadows_disabled;
 
 uniform vec4 outline_color : source_color = vec4(0.17, 0.11, 0.16, 1.0);
-uniform float outline_width = 0.014;
+uniform float outline_width = 0.016;
 uniform float noise_scale = 16.0;
 
 instance uniform float dissolve : instance_index(1) = 0.0;
@@ -25,7 +25,8 @@ float value_noise(vec2 p) {
 }
 
 void vertex() {
-	VERTEX += normalize(NORMAL) * outline_width;
+	float model_scale = length(MODEL_MATRIX[0].xyz);
+	VERTEX += normalize(NORMAL) * outline_width / max(model_scale, 0.000001);
 }
 
 void fragment() {

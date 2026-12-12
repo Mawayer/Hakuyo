@@ -21,6 +21,7 @@ Controls="*res://scripts/core/controls.gd"
 TimeManager="*res://scripts/core/time_manager.gd"
 Game="*res://scripts/core/game.gd"
 Fx="*res://scripts/core/fx.gd"
+Sfx="*res://scripts/core/sfx.gd"
 
 [display]
 

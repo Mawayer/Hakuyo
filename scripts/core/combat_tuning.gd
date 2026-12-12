@@ -102,8 +102,72 @@ extends Resource
 ## Invulnerability after being hit (prevents stun-lock).
 @export var hero_hurt_iframes := 0.8
 
+@export_group("Mana")
+@export var hero_max_mp := 100.0
+## Mana per second.
+@export var mp_regen := 7.0
+## Mana gained per combo hit that lands.
+@export var mp_per_hit := 4.0
+
+@export_group("Skill Q: crescent slash (a travelling wave)")
+@export var skill_q_cost := 25.0
+@export var skill_q_cooldown := 3.0
+@export var skill_q_damage := 22.0
+## Time before the wave leaves, and total time the hero is busy.
+@export var skill_q_windup := 0.12
+@export var skill_q_duration := 0.4
+@export var skill_q_speed := 10.0
+@export var skill_q_range := 6.0
+## Hit radius of the wave.
+@export var skill_q_width := 0.95
+
+@export_group("Skill E: dash strike")
+@export var skill_e_cost := 30.0
+@export var skill_e_cooldown := 5.0
+@export var skill_e_damage := 26.0
+@export var skill_e_distance := 3.6
+@export var skill_e_dash_time := 0.18
+@export var skill_e_duration := 0.42
+## Hit radius along the dash path.
+@export var skill_e_width := 0.85
+
+@export_group("Skill R: area burst")
+@export var skill_r_cost := 50.0
+@export var skill_r_cooldown := 9.0
+@export var skill_r_damage := 40.0
+@export var skill_r_radius := 2.6
+@export var skill_r_windup := 0.35
+@export var skill_r_duration := 0.75
+@export var skill_r_knockback := 9.0
+
 @export_group("Monster")
 @export var monster_max_hp := 160.0
+## Notices the hero within this distance (m).
+@export var monster_notice_range := 7.0
+## Pause after noticing before it starts chasing.
+@export var monster_notice_time := 0.45
+@export var monster_move_speed := 2.1
+@export var monster_turn_speed_deg := 320.0
+## Starts its attack when the hero is this close.
+@export var monster_attack_range := 1.5
+## Telegraph time: the floor marker fills up, then the attack lands. Turns slowly meanwhile.
+@export var monster_windup := 0.7
+@export var monster_windup_turn_deg := 80.0
+@export var monster_attack_duration := 0.4
+@export var monster_attack_active_start := 0.08
+@export var monster_attack_active_end := 0.2
+@export var monster_lunge_distance := 1.1
+@export var monster_lunge_time := 0.14
+@export var monster_attack_reach := 1.35
+@export var monster_attack_arc_deg := 110.0
+@export var monster_damage := 14.0
+@export var monster_knockback := 5.0
+@export var monster_hitstop := 0.07
+@export var monster_shake := 0.4
+## Stands still after attacking (the punish window).
+@export var monster_recovery := 0.75
+## Minimum time between attacks.
+@export var monster_attack_cooldown := 0.5
 @export var monster_respawn_delay := 3.0
 ## Brief invulnerability after respawning.
 @export var monster_spawn_immunity := 1.0

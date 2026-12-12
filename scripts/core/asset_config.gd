@@ -13,6 +13,12 @@ static func get_value(section: String, key: String, default: Variant = null) -> 
 	return _cfg.get_value(section, key, default)
 
 
+static func sections() -> PackedStringArray:
+	if _cfg == null:
+		reload()
+	return _cfg.get_sections()
+
+
 static func reload() -> void:
 	_cfg = ConfigFile.new()
 	var err := _cfg.load(PATH)

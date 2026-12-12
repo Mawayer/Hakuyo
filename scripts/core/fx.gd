@@ -1,22 +1,51 @@
 extends Node
 ## Pooled visual effects + hit feel (autoload "Fx").
-## Nothing here creates nodes per frame: all pools are built once in _ready.
-## Effects advance in GAME time, so hit stop freezes them with the action.
+## Every pool is built once in _ready; nothing is allocated per frame.
+## Slashes, rings and sparks advance in GAME time (hit stop freezes them with the
+## action); damage numbers and text pops use REAL time so they always read.
+##
+## Render priorities (transparent): blob shadows -10 < telegraph 0 < rings 10
+## < slash trails 20 < sparks 30 < damage numbers 40.
 
 const SLASH_SHADER := preload("res://shaders/slash_arc.gdshader")
+const RING_SHADER := preload("res://shaders/ring.gdshader")
 const SLASH_POOL := 10
 const SLASH_SEGMENTS := 28
+const RING_POOL := 8
+const SPARK_POOL := 6
+const SPARKS_PER_BURST := 24
+const NUMBER_POOL := 14
 
 const COLOR_RED := Color(0.96, 0.16, 0.26, 1.0)
 const COLOR_VIOLET := Color(0.62, 0.26, 1.0, 1.0)
 const COLOR_FINISHER := Color(1.0, 0.22, 0.45, 1.0)
+const COLOR_GOLD := Color(1.0, 0.82, 0.35, 1.0)
+const COLOR_WHITE := Color(1.0, 0.96, 0.98, 1.0)
 
 var _slash_mat: ShaderMaterial
 var _slashes: Array[MeshInstance3D] = []
 var _slash_t: Array[float] = []
 var _slash_life: Array[float] = []
+var _slash_vel: Array[Vector3] = []
 var _slash_next := 0
 var _arc_meshes := {}  # "arc_deg:radius:width" -> ArrayMesh
+
+var _ring_mat: ShaderMaterial
+var _rings: Array[MeshInstance3D] = []
+var _ring_t: Array[float] = []
+var _ring_life: Array[float] = []
+var _ring_next := 0
+
+var _sparks: Array[CPUParticles3D] = []
+var _spark_next := 0
+
+var _numbers: Array[Label3D] = []
+var _num_t: Array[float] = []
+var _num_life: Array[float] = []
+var _num_base: Array[Vector3] = []
+var _num_scale: Array[float] = []
+var _num_next := 0
+var _last_us := 0
 
 var _rig: Node
 
@@ -34,25 +63,132 @@ func _ready() -> void:
 		_slashes.append(mi)
 		_slash_t.append(0.0)
 		_slash_life.append(0.0)
+		_slash_vel.append(Vector3.ZERO)
+
+	_ring_mat = ShaderMaterial.new()
+	_ring_mat.shader = RING_SHADER
+	_ring_mat.render_priority = 10
+	var quad := PlaneMesh.new()
+	quad.size = Vector2(1, 1)
+	for i in RING_POOL:
+		var r := MeshInstance3D.new()
+		r.mesh = quad
+		r.material_override = _ring_mat
+		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		r.visible = false
+		add_child(r)
+		_rings.append(r)
+		_ring_t.append(0.0)
+		_ring_life.append(0.0)
+
+	var spark_mat := StandardMaterial3D.new()
+	spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	spark_mat.vertex_color_use_as_albedo = true
+	spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	spark_mat.no_depth_test = true
+	spark_mat.render_priority = 30
+	var spark_mesh := QuadMesh.new()
+	spark_mesh.size = Vector2(0.09, 0.09)
+	spark_mesh.material = spark_mat
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 1))
+	ramp.set_color(1, Color(1, 1, 1, 0))
+	var scl := Curve.new()
+	scl.add_point(Vector2(0, 1.0))
+	scl.add_point(Vector2(1, 0.2))
+	for i in SPARK_POOL:
+		var p := CPUParticles3D.new()
+		p.emitting = false
+		p.one_shot = true
+		p.amount = SPARKS_PER_BURST
+		p.lifetime = 0.38
+		p.explosiveness = 1.0
+		p.mesh = spark_mesh
+		p.direction = Vector3(0, 0.6, -1)
+		p.spread = 55.0
+		p.initial_velocity_min = 3.0
+		p.initial_velocity_max = 7.5
+		p.gravity = Vector3(0, -9.0, 0)
+		p.damping_min = 6.0
+		p.damping_max = 10.0
+		p.scale_amount_min = 0.6
+		p.scale_amount_max = 1.4
+		p.scale_amount_curve = scl
+		p.color_ramp = ramp
+		p.local_coords = false
+		add_child(p)
+		_sparks.append(p)
+
+	for i in NUMBER_POOL:
+		var l := Label3D.new()
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.fixed_size = false
+		l.pixel_size = 0.0045
+		l.font_size = 64
+		l.outline_size = 14
+		l.outline_modulate = Color(0.16, 0.06, 0.14, 1)
+		l.render_priority = 40
+		l.outline_render_priority = 39
+		l.visible = false
+		add_child(l)
+		_numbers.append(l)
+		_num_t.append(0.0)
+		_num_life.append(0.0)
+		_num_base.append(Vector3.ZERO)
+		_num_scale.append(1.0)
 
 
 func _process(delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	var real_dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
+	_last_us = now
 	for i in SLASH_POOL:
 		var mi := _slashes[i]
 		if not mi.visible:
 			continue
 		_slash_t[i] += delta
+		if _slash_vel[i] != Vector3.ZERO:
+			mi.global_position += _slash_vel[i] * delta
 		var p := _slash_t[i] / _slash_life[i]
 		if p >= 1.0:
 			mi.visible = false
 		else:
 			mi.set_instance_shader_parameter("progress", p)
+	for i in RING_POOL:
+		var r := _rings[i]
+		if not r.visible:
+			continue
+		_ring_t[i] += delta
+		var p := _ring_t[i] / _ring_life[i]
+		if p >= 1.0:
+			r.visible = false
+		else:
+			r.set_instance_shader_parameter("progress", p)
+	for i in NUMBER_POOL:
+		var l := _numbers[i]
+		if not l.visible:
+			continue
+		_num_t[i] += real_dt
+		var u := _num_t[i] / _num_life[i]
+		if u >= 1.0:
+			l.visible = false
+			continue
+		var pop := 1.0 + 0.6 * (1.0 - smoothstep(0.0, 0.18, u))
+		l.scale = Vector3.ONE * _num_scale[i] * pop
+		l.global_position = _num_base[i] + Vector3(0, 0.55 * ease(u, 0.4), 0)
+		l.modulate.a = 1.0 - smoothstep(0.65, 1.0, u)
+		l.outline_modulate.a = l.modulate.a
 
 
-## Spawns a crescent slash centred on `origin`, swinging around `forward`.
+# ================================================================ slash arcs
+## Crescent slash centred on `origin`, swinging around `forward`.
 ## mirror = swing the other way. Tilted toward the camera so it reads at 30 degrees.
+## velocity != 0 makes it travel (crescent wave skill).
 func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, width: float,
-		color: Color, life: float, mirror := false, tilt := 0.55) -> void:
+		color: Color, life: float, mirror := false, tilt := 0.55, velocity := Vector3.ZERO) -> void:
 	var key := "%d:%.2f:%.2f" % [int(arc_deg), radius, width]
 	if not _arc_meshes.has(key):
 		_arc_meshes[key] = _build_arc(arc_deg, radius, width)
@@ -60,7 +196,6 @@ func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, wid
 	_slash_next = (_slash_next + 1) % SLASH_POOL
 	var mi := _slashes[i]
 	mi.mesh = _arc_meshes[key]
-	# plane normal leans from straight up toward the camera
 	var to_cam := Vector3(0.7071, 0.0, 0.7071)
 	var rig := _camera_rig()
 	if rig and rig.camera:
@@ -78,15 +213,90 @@ func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, wid
 	mi.set_instance_shader_parameter("progress", 0.0)
 	_slash_t[i] = 0.0
 	_slash_life[i] = maxf(life, 0.02)
+	_slash_vel[i] = velocity
 	mi.visible = true
 
 
-## Hit feedback shared by every attack: hit stop + camera shake.
+## Monster hand swipe: short violet claw arc.
+func swipe(origin: Vector3, forward: Vector3, reach: float) -> void:
+	slash(origin, forward, reach * 0.8, 100.0, 0.3, COLOR_VIOLET, 0.22, true, 0.45)
+
+
+# ================================================================ rings / sparks
+func ring(pos: Vector3, size: float, color: Color, life := 0.35) -> void:
+	var i := _ring_next
+	_ring_next = (_ring_next + 1) % RING_POOL
+	var r := _rings[i]
+	r.global_position = Vector3(pos.x, 0.04, pos.z)
+	r.scale = Vector3(size, 1.0, size)
+	r.set_instance_shader_parameter("tint", color)
+	r.set_instance_shader_parameter("progress", 0.0)
+	_ring_t[i] = 0.0
+	_ring_life[i] = maxf(life, 0.05)
+	r.visible = true
+
+
+## Burst of up to 24 sparks flying along `dir` (XZ), coloured `color`.
+func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0) -> void:
+	var p := _sparks[_spark_next]
+	_spark_next = (_spark_next + 1) % SPARK_POOL
+	p.global_position = pos
+	var d := CombatMath.flat(dir).normalized()
+	if d == Vector3.ZERO:
+		d = Vector3.FORWARD
+	p.direction = (d + Vector3(0, 0.55, 0)).normalized()
+	p.spread = 50.0 if strength < 1.5 else 85.0
+	p.initial_velocity_min = 2.5 * strength
+	p.initial_velocity_max = 6.0 * strength
+	p.color = color
+	p.restart()
+
+
+func spawn_puff(pos: Vector3) -> void:
+	ring(pos, 2.4, COLOR_VIOLET, 0.6)
+	sparks(pos + Vector3(0, 0.3, 0), Vector3.FORWARD, COLOR_VIOLET, 1.6)
+
+
+# ================================================================ numbers / text
+func number(pos: Vector3, amount: float, crit := false, color := COLOR_WHITE) -> void:
+	var txt := str(int(round(amount)))
+	if crit:
+		txt += "!"
+	text(pos, txt, COLOR_GOLD if crit else color, 1.5 if crit else 1.0, 0.85 if crit else 0.7)
+
+
+func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8) -> void:
+	var i := _num_next
+	_num_next = (_num_next + 1) % NUMBER_POOL
+	var l := _numbers[i]
+	l.text = txt
+	l.modulate = color
+	l.outline_modulate.a = 1.0
+	_num_base[i] = pos + Vector3(randf_range(-0.15, 0.15), 0.0, randf_range(-0.15, 0.15))
+	l.global_position = _num_base[i]
+	_num_scale[i] = size
+	_num_t[i] = 0.0
+	_num_life[i] = life
+	l.visible = true
+
+
+# ================================================================ hit feel
+## Shared by every damaging hit: hit stop, camera shake, zoom punch.
 func hit_feel(hit: HitInfo) -> void:
-	var t := Game.tuning
 	if hit.hitstop > 0.0:
 		TimeManager.request(&"hitstop", 0.03, hit.hitstop, TimeManager.PRIO_HITSTOP)
 	shake(hit.shake)
+	if hit.is_finisher or hit.is_counter or hit.is_crit:
+		zoom_punch(0.035 if hit.is_finisher or hit.is_counter else 0.02)
+
+
+## Visuals for a hero hit landing on an enemy.
+func enemy_hit(target_pos: Vector3, hit: HitInfo) -> void:
+	var p := target_pos + Vector3(0, 0.55, 0)
+	var col := COLOR_VIOLET if hit.is_counter else (COLOR_FINISHER if hit.is_finisher else COLOR_RED)
+	sparks(p, hit.knock_dir, col.lerp(COLOR_WHITE, 0.35), 1.8 if hit.is_finisher else 1.0)
+	ring(target_pos, 1.2 if hit.is_finisher else 0.8, col, 0.3)
+	number(target_pos + Vector3(0, 1.25, 0), hit.damage, hit.is_crit)
 
 
 func shake(amount: float) -> void:
@@ -95,9 +305,19 @@ func shake(amount: float) -> void:
 		rig.add_trauma(amount * Game.tuning.shake_scale)
 
 
-## Builds every effect once so its shader compiles at load, not on first hit.
+func zoom_punch(amount: float) -> void:
+	var rig := _camera_rig()
+	if rig:
+		rig.zoom_punch(amount)
+
+
+## Builds every effect once (off-screen) so its shader compiles at load, not on first hit.
 func prewarm(at: Vector3) -> void:
-	slash(at + Vector3(0, -50, 0), Vector3.FORWARD, 1.5, 130.0, 0.4, COLOR_RED, 0.05)
+	var hidden := at + Vector3(0, -60, 0)
+	slash(hidden, Vector3.FORWARD, 1.5, 130.0, 0.4, COLOR_RED, 0.05)
+	ring(hidden, 1.0, COLOR_RED, 0.05)
+	sparks(hidden, Vector3.FORWARD, COLOR_RED)
+	text(hidden, "0", COLOR_WHITE, 1.0, 0.05)
 
 
 func _camera_rig() -> Node:
