@@ -53,6 +53,9 @@ func _ready() -> void:
 			var bm: Node = load("res://scripts/core/benchmark.gd").new()
 			bm.set("measure", arg == "--benchmark")
 			add_child.call_deferred(bm)
+		elif arg == "--measure-hits" or arg == "--gait-check":
+			automated = true
+			add_child.call_deferred(load("res://scripts/core/measure_hits.gd").new())
 		elif arg == "--autotest":
 			automated = true
 			var at: Node = load("res://scripts/core/autotest.gd").new()
@@ -141,6 +144,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo:
 		return
 	match key.physical_keycode:
+		KEY_F1:
+			var lab := get_tree().get_first_node_in_group("movement_lab")
+			if lab:
+				lab.toggle()
 		KEY_F2:
 			debug_draw = not debug_draw
 			debug_draw_changed.emit(debug_draw)

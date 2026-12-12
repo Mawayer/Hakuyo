@@ -13,8 +13,9 @@ Rejected generations live in `assets/_rejected/` (not in git).
 | Monster rig | Meshy auto-rig (24 bones, includes walk + run) on the approved monster mesh | `01a26bd4-98a7-7005-82f3-3e78afcb3561` | monster mesh v1 | 5 | **approved** 2026-12-12 |
 | Hero clips ×8 | Meshy animate: idle, slash1, slash2, slash3, block, roll, hurt, death | `01a26bd5-eae6-726c-8788-2d288e0fdebb` | hero rig | 24 | **approved** 2026-12-12 |
 | Monster clips ×4 | Meshy animate: idle, attack (hand swipe), hurt, death | `01a26bd5-edc4-7033-a7ad-3e6ba52b9b7f` | monster rig | 12 | **approved** 2026-12-12 |
+| Hero clips ×10 (revision 1) | Meshy animate, actions 0, 11, 12, 243, 244, 245 (idles), 14, 15 (runs), 156, 157 (stand dodges). Kept as idle_look, idle_hip, idle_calm (default), idle_relaxed, idle_ready, run2, run3, dash_a (default), dash_b; the big-stretch idle was dropped. The old crouched idle is kept as idle_combat | `01a26c2d-d4de-70c7-86e8-69702a04a58a` | hero rig | 30 | **approved** 2026-12-12 |
 
 Game-ready files (Blender cleanup: merged clips as NLA tracks, origin at feet / grip, textures 1024 / 512, bone shapes cleared):
 `assets/characters/hero/hero.glb`, `assets/characters/monster/monster.glb`, `assets/props/sword/sword.glb`, `assets/props/buckler/buckler.glb`.
 
-Running total: 136 credits.
+Running total: 166 credits.

@@ -8,10 +8,7 @@ const KEYS := {
 	"move_down": [KEY_S, KEY_DOWN],
 	"move_left": [KEY_A, KEY_LEFT],
 	"move_right": [KEY_D, KEY_RIGHT],
-	"dodge": [KEY_SPACE],
-	"skill_1": [KEY_Q],
-	"skill_2": [KEY_E],
-	"skill_3": [KEY_R],
+	"dash": [KEY_SPACE],
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 }

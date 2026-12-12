@@ -58,7 +58,8 @@ func _run() -> void:
 		var err := Vector2(hero.aim_point.x - p.x, hero.aim_point.z - p.z).length()
 		_check(err < 0.15, "mouse aim at %s -> %s (error %.3f m)" % [p, hero.aim_point.snapped(Vector3.ONE * 0.01), err])
 	await _combat_tests(hero, cam)
-	await _skill_tests(hero, cam)
+	await _move_tests(hero, cam)
+	await _hitbox_tests(hero, cam)
 	await _ai_tests(hero, cam)
 	_finish()
 
@@ -73,6 +74,10 @@ func _place(hero: Hero, monster: Monster, cam: Camera3D) -> void:
 	if monster.state == Monster.State.DEAD:
 		monster.respawn()
 	monster.global_position = Vector3(0, 0, -0.3)
+	monster._knock = Vector3.ZERO
+	monster._move_vel = Vector3.ZERO
+	hero._knock = Vector3.ZERO
+	hero._move_vel = Vector3.ZERO
 	monster._spawn_immune = 0.0
 	monster.hp = monster.max_hp
 	monster._set_state(Monster.State.IDLE)
@@ -113,66 +118,76 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	var hp0 := monster.hp
 	var seen := {}
 	await _tap(&"attack")
-	for k in 60:
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	for k in int(2.0 / tick):
 		await get_tree().physics_frame
 		if hero.state == Hero.State.ATTACK:
 			seen[hero.combo_index] = true
-		if k == 8 or k == 20:
+		if k == int(0.13 / tick) or k == int(0.33 / tick):
 			await _tap(&"attack")  # pressed early: must be buffered until the chain window
-		if hero.state == Hero.State.MOVE and k > 30:
+		if hero.state == Hero.State.MOVE and k > int(0.5 / tick):
 			break
 	_check(seen.size() == 3, "combo reached hits 1-2-3 with buffered presses (saw %s)" % [seen.keys()])
-	_check(hero.combo_count == 3 or monster.hp < hp0, "combo damaged the monster (hp %.0f -> %.0f, combo %d)" % [hp0, monster.hp, hero.combo_count])
+	_check(monster.hp < hp0, "combo damaged the monster standing in front (hp %.0f -> %.0f, combo %d)" % [hp0, monster.hp, hero.combo_count])
 	await _seconds(0.3)
 	_check(is_equal_approx(Engine.time_scale, 1.0), "time scale restored after hit stop (%.2f)" % Engine.time_scale)
 
-	# --- dodge distance and i-frames
+	# --- dash: distance, i-frames, cooldown
 	await _place(hero, monster, cam)
 	hero.global_position = Vector3(-1.5, 0, 0)
 	hero.reset_physics_interpolation()
 	await _frames(2)
 	var start := hero.global_position
 	Input.action_press(&"move_right")
-	await _tap(&"dodge")
+	await _tap(&"dash")
 	await get_tree().physics_frame
-	_check(hero.state == Hero.State.DODGE, "Space starts a dodge")
+	_check(hero.state == Hero.State.DASH, "Space starts a dash")
 	var r := hero.receive_hit(_monster_hit(monster, hero))
-	_check(r == &"evaded", "hit during dodge i-frames is evaded (%s)" % r)
+	_check(r == &"evaded", "hit during the dash is evaded (%s)" % r)
 	Input.action_release(&"move_right")
-	await _seconds(t.dodge_duration + 0.05)
+	await _seconds(t.dash_duration + t.dash_recovery + 0.05)
 	var dist := CombatMath.flat(hero.global_position - start).length()
-	_check(absf(dist - t.dodge_distance) < 0.5, "dodge covers ~%.1f m (got %.2f)" % [t.dodge_distance, dist])
+	_check(absf(dist - t.dash_distance) < 0.35, "dash covers ~%.1f m (got %.2f)" % [t.dash_distance, dist])
+	await _tap(&"dash")
 	await get_tree().physics_frame
-	await _tap(&"dodge")
-	await get_tree().physics_frame
-	_check(hero.state != Hero.State.DODGE, "dodge is on cooldown right after a dodge")
-
-	# --- perfect block -> monster stunned -> counter
+	_check(hero.state != Hero.State.DASH, "dash is on cooldown right after a dash")
+	await _seconds(t.dash_cooldown + 0.1)
+	# --- dash passes through the monster's body
 	await _place(hero, monster, cam)
-	hero._iframes = 0.0
-	Input.action_press(&"block")
-	await _frames(3)
-	_check(hero.state == Hero.State.BLOCK, "RMB held = block")
-	r = hero.receive_hit(_monster_hit(monster, hero))
-	_check(r == &"perfect", "hit just after raising block = PERFECT (%s)" % r)
-	_check(monster.state == Monster.State.STUNNED, "perfect block stuns the monster")
-	_check(Engine.time_scale < 0.5, "perfect block slows time (%.2f)" % Engine.time_scale)
-	Input.action_release(&"block")
+	hero.global_position = Vector3(0, 0, 1.2)
+	monster.global_position = Vector3(0, 0, 0)
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
 	await _frames(2)
+	await _tap(&"dash")  # no move key: dashes the way the hero faces (-Z, at the monster)
+	await _seconds(t.dash_duration + t.dash_recovery + 0.05)
+	_check(hero.global_position.z < -0.7, "dash goes through the monster (hero z %.2f)" % hero.global_position.z)
+	await _seconds(t.dash_cooldown)
+	# --- dash cancels an attack's recovery
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3(3, 0, 3)
+	monster.reset_physics_interpolation()
 	await _tap(&"attack")
+	await _seconds(t.combo_chain_start[0] + 0.02)
+	await _tap(&"dash")
 	await _frames(2)
-	_check(hero.is_counter and hero.state == Hero.State.ATTACK, "LMB in the counter window = counter attack")
-	await _seconds(0.8)
+	_check(hero.state == Hero.State.DASH, "dash cancels the end of an attack")
+	await _seconds(t.dash_cooldown + t.dash_duration + 0.1)
 
-	# --- late block = normal block (chip damage)
+	# --- plain block: chip damage from the front, nothing from behind
 	await _place(hero, monster, cam)
 	hero._iframes = 0.0
 	hero.hp = hero.max_hp
 	Input.action_press(&"block")
-	await _seconds(t.perfect_block_window + 0.15)
+	await _frames(3)
+	_check(hero.state == Hero.State.BLOCK, "RMB held = block")
 	r = hero.receive_hit(_monster_hit(monster, hero))
-	_check(r == &"blocked" and hero.hp < hero.max_hp and hero.hp > hero.max_hp - 10.0, "held block = blocked with chip damage (%s, hp %.1f)" % [r, hero.hp])
-	# --- hit from behind while blocking is NOT blocked
+	var chip := hero.max_hp - hero.hp
+	_check(r == &"blocked" and absf(chip - 10.0 * t.block_damage_mult) < 0.01,
+			"front hit while blocking = blocked, chip damage %.1f (%s)" % [chip, r])
+	_check(is_equal_approx(Engine.time_scale, 1.0), "plain block: no slow motion (%.2f)" % Engine.time_scale)
+	r = hero.receive_hit(_monster_hit(monster, hero))
+	_check(r == &"blocked", "block holds against a second hit (%s)" % r)
 	hero.facing_yaw = PI  # face away from the monster
 	await _frames(2)
 	var hp_before := hero.hp
@@ -183,6 +198,12 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(r == &"evaded", "i-frames after being hurt prevent stun-lock (%s)" % r)
 	Input.action_release(&"block")
 
+	# --- removed moves stay removed
+	for a in ["skill_1", "skill_2", "skill_3"]:
+		_check_once(not InputMap.has_action(a), "no Q/E/R skill inputs")
+	_check(not ("mp" in hero) and not ("skill_slot" in hero), "no mana or skills on the hero")
+	_check(not Monster.State.has("STUNNED"), "monster has no stunned state (no perfect block)")
+
 	# --- monster death and respawn
 	await _place(hero, monster, cam)
 	var kill := HitInfo.new()
@@ -192,7 +213,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	kill.knock_dir = Vector3.FORWARD
 	monster.take_hit(kill)
 	_check(monster.state == Monster.State.DEAD and not monster.can_be_hit(), "monster dies and cannot be hit while dead")
-	for k in 600:
+	for k in 10 * Engine.physics_ticks_per_second:
 		await get_tree().physics_frame
 		if monster.state != Monster.State.DEAD:
 			break
@@ -201,67 +222,266 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(monster.global_position.distance_to(hero.global_position) > 3.0, "monster respawns away from the hero (%.1f m)" % monster.global_position.distance_to(hero.global_position))
 
 
-func _skill_tests(hero: Hero, cam: Camera3D) -> void:
+## Locomotion: jog speed, the blend tree really animates, the chosen idle, the Lab.
+func _move_tests(hero: Hero, cam: Camera3D) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
 	var t := Game.tuning
-	# --- Q crescent wave: costs mana, damages at range, then is on cooldown
 	await _place(hero, monster, cam)
-	monster.global_position = Vector3(0, 0, -3.0)
+	monster.global_position = Vector3(3.5, 0, 3.5)
 	monster.reset_physics_interpolation()
-	await _frames(3)
-	Input.warp_mouse(get_viewport().get_screen_transform() * cam.unproject_position(monster.global_position))
-	await _frames(3)
-	hero.mp = hero.max_mp
-	var hp0 := monster.hp
-	await _tap(&"skill_1")
-	await _frames(2)
-	_check(hero.state == Hero.State.SKILL and hero.skill_slot == 0, "Q starts the crescent skill")
-	_check(hero.mp < hero.max_mp - t.skill_q_cost + 2.0, "Q costs %d mana (mp %.0f)" % [t.skill_q_cost, hero.mp])
-	await _seconds(0.6)
-	_check(monster.hp < hp0, "crescent wave hits the monster 4 m away (hp %.0f -> %.0f)" % [hp0, monster.hp])
-	hero._enter_move()
-	await _tap(&"skill_1")
-	await _frames(2)
-	_check(hero.state != Hero.State.SKILL, "Q is refused while on cooldown")
-	# --- not enough mana is refused
-	hero.skill_cd = [0.0, 0.0, 0.0]
-	hero.mp = 5.0
-	await _tap(&"skill_3")
-	await _frames(2)
-	_check(hero.state != Hero.State.SKILL, "R is refused without enough mana")
-	# --- E dash strike: dashes ~3.6 m through the monster and hits it
-	await _place(hero, monster, cam)
-	hero.global_position = Vector3(0, 0, 1.5)
+	hero.global_position = Vector3(-2, 0, 0)
 	hero.reset_physics_interpolation()
-	monster.global_position = Vector3(0, 0, 0)
-	monster.reset_physics_interpolation()
-	await _frames(3)
-	Input.warp_mouse(get_viewport().get_screen_transform() * cam.unproject_position(Vector3(0, 0, -3)))
-	await _frames(3)
-	hero.mp = hero.max_mp
-	hero.skill_cd = [0.0, 0.0, 0.0]
-	var start := hero.global_position
-	hp0 = monster.hp
-	await _tap(&"skill_2")
-	await _seconds(t.skill_e_duration + 0.1)
-	var moved := CombatMath.flat(hero.global_position - start).length()
-	_check(moved > 2.5, "E dash moves the hero forward (%.2f m)" % moved)
-	_check(monster.hp < hp0, "E dash strike damages the monster in its path")
-	# --- R burst hits everything around
-	await _place(hero, monster, cam)
-	hero.mp = hero.max_mp
-	hero.skill_cd = [0.0, 0.0, 0.0]
-	hp0 = monster.hp
-	await _tap(&"skill_3")
-	await _seconds(t.skill_r_windup + 0.2)
-	_check(monster.hp < hp0 - 30.0, "R burst damages the monster (hp %.0f -> %.0f)" % [hp0, monster.hp])
+	var vis := hero.visual
+	var lf := vis.skeleton.find_bone("LeftFoot")
+	var foot_path := {}
+	Input.action_press(&"move_right")
 	await _seconds(0.5)
-	_check(is_equal_approx(Engine.time_scale, 1.0), "time scale back to 1 after skills")
+	var top := 0.0
+	for k in int(0.5 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		top = maxf(top, CombatMath.flat(hero.velocity).length())
+		foot_path[snappedf(vis.skeleton.get_bone_global_pose(lf).origin.z, 0.5)] = true
+	Input.action_release(&"move_right")
+	_check(absf(top - t.move_speed) < 0.1, "top speed = move_speed %.2f m/s (got %.2f)" % [t.move_speed, top])
+	_check(foot_path.size() > 6, "legs animate while moving (blend tree running, %d foot positions)" % foot_path.size())
+	_check(String(vis.tree.get("parameters/mode/current_state")) == "loco", "locomotion goes through the walk/run blend")
+	var idle_node := vis._loco.get_blend_point_node(0) as AnimationNodeAnimation
+	_check(String(idle_node.animation) == t.hero_idle_clip, "idle uses the chosen clip '%s'" % t.hero_idle_clip)
+	await _seconds(0.5)
+	# --- Movement Lab
+	var lab := get_tree().get_first_node_in_group("movement_lab")
+	_check(lab != null, "Movement Lab exists (F1)")
+	if lab:
+		lab.toggle()
+		_check(lab.visible and hero.mouse_locked and monster.passive, "Lab open: panel shown, mouse ignored by the hero, monster passive")
+		var txt: String = lab.values_text()
+		_check(txt.contains("move_speed = %.2f" % t.move_speed) and txt.contains("jog_blend"), "Lab copy text lists the values")
+		lab.toggle()
+		_check(not lab.visible and not hero.mouse_locked, "Lab closed: back to normal")
+
+
+## Exact hitboxes. A dry swing (nothing in range) records where the blade really goes;
+## then targets are placed just inside it, just past it, behind, and on the side the
+## swing never covers. The monster's collision is off so every swing lunges the same.
+func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var t := Game.tuning
+	var assist := t.aim_assist_deg
+	t.aim_assist_deg = 0.0  # the swing must not turn toward the target
+	var blade_r := float(AssetConfig.get_value("prop_sword", "blade_radius", 0.05))
+	var mon_r: float = monster.hurt_capsule()[2]
+	monster.collision_layer = 0
+	for i in 3:
+		var c := hero.visual.clip(StringName("slash%d" % (i + 1)))
+		print("[autotest] slash%d measured: hit %.3f-%.3f s of clip, reach %.2f m, arc %.0f deg centred %+.0f, height %.2f m" % [
+			i + 1, c.get("hit_start", 0.0), c.get("hit_end", 0.0), c.get("reach", 0.0), c.get("arc_deg", 0.0),
+			c.get("arc_center_deg", 0.0), c.get("height", 0.0)])
+		# dry run: monster far behind
+		var tips := await _hero_swing(hero, monster, cam, i, Vector3(0, 0, 4.5))
+		var far := Vector3.ZERO
+		var sectors := {}
+		for p in tips:
+			var f := Vector2(p.x, p.z)
+			if f.length() > Vector2(far.x, far.z).length():
+				far = p
+			var sec := int(round(rad_to_deg(atan2(-p.x, -p.z)) / 10.0)) * 10
+			sectors[sec] = maxf(sectors.get(sec, 0.0), f.length())
+		var reach := Vector2(far.x, far.z).length()
+		var dir := Vector3(far.x, 0, far.z).normalized()
+		var path := ""
+		for p in tips:
+			path += " [%+.0f deg %.2f m y%.2f]" % [rad_to_deg(atan2(-p.x, -p.z)), Vector2(p.x, p.z).length(), p.y]
+		print("[autotest]   tip path:%s" % path)
+		print("[autotest] slash%d in game: tip reaches %.2f m from the start (lunge included) at %+.0f deg; %d blade poses" % [
+			i + 1, reach, rad_to_deg(atan2(-dir.x, -dir.z)), tips.size()])
+		# just inside the tip's reach -> hit
+		var hit_in := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mon_r - 0.12))
+		_check(hit_in, "slash%d hits a body 0.12 m inside the blade's reach" % (i + 1))
+		# just past it -> miss
+		var hit_out := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mon_r + 0.12))
+		_check(not hit_out, "slash%d misses a body 0.12 m past the blade's reach" % (i + 1))
+		# behind the hero -> miss
+		var back := Vector3(0, 0, 1)
+		var back_reach: float = maxf(sectors.get(180, 0.0), sectors.get(-180, 0.0))
+		var hit_back := await _hero_swing_hits(hero, monster, cam, i, back * maxf(back_reach + blade_r + mon_r + 0.12, 0.9))
+		_check(not hit_back, "slash%d misses a body behind the hero" % (i + 1))
+		# the side the swing covers least, at a distance the front WOULD be hit
+		var side_ang := 90 if sectors.get(90, 0.0) <= sectors.get(-90, 0.0) else -90
+		var side_reach: float = sectors.get(side_ang, 0.0)
+		var d := reach + blade_r + mon_r - 0.12
+		if side_reach + blade_r + mon_r + 0.1 < d:
+			var side := Vector3(-sin(deg_to_rad(side_ang)), 0, -cos(deg_to_rad(side_ang)))
+			var hit_side := await _hero_swing_hits(hero, monster, cam, i, side * d)
+			_check(not hit_side, "slash%d misses at the same distance on its %s side (blade only reaches %.2f m there)" % [
+				i + 1, "left" if side_ang > 0 else "right", side_reach])
+		else:
+			print("[autotest] slash%d sweeps both sides to full reach; side check not applicable" % (i + 1))
+	monster.set_physics_process(true)
+	monster.collision_layer = 4
+
+	# --- monster swipe: dry run with the hero far in front
+	var turn := t.monster_windup_turn_deg
+	t.monster_windup_turn_deg = 0.0
+	hero.collision_layer = 0
+	var hand_r := float(AssetConfig.get_value("monster", "hand_hitbox_radius", 0.12))
+	var hero_r: float = hero.hurt_capsule()[2]
+	var hand_tips := await _monster_swipe(hero, monster, cam, Vector3(0, 0, -5.0))
+	print("[autotest]   monster travelled %.2f m during the swipe (lunge %.2f)" % [CombatMath.flat(monster.global_position).length(), t.monster_lunge_distance])
+	var mfar := Vector3.ZERO
+	for p in hand_tips:
+		if Vector2(p.x, p.z).length() > Vector2(mfar.x, mfar.z).length():
+			mfar = p
+	var mreach := Vector2(mfar.x, mfar.z).length()
+	var mpath := ""
+	for p in hand_tips:
+		mpath += " [%+.0f deg %.2f m y%.2f]" % [rad_to_deg(atan2(-p.x, -p.z)), Vector2(p.x, p.z).length(), p.y]
+	print("[autotest]   hand path:%s" % mpath)
+	var hc: Array = hero.hurt_capsule()
+	print("[autotest]   hero capsule %s -> %s r %.2f (origin %s)" % [hc[0], hc[1], hc[2], hero.global_position])
+	var mcap: Array = monster.hurt_capsule()
+	print("[autotest]   monster capsule %s -> %s r %.2f (origin %s)" % [mcap[0], mcap[1], mcap[2], monster.global_position])
+	var mdir := Vector3(mfar.x, 0, mfar.z).normalized()
+	var mc := monster.visual.clip(&"attack")
+	print("[autotest] monster swipe measured: hit %.3f-%.3f s, hand reach %.2f m + lunge; in game the hand reaches %.2f m from the start at %+.0f deg" % [
+		mc.get("hit_start", 0.0), mc.get("hit_end", 0.0), mc.get("reach", 0.0), mreach, rad_to_deg(atan2(-mdir.x, -mdir.z))])
+	var res := await _monster_swipe_result(hero, monster, cam, mdir * (mreach + hand_r + hero_r - 0.12), false)
+	_check(res == &"hit", "monster swipe hits an idle hero 0.12 m inside the hand's reach (%s)" % res)
+	res = await _monster_swipe_result(hero, monster, cam, mdir * (mreach + hand_r + hero_r + 0.3), false)
+	_check(res == &"", "monster swipe misses a hero 0.3 m past the hand's reach (%s)" % res)
+	res = await _monster_swipe_result(hero, monster, cam, mdir * (mreach + hand_r + hero_r - 0.12), true)
+	_check(res != &"hit", "monster swipe misses a dashing hero (%s)" % res)
+	var tele_reach: float = (monster.telegraph.material_override as ShaderMaterial).get_shader_parameter("reach")
+	_check(tele_reach >= mreach + hand_r + hero_r - 0.03 and tele_reach <= mreach + hand_r + hero_r + 0.1,
+			"floor warning matches the real swipe (warning %.2f m = hand %.2f + hand radius %.2f + body %.2f)" % [tele_reach, mreach, hand_r, hero_r])
+	_check(monster.attack_range() < mreach + hand_r + hero_r, "monster only swings when it can connect (range %.2f m)" % monster.attack_range())
+	t.monster_windup_turn_deg = turn
+	hero.collision_layer = 2
+	t.aim_assist_deg = assist
+	monster.passive = true
+
+
+## Plays slash i from the origin facing -Z with the monster at `mon_pos`.
+## Returns every blade tip position of the hit window.
+func _hero_swing(hero: Hero, monster: Monster, cam: Camera3D, i: int, mon_pos: Vector3) -> PackedVector3Array:
+	await _place_for_swing(hero, monster, cam, mon_pos)
+	hero._start_attack(i)
+	await _until_attack_done(hero)
+	var tips := PackedVector3Array()
+	for k in hero.debug_sweep.size() / 2:
+		tips.append(hero.debug_sweep[k * 2 + 1])
+	return tips
+
+
+func _hero_swing_hits(hero: Hero, monster: Monster, cam: Camera3D, i: int, mon_pos: Vector3) -> bool:
+	await _place_for_swing(hero, monster, cam, mon_pos)
+	var hp0 := monster.hp
+	hero._start_attack(i)
+	await _until_attack_done(hero)
+	return monster.hp < hp0
+
+
+func _place_for_swing(hero: Hero, monster: Monster, cam: Camera3D, mon_pos: Vector3) -> void:
+	await _place(hero, monster, cam)
+	hero.global_position = Vector3.ZERO
+	hero.reset_physics_interpolation()
+	monster.global_position = mon_pos
+	monster.facing_yaw = Hero.yaw_of(-mon_pos) if mon_pos.length() > 0.01 else 0.0
+	monster.reset_physics_interpolation()
+	monster._stagger_immune = 0.0
+	monster.set_physics_process(false)  # stays exactly where it was placed
+	hero.aim_override_on = true
+	hero.aim_override = Vector3(0, 0, -3)
+	await _frames(4)
+	# put the body capsule's axis (at blade height) on the target point, not the origin
+	if mon_pos.length() > 0.01:
+		monster.global_position += mon_pos - _axis_at(monster.hurt_capsule(), 0.85)
+		monster.reset_physics_interpolation()
+		await _frames(2)
+
+
+## Point on a capsule's axis at height y, flattened to the floor.
+func _axis_at(cap: Array, y: float) -> Vector3:
+	var a: Vector3 = cap[0]
+	var b: Vector3 = cap[1]
+	var u := clampf((y - a.y) / maxf(b.y - a.y, 0.001), 0.0, 1.0)
+	var p := a.lerp(b, u)
+	return Vector3(p.x, 0, p.z)
+
+
+func _until_attack_done(hero: Hero) -> void:
+	for k in 2 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if hero.state != Hero.State.ATTACK:
+			break
+	hero.aim_override_on = false
+	TimeManager.clear_all()
+
+
+## Monster at the origin facing -Z swipes once; hero at `hero_pos`. Returns hand tips.
+func _monster_swipe(hero: Hero, monster: Monster, cam: Camera3D, hero_pos: Vector3) -> PackedVector3Array:
+	await _start_swipe(hero, monster, cam, hero_pos)
+	await _until_swipe_done(monster)
+	var tips := PackedVector3Array()
+	for k in monster.debug_sweep.size() / 2:
+		tips.append(monster.debug_sweep[k * 2 + 1])
+	return tips
+
+
+## Returns the swipe's result on the hero: &"hit", &"blocked", &"evaded" or &"" (no contact).
+func _monster_swipe_result(hero: Hero, monster: Monster, cam: Camera3D, hero_pos: Vector3, dash: bool) -> StringName:
+	var results: Array[StringName] = []
+	var cb := func(r: StringName) -> void: results.append(r)
+	monster.attack_landed.connect(cb)
+	await _start_swipe(hero, monster, cam, hero_pos)
+	if dash:
+		hero.facing_yaw = Hero.yaw_of(-hero_pos)  # dash straight through the monster
+		for k in 3 * Engine.physics_ticks_per_second:
+			await get_tree().physics_frame
+			if monster.state == Monster.State.ATTACK:
+				break
+		hero._buffer = &"dash"
+		hero._buffer_age = 0.0
+		hero._dash_cd = 0.0
+	await _until_swipe_done(monster)
+	monster.attack_landed.disconnect(cb)
+	if results.has(&"hit"):
+		return &"hit"
+	return results[0] if not results.is_empty() else &""
+
+
+func _start_swipe(hero: Hero, monster: Monster, cam: Camera3D, hero_pos: Vector3) -> void:
+	monster.set_physics_process(true)
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3.ZERO
+	monster.facing_yaw = 0.0
+	monster.rotation.y = 0.0
+	monster.reset_physics_interpolation()
+	hero.global_position = hero_pos
+	hero.facing_yaw = Hero.yaw_of(-hero_pos) if hero_pos.length() > 0.01 else 0.0
+	hero.reset_physics_interpolation()
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	monster.passive = true
+	await _frames(3)
+	if hero_pos.length() < 4.0:  # body capsule axis at hand height on the target point
+		hero.global_position += hero_pos - _axis_at(hero.hurt_capsule(), 0.6)
+		hero.reset_physics_interpolation()
+		await _frames(2)
+	monster.facing_yaw = 0.0  # it may have turned toward the hero while idle
+	monster.rotation.y = 0.0
+	monster._set_state(Monster.State.WINDUP)
+
+
+func _until_swipe_done(monster: Monster) -> void:
+	for k in 5 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if monster.state == Monster.State.RECOVERY or monster.state == Monster.State.CHASE:
+			break
+	TimeManager.clear_all()
 
 
 func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
-	var t := Game.tuning
 	# --- the monster notices, closes in, telegraphs and hits an idle hero
 	await _place(hero, monster, cam)
 	hero.hp = hero.max_hp
@@ -271,7 +491,7 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 	monster.passive = false
 	var saw := {}
 	var hp_before := hero.hp
-	for k in 300:
+	for k in 5 * Engine.physics_ticks_per_second:
 		await get_tree().physics_frame
 		saw[monster.state] = true
 		if monster.state == Monster.State.WINDUP:
@@ -281,7 +501,7 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(saw.has(Monster.State.CHASE), "monster chases the hero")
 	_check(saw.has(Monster.State.WINDUP), "monster telegraphs (wind-up) before attacking")
 	_check(hero.hp < hp_before, "monster attack hits the hero (hp %.0f -> %.0f)" % [hp_before, hero.hp])
-	# --- perfect block on the real timing: raise block just before the hit lands
+	# --- blocking the real attack
 	await _seconds(1.5)
 	await _place(hero, monster, cam)
 	hero.hp = hero.max_hp
@@ -291,16 +511,18 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 	monster._attack_cd = 0.0
 	monster.passive = false
 	var results: Array[StringName] = []
-	monster.attack_landed.connect(func(r: StringName) -> void: results.append(r), CONNECT_ONE_SHOT)
-	for k in 300:
+	var cb := func(r: StringName) -> void: results.append(r)
+	monster.attack_landed.connect(cb)
+	Input.action_press(&"block")
+	var mstates := {}
+	for k in 4 * Engine.physics_ticks_per_second:
 		await get_tree().physics_frame
-		if monster.state == Monster.State.WINDUP and monster.state_time >= t.monster_windup - 0.06 and not Input.is_action_pressed(&"block"):
-			Input.action_press(&"block")
-		if monster.state == Monster.State.RECOVERY or monster.state == Monster.State.STUNNED:
+		mstates[Monster.State.keys()[monster.state]] = true
+		if monster.state == Monster.State.RECOVERY:
 			break
 	Input.action_release(&"block")
-	_check(results.has(&"perfect"), "block raised just before impact = perfect block on the real attack %s" % [results])
-	_check(monster.state == Monster.State.STUNNED, "monster stunned after perfect block")
+	monster.attack_landed.disconnect(cb)
+	_check(results.has(&"blocked"), "holding block stops the real attack %s (hp %.0f, monster went %s)" % [results, hero.hp, mstates.keys()])
 	monster.passive = true
 	await _seconds(1.2)
 

@@ -4,9 +4,13 @@ extends CharacterBody3D
 ##
 ## States: IDLE -> NOTICE -> CHASE -> WINDUP (floor telegraph fills, slow turn)
 ## -> ATTACK (direction locked, lunge, one hit) -> RECOVERY (punish window) -> CHASE.
-## HURT / STUNNED interrupt anything but death. Stagger immunity after a stagger
-## prevents stun-lock (finishers and counters still stagger). DEAD dissolves,
-## then respawns away from the hero with a full reset and spawn immunity.
+## HURT interrupts anything but death. Stagger immunity after a stagger prevents
+## stun-lock (finishers still stagger). DEAD dissolves, then respawns away from the
+## hero with a full reset and spawn immunity.
+##
+## The swipe hits exactly: the left forearm-to-mitten segment follows the animation and
+## is swept frame to frame against the hero's body capsule, inside the attack clip's
+## measured hit window. The floor telegraph is drawn from that measured swipe shape.
 
 signal hp_changed(hp: float, max_hp: float)
 signal damaged(hit: HitInfo)
@@ -14,7 +18,7 @@ signal died
 signal respawned
 signal attack_landed(result: StringName)
 
-enum State { IDLE, NOTICE, CHASE, WINDUP, ATTACK, RECOVERY, HURT, STUNNED, DEAD }
+enum State { IDLE, NOTICE, CHASE, WINDUP, ATTACK, RECOVERY, HURT, DEAD }
 
 const RADIUS := 0.38
 const CHEST_HEIGHT := 0.5
@@ -41,6 +45,10 @@ var _attack_dir := Vector3.FORWARD
 var _lunge_left := 0.0
 var _hit_done := false
 var _tele_flash := 0.0
+var _prev_hand: Array = []
+## F2 debug: hand [from, to] pairs of the current/last swipe, and the contact point.
+var debug_sweep := PackedVector3Array()
+var debug_hits := PackedVector3Array()
 
 @onready var visual: CharacterVisual = $Visual
 @onready var blob: MeshInstance3D = $BlobShadow
@@ -66,6 +74,48 @@ func _ready() -> void:
 
 func hit_radius() -> float:
 	return RADIUS
+
+
+## Body hurtbox: [bottom, top, radius] in world space, following the animation.
+func hurt_capsule() -> Array:
+	return visual.hurt_capsule(global_position, RADIUS)
+
+
+## Measured swipe shape from assets.cfg (written by --measure-hits), with safe defaults.
+func swipe_shape() -> Dictionary:
+	var c := visual.clip(&"attack")
+	return {
+		"reach": float(c.get("reach", 0.9)),
+		"arc_deg": float(c.get("arc_deg", 110.0)),
+		"arc_center_deg": float(c.get("arc_center_deg", 0.0)),
+		"height": float(c.get("height", CHEST_HEIGHT)),
+		"sweep": float(c.get("sweep", 1.0)),
+		"hit_start": float(c.get("hit_start", c.get("impact", 0.33) - 0.08)),
+		"hit_end": float(c.get("hit_end", c.get("impact", 0.33) + 0.1)),
+		"lunge_reach": float(c.get("lunge_reach", 1.0)),
+		"lunge_arc_min": float(c.get("lunge_arc_min", -45.0)),
+		"lunge_arc_max": float(c.get("lunge_arc_max", 45.0)),
+	}
+
+
+## How far from where the attack starts the swipe can touch the hero's CENTRE:
+## the measured hand path with the lunge, plus the hand's and the hero's radii.
+func swipe_reach_with_lunge() -> float:
+	var hand_r := float(AssetConfig.get_value("monster", "hand_hitbox_radius", 0.12))
+	var hero_r := float(AssetConfig.get_value("hero", "hurt_radius", Hero.RADIUS))
+	return swipe_shape().lunge_reach + hand_r + hero_r
+
+
+## Starts an attack only when it can actually connect (tuning value, capped by the real reach).
+func attack_range() -> float:
+	return minf(Game.tuning.monster_attack_range, swipe_reach_with_lunge() - 0.1)
+
+
+func _attack_clip_speed() -> float:
+	var c := visual.clip(&"attack")
+	var hold: float = c.get("windup_hold", 0.2)
+	var impact: float = c.get("impact", 0.33)
+	return clampf((impact - hold) / maxf(Game.tuning.monster_attack_active_start, 0.02), 0.2, 6.0)
 
 
 func can_be_hit() -> bool:
@@ -107,7 +157,7 @@ func _physics_process(delta: float) -> void:
 			if state_time >= t.monster_recovery:
 				_attack_cd = t.monster_attack_cooldown
 				_set_state(State.CHASE)
-		State.HURT, State.STUNNED:
+		State.HURT:
 			_move_vel = Vector3.ZERO
 			if state_time >= _stagger_time:
 				_stagger_immune = t.monster_stagger_immunity
@@ -153,14 +203,12 @@ func _on_enter(s: State) -> void:
 			visual.play(&"attack", clampf(hold / maxf(t.monster_windup, 0.05), 0.05, 4.0), 0.0, 0.1)
 			Sfx.play(&"monster_windup")
 		State.ATTACK:
-			var c2 := visual.clip(&"attack")
-			var hold2: float = c2.get("windup_hold", 0.2)
-			var impact: float = c2.get("impact", 0.33)
-			visual.play(&"attack", clampf((impact - hold2) / maxf(t.monster_attack_active_start, 0.02), 0.2, 6.0), hold2, 0.0)
+			var hold2: float = visual.clip(&"attack").get("windup_hold", 0.2)
+			visual.play(&"attack", _attack_clip_speed(), hold2, 0.0)
+			_prev_hand = []
+			debug_sweep.resize(0)
 		State.HURT:
 			visual.play(&"hurt", visual.speed_to_fit(&"hurt", maxf(_stagger_time, 0.15)), -1.0, 0.04)
-		State.STUNNED:
-			visual.play(&"hurt", visual.speed_to_fit(&"hurt", _stagger_time) * 0.7, -1.0, 0.04)
 		State.DEAD:
 			visual.play(&"death", 1.4, -1.0, 0.05)
 			Sfx.play(&"monster_death")
@@ -182,10 +230,10 @@ func _to_hero() -> Vector3:
 	return CombatMath.flat(h.global_position - global_position) if h else Vector3.ZERO
 
 
-func _face_hero(delta: float, deg_per_s: float) -> void:
+func _face_hero(delta: float, deg_per_s: float, offset_deg := 0.0) -> void:
 	var to := _to_hero()
 	if to.length() > 0.05:
-		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(to), deg_to_rad(deg_per_s) * delta)
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(to) + deg_to_rad(offset_deg), deg_to_rad(deg_per_s) * delta)
 
 
 func _decel(delta: float) -> void:
@@ -211,22 +259,24 @@ func _tick_chase(delta: float) -> void:
 	var dist := to.length()
 	_face_hero(delta, t.monster_turn_speed_deg)
 	var want := Vector3.ZERO
-	if dist > t.monster_attack_range * 0.8:
+	if dist > attack_range() * 0.8:
 		want = to / maxf(dist, 0.001) * t.monster_move_speed
 	_move_vel = _move_vel.move_toward(want, t.acceleration * 0.5 * delta)
 	if visual.has_anims():
-		var ref: float = visual.clip(&"walk").get("ref_speed", 1.3)
+		var ref: float = float(visual.clip(&"walk").get("ref_speed", 1.3)) * visual.gait_scale(1)
 		visual.set_speed(clampf(_move_vel.length() / ref, 0.6, 2.0) if _move_vel.length() > 0.2 else 0.6)
 	if passive:
 		return
-	if dist <= t.monster_attack_range and _attack_cd <= 0.0:
+	if dist <= attack_range() and _attack_cd <= 0.0:
 		_set_state(State.WINDUP)
 
 
 func _tick_windup(delta: float) -> void:
 	var t := Game.tuning
 	_decel(delta)
-	_face_hero(delta, t.monster_windup_turn_deg)
+	# the swipe reaches furthest off to one side (measured reach_angle_deg): turn so
+	# that sweet spot, not the nose, points at the hero
+	_face_hero(delta, t.monster_windup_turn_deg, -float(visual.clip(&"attack").get("reach_angle_deg", 0.0)))
 	if state_time >= t.monster_windup:
 		_attack_dir = forward()  # direction locks here
 		_lunge_left = t.monster_lunge_time
@@ -242,23 +292,69 @@ func _tick_attack(delta: float) -> Vector3:
 		var frac := minf(delta, _lunge_left) / maxf(delta, 0.0001)
 		lunge = _attack_dir * (t.monster_lunge_distance / maxf(t.monster_lunge_time, 0.01)) * frac
 		_lunge_left -= delta
-	if not _hit_done and state_time >= t.monster_attack_active_start and state_time <= t.monster_attack_active_end:
-		_try_hit_hero()
-	if state_time >= t.monster_attack_active_start and _tele_flash <= 0.0 and telegraph.visible:
+	var active := _hand_active()
+	_sweep_hand(active)
+	if active and _tele_flash <= 0.0 and telegraph.visible:
 		_tele_flash = 1.0
-		Fx.swipe(global_position + Vector3(0, CHEST_HEIGHT, 0), _attack_dir, t.monster_attack_reach)
+		var sh := swipe_shape()
+		Fx.slash(global_position + Vector3(0, sh.height, 0), _attack_dir.rotated(Vector3.UP, deg_to_rad(sh.arc_center_deg)),
+				sh.reach, sh.arc_deg, 0.3, Fx.COLOR_VIOLET, 0.22, sh.sweep < 0.0, 0.45)
 		Sfx.play(&"monster_swipe", global_position)
 	if state_time >= t.monster_attack_duration:
 		_set_state(State.RECOVERY)
 	return lunge
 
 
-func _try_hit_hero() -> void:
+## True while the hand is inside the attack clip's measured hit window.
+func _hand_active() -> bool:
+	if state != State.ATTACK:
+		return false
+	var sh := swipe_shape()
+	if visual.has_anims() and visual.current_clip() == &"attack":
+		var ct := visual.current_time()
+		return ct >= sh.hit_start and ct <= sh.hit_end
+	var a0 := Game.tuning.monster_attack_active_start
+	return state_time >= a0 and state_time <= a0 + 0.12
+
+
+## Sweeps the hand from its last pose to this one against the hero's body.
+func _sweep_hand(active: bool) -> void:
+	var seg := visual.hand_segment()
+	if seg.is_empty():
+		if active and not _hit_done:
+			_fallback_hit()
+		return
+	if active and debug_sweep.size() < 96:
+		debug_sweep.append(seg[0])
+		debug_sweep.append(seg[1])
+	var h := _hero_ref()
+	if active and not _hit_done and not _prev_hand.is_empty() and h:
+		var contact: Variant = null
+		var sh: Array = h.shield_sphere()  # a raised shield is in front of the body: test it first
+		if not sh.is_empty():
+			contact = Hitbox.sweep(_prev_hand[0], _prev_hand[1], seg[0], seg[1], seg[2], sh[0], sh[0], sh[1])
+		if contact == null:
+			var cap: Array = h.hurt_capsule()
+			contact = Hitbox.sweep(_prev_hand[0], _prev_hand[1], seg[0], seg[1], seg[2], cap[0], cap[1], cap[2])
+		if contact != null:
+			debug_hits.append(contact)
+			if debug_hits.size() > 4:
+				debug_hits.remove_at(0)
+			_try_hit_hero(contact)
+	_prev_hand = seg
+
+
+## Placeholder model only (no hand bones): plain reach/arc check.
+func _fallback_hit() -> void:
+	var h := _hero_ref()
+	if h and CombatMath.in_arc(global_position, _attack_dir, h.global_position, Hero.RADIUS, 1.35, 110.0):
+		_try_hit_hero(h.global_position + Vector3(0, CHEST_HEIGHT, 0))
+
+
+func _try_hit_hero(contact: Vector3) -> void:
 	var t := Game.tuning
 	var h := _hero_ref()
 	if h == null:
-		return
-	if not CombatMath.in_arc(global_position, _attack_dir, h.global_position, Hero.RADIUS, t.monster_attack_reach, t.monster_attack_arc_deg):
 		return
 	_hit_done = true
 	var hit := HitInfo.new()
@@ -273,7 +369,10 @@ func _try_hit_hero() -> void:
 	hit.stagger = t.hero_hurt_duration
 	hit.hitstop = t.monster_hitstop
 	hit.shake = t.monster_shake
+	hit.contact = contact
 	var result := h.receive_hit(hit)
+	if result == &"evaded":
+		_hit_done = false  # a dash through the swipe does not use it up
 	attack_landed.emit(result)
 	if result == &"blocked":
 		_knock = -_attack_dir * 2.0
@@ -291,23 +390,12 @@ func take_hit(hit: HitInfo) -> void:
 	if hp <= 0.0:
 		_die()
 		return
-	# stagger unless recently staggered (no stun-lock); finishers/counters always stagger
-	if state == State.STUNNED:
-		return
-	if _stagger_immune <= 0.0 or hit.is_finisher or hit.is_counter:
+	# stagger unless recently staggered (no stun-lock); finishers always stagger
+	if _stagger_immune <= 0.0 or hit.is_finisher:
 		_stagger_time = hit.stagger
 		_set_state(State.HURT)
 	elif state == State.IDLE:
 		_set_state(State.NOTICE)
-
-
-## Hero perfect-blocked our attack: stunned and open to a counter.
-func on_perfect_blocked(stun: float) -> void:
-	if state == State.DEAD:
-		return
-	_stagger_time = stun
-	_knock = -forward() * 2.5
-	_set_state(State.STUNNED)
 
 
 func _die() -> void:
@@ -366,15 +454,20 @@ func respawn() -> void:
 
 
 # ================================================================ telegraph
+## Floor warning = where a hero standing still gets hit: the measured hand path with the
+## lunge (reach and angles), grown by the hand's and the hero's radii.
 func _apply_telegraph_shape() -> void:
-	var t := Game.tuning
-	var half := t.monster_attack_reach + 0.25
+	var sh := swipe_shape()
+	var reach := swipe_reach_with_lunge()
+	var pad := rad_to_deg(atan2(0.38, maxf(sh.lunge_reach, 0.3)))  # hand + body radius at the rim
+	var half := reach + 0.25
 	var pm := telegraph.mesh as PlaneMesh
 	pm.size = Vector2(half * 2.0, half * 2.0)
 	var mat := telegraph.material_override as ShaderMaterial
-	mat.set_shader_parameter("reach", t.monster_attack_reach)
+	mat.set_shader_parameter("reach", reach)
 	mat.set_shader_parameter("half_size", half)
-	mat.set_shader_parameter("arc_deg", t.monster_attack_arc_deg)
+	mat.set_shader_parameter("arc_deg", minf(sh.lunge_arc_max - sh.lunge_arc_min + pad * 2.0, 300.0))
+	telegraph.rotation.y = deg_to_rad((sh.lunge_arc_max + sh.lunge_arc_min) * 0.5)
 
 
 var _prewarm_frames := 0
@@ -385,7 +478,8 @@ func _update_telegraph(delta: float) -> void:
 		telegraph.visible = true
 		telegraph.position.y = -0.5 if _prewarm_frames > 0 else 0.03
 		return
-	var show := state == State.WINDUP or (state == State.ATTACK and state_time < t.monster_attack_active_end + 0.12)
+	# visible through the wind-up and until the hand has finished its hit window
+	var show := state == State.WINDUP or (state == State.ATTACK and (_hand_active() or state_time < 0.12))
 	telegraph.visible = show
 	if not show:
 		_tele_flash = 0.0
@@ -421,9 +515,6 @@ func _update_pose() -> void:
 			var u := clampf(state_time / maxf(_stagger_time, 0.01), 0.0, 1.0)
 			rot.x = 0.45 * (1.0 - u)
 			scl = Vector3(1.12, 0.88, 1.12).lerp(Vector3.ONE, u)
-		State.STUNNED:
-			rot.z = sin(state_time * 14.0) * 0.12
-			rot.x = 0.2
 		State.DEAD:
 			rot.x = lerpf(0.0, 0.5, clampf(state_time * 3.0, 0.0, 1.0))
 	visual.rotation = rot

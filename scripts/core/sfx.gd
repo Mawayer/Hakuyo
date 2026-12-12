@@ -7,12 +7,12 @@ extends Node
 const DIR := "res://assets/sfx/"
 const POOL := 14
 const EVENTS := [
-	"swing", "swing_heavy", "hit", "hit_crit", "block", "perfect", "dodge", "hurt",
+	"swing", "swing_heavy", "hit", "hit_crit", "block", "dash", "hurt",
 	"monster_windup", "monster_swipe", "monster_death", "hero_death",
-	"skill_q", "skill_e", "skill_r", "no_mana", "respawn",
+	"respawn",
 ]
 ## Per-event volume trims (dB).
-const VOLUME := {"monster_windup": -6.0, "dodge": -4.0, "swing": -3.0, "no_mana": -4.0}
+const VOLUME := {"monster_windup": -6.0, "dash": -4.0, "swing": -3.0}
 
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []

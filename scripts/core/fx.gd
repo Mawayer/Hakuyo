@@ -186,7 +186,7 @@ func _process(delta: float) -> void:
 # ================================================================ slash arcs
 ## Crescent slash centred on `origin`, swinging around `forward`.
 ## mirror = swing the other way. Tilted toward the camera so it reads at 30 degrees.
-## velocity != 0 makes it travel (crescent wave skill).
+## velocity != 0 makes it travel.
 func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, width: float,
 		color: Color, life: float, mirror := false, tilt := 0.55, velocity := Vector3.ZERO) -> void:
 	var key := Vector3i(int(arc_deg), int(radius * 100.0), int(width * 100.0))
@@ -217,11 +217,6 @@ func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, wid
 	mi.visible = true
 
 
-## Monster hand swipe: short violet claw arc.
-func swipe(origin: Vector3, forward: Vector3, reach: float) -> void:
-	slash(origin, forward, reach * 0.8, 100.0, 0.3, COLOR_VIOLET, 0.22, true, 0.45)
-
-
 # ================================================================ rings / sparks
 func ring(pos: Vector3, size: float, color: Color, life := 0.35) -> void:
 	var i := _ring_next
@@ -250,6 +245,34 @@ func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0) -> void:
 	p.initial_velocity_max = 6.0 * strength
 	p.color = color
 	p.restart()
+
+
+## Dash: a speed streak along the path and a dust kick at the start.
+func dash(from: Vector3, dir: Vector3, distance: float, duration: float) -> void:
+	var d := CombatMath.flat(dir).normalized()
+	streak(from + Vector3(0, 0.35, 0), d, distance, 0.32, COLOR_WHITE.lerp(COLOR_VIOLET, 0.35), duration + 0.12)
+	ring(from, 0.7, Color(0.85, 0.72, 0.55), 0.25)
+	sparks(from + Vector3(0, 0.08, 0), -d, Color(0.9, 0.8, 0.62), 0.6)
+
+
+## Straight ribbon from `origin` along `dir` (uses the slash pool and shader).
+func streak(origin: Vector3, dir: Vector3, length: float, width: float, color: Color, life: float) -> void:
+	var key := Vector3i(-1, int(length * 100.0), int(width * 100.0))
+	if not _arc_meshes.has(key):
+		_arc_meshes[key] = _build_ribbon(length, width)
+	var i := _slash_next
+	_slash_next = (_slash_next + 1) % SLASH_POOL
+	var mi := _slashes[i]
+	mi.mesh = _arc_meshes[key]
+	var f := CombatMath.flat(dir).normalized()
+	var b := Basis(f.cross(Vector3.UP).normalized(), Vector3.UP, -f)
+	mi.global_transform = Transform3D(b, origin)
+	mi.set_instance_shader_parameter("tint", color)
+	mi.set_instance_shader_parameter("progress", 0.0)
+	_slash_t[i] = 0.0
+	_slash_life[i] = maxf(life, 0.02)
+	_slash_vel[i] = Vector3.ZERO
+	mi.visible = true
 
 
 func spawn_puff(pos: Vector3) -> void:
@@ -286,14 +309,14 @@ func hit_feel(hit: HitInfo) -> void:
 	if hit.hitstop > 0.0:
 		TimeManager.request(&"hitstop", 0.03, hit.hitstop, TimeManager.PRIO_HITSTOP)
 	shake(hit.shake)
-	if hit.is_finisher or hit.is_counter or hit.is_crit:
-		zoom_punch(0.035 if hit.is_finisher or hit.is_counter else 0.02)
+	if hit.is_finisher or hit.is_crit:
+		zoom_punch(0.035 if hit.is_finisher else 0.02)
 
 
 ## Visuals for a hero hit landing on an enemy.
 func enemy_hit(target_pos: Vector3, hit: HitInfo) -> void:
-	var p := target_pos + Vector3(0, 0.55, 0)
-	var col := COLOR_VIOLET if hit.is_counter else (COLOR_FINISHER if hit.is_finisher else COLOR_RED)
+	var p := hit.contact if hit.contact != Vector3.ZERO else target_pos + Vector3(0, 0.55, 0)
+	var col := COLOR_FINISHER if hit.is_finisher else COLOR_RED
 	sparks(p, hit.knock_dir, col.lerp(COLOR_WHITE, 0.35), 1.8 if hit.is_finisher else 1.0)
 	ring(target_pos, 1.2 if hit.is_finisher else 0.8, col, 0.3)
 	number(target_pos + Vector3(0, 1.25, 0), hit.damage, hit.is_crit)
@@ -318,6 +341,7 @@ func prewarm(at: Vector3) -> void:
 	ring(hidden, 1.0, COLOR_RED, 0.05)
 	sparks(hidden, Vector3.FORWARD, COLOR_RED)
 	text(hidden, "0", COLOR_WHITE, 1.0, 0.05)
+	streak(hidden, Vector3.FORWARD, 2.6, 0.32, COLOR_WHITE, 0.05)
 
 
 ## Builds an arc mesh ahead of time so the first swing does not pay for it.
@@ -331,6 +355,27 @@ func _camera_rig() -> Node:
 	if _rig == null or not is_instance_valid(_rig):
 		_rig = get_tree().get_first_node_in_group("camera_rig")
 	return _rig
+
+
+## Flat ribbon along -Z from 0 to `length`, `width` wide, tapered at both ends.
+func _build_ribbon(length: float, width: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 12
+	for s in n:
+		var u0 := float(s) / n
+		var u1 := float(s + 1) / n
+		var w0 := width * 0.5 * pow(sin(u0 * PI), 0.5) + 0.01
+		var w1 := width * 0.5 * pow(sin(u1 * PI), 0.5) + 0.01
+		var z0 := -u0 * length
+		var z1 := -u1 * length
+		st.set_uv(Vector2(u0, 0)); st.add_vertex(Vector3(-w0, 0, z0))
+		st.set_uv(Vector2(u0, 1)); st.add_vertex(Vector3(w0, 0, z0))
+		st.set_uv(Vector2(u1, 1)); st.add_vertex(Vector3(w1, 0, z1))
+		st.set_uv(Vector2(u0, 0)); st.add_vertex(Vector3(-w0, 0, z0))
+		st.set_uv(Vector2(u1, 1)); st.add_vertex(Vector3(w1, 0, z1))
+		st.set_uv(Vector2(u1, 0)); st.add_vertex(Vector3(-w1, 0, z1))
+	return st.commit()
 
 
 ## Ring sector in the XZ plane around -Z, tapered at both ends (crescent).

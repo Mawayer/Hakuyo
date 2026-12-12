@@ -1,0 +1,337 @@
+extends Node
+## Measures every attack clip and writes the results into config/assets.cfg
+## (run:  run_game.bat -- --measure-hits). Added by Game for that argument.
+##
+## For each clip it steps the animation at 120 samples per second and follows the real
+## hit shape (the hero's sword tip from the sword mesh, the monster's mitten from its
+## hand bones), in the actor's own space (forward = -Z):
+##   hit_start / hit_end   the cut: starting from the clip's reviewed impact frame, back
+##                         while the tip moves at >= PRE_FRACTION of its speed around the
+##                         impact, forward while >= POST_FRACTION (the follow-through
+##                         still cuts), at most MAX_FOLLOW s past the impact. The blade
+##                         can only hit inside this span, and only where it really is.
+##   reach                 farthest horizontal distance of the tip in that span (m)
+##   arc_deg / arc_center_deg   angular span the tip covers while it is out away from the
+##                         body (>= 60% of reach), and its centre (0 = straight ahead,
+##                         positive = to the actor's left). Drives the slash effect.
+##   reach_angle_deg       direction of that farthest point (the monster turns it to the hero)
+##   height                average height of the middle of the blade / hand
+##   sweep                 +1 swings right-to-left, -1 left-to-right
+
+const RATE := 120.0
+const PRE_FRACTION := 0.4
+const POST_FRACTION := 0.25
+const MAX_FOLLOW := 0.3
+const HERO_CLIPS := [&"slash1", &"slash2", &"slash3"]
+
+var _results := {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for i in 5:
+		await get_tree().process_frame
+	var hero := get_tree().get_first_node_in_group("hero") as Hero
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	if hero == null or monster == null or not hero.visual.has_anims():
+		push_error("[measure] needs the real hero and monster models")
+		get_tree().quit(1)
+		return
+	monster.passive = true
+	if _arg("--gait-check") != "":
+		await _gait_check(hero)
+		get_tree().quit(0)
+		return
+	for c in HERO_CLIPS:
+		_results[["hero", c]] = _measure(hero, hero.visual, c, func() -> PackedVector3Array: return hero.visual.blade_world(), 0.0)
+	var hold: float = monster.visual.clip(&"attack").get("windup_hold", 0.2)
+	var r := _measure(monster, monster.visual, &"attack",
+			func() -> PackedVector3Array:
+				var s := monster.visual.hand_segment()
+				return PackedVector3Array([s[0], s[1]]) if not s.is_empty() else PackedVector3Array(),
+			hold)
+	_results[["monster", &"attack"]] = r
+	if _arg("--measure-shots=") != "":
+		await _shots(hero, monster, _arg("--measure-shots="))
+	if _arg("--measure-dump=") == "" or _arg("--measure-write") != "":
+		_write_config()
+	get_tree().quit(0)
+
+
+## Visual check: poses each clip across its hit window with the F2 view on and saves
+## screenshots, so the measured blade / hand line can be compared with the drawn sword.
+func _shots(hero: Hero, monster: Monster, dir: String) -> void:
+	Game.debug_draw = true
+	Game.debug_draw_changed.emit(true)
+	Game.tuning.camera_ortho_size = 3.2  # close-up
+	var jobs := []
+	for c in HERO_CLIPS:
+		jobs.append([hero, c, func() -> PackedVector3Array: return hero.visual.blade_world()])
+	jobs.append([monster, &"attack", func() -> PackedVector3Array:
+		var s := monster.visual.hand_segment()
+		return PackedVector3Array([s[0], s[1]])])
+	for job in jobs:
+		var actor: Node3D = job[0]
+		var other: Node3D = monster if actor == hero else hero
+		other.global_position = Vector3(30, 0, 30)
+		actor.global_position = Vector3.ZERO
+		actor.set("facing_yaw", deg_to_rad(-135.0))
+		actor.rotation.y = deg_to_rad(-135.0)
+		var vis: CharacterVisual = actor.visual
+		var r: Dictionary = _results[["hero" if actor == hero else "monster", job[1]]]
+		var ap := vis.anim_player
+		vis.tree.active = false
+		ap.active = true
+		ap.play(vis.clip(job[1]).clip, 0.0)
+		ap.speed_scale = 0.0
+		var sweep := PackedVector3Array()
+		var k := 0
+		var t: float = r.hit_start
+		while t <= float(r.hit_end) + 0.0001:
+			ap.seek(t, true)
+			var seg: PackedVector3Array = job[2].call()
+			sweep.append(seg[0])
+			sweep.append(seg[1])
+			t += 1.0 / 60.0
+		actor.set("debug_sweep", sweep)
+		# whole swing, every 0.05 s of clip time (file name = clip time in ms)
+		var c := vis.clip(job[1])
+		var t0: float = c.get("start", 0.0)
+		var t1: float = minf(float(c.get("impact", 0.5)) + 0.45, ap.get_animation(c.clip).length)
+		var times := []
+		var tt := t0
+		while tt <= t1:
+			times.append(tt)
+			tt += 0.05 if _arg("--measure-fine") == "" else 1.0 / 30.0
+		for ft in times:
+			ap.seek(ft, true)
+			for w in 3:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			var cx := img.get_width() / 2
+			var cy := img.get_height() / 2 - 60
+			img.get_region(Rect2i(cx - 360, cy - 330, 720, 720)).save_png(dir.path_join("%s_%s_%04d.png" % [actor.name, job[1], int(ft * 1000.0)]))
+		ap.speed_scale = 1.0
+		ap.stop()
+		ap.active = false
+		vis.tree.active = true
+
+
+## Jog blend check: which foot is ahead at each 16th of the gait cycle, for walk-only,
+## a jog blend and run-only. Matching rows = walk and run are phase-locked.
+func _gait_check(hero: Hero) -> void:
+	hero.set_physics_process(false)
+	hero.set_process(false)
+	var vis := hero.visual
+	var sk := vis.skeleton
+	var lf := sk.find_bone("LeftFoot")
+	var rf := sk.find_bone("RightFoot")
+	# Stride amplitude (max foot separation front-to-back) for walk, a 50/50 jog and run.
+	# Feet in step: the jog lands near the average of the two. Out of step: it collapses.
+	for clip in ["run", "run2", "run3"]:
+		vis.set_loco_clip(2, clip)
+		var amps := []
+		for pos in [1.0, 1.5, 2.0]:
+			vis.locomote(pos, 1.0, 0.0)
+			for w in 10:
+				await get_tree().process_frame
+			var amp := 0.0
+			var t0 := Time.get_ticks_usec()
+			while (Time.get_ticks_usec() - t0) / 1_000_000.0 < vis.gait_cycle * 1.5:
+				await get_tree().process_frame
+				amp = maxf(amp, absf(sk.get_bone_global_pose(lf).origin.z - sk.get_bone_global_pose(rf).origin.z))
+			amps.append(amp)
+		var avg: float = (amps[0] + amps[2]) * 0.5
+		print("[gait] walk+%-4s cycle %.3f  stride walk %.1f  jog %.1f  run %.1f   jog/avg %.0f%%" % [clip, vis.gait_cycle,
+				amps[0], amps[1], amps[2], 100.0 * amps[1] / maxf(avg, 0.001)])
+
+
+func _arg(prefix: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length()) if prefix.ends_with("=") else a
+	return ""
+
+
+## Steps one clip and returns its measured hit data.
+func _measure(actor: Node3D, vis: CharacterVisual, logical: StringName, segment: Callable, search_from: float) -> Dictionary:
+	var is_monster := actor is Monster
+	var c := vis.clip(logical)
+	var ap := vis.anim_player
+	var anim := ap.get_animation(c.clip)
+	# drive the AnimationPlayer directly while measuring (the tree is paused)
+	vis.tree.active = false
+	ap.active = true
+	actor.global_position = Vector3.ZERO
+	actor.set("facing_yaw", 0.0)
+	actor.rotation.y = 0.0
+	ap.play(c.clip, 0.0)
+	ap.speed_scale = 0.0
+	var inv := actor.global_transform.affine_inverse()
+	var n := int(anim.length * RATE) + 1
+	var tips := PackedVector3Array()
+	var mids := PackedVector3Array()
+	for k in n:
+		ap.seek(float(k) / RATE, true)
+		var seg: PackedVector3Array = segment.call()
+		tips.append(inv * seg[1])
+		mids.append(inv * (seg[0] + seg[1]) * 0.5)
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
+	var dump := _arg("--measure-dump=")
+	if dump != "":
+		var f := FileAccess.open(dump.path_join("%s_%s.csv" % [actor.name, logical]), FileAccess.WRITE)
+		f.store_line("t,tx,ty,tz,mx,my,mz,bx,by,bz")
+		for k in n:
+			var base := mids[k] * 2.0 - tips[k]
+			f.store_line("%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f,%.4f" % [float(k) / RATE, tips[k].x, tips[k].y, tips[k].z,
+					mids[k].x, mids[k].y, mids[k].z, base.x, base.y, base.z])
+		f.close()
+	# tip speed per sample, smoothed over 5 samples (~0.04 s)
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	for k in range(1, n):
+		raw[k] = tips[k].distance_to(tips[k - 1]) * RATE
+	var speed := PackedFloat32Array()
+	speed.resize(n)
+	for k in n:
+		var acc := 0.0
+		var cnt := 0
+		for j in range(maxi(k - 2, 0), mini(k + 3, n)):
+			acc += raw[j]
+			cnt += 1
+		speed[k] = acc / cnt
+	var impact: float = c.get("impact", anim.length * 0.5)
+	var ki := clampi(int(impact * RATE), 1, n - 1)
+	var peak := 0.0
+	for k in range(maxi(ki - int(0.08 * RATE), 0), mini(ki + int(0.08 * RATE) + 1, n)):
+		peak = maxf(peak, speed[k])
+	var first_k := int(maxf(search_from, c.get("start", 0.0)) * RATE)
+	var a := ki
+	while a > first_k and speed[a - 1] >= peak * PRE_FRACTION:
+		a -= 1
+	var b := ki
+	var last_k := mini(int((impact + MAX_FOLLOW) * RATE), n - 1)
+	while b < last_k and speed[b + 1] >= peak * POST_FRACTION:
+		b += 1
+	var peak_k := ki
+	# shape of the cut inside [a, b]
+	var reach := 0.0
+	var reach_k := a
+	for k in range(a, b + 1):
+		var hd := Vector2(tips[k].x, tips[k].z).length()
+		if hd > reach:
+			reach = hd
+			reach_k = k
+	var amin := INF
+	var amax := -INF
+	var h := 0.0
+	var prev_ang := 0.0
+	var started := false
+	var turn := 0.0
+	for k in range(a, b + 1):
+		var p := tips[k]
+		h += mids[k].y
+		if Vector2(p.x, p.z).length() < reach * 0.6:
+			continue
+		var ang := rad_to_deg(atan2(-p.x, -p.z))
+		if started:  # unwrap so a swing across "behind" stays continuous
+			while ang - prev_ang > 180.0: ang -= 360.0
+			while ang - prev_ang < -180.0: ang += 360.0
+			turn += ang - prev_ang
+		started = true
+		prev_ang = ang
+		amin = minf(amin, ang)
+		amax = maxf(amax, ang)
+	var sweep := 1.0 if turn >= 0.0 else -1.0
+	var out := {
+		"hit_start": snappedf(float(a) / RATE, 0.001),
+		"hit_end": snappedf(float(b) / RATE, 0.001),
+		"reach": snappedf(reach, 0.01),
+		"arc_deg": snappedf(clampf(amax - amin, 10.0, 340.0), 0.1),
+		"arc_center_deg": snappedf((amax + amin) * 0.5, 0.1),
+		"reach_angle_deg": snappedf(rad_to_deg(atan2(-tips[reach_k].x, -tips[reach_k].z)), 0.1),
+		"height": snappedf(h / float(b - a + 1), 0.01),
+		"sweep": sweep,
+	}
+	if is_monster:
+		out.merge(_lunge_path(c, tips, a, b), true)
+	print("[measure] %-8s %-7s hit %.3f-%.3f s (impact %.2f)  tip %.1f m/s  reach %.2f m  arc %.0f deg centred %+.0f  height %.2f  %s" % [
+		actor.name, logical, out.hit_start, out.hit_end, impact, speed[peak_k], out.reach, out.arc_deg,
+		out.arc_center_deg, out.height, "right-to-left" if sweep > 0 else "left-to-right"])
+	return out
+
+
+## Monster: the hand path counted from where the attack starts, with the lunge added
+## (the lunge carries the hand forward while it sweeps). Gives the real danger zone:
+##   lunge_reach      farthest the hand gets from the start point (m)
+##   lunge_arc_min/max  angular span of that path (deg, + = the monster's left)
+##   reach_angle_deg  direction of the farthest point (the monster turns it to the hero)
+func _lunge_path(c: Dictionary, tips: PackedVector3Array, a: int, b: int) -> Dictionary:
+	var t := Game.tuning
+	var hold: float = c.get("windup_hold", 0.2)
+	var sp := clampf((float(c.get("impact", 0.33)) - hold) / maxf(t.monster_attack_active_start, 0.02), 0.2, 6.0)
+	var best := -1.0
+	var ang := 0.0
+	var amin := INF
+	var amax := -INF
+	for k in range(a, b + 1):
+		var st := (float(k) / RATE - hold) / sp  # seconds into the ATTACK state
+		var lunge := t.monster_lunge_distance * clampf(st / maxf(t.monster_lunge_time, 0.01), 0.0, 1.0)
+		var p := tips[k] + Vector3(0, 0, -lunge)
+		var d := Vector2(p.x, p.z).length()
+		var g := rad_to_deg(atan2(-p.x, -p.z))
+		amin = minf(amin, g)
+		amax = maxf(amax, g)
+		if d > best:
+			best = d
+			ang = g
+	print("[measure] Monster  swipe with lunge: hand reaches %.2f m at %+.0f deg, sweeps %+.0f to %+.0f deg" % [best, ang, amax, amin])
+	return {"lunge_reach": snappedf(best, 0.01), "lunge_arc_min": snappedf(amin, 0.1),
+			"lunge_arc_max": snappedf(amax, 0.1), "reach_angle_deg": snappedf(ang, 0.1)}
+
+
+## Rewrites only the measured clip lines in assets.cfg, keeping every comment and line.
+func _write_config() -> void:
+	var path := ProjectSettings.globalize_path(AssetConfig.PATH)
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		push_error("[measure] cannot read %s" % path)
+		return
+	var lines := f.get_as_text().split("\n")
+	f.close()
+	var section := ""
+	for i in lines.size():
+		var line := lines[i]
+		var st := line.strip_edges()
+		if st.begins_with("[") and st.ends_with("]"):
+			section = st.substr(1, st.length() - 2)
+			continue
+		for key in _results:
+			if key[0] != section:
+				continue
+			var prefix := "\"%s\": {" % key[1]
+			if not st.begins_with(prefix):
+				continue
+			var body := st.substr(st.find("{"))
+			var trailing := body.ends_with(",")
+			if trailing:
+				body = body.substr(0, body.length() - 1)
+			var d: Variant = JSON.parse_string(body)
+			if typeof(d) != TYPE_DICTIONARY:
+				push_warning("[measure] could not parse %s" % st)
+				continue
+			(d as Dictionary).merge(_results[key], true)
+			lines[i] = "\"%s\": %s%s" % [key[1], JSON.stringify(d, "", false), "," if trailing else ""]
+	var w := FileAccess.open(path, FileAccess.WRITE)
+	w.store_string("\n".join(lines))
+	w.close()
+	AssetConfig.reload()
+	print("[measure] wrote %d clips to %s" % [_results.size(), AssetConfig.PATH])

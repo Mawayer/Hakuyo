@@ -17,10 +17,40 @@ extends Node3D
 var model_root: Node3D
 var skeleton: Skeleton3D
 var anim_player: AnimationPlayer
+## Plays everything for rigged models: a locomotion blend (idle / walk / run, synced)
+## plus two alternating one-shot "action" slots so actions crossfade into each other.
+var tree: AnimationTree
 var is_placeholder := true
 var _geoms: Array[GeometryInstance3D] = []
-var _clips := {}  # logical name -> {clip, loop, start, end, impact, ...}
+var _clips := {}  # logical name -> {clip, loop, start, end, impact, loco, ...}
 var _current := &""
+var _loco: AnimationNodeBlendSpace1D
+var _mode_node: AnimationNodeTransition
+var _act_nodes: Array[AnimationNodeAnimation] = []
+var _slot := 1
+var _in_loco := true
+var _act_speed := 1.0
+var _act_time := 0.0
+var _act_len := 1.0
+var _act_loop := false
+var _loco_speed := 1.0
+# hitbox geometry (see hitbox.gd)
+var blade_base_local := Vector3.ZERO  ## in the weapon holder's space
+var blade_tip_local := Vector3.ZERO
+var weapon_holder: Node3D  ## holder node of the weapon prop (sword), if any
+var _weapon_bone := -1
+var _shield_holder: Node3D
+var _shield_bone := -1
+var _shield_radius := 0.2
+var _shield_center_local := Vector3.ZERO
+var _hips := -1
+var _head_end := -1
+var _hurt_radius := 0.3
+var _hurt_below := 0.3
+var _hurt_above := 0.02
+var _hand_bones: Array[int] = []
+var _hand_radius := 0.12
+var _hand_extend := 0.12
 
 
 func _ready() -> void:
@@ -38,6 +68,18 @@ func _ready() -> void:
 		model_root.position.y = -pivot_height
 
 
+## Animation runs on the physics tick (the tree uses the physics callback), so the
+## pose the hit checks read is exactly the pose of this tick, at any frame rate.
+func _physics_process(delta: float) -> void:
+	if tree == null or _in_loco:
+		return
+	_act_time += delta * _act_speed
+	if _act_loop:
+		_act_time = fposmod(_act_time, maxf(_act_len, 0.001))
+	else:
+		_act_time = minf(_act_time, _act_len)
+
+
 # ================================================================ public API
 func set_flash(v: float) -> void:
 	for g in _geoms:
@@ -50,45 +92,146 @@ func set_dissolve(v: float) -> void:
 
 
 func has_anims() -> bool:
-	return anim_player != null and not _clips.is_empty()
+	return tree != null and not _clips.is_empty()
 
 
 func has_clip(logical: StringName) -> bool:
-	return _clips.has(logical) and anim_player.has_animation(_clips[logical].clip)
+	return _clips.has(logical) and anim_player != null and anim_player.has_animation(_clips[logical].clip)
 
 
 func clip(logical: StringName) -> Dictionary:
 	return _clips.get(logical, {})
 
 
-## Plays a logical clip (see [<section>_clips] in assets.cfg).
-## from < 0 = the clip's configured start. Re-playing the current looping clip only updates speed.
+## All animation names in the model (for the Movement Lab pickers).
+func animation_names() -> PackedStringArray:
+	return anim_player.get_animation_list() if anim_player else PackedStringArray()
+
+
+## Plays a logical clip (see the clips table in assets.cfg).
+## Clips with a "loco" position (idle 0, walk 1, run 2) go through the locomotion blend;
+## everything else plays in an action slot. from < 0 = the clip's configured start.
+## Re-playing the current clip with restart = false only updates the speed.
 func play(logical: StringName, speed := 1.0, from := -1.0, blend := 0.08, restart := true) -> void:
 	if not has_anims() or not has_clip(logical):
 		return
 	var c: Dictionary = _clips[logical]
+	if c.has("loco"):
+		locomote(float(c.loco), speed, blend)
+		_current = logical
+		return
 	if logical == _current and not restart:
-		anim_player.speed_scale = speed
+		set_speed(speed)
 		return
 	_current = logical
-	anim_player.speed_scale = speed
-	anim_player.play(c.clip, blend)
-	var t: float = c.get("start", 0.0) if from < 0.0 else from
-	if t > 0.0:
-		anim_player.seek(t, true)
+	_in_loco = false
+	_slot = 1 - _slot
+	var node := _act_nodes[_slot]
+	node.animation = c.clip
+	var a := anim_player.get_animation(c.clip)
+	_act_len = a.length
+	_act_loop = a.loop_mode != Animation.LOOP_NONE
+	_act_time = c.get("start", 0.0) if from < 0.0 else from
+	_act_speed = speed
+	tree.set("parameters/act%d_speed/scale" % _slot, speed)
+	tree.set("parameters/act%d_seek/seek_request" % _slot, _act_time)
+	_mode_node.xfade_time = blend
+	tree.set("parameters/mode/transition_request", "act%d" % _slot)
+
+
+## Locomotion: blend position (0 idle, 1 walk, 2 run; fractions mix) and playback rate.
+func locomote(blend_pos: float, speed := 1.0, blend := 0.15) -> void:
+	if tree == null:
+		return
+	tree.set("parameters/loco/blend_position", blend_pos)
+	_loco_speed = speed
+	tree.set("parameters/loco_speed/scale", speed)
+	if not _in_loco:
+		_in_loco = true
+		_current = &"loco"
+		_mode_node.xfade_time = blend
+		tree.set("parameters/mode/transition_request", "loco")
+
+
+## Swaps the animation used at a locomotion point (0 idle, 1 walk, 2 run).
+func set_loco_clip(point: int, anim_name: String) -> void:
+	if _loco == null or not anim_player.has_animation(anim_name):
+		return
+	var a := anim_player.get_animation(anim_name)
+	a.loop_mode = Animation.LOOP_LINEAR
+	_strip_root_motion(a)
+	(_loco.get_blend_point_node(point) as AnimationNodeAnimation).animation = anim_name
+	if point > 0:
+		_sync_gait()
+
+
+## Walk and run play on one shared cycle length (each stretched to it) and start offset
+## by their foot phase (assets.cfg loco_phase), so any blend of the two (a jog) keeps
+## the feet in step instead of shuffling.
+var gait_cycle := 0.0
+var _gait_scale := [1.0, 1.0, 1.0]
+
+
+func _sync_gait() -> void:
+	var w := _loco.get_blend_point_node(1) as AnimationNodeAnimation
+	var r := _loco.get_blend_point_node(2) as AnimationNodeAnimation
+	if not anim_player.has_animation(w.animation) or not anim_player.has_animation(r.animation):
+		return
+	var wl := anim_player.get_animation(w.animation).length
+	var rl := anim_player.get_animation(r.animation).length
+	gait_cycle = (wl + rl) * 0.5
+	var phases: Dictionary = AssetConfig.get_value(config_section, "loco_phase", {})
+	var wp: float = phases.get(String(w.animation), 0.0)
+	var rp: float = phases.get(String(r.animation), wp)
+	_gait_scale = [1.0, wl / gait_cycle, rl / gait_cycle]
+	for e in [[w, wl, 0.0], [r, rl, fposmod(rp - wp, 1.0)]]:
+		var an: AnimationNodeAnimation = e[0]
+		an.use_custom_timeline = true
+		an.timeline_length = gait_cycle
+		an.stretch_time_scale = true
+		an.loop_mode = Animation.LOOP_LINEAR
+		an.start_offset = float(e[2]) * float(e[1])
+
+
+## How much faster than its natural rate a locomotion point's clip plays at loco speed 1
+## (walk and run are stretched to the shared gait cycle).
+func gait_scale(point: int) -> float:
+	return _gait_scale[point]
+
+
+## Points a logical clip at another animation (e.g. the dash clip chosen in the Lab).
+func override_clip(logical: StringName, anim_name: String, extra := {}) -> void:
+	if anim_player == null or not anim_player.has_animation(anim_name):
+		return
+	var c: Dictionary = (_clips.get(logical, {}) as Dictionary).duplicate()
+	c.clip = anim_name
+	c.merge(extra, true)
+	_clips[logical] = c
+	_strip_root_motion(anim_player.get_animation(anim_name))
 
 
 func set_speed(speed: float) -> void:
-	if anim_player:
-		anim_player.speed_scale = speed
+	if tree == null:
+		return
+	if _in_loco:
+		_loco_speed = speed
+		tree.set("parameters/loco_speed/scale", speed)
+	else:
+		_act_speed = speed
+		tree.set("parameters/act%d_speed/scale" % _slot, speed)
 
 
+## Seconds into the current action clip (0 while in locomotion).
 func current_time() -> float:
-	return anim_player.current_animation_position if anim_player and anim_player.is_playing() else 0.0
+	return 0.0 if _in_loco else _act_time
 
 
 func current_clip() -> StringName:
 	return _current
+
+
+func loco_speed() -> float:
+	return _loco_speed
 
 
 ## Speed that makes the clip go from its start to its impact frame in `seconds`.
@@ -107,6 +250,73 @@ func speed_to_fit(logical: StringName, seconds: float) -> float:
 		return 1.0
 	var e: float = c.get("end", anim_player.get_animation(c.clip).length)
 	return clampf((e - c.get("start", 0.0)) / maxf(seconds, 0.01), 0.25, 6.0)
+
+
+# ================================================================ bones (hitboxes)
+## World position of a bone in the current pose (null-safe: returns the actor origin).
+func bone_world(bone_name: String) -> Vector3:
+	if skeleton == null:
+		return global_position
+	var b := skeleton.find_bone(bone_name)
+	if b < 0:
+		return global_position
+	return skeleton.global_transform * skeleton.get_bone_global_pose(b).origin
+
+
+## Body hurtbox in world space: [bottom, top, radius]. A capsule from just below the
+## Hips bone to just above head_end, so it leans, ducks and falls with the animation.
+## Placeholders: an upright capsule over `origin` with `fallback_radius`.
+func hurt_capsule(origin: Vector3, fallback_radius: float) -> Array:
+	if skeleton == null or _hips < 0 or _head_end < 0:
+		return [origin + Vector3(0, fallback_radius, 0), origin + Vector3(0, 1.1 - fallback_radius, 0), fallback_radius]
+	var xf := skeleton.global_transform
+	var hips := xf * skeleton.get_bone_global_pose(_hips).origin
+	var head := xf * skeleton.get_bone_global_pose(_head_end).origin
+	var bottom := hips - Vector3(0, _hurt_below, 0)
+	bottom.y = maxf(bottom.y, origin.y + _hurt_radius * 0.6)
+	return [bottom, head + (head - hips).normalized() * _hurt_above, _hurt_radius]
+
+
+## Shield sphere in world space: [centre, radius], or empty if the character has none.
+func shield_sphere() -> Array:
+	if _shield_holder == null or _shield_bone < 0:
+		return []
+	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(_shield_bone) * _shield_holder.transform
+	return [xf * _shield_center_local, _shield_radius]
+
+
+## AABB of every mesh under `prop`, in `space` coordinates.
+func _local_aabb(prop: Node3D, space: Node3D) -> AABB:
+	var inv := space.global_transform.affine_inverse()
+	var out := AABB()
+	var first := true
+	for n in _all_children(prop):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var box: AABB = (inv * mi.global_transform) * mi.get_aabb()
+		out = box if first else out.merge(box)
+		first = false
+	return out
+
+
+## Hand hitbox (monster swipe) in world space: [from, to, radius], or empty if not configured.
+func hand_segment() -> Array:
+	if skeleton == null or _hand_bones.size() < 2:
+		return []
+	var xf := skeleton.global_transform
+	var a := xf * skeleton.get_bone_global_pose(_hand_bones[0]).origin
+	var b := xf * skeleton.get_bone_global_pose(_hand_bones[1]).origin
+	return [a, b + (b - a).normalized() * _hand_extend, _hand_radius]
+
+
+## Weapon blade segment in world space for the current pose: [base, tip].
+## Computed from the hand bone pose (not the attachment node), so it is never a frame late.
+func blade_world() -> PackedVector3Array:
+	if weapon_holder == null or _weapon_bone < 0:
+		return PackedVector3Array()
+	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(_weapon_bone) * weapon_holder.transform
+	return PackedVector3Array([xf * blade_base_local, xf * blade_tip_local])
 
 
 # ================================================================ model setup
@@ -130,6 +340,26 @@ func _setup_model() -> void:
 	model_root.rotation_degrees.y = float(AssetConfig.get_value(config_section, "facing_offset_deg", 180.0))
 	_load_clips()
 	_attach_props()
+	_setup_hitbox_bones()
+
+
+func _setup_hitbox_bones() -> void:
+	if skeleton == null:
+		return
+	_hips = skeleton.find_bone("Hips")
+	_head_end = skeleton.find_bone("head_end")
+	if _head_end < 0:
+		_head_end = skeleton.find_bone("Head")
+	_hurt_radius = float(AssetConfig.get_value(config_section, "hurt_radius", 0.3))
+	_hurt_below = float(AssetConfig.get_value(config_section, "hurt_below_hips", 0.3))
+	_hurt_above = float(AssetConfig.get_value(config_section, "hurt_above_head", 0.02))
+	var hb: Variant = AssetConfig.get_value(config_section, "hand_hitbox_bones", [])
+	for bn in hb:
+		var b := skeleton.find_bone(String(bn))
+		if b >= 0:
+			_hand_bones.append(b)
+	_hand_radius = float(AssetConfig.get_value(config_section, "hand_hitbox_radius", 0.12))
+	_hand_extend = float(AssetConfig.get_value(config_section, "hand_hitbox_extend", 0.12))
 
 
 ## Rest-pose height from the highest and lowest bone (world metres).
@@ -172,9 +402,61 @@ func _load_clips() -> void:
 		var a := anim_player.get_animation(c.clip)
 		a.loop_mode = Animation.LOOP_LINEAR if c.get("loop", false) else Animation.LOOP_NONE
 		_strip_root_motion(a)
-	anim_player.playback_default_blend_time = 0.08
-	if has_clip(&"idle"):
-		play(&"idle")
+	_build_tree()
+
+
+func _build_tree() -> void:
+	var bt := AnimationNodeBlendTree.new()
+	_loco = AnimationNodeBlendSpace1D.new()
+	_loco.min_space = 0.0
+	_loco.max_space = 2.0
+	_loco.sync = true
+	var pts := [&"idle", &"walk", &"run"]
+	for i in 3:
+		var an := AnimationNodeAnimation.new()
+		var logical: StringName = pts[i]
+		if not has_clip(logical):  # fall back to the nearest clip that exists
+			logical = &"walk" if has_clip(&"walk") else &"idle"
+		an.animation = _clips[logical].clip if has_clip(logical) else ""
+		_loco.add_blend_point(an, float(i), -1, pts[i])
+	_sync_gait()
+	bt.add_node(&"loco", _loco, Vector2(0, 0))
+	bt.add_node(&"loco_speed", AnimationNodeTimeScale.new(), Vector2(200, 0))
+	bt.connect_node(&"loco_speed", 0, &"loco")
+	_mode_node = AnimationNodeTransition.new()
+	_mode_node.add_input("loco")
+	_mode_node.set_input_reset(0, false)
+	for i in 2:
+		var an := AnimationNodeAnimation.new()
+		_act_nodes.append(an)
+		bt.add_node(StringName("act%d" % i), an, Vector2(0, 150 + i * 150))
+		bt.add_node(StringName("act%d_speed" % i), AnimationNodeTimeScale.new(), Vector2(200, 150 + i * 150))
+		bt.add_node(StringName("act%d_seek" % i), AnimationNodeTimeSeek.new(), Vector2(400, 150 + i * 150))
+		bt.connect_node(StringName("act%d_speed" % i), 0, StringName("act%d" % i))
+		bt.connect_node(StringName("act%d_seek" % i), 0, StringName("act%d_speed" % i))
+		_mode_node.add_input("act%d" % i)
+	bt.add_node(&"mode", _mode_node, Vector2(600, 0))
+	bt.connect_node(&"mode", 0, &"loco_speed")
+	bt.connect_node(&"mode", 1, &"act0_seek")
+	bt.connect_node(&"mode", 2, &"act1_seek")
+	bt.connect_node(&"output", 0, &"mode")
+	tree = AnimationTree.new()
+	tree.name = "AnimTree"
+	# pose updates on the physics tick, before the actors' hit checks (deterministic hits)
+	tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	tree.process_physics_priority = -10
+	tree.tree_root = bt
+	anim_player.get_parent().add_child(tree)
+	tree.root_node = tree.get_path_to(anim_player.get_node(anim_player.root_node))
+	tree.anim_player = tree.get_path_to(anim_player)
+	anim_player.stop()
+	anim_player.active = false
+	tree.active = true
+	# the transition has no state until it is asked for one (without this the
+	# character holds its rest pose until its first action)
+	tree.set("parameters/mode/transition_request", "loco")
+	_in_loco = true
+	locomote(0.0, 1.0, 0.0)
 
 
 ## Clips play in place: the root bone keeps its height motion but not its ground travel.
@@ -226,6 +508,39 @@ func _attach_props() -> void:
 		holder.rotation_degrees = AssetConfig.get_value(section, "offset_rotation_deg", Vector3.ZERO)
 		holder.scale = Vector3.ONE * float(AssetConfig.get_value(section, "size", 0.5)) * inv
 		_apply_toon(prop)
+		if AssetConfig.get_value(section, "shield", false):
+			_shield_holder = holder
+			_shield_bone = skeleton.find_bone(bone)
+			_shield_radius = float(AssetConfig.get_value(section, "shield_radius", 0.2))
+			_shield_center_local = _local_aabb(prop, holder).get_center()
+		if AssetConfig.get_value(section, "weapon", false):
+			weapon_holder = holder
+			_weapon_bone = skeleton.find_bone(bone)
+			_measure_blade(prop, holder, float(AssetConfig.get_value(section, "blade_from", 0.22)))
+
+
+## Blade = the prop mesh's longest axis, from the grip side (origin) to the far end.
+## `from` skips the hilt: the blade starts that fraction of the way to the tip.
+func _measure_blade(prop: Node3D, holder: Node3D, from: float) -> void:
+	var box := AABB()
+	var first := true
+	var inv := holder.global_transform.affine_inverse()
+	for n in _all_children(prop):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var b: AABB = (inv * mi.global_transform) * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	var axis := box.get_longest_axis_index()
+	var lo := box.position[axis]
+	var hi := box.end[axis]
+	var tip := Vector3.ZERO
+	tip[axis] = hi if absf(hi) >= absf(lo) else lo  # the far end from the grip
+	blade_tip_local = tip
+	blade_base_local = tip * from
+	print("[Visual] %s weapon blade: %.2f m long (holder space axis %d)" % [config_section,
+		(holder.global_basis * (blade_tip_local - blade_base_local)).length(), axis])
 
 
 func _apply_toon(root: Node) -> void:

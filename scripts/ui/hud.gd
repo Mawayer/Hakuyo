@@ -1,21 +1,17 @@
 extends CanvasLayer
-## Combat HUD, built in code (no art needed): portrait placeholder, HP / MP bars
-## with ghost bars, radial cooldown icons for Q/E/R, combo counter, monster bar
-## with ghost bar, death prompt. Animates in REAL time (ignores hit stop / slow motion).
+## Combat HUD, built in code (no art needed): portrait placeholder, HP bar with a
+## ghost bar, dash cooldown pip, combo counter, monster bar with ghost bar, death
+## prompt. Animates in REAL time (ignores hit stop).
 
-const SKILL_KEYS := ["Q", "E", "R"]
-const SKILL_NAMES := ["Crescent", "Dash", "Burst"]
 const HP_COLOR := Color(0.9, 0.22, 0.3)
-const MP_COLOR := Color(0.45, 0.4, 1.0)
 const MON_COLOR := Color(0.62, 0.26, 0.95)
 
 var hero: Hero
 var monster: Monster
 var _hp_bar: Bar
-var _mp_bar: Bar
 var _mon_bar: Bar
 var _mon_panel: Control
-var _icons: Array[SkillIcon] = []
+var _dash_pip: DashPip
 var _combo_label: Label
 var _combo_pop := 0.0
 var _death_panel: Control
@@ -40,21 +36,11 @@ func _ready() -> void:
 	_hp_bar.size = Vector2(360, 26)
 	_hp_bar.fill = HP_COLOR
 	root.add_child(_hp_bar)
-	_mp_bar = Bar.new()
-	_mp_bar.position = Vector2(146, 76)
-	_mp_bar.size = Vector2(290, 16)
-	_mp_bar.fill = MP_COLOR
-	root.add_child(_mp_bar)
-
-	# --- skills (bottom-centre)
-	for i in 3:
-		var ic := SkillIcon.new()
-		ic.key = SKILL_KEYS[i]
-		ic.label = SKILL_NAMES[i]
-		ic.size = Vector2(92, 92)
-		ic.position = Vector2(960 - 46 + (i - 1) * 118, 1080 - 178)
-		root.add_child(ic)
-		_icons.append(ic)
+	# dash pip under the HP bar: fills back up as the dash recharges
+	_dash_pip = DashPip.new()
+	_dash_pip.position = Vector2(146, 76)
+	_dash_pip.size = Vector2(150, 34)
+	root.add_child(_dash_pip)
 
 	# --- combo (right)
 	_combo_label = Label.new()
@@ -117,6 +103,7 @@ func _ready() -> void:
 	dl.label_settings = dls
 	_death_panel.add_child(dl)
 
+	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
 	_bind.call_deferred()
 
 
@@ -125,10 +112,8 @@ func _bind() -> void:
 	monster = get_tree().get_first_node_in_group("enemy") as Monster
 	if hero:
 		hero.combo_changed.connect(_on_combo)
-		hero.skill_denied.connect(func(slot: int) -> void: _icons[slot].deny())
-		hero.skill_used.connect(func(slot: int) -> void: _icons[slot].flash())
+		hero.dashed.connect(func() -> void: _dash_pip.used())
 		_hp_bar.snap(hero.hp / hero.max_hp)
-		_mp_bar.snap(hero.mp / hero.max_mp)
 	if monster:
 		_mon_bar.snap(1.0)
 		monster.respawned.connect(func() -> void: _mon_bar.snap(1.0))
@@ -140,11 +125,7 @@ func _process(_delta: float) -> void:
 	_last_us = now
 	if hero:
 		_hp_bar.set_value(hero.hp / hero.max_hp)
-		_mp_bar.set_value(hero.mp / hero.max_mp)
-		for i in 3:
-			var cd := hero.skill_cooldown(i)
-			_icons[i].cooldown = hero.skill_cd[i] / maxf(cd, 0.01)
-			_icons[i].affordable = hero.mp >= hero.skill_cost(i)
+		_dash_pip.cooldown = hero.dash_cooldown_frac()
 		var dead := hero.state == Hero.State.DEAD
 		if dead:
 			_death_t += dt
@@ -155,10 +136,9 @@ func _process(_delta: float) -> void:
 	if monster:
 		_mon_bar.set_value(monster.hp / monster.max_hp)
 		_mon_panel.modulate.a = 0.35 if monster.state == Monster.State.DEAD else 1.0
-	for b in [_hp_bar, _mp_bar, _mon_bar]:
-		b.tick(dt)
-	for ic in _icons:
-		ic.tick(dt)
+	_hp_bar.tick(dt)
+	_mon_bar.tick(dt)
+	_dash_pip.tick(dt)
 	if _combo_pop > 0.0:
 		_combo_pop = maxf(_combo_pop - dt * 5.0, 0.0)
 		_combo_label.scale = Vector2.ONE * (1.0 + 0.35 * _combo_pop)
@@ -227,56 +207,54 @@ class Bar extends Control:
 		draw_style_box(sb, r)
 
 
-## Round skill icon with a radial cooldown sweep, key letter, shake when denied.
-class SkillIcon extends Control:
-	var key := "Q"
-	var label := ""
+## Dash readiness: a capsule pip that empties when used and refills over the cooldown,
+## with a "SPACE  dash" caption. Flashes when it becomes ready again.
+class DashPip extends Control:
 	var cooldown := 0.0  # 1 = just used, 0 = ready
-	var affordable := true
-	var _shake := 0.0
 	var _flash := 0.0
-	var _pts := PackedVector2Array()
-	var _drawn := Vector3(-1, -1, -1)
+	var _was_ready := true
+	var _drawn := Vector2(-1, -1)
+	var _sb_bg: StyleBoxFlat
+	var _sb_fill: StyleBoxFlat
+	var _sb_wait: StyleBoxFlat
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_pts.resize(34)
+		_sb_bg = _box(Color(0.12, 0.07, 0.14, 0.85))
+		_sb_fill = _box(Color(0.98, 0.9, 0.62))
+		_sb_wait = _box(Color(0.5, 0.45, 0.55))
 
-	func deny() -> void:
-		_shake = 1.0
+	func _box(c: Color) -> StyleBoxFlat:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = c
+		sb.set_corner_radius_all(8)
+		return sb
 
-	func flash() -> void:
-		_flash = 1.0
+	func used() -> void:
+		_was_ready = false
 
 	func tick(dt: float) -> void:
-		_shake = maxf(_shake - dt * 3.0, 0.0)
+		var ready := cooldown <= 0.001
+		if ready and not _was_ready:
+			_flash = 1.0
+		_was_ready = ready
 		_flash = maxf(_flash - dt * 4.0, 0.0)
-		var state := Vector3(snappedf(cooldown, 0.005), _shake + _flash, 1.0 if affordable else 0.0)
-		if state != _drawn:
-			_drawn = state
+		var st := Vector2(snappedf(cooldown, 0.01), snappedf(_flash, 0.05))
+		if st != _drawn:
+			_drawn = st
 			queue_redraw()
 
 	func _draw() -> void:
-		var c := size * 0.5 + Vector2(sin(_shake * 40.0) * 7.0 * _shake, 0)
-		var r := size.x * 0.5
-		draw_circle(c, r + 4, Color(0.12, 0.07, 0.14, 0.9))
-		var base := Color(0.55, 0.16, 0.3) if affordable else Color(0.3, 0.27, 0.35)
-		draw_circle(c, r, base)
-		draw_circle(c, r * 0.78, base.lightened(0.15))
-		if cooldown > 0.001:
-			_pts[0] = c
-			for s in 33:
-				var a := -PI * 0.5 + TAU * cooldown * float(s) / 32.0
-				_pts[s + 1] = c + Vector2(cos(a), sin(a)) * r
-			draw_colored_polygon(_pts, Color(0.05, 0.02, 0.08, 0.65))
+		var bar := Rect2(Vector2(0, 4), Vector2(56, 16))
+		draw_style_box(_sb_bg, bar.grow(3))
+		var u := 1.0 - cooldown
+		if u > 0.001:
+			draw_style_box(_sb_fill if cooldown <= 0.001 else _sb_wait, Rect2(bar.position, Vector2(bar.size.x * u, bar.size.y)))
 		if _flash > 0.0:
-			draw_circle(c, r, Color(1, 0.9, 0.95, 0.6 * _flash))
+			draw_rect(bar.grow(2), Color(1, 1, 1, 0.6 * _flash), false, 2.0)
 		var font := ThemeDB.fallback_font
-		draw_string(font, c + Vector2(-r, 14), key, HORIZONTAL_ALIGNMENT_CENTER, r * 2, 40, Color(1, 0.96, 0.98))
-		draw_string_outline(font, c + Vector2(-r - 20, r + 30), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2 + 40, 20, 6, Color(0.2, 0.1, 0.22))
-		draw_string(font, c + Vector2(-r - 20, r + 30), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2 + 40, 20, Color(1.0, 0.95, 1.0))
-		if not affordable:
-			draw_arc(c, r + 1, 0, TAU, 40, Color(0.45, 0.6, 1.0, 0.8), 3.0)
+		draw_string_outline(font, Vector2(66, 19), "SPACE  dash", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.2, 0.1, 0.22))
+		draw_string(font, Vector2(66, 19), "SPACE  dash", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 1))
 
 
 ## Portrait placeholder: a tiny drawn chibi face (silver hair, red scarf).

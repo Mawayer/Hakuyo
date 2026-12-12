@@ -2,7 +2,8 @@ extends Node
 ## Autopilot + benchmark (added by Game for --autopilot / --benchmark).
 ##
 ## The autopilot plays the hero through real input actions: it walks in, chains
-## combos, uses Q/E/R, blocks or dodges the monster's telegraphed attacks.
+## combos, and against the monster's telegraphed attacks it either holds block or
+## dashes through, then punishes the recovery.
 ## God mode stays on so a run never ends early. Aim goes through the hero's aim
 ## override, so the real mouse cursor is never moved.
 ##
@@ -25,7 +26,7 @@ var _rig: Node
 var _pressed := {}
 var _release_next: Array[StringName] = []
 var _think := 0.0
-var _skill_timer := 2.0
+var _dash_timer := 2.0
 var _defend_choice := 0
 var _defended := false
 
@@ -86,25 +87,25 @@ func _drive(delta: float) -> void:
 	_hero.aim_override = _monster.global_position
 	var alive := _monster.state != Monster.State.DEAD
 
-	# --- defend against the telegraphed attack (alternate perfect block / dodge)
+	# --- defend against the telegraphed attack (alternate block / dash through)
 	if alive and _monster.state == Monster.State.WINDUP and dist < 3.0:
 		var t := Game.tuning
 		if _monster.state_time >= t.monster_windup - 0.1 and not _defended:
 			_defended = true
-			_defend_choice = (_defend_choice + 1) % 3
-			if _defend_choice == 2:
-				_steer(dir.cross(Vector3.UP))
-				_tap(&"dodge")
+			_defend_choice = (_defend_choice + 1) % 2
+			if _defend_choice == 1:
+				_steer(dir)  # dash through the swipe
+				_tap(&"dash")
 			else:
 				_hold(&"block", true)
-		if _defend_choice != 2 or not _defended:
+		if _defend_choice == 0 or not _defended:
 			_steer(Vector3.ZERO)
 			return
 	else:
 		_defended = false
 		if _pressed.has(&"block") and _hero.state_time > 0.35:
 			_hold(&"block", false)
-			_tap(&"attack")  # counter if the window is open
+			_tap(&"attack")  # punish the recovery
 
 	if not alive:
 		# circle the arena while it respawns
@@ -112,18 +113,15 @@ func _drive(delta: float) -> void:
 		_steer((tang - _hero.global_position * 0.15).normalized())
 		return
 	_think -= delta
-	_skill_timer -= delta
+	_dash_timer -= delta
 	if dist > 1.25:
 		_steer(dir)
-		if _skill_timer <= 0.0 and dist < 4.5:
-			_skill_timer = 2.5
-			_tap(&"skill_1" if dist > 2.5 else &"skill_2")
+		if _dash_timer <= 0.0 and dist > 3.0:
+			_dash_timer = 2.5
+			_tap(&"dash")  # dash in to close the gap
 		return
 	_steer(Vector3.ZERO)
-	if _skill_timer <= 0.0:
-		_skill_timer = 3.0
-		_tap(&"skill_3")
-	elif _think <= 0.0:
+	if _think <= 0.0:
 		_think = 0.22
 		_tap(&"attack")
 

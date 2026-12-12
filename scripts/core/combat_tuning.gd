@@ -20,8 +20,9 @@ extends Resource
 ## Half the floor side length (4.5 = 9x9 m floor).
 @export var arena_half_extent := 4.5
 
-@export_group("Movement")
-@export var move_speed := 4.2
+@export_group("Movement (F1 Movement Lab edits these live)")
+## Top speed (m/s). 3.0 = a jog.
+@export var move_speed := 3.0
 ## m/s^2 when speeding up.
 @export var acceleration := 32.0
 ## m/s^2 when stopping.
@@ -31,6 +32,14 @@ extends Resource
 @export var vertical_speed_scale := 1.0
 ## Cursor closer than this to the hero = keep the current facing.
 @export var aim_deadzone := 0.4
+## Leg animation at top speed: 0 = the walk clip, 1 = the run clip, in between = a jog (a mix of both).
+@export_range(0.0, 1.0) var jog_blend := 0.6
+## Leg animation speed multiplier. 1.0 = feet matched to ground speed; raise for quicker steps.
+@export var loco_anim_rate := 1.0
+## Animation choices (names of clips in hero.glb).
+@export var hero_idle_clip := "idle_calm"
+@export var hero_run_clip := "run"
+@export var hero_dash_clip := "dash_a"
 
 @export_group("Input")
 ## A press is remembered this long, so it fires as soon as the current action allows.
@@ -39,9 +48,10 @@ extends Resource
 @export_group("Combo (per hit: 1, 2, 3)")
 ## Total length of each attack.
 @export var combo_duration := PackedFloat32Array([0.40, 0.42, 0.62])
-## When the hitbox turns on / off (seconds into the attack).
+## When the blade reaches its impact frame (seconds into the attack). The clip is sped up to
+## match. The blade can hit during the clip's measured hit window around that frame
+## (hit_start / hit_end in assets.cfg), wherever the sword actually is.
 @export var combo_active_start := PackedFloat32Array([0.09, 0.09, 0.16])
-@export var combo_active_end := PackedFloat32Array([0.19, 0.19, 0.28])
 ## From this time a buffered attack chains into the next hit.
 @export var combo_chain_start := PackedFloat32Array([0.20, 0.20, 0.40])
 ## From this time moving cancels the recovery.
@@ -50,9 +60,6 @@ extends Resource
 @export var combo_lunge_distance := PackedFloat32Array([0.45, 0.5, 0.85])
 @export var combo_lunge_time := PackedFloat32Array([0.10, 0.10, 0.14])
 @export var combo_damage := PackedFloat32Array([10.0, 12.0, 24.0])
-## Reach from the hero's centre, and the swing arc width in degrees.
-@export var combo_range := PackedFloat32Array([1.55, 1.55, 1.8])
-@export var combo_arc_deg := PackedFloat32Array([130.0, 130.0, 170.0])
 ## Knockback speed given to the target (m/s, decays with knockback_friction).
 @export var combo_knockback := PackedFloat32Array([2.5, 3.0, 7.5])
 ## How long the target is staggered.
@@ -75,70 +82,21 @@ extends Resource
 @export var block_move_speed_mult := 0.35
 ## Push-back when blocking a hit (m/s).
 @export var block_knockback := 2.0
-## Pressing block this long (or less) before the hit lands = PERFECT block.
-@export var perfect_block_window := 0.18
-## Slow motion after a perfect block.
-@export var perfect_slowmo_scale := 0.25
-@export var perfect_slowmo_duration := 0.4
-## After a perfect block, LMB within this time = counter attack.
-@export var counter_window := 1.0
-@export var counter_damage_mult := 2.0
-## How long the monster is stunned after being perfect-blocked.
-@export var perfect_block_stun := 1.1
-
-@export_group("Dodge")
-@export var dodge_distance := 3.0
-@export var dodge_duration := 0.36
-## Invulnerable between these times (seconds into the roll).
-@export var dodge_iframe_start := 0.0
-@export var dodge_iframe_end := 0.3
-@export var dodge_cooldown := 0.55
-## From this time an attack can cancel the end of the roll.
-@export var dodge_attack_cancel := 0.26
+@export_group("Dash (Space): the dodge")
+@export var dash_distance := 2.6
+## Time to cover dash_distance. Invulnerable for all of it.
+@export var dash_duration := 0.2
+## Short slow-down after the dash before you can move freely.
+@export var dash_recovery := 0.1
+@export var dash_cooldown := 0.45
+## From this time (seconds into the dash) an attack can cut the dash short.
+@export var dash_attack_cancel := 0.14
 
 @export_group("Hero")
 @export var hero_max_hp := 100.0
 @export var hero_hurt_duration := 0.32
 ## Invulnerability after being hit (prevents stun-lock).
 @export var hero_hurt_iframes := 0.8
-
-@export_group("Mana")
-@export var hero_max_mp := 100.0
-## Mana per second.
-@export var mp_regen := 7.0
-## Mana gained per combo hit that lands.
-@export var mp_per_hit := 4.0
-
-@export_group("Skill Q: crescent slash (a travelling wave)")
-@export var skill_q_cost := 25.0
-@export var skill_q_cooldown := 3.0
-@export var skill_q_damage := 22.0
-## Time before the wave leaves, and total time the hero is busy.
-@export var skill_q_windup := 0.12
-@export var skill_q_duration := 0.4
-@export var skill_q_speed := 10.0
-@export var skill_q_range := 6.0
-## Hit radius of the wave.
-@export var skill_q_width := 0.95
-
-@export_group("Skill E: dash strike")
-@export var skill_e_cost := 30.0
-@export var skill_e_cooldown := 5.0
-@export var skill_e_damage := 26.0
-@export var skill_e_distance := 3.6
-@export var skill_e_dash_time := 0.18
-@export var skill_e_duration := 0.42
-## Hit radius along the dash path.
-@export var skill_e_width := 0.85
-
-@export_group("Skill R: area burst")
-@export var skill_r_cost := 50.0
-@export var skill_r_cooldown := 9.0
-@export var skill_r_damage := 40.0
-@export var skill_r_radius := 2.6
-@export var skill_r_windup := 0.35
-@export var skill_r_duration := 0.75
-@export var skill_r_knockback := 9.0
 
 @export_group("Monster")
 @export var monster_max_hp := 160.0
@@ -148,18 +106,17 @@ extends Resource
 @export var monster_notice_time := 0.45
 @export var monster_move_speed := 2.1
 @export var monster_turn_speed_deg := 320.0
-## Starts its attack when the hero is this close.
+## Starts its attack when the hero is this close (centre to centre). Capped at the swipe's
+## real reach (measured hand path + lunge + hand and body radii), so it never swings short.
 @export var monster_attack_range := 1.5
 ## Telegraph time: the floor marker fills up, then the attack lands. Turns slowly meanwhile.
 @export var monster_windup := 0.7
 @export var monster_windup_turn_deg := 80.0
 @export var monster_attack_duration := 0.4
+## When the swipe's impact frame lands (seconds into the attack, after the wind-up).
 @export var monster_attack_active_start := 0.08
-@export var monster_attack_active_end := 0.2
 @export var monster_lunge_distance := 1.1
 @export var monster_lunge_time := 0.14
-@export var monster_attack_reach := 1.35
-@export var monster_attack_arc_deg := 110.0
 @export var monster_damage := 14.0
 @export var monster_knockback := 5.0
 @export var monster_hitstop := 0.07
