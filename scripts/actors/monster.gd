@@ -59,6 +59,7 @@ func _ready() -> void:
 	max_hp = Game.tuning.monster_max_hp
 	hp = max_hp
 	telegraph.visible = false
+	_prewarm_frames = 3  # draw the telegraph (shader compile) under the floor for a few frames
 	_apply_telegraph_shape()
 	Game.tuning_reloaded.connect(_apply_telegraph_shape)
 
@@ -376,8 +377,14 @@ func _apply_telegraph_shape() -> void:
 	mat.set_shader_parameter("arc_deg", t.monster_attack_arc_deg)
 
 
+var _prewarm_frames := 0
 func _update_telegraph(delta: float) -> void:
 	var t := Game.tuning
+	if _prewarm_frames > 0:
+		_prewarm_frames -= 1
+		telegraph.visible = true
+		telegraph.position.y = -0.5 if _prewarm_frames > 0 else 0.03
+		return
 	var show := state == State.WINDUP or (state == State.ATTACK and state_time < t.monster_attack_active_end + 0.12)
 	telegraph.visible = show
 	if not show:

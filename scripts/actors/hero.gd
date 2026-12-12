@@ -32,6 +32,9 @@ var aim_point := Vector3.ZERO
 ## Unit vector on XZ toward the cursor (or current facing inside the dead zone).
 var aim_dir := Vector3.FORWARD
 var move_input := Vector3.ZERO
+## Autopilot/benchmark: aim at this point instead of the mouse.
+var aim_override_on := false
+var aim_override := Vector3.ZERO
 
 var hp := 100.0
 var max_hp := 100.0
@@ -97,6 +100,14 @@ func _ready() -> void:
 	block_shield.visible = false
 	debug_arc.visible = false
 	Fx.prewarm.call_deferred(global_position)
+	var t := Game.tuning
+	for i in 3:
+		Fx.warm_arc(t.combo_range[i] * 0.9, t.combo_arc_deg[i], 0.6 if i == 2 else 0.45)
+	Fx.warm_arc(1.0, 150.0, 0.5)
+	Fx.warm_arc(0.85, 120.0, 0.3)
+	Fx.warm_arc(1.4, 150.0, 0.45)
+	Fx.warm_arc(t.skill_r_radius * 0.9, 340.0, 0.7)
+	Fx.warm_arc(t.monster_attack_reach * 0.8, 100.0, 0.3)
 
 
 # ================================================================ main loop
@@ -207,7 +218,7 @@ func _read_move_input() -> Vector3:
 func _update_aim() -> void:
 	if _rig == null:
 		return
-	aim_point = _rig.screen_to_ground(get_viewport().get_mouse_position())
+	aim_point = aim_override if aim_override_on else _rig.screen_to_ground(get_viewport().get_mouse_position())
 	var to := CombatMath.flat(aim_point - global_position)
 	if to.length() < Game.tuning.aim_deadzone:
 		aim_dir = forward()
@@ -248,8 +259,13 @@ func _accelerate(target_v: Vector3, delta: float) -> void:
 	_move_vel = _move_vel.move_toward(target_v, rate * delta)
 
 
+## Enemies are persistent nodes (the monster respawns in place), so the list is
+## cached; it is rebuilt only if one is freed.
+var _enemy_cache: Array[Node] = []
 func _enemies() -> Array[Node]:
-	return get_tree().get_nodes_in_group("enemy")
+	if _enemy_cache.is_empty() or not is_instance_valid(_enemy_cache[0]):
+		_enemy_cache = get_tree().get_nodes_in_group("enemy")
+	return _enemy_cache
 
 
 # ================================================================ transitions

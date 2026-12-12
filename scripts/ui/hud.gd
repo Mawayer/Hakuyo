@@ -52,7 +52,7 @@ func _ready() -> void:
 		ic.key = SKILL_KEYS[i]
 		ic.label = SKILL_NAMES[i]
 		ic.size = Vector2(92, 92)
-		ic.position = Vector2(960 - 160 + i * 110 - 46 + 50, 1080 - 150)
+		ic.position = Vector2(960 - 46 + (i - 1) * 118, 1080 - 178)
 		root.add_child(ic)
 		_icons.append(ic)
 
@@ -178,6 +178,7 @@ class Bar extends Control:
 	var value := 1.0
 	var ghost := 1.0
 	var _hold := 0.0
+	var _sb := {}  # colour key -> StyleBoxFlat, built once (no per-draw allocation)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -216,9 +217,13 @@ class Bar extends Control:
 			_rounded(Rect2(Vector2(4, 3), Vector2(maxf(size.x * value - 8, 0), size.y * 0.3)), Color(1, 1, 1, 0.22), rad * 0.4)
 
 	func _rounded(r: Rect2, c: Color, rad: float) -> void:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = c
-		sb.set_corner_radius_all(int(rad))
+		var key := c.to_rgba32() ^ (int(rad) << 1)
+		var sb: StyleBoxFlat = _sb.get(key)
+		if sb == null:
+			sb = StyleBoxFlat.new()
+			sb.bg_color = c
+			sb.set_corner_radius_all(int(rad))
+			_sb[key] = sb
 		draw_style_box(sb, r)
 
 
@@ -230,9 +235,12 @@ class SkillIcon extends Control:
 	var affordable := true
 	var _shake := 0.0
 	var _flash := 0.0
+	var _pts := PackedVector2Array()
+	var _drawn := Vector3(-1, -1, -1)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pts.resize(34)
 
 	func deny() -> void:
 		_shake = 1.0
@@ -243,7 +251,10 @@ class SkillIcon extends Control:
 	func tick(dt: float) -> void:
 		_shake = maxf(_shake - dt * 3.0, 0.0)
 		_flash = maxf(_flash - dt * 4.0, 0.0)
-		queue_redraw()
+		var state := Vector3(snappedf(cooldown, 0.005), _shake + _flash, 1.0 if affordable else 0.0)
+		if state != _drawn:
+			_drawn = state
+			queue_redraw()
 
 	func _draw() -> void:
 		var c := size * 0.5 + Vector2(sin(_shake * 40.0) * 7.0 * _shake, 0)
@@ -253,17 +264,17 @@ class SkillIcon extends Control:
 		draw_circle(c, r, base)
 		draw_circle(c, r * 0.78, base.lightened(0.15))
 		if cooldown > 0.001:
-			var pts := PackedVector2Array([c])
-			var steps := 32
-			for s in steps + 1:
-				var a := -PI * 0.5 + TAU * cooldown * float(s) / steps
-				pts.append(c + Vector2(cos(a), sin(a)) * r)
-			draw_colored_polygon(pts, Color(0.05, 0.02, 0.08, 0.65))
+			_pts[0] = c
+			for s in 33:
+				var a := -PI * 0.5 + TAU * cooldown * float(s) / 32.0
+				_pts[s + 1] = c + Vector2(cos(a), sin(a)) * r
+			draw_colored_polygon(_pts, Color(0.05, 0.02, 0.08, 0.65))
 		if _flash > 0.0:
 			draw_circle(c, r, Color(1, 0.9, 0.95, 0.6 * _flash))
 		var font := ThemeDB.fallback_font
 		draw_string(font, c + Vector2(-r, 14), key, HORIZONTAL_ALIGNMENT_CENTER, r * 2, 40, Color(1, 0.96, 0.98))
-		draw_string(font, c + Vector2(-r - 20, r + 30), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2 + 40, 20, Color(0.95, 0.9, 1.0))
+		draw_string_outline(font, c + Vector2(-r - 20, r + 30), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2 + 40, 20, 6, Color(0.2, 0.1, 0.22))
+		draw_string(font, c + Vector2(-r - 20, r + 30), label, HORIZONTAL_ALIGNMENT_CENTER, r * 2 + 40, 20, Color(1.0, 0.95, 1.0))
 		if not affordable:
 			draw_arc(c, r + 1, 0, TAU, 40, Color(0.45, 0.6, 1.0, 0.8), 3.0)
 

@@ -2,10 +2,10 @@
 // UV.y across the ribbon (0 = inner edge, 1 = outer edge).
 // progress (0..1) sweeps a bright head along the arc with a fading tail.
 shader_type spatial;
-render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
 
 uniform vec4 core_color : source_color = vec4(1.0, 0.97, 0.98, 1.0);
-uniform float tail_length = 0.6;
+uniform float tail_length = 0.75;
 uniform float glow_strength = 0.75;
 
 instance uniform float progress : instance_index(0) = 0.0;

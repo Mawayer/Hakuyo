@@ -48,6 +48,11 @@ func _ready() -> void:
 			quality = Quality.LOW
 		elif arg == "--debug":
 			debug_draw = true
+		elif arg == "--benchmark" or arg == "--autopilot":
+			automated = true
+			var bm: Node = load("res://scripts/core/benchmark.gd").new()
+			bm.set("measure", arg == "--benchmark")
+			add_child.call_deferred(bm)
 		elif arg == "--autotest":
 			automated = true
 			var at: Node = load("res://scripts/core/autotest.gd").new()

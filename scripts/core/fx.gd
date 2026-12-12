@@ -28,7 +28,7 @@ var _slash_t: Array[float] = []
 var _slash_life: Array[float] = []
 var _slash_vel: Array[Vector3] = []
 var _slash_next := 0
-var _arc_meshes := {}  # "arc_deg:radius:width" -> ArrayMesh
+var _arc_meshes := {}  # Vector3i(arc_deg, radius cm, width cm) -> ArrayMesh
 
 var _ring_mat: ShaderMaterial
 var _rings: Array[MeshInstance3D] = []
@@ -189,7 +189,7 @@ func _process(delta: float) -> void:
 ## velocity != 0 makes it travel (crescent wave skill).
 func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, width: float,
 		color: Color, life: float, mirror := false, tilt := 0.55, velocity := Vector3.ZERO) -> void:
-	var key := "%d:%.2f:%.2f" % [int(arc_deg), radius, width]
+	var key := Vector3i(int(arc_deg), int(radius * 100.0), int(width * 100.0))
 	if not _arc_meshes.has(key):
 		_arc_meshes[key] = _build_arc(arc_deg, radius, width)
 	var i := _slash_next
@@ -318,6 +318,13 @@ func prewarm(at: Vector3) -> void:
 	ring(hidden, 1.0, COLOR_RED, 0.05)
 	sparks(hidden, Vector3.FORWARD, COLOR_RED)
 	text(hidden, "0", COLOR_WHITE, 1.0, 0.05)
+
+
+## Builds an arc mesh ahead of time so the first swing does not pay for it.
+func warm_arc(radius: float, arc_deg: float, width: float) -> void:
+	var key := Vector3i(int(arc_deg), int(radius * 100.0), int(width * 100.0))
+	if not _arc_meshes.has(key):
+		_arc_meshes[key] = _build_arc(arc_deg, radius, width)
 
 
 func _camera_rig() -> Node:

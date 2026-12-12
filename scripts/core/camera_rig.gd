@@ -20,6 +20,9 @@ var _punch := 0.0
 
 
 func _ready() -> void:
+	# Moved in _process on real time (follow, shake, zoom punch) and follows the
+	# hero's interpolated transform, so the rig itself is not physics-interpolated.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_noise.frequency = 0.08
 	_noise.fractal_octaves = 1
 	if not target_path.is_empty():
