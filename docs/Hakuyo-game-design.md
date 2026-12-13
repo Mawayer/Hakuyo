@@ -156,7 +156,7 @@ Keys are bound by physical position, so they work on any keyboard layout. Key re
 
 ### Basic attack
 
-A three-hit combo on the left mouse button. The first two hits are quick; the third is a heavy finisher with a longer lunge and more knockback. Presses are buffered for 0.25 s, and the attack snaps up to 25° toward an enemy in front. Attacks can be cancelled into movement. Damage is a multiple of the weapon hit, which grows with level and gear (see Progression).
+A three-hit combo on the left mouse button. The first two hits are quick; the third is a heavy finisher with a longer lunge and more knockback. Presses are buffered for 0.25 s, the next hit can chain from 0.30 s, and the attack snaps up to 25° toward an enemy in front. Attacks can be cancelled into movement. Damage is a multiple of the weapon hit, which grows with level and gear (see Progression).
 
 **Decided:** hit timings and hitboxes are measured from the animation clips and stored in `config/assets.cfg`. Hits 1 and 2 below show the measured values; hit 3 shows the target.
 
@@ -170,7 +170,7 @@ Reach is how far the blade goes, not counting the lunge.
 
 **Decided, not built:** hit 3 is a wide sweep. The POC's overhead chop (27° arc, 0.68 m reach) is re-animated to about 170° and 1.80 m before packs are built (Phase 3).
 
-Critical hits happen 15% of the time for 1.6× damage and show as larger gold numbers. The POC uses fixed damage of 10, 12 and 24 and must change to the multiples above.
+Critical hits happen 15% of the time for 1.6× damage and show as larger gold numbers. The POC's sword uses fixed damage of 14, 16 and 30 and must change to the multiples above.
 
 ### Block
 
@@ -236,7 +236,7 @@ The POC has no skills: the three it had were removed, and these are built in Pha
 
 ### Monster behaviour
 
-Monsters are masked cultists. The built melee cultist idles until the hero is within 7 m, pauses 0.45 s, chases at 2.1 m/s, stops in range and winds up for 0.7 s while a violet sector fills on the floor. The swipe lunges 1.1 m. It then recovers for 0.75 s, which is the player's punish window. After any hit the hero is invulnerable for 0.8 s, so there is no stun-lock. A monster can be stunned, dissolves into violet motes on death and respawns about 60 s after its pack is cleared.
+Monsters are masked cultists. The built melee cultist idles until the hero is within 7 m, pauses 0.45 s, chases at 2.1 m/s, stops in range and winds up for 0.7 s while a violet sector fills on the floor. The swipe lunges 1.1 m. It then recovers for 0.75 s, which is the player's punish window. After any hit the hero is invulnerable for 0.8 s, so there is no stun-lock. A monster can be staggered, dissolves into violet motes on death and respawns about 60 s after its pack is cleared.
 
 | Role | Status | Behaviour |
 | --- | --- | --- |
@@ -295,7 +295,7 @@ The first island has a level cap of 10 and takes 8 to 9 hours. Levels come from 
 | Dungeon clears | 20% | 3,225 | 3 | 975, 1,000 and 1,250 |
 | Total | 100% | 15,655 |  | The level bars need 15,260; the 2.6% extra is margin for rounding and a death |
 
-A dungeon is the densest content: about 22 minutes pay 975 to 1,250 EXP, around 1.4 times the questing rate, and it holds the boss. With 30% on side quests, a player who skips them all still reaches level 8 from story, dungeons and kills, so the story never forces side content; level 10 needs most of it. The third dungeon's clear lifts the hero to level 10, and the first dungeon's clear lifts him to level 5.
+A dungeon is the densest content: about 22 minutes pay 975 to 1,250 EXP, about 1.5 to 1.7 times the questing rate, and it holds the boss. With 30% on side quests, a player who skips them all still reaches level 8 from story, dungeons and kills, so the story never forces side content; level 10 needs most of it. The third dungeon's clear lifts the hero to level 10, and the first dungeon's clear lifts him to level 5.
 
 ### Level table
 
@@ -312,7 +312,7 @@ A dungeon is the densest content: about 22 minutes pay 975 to 1,250 EXP, around 
 | 9 | 3,010 | 12,250 | 114 | 54 | 7 to 14 | 388 |
 | 10 | cap | 15,260 | 122 | 57 | 8 to 15 | 463 |
 
-Formulas for the data file: EXP to next = 800 × 1.18^(level − 1), rounded to the nearest 10; HP = 50 + 8 × (level − 1); MP = 30 + 3 × (level − 1); weapon hit low = 3 + 0.55 × (level − 1) and high = 7 + 0.9 × (level − 1), both rounded for display. Quest EXP rises evenly from the first to the last quest of its kind, rounded to 5. The time column is minutes of play for a player who does all the content in order without dying. A level takes about 30 minutes at the start and about 75 at the end.
+Formulas for the data file: EXP to next = 800 × 1.18^(level − 1), rounded to the nearest 10; HP = 50 + 8 × (level − 1); MP = 30 + 3 × (level − 1); weapon hit low = 3 + 0.55 × (level − 1) and high = 7 + 0.9 × (level − 1), both rounded for display. Quest EXP rises evenly from the first to the last quest of its kind, rounded to 5. The time column is minutes of play for a player who does all the content in order without dying (worked out before the latest quest values, so it can be a few minutes off). A level takes about 30 minutes at the start and about 75 at the end.
 
 ### Content plan
 
@@ -362,7 +362,7 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 - **Decided:** monsters drop coins, 60% of the time, by tier (2, 4 and 7 coins); quests and boss chests also pay coins. Coins are picked up with F, like loot.
 - **Decided:** there is one coin unit, named coins.
 - **Decided:** one merchant buys junk and sells potions, gear and bags. **Proposal:** Old Haru is the first seller, since he already fines the knight.
-- **Decided:** coin sinks in chapter 1 are merchant gear and potions, bag upgrades, Checkpoint Scrolls and Kintsugi mending.
+- **Decided:** coin sinks in chapter 1 are merchant gear and potions, bag upgrades, Checkpoint Scrolls and Kintsugi mending and upgrades.
 
 ### Potions
 
@@ -436,7 +436,7 @@ Characters are made with Meshy from Nano Banana concept images (front and back),
 
 ### Audio
 
-Japanese instruments with dark ambience (shamisen, taiko, flute, drones), one looping track per area. The POC has 17 generated placeholder sound files that real sounds replace by name.
+Japanese instruments with dark ambience (shamisen, taiko, flute, drones), one looping track per area. The POC has 12 generated placeholder sound files that real sounds replace by name.
 
 ### Performance
 
