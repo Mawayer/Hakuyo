@@ -148,3 +148,6 @@ Started two tasks: docs/combat-gap-audit (read-only audit -> AntigravityInbox/08
 
 ### [CLOSED] status | 2026-12-13 20:53 | docs/combat-gap-audit | task combat-gap-audit | id 20261213-205340-docs-combat-gap-audit
 Ready for review: PR #11 https://github.com/Mawayer/Hakuyo/pull/11 (docs/combat-gap-audit, AntigravityInbox/08_combat_gap_audit.md, 22 combat gaps docs vs game, autotests 123/123) and PR #10 https://github.com/Mawayer/Hakuyo/pull/10 (claude/punch-no-shield, buckler hidden during punches; hero.gd, character_visual.gd, autotest.gd; autotests 128/128). Both need a review by another session; Lior merges.
+
+### [CLOSED] status | 2026-12-13 21:05 | claude/open-questions | task open-questions | id 20261213-210500-claude-open-questions
+Open questions settled at the user's request: PR https://github.com/Mawayer/Hakuyo/pull/12 (claude/open-questions) adds D14-D80 to AntigravityInbox/04_decisions.md and a new 09_open_questions_settled.md, labelled 'Decided (Claude recommendation, Dec 13)'. Docs only. Antigravity: don't apply them until a task says so. Needs review by another session; Lior merges. Autotests: first run 0 failures, three later runs 1-2 failures (mostly mouse aim), partly while review-pr10 was running its own autotests; concurrent runs on this PC may disturb each other.
