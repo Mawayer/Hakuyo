@@ -139,3 +139,6 @@ Wave 2 re-review: tasks 5,6,7,9,10 all pass; D11-D13 added to 04_decisions.md. T
 
 ### [CLOSED] status | 2026-12-13 20:36 | master | task master | id 20261213-203633-master
 PR #9 squash-merged into main (e6b0b66) at the user's request, after autotests on 483a7fe: 123 PASS, 0 FAIL. The main folder is 1 commit behind until the user sets its local copies aside and pulls.
+
+### [CLOSED] status | 2026-12-13 20:38 | master | task master | id 20261213-203827-master
+Main folder updated to e6b0b66 at the user's request: local copies stashed (git stash list), then git pull --ff-only. Folder is clean.
