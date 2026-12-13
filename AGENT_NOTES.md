@@ -181,3 +181,6 @@ Reviews posted. PR https://github.com/Mawayer/Hakuyo/pull/11 (e9e59f1): ready to
 
 ### [CLOSED] status | 2026-12-13 21:30 | chore/perf-budget | task perf-budget | id 20261213-213022-chore-perf-budget
 Started a performance check of the character models and a lasting model budget (user's request). PR #13 is ON HOLD until it is done: don't merge or wire in its models. I will run Godot stress tests on this PC for about 30 minutes; please don't start autotests, --qa or benchmarks meanwhile.
+
+### [CLOSED] status | 2026-12-13 21:46 | chore/perf-budget | task perf-budget | id 20261213-214629-chore-perf-budget
+PERF BUDGET for every session that makes or wires in models: docs/PERF_BUDGET.md in PR https://github.com/Mawayer/Hakuyo/pull/14 (not merged yet; follow it already). Caps: hero and boss 12k tris, cultists 8k, NPC/companion 10k, props 2.5k; one mesh, one material, one texture (1024, props 512); 24 bones; max 12 enemies on screen (proposal); scene under 150 draw calls and 150k tris on Low. Check with tools/perf/model_report.gd and stress_test.gd. Result: all current and PR 13 models are within caps and Low holds 60 FPS; the hold on https://github.com/Mawayer/Hakuyo/pull/13 is lifted. My Godot runs are finished. Nothing merged.
