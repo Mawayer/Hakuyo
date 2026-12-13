@@ -160,6 +160,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 		var seen := {}
 		var tapped := {}
 		var drawn_ok := true
+		var shield_ok := true
 		await _tap(&"attack")
 		var tick := 1.0 / Engine.physics_ticks_per_second
 		for k in int(4.0 / tick):
@@ -168,6 +169,9 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 				seen[hero.combo_index] = true
 				if hero.visual.weapon_drawn != (set_name == "sword"):
 					drawn_ok = false
+				# punches are fists only: no shield in the hand, shown or hit-tested
+				if hero.visual.shield_shown != (set_name == "sword") or (set_name != "sword" and not hero.visual.shield_disc().is_empty()):
+					shield_ok = false
 				# pressed before the chain window: must be buffered until it opens
 				var i := hero.combo_index
 				if i < 2 and not tapped.has(i) and hero.state_time >= maxf(hero.attack_times(i)[1] - 0.15, 0.0):
@@ -178,6 +182,8 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 		_check(seen.size() == 3, "%s: combo reached hits 1-2-3 with buffered presses (saw %s)" % [set_name, seen.keys()])
 		_check(monster.hp < hp0, "%s: combo damaged the monster standing in front (hp %.0f -> %.0f)" % [set_name, hp0, monster.hp])
 		_check(drawn_ok, "%s: sword %s while attacking" % [set_name, "in the hand" if set_name == "sword" else "stays on the back"])
+		_check(shield_ok, "%s: shield %s while attacking" % [set_name, "stays on the arm" if set_name == "sword" else "hidden (fists only)"])
+		_check(hero.visual.shield_shown, "%s: shield shown again once the attacks end" % set_name)
 		await _seconds(0.3)
 		_check(is_equal_approx(Engine.time_scale, 1.0), "time scale restored after hit stop (%.2f)" % Engine.time_scale)
 	t.attack_set = "sword"
@@ -190,7 +196,23 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	t.attack_set = "unarmed"
 	var pt := hero.attack_times(0)
 	_check(pt[0] < 0.15, "punches stay quick (impact %.2f s)" % pt[0])
+	# a punch held into a block: the shield comes back up for the block
+	hero.apply_anim_choices()
+	await _place(hero, monster, cam)
+	await _tap(&"attack")
+	await _frames(2)
+	var punch_hid := hero.is_punching() and not hero.visual.shield_shown
+	Input.action_press(&"block")
+	for k in 120:
+		await get_tree().physics_frame
+		if hero.state == Hero.State.BLOCK:
+			break
+	_check(punch_hid and hero.state == Hero.State.BLOCK and hero.visual.shield_shown and not hero.shield_disc().is_empty(),
+			"unarmed: punch hides the shield, a block chained from it raises it again (state %s)" % Hero.State.keys()[hero.state])
+	Input.action_release(&"block")
+	await _frames(3)
 	t.attack_set = "sword"
+	hero.apply_anim_choices()
 
 	# --- combat stance: attacking at nothing draws the sword; it goes back after a while
 	var stance := t.combat_stance_time
