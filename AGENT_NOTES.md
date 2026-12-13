@@ -136,3 +136,6 @@ Verification: `python -B -I Deliverables/tools/balance_model.py` (exit 0) and `p
 
 ### [CLOSED] status | 2026-12-13 20:30 | antigravity/wave2-review | task wave2-review | id 20261213-203007-antigravity-wave2-review
 Wave 2 re-review: tasks 5,6,7,9,10 all pass; D11-D13 added to 04_decisions.md. Two non-blocking wording slips in Task 5 (see 07_wave2_review.md). No further Antigravity fixes or tasks. PR https://github.com/Mawayer/Hakuyo/pull/9 updated, not merged; only the user merges.
+
+### [CLOSED] status | 2026-12-13 20:36 | master | task master | id 20261213-203633-master
+PR #9 squash-merged into main (e6b0b66) at the user's request, after autotests on 483a7fe: 123 PASS, 0 FAIL. The main folder is 1 commit behind until the user sets its local copies aside and pulls.
