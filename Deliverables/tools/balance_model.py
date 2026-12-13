@@ -345,7 +345,7 @@ def render_report(cfg: dict) -> str:
         f"**{full_10slot_shop:,}** coins (income covers `{tot_income / full_10slot_shop * 100:.1f}%`, so the player must choose)."
     )
     lines.append(
-        f"- **6-slot Chapter 1 active subset (`Proposal (Q13)`)** (T1 `{t1_ch1}` + T2 `{t2_ch1}` + T3 `{t3_ch1}` + Bags `{bags_all}` + `{plug}` consumables plug): "
+        f"- **6-slot Chapter 1 active subset (`Decided (04_decisions D5)`)** (T1 `{t1_ch1}` + T2 `{t2_ch1}` + T3 `{t3_ch1}` + Bags `{bags_all}` + `{plug}` consumables plug): "
         f"**{ch1_6slot_shop:,}** coins (leaves ~`{tot_income - ch1_6slot_shop:+,.0f}` coins for Kintsugi mending & Checkpoint Scrolls)."
     )
     lines.append("")

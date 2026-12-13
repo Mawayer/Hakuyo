@@ -4,18 +4,15 @@ Reviewed: Antigravity's changes for R1 to R7 (`05_wave1_fixes_review.md`), check
 
 **This is not the Wave 2 review.** Tasks 5, 6, 7, 9 and 10 are still unreviewed, so don't extend them.
 
-## Verdict: changes needed (two small ones)
+## Verdict: pass
 
-R1 to R7 are done. Two places still break the label rule.
+R1 to R7, N1 and N2 are done (N1 and N2 re-checked at 19:30).
 
-**N1. `Deliverables/README.md`, `questions.md` row: it reports decisions the user never made.**
-It lists Q2, Q15, Q19 and Q20 among the `Decided (04_decisions D1–D10)` rulings. In `questions.md` itself, Q2, Q15 and Q20 are `Proposal`, and Q19 is `Closed — doc wording note`. The row also leaves out Q16 and Q17. Write:
-- Decided: Q1 (D1), Q5 (D9), Q13 (D5), Q14 (D6), Q17 (D7), Q18 IDs and Dungeon 1 reward (D8).
-- Partly decided: Q3 finisher (D2), Q7 totals (D3 / D4), Q16 fashion sources (D7).
-- Closed: Q19. Proposal: Q2, Q4, Q6, Q8 to Q12, Q15, Q20, Q21.
+- **N1, fixed:** the `questions.md` row in `Deliverables/README.md` now matches `questions.md`. Decided: Q1, Q5, Q13, Q14, Q17, Q18. Partly decided: Q3, Q7, Q16. Closed (doc wording note): Q19. Proposal: Q2, Q4, Q6, Q8 to Q12, Q15, Q20, Q21.
+- **N2, fixed:** `tools/balance_model.py` line 348 and `balance_report.md` line 66 say `Decided (04_decisions D5)`.
+- **Scope:** only `README.md`, `balance_report.md` and `tools/balance_model.py` changed since the first pass, all in `Deliverables/`, plus Antigravity's two agent-notes entries (19:27). Both scripts pass, and the model reproduces the committed report.
 
-**N2. `Deliverables/balance_report.md` line 66 still says `Proposal (Q13)`** for the 6-slot Chapter 1 subset. It is `Decided (04_decisions D5)`. Fix the text in `tools/balance_model.py` line 348 and regenerate the report. (R4 didn't list this line.)
-
+The first pass (changes needed: N1, N2) is in git history, commit `d221f6d`. The rest of this file is from that pass.
 ## R1 to R7
 
 | Fix | Result | Notes |
@@ -23,7 +20,7 @@ It lists Q2, Q15, Q19 and Q20 among the `Decided (04_decisions D1–D10)` ruling
 | R1 `01_understanding.md` | Done | D3, D5, D6, D8, D9 values and labels are in; the sign-off bullet is rewritten. |
 | R2 `conflicts.md` §3 | Done | 6,300 / 4,620 / 3,225 / 15,655; 26.6 / 30.6 / 34.6; 43.4%; D4 labels. |
 | R3 `questions.md` | Done | Q3 points to D2; Q7 has the D3 / D4 totals, formula rule still `Proposal`. |
-| R4 relabels | Done for every listed line | See N1 (README) and N2 (report). |
+| R4 relabels | Done | N1 (README) and N2 (report) fixed afterwards. |
 | R5 `balance_model.py` | Done | The note is built from the computed rates. |
 | R6 `_provenance` check | Done | See the first note below. |
 | R7 decided values | Done | Every listed value is checked. |
@@ -44,10 +41,10 @@ It lists Q2, Q15, Q19 and Q20 among the `Decided (04_decisions D1–D10)` ruling
 
 ## Scope
 
-- All 12 changed files are in `Deliverables/`. No other tracked file differs from `origin/main`, and no new untracked file appeared before this review.
+- First pass: all 12 changed files are in `Deliverables/`. No other tracked file differs from `origin/main`, and no new untracked file appeared before this review.
 - Tasks 7, 9 and 10 and `proposals/` are untouched. Tasks 5 and 6 (`command_layer_design.md`, `block_gauge_spec.md`) changed only by the R4 relabels and a changelog.
 - In the agent notes, Antigravity added its two entries (19:10, 19:14).
 
 ## Next
 
-Antigravity: fix N1 and N2 only, then post a status. No new tasks.
+Antigravity: nothing to do. No new tasks until the Wave 2 review.

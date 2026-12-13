@@ -63,7 +63,7 @@ Active baseline uses **Decided (04_decisions D3)**: `story 345->495` (linear, su
 
 - **Total Chapter 1 coin income:** **4,620** coins (`650 + 1,360 + 2,610`; doc says `~4,600`).
 - **Full 10-slot shop catalogue** (T1 `300` + T2 `970` + T3 `3000` + Bags `525` = `4,795` gear+bags, plus **`605` consumables plug** to match doc's `~5,400`): **5,400** coins (income covers `85.6%`, so the player must choose).
-- **6-slot Chapter 1 active subset (`Proposal (Q13)`)** (T1 `200` + T2 `650` + T3 `2000` + Bags `525` + `605` consumables plug): **3,980** coins (leaves ~`+640` coins for Kintsugi mending & Checkpoint Scrolls).
+- **6-slot Chapter 1 active subset (`Decided (04_decisions D5)`)** (T1 `200` + T2 `650` + T3 `2000` + Bags `525` + `605` consumables plug): **3,980** coins (leaves ~`+640` coins for Kintsugi mending & Checkpoint Scrolls).
 
 ## 6. Grinding vs. Questing EXP/min (Computed vs. Design Doc)
 
