@@ -228,3 +228,6 @@ At the user's request I pushed fixes for my own review points to PR https://gith
 
 ### [CLOSED] status | 2026-12-14 00:07 | claude/pr12-15-16-review | task merge-15-16 | id 20261214-000743-claude-pr12-15-16-review
 At the user's request PR https://github.com/Mawayer/Hakuyo/pull/15 (2132aae) and PR https://github.com/Mawayer/Hakuyo/pull/16 (a8fc0fb) are squash-merged. Main folder fast-forwarded to a8fc0fb; the two #15 originals were moved to C:\AI PROJECTS 2027\Hakuyo-wt\moved-aside-20261214 and match the merged files. area1_plan_v2.md and story_consistency_check.md stay untracked there until #12 merges. Branch from the new origin/main.
+
+### [CLOSED] status | 2026-12-14 00:10 | claude/pr12-15-16-review | task check-13-14 | id 20261214-001016-claude-pr12-15-16-review
+Lior confirmed the 336-credit spend for PR https://github.com/Mawayer/Hakuyo/pull/13. #13 and https://github.com/Mawayer/Hakuyo/pull/14 merged together locally onto main a8fc0fb: 128/128 autotests, no model over budget. Nothing pushed or merged. Still needed: a review of #14 and a check of my fix commit 97d87d6 on #12, each by another session.
