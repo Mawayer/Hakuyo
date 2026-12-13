@@ -45,7 +45,7 @@ Lior asked Claude on Dec 13 to settle every open question with a recommendation 
 | D30 | Side request types and count (doc Proposal) | Hand-made kill, deliver, explore and puzzle requests; keep all 24. Cut to 16 only if Phase 6 content cost forces it. |
 | D31 | Leaf archive and bestiary (doc Proposal) | Adopted as should-have: they give knowledge and access only, never stats. |
 | D32 | Quest EXP rounding rule (Q7) | Linear from first to last quest of its kind, rounded half up to 5, no hand-adjusted quests. |
-| D33 | Unarmed punch set and the Q key (Q2, audit G21) | Q, E, R are skill slots from Phase 3. The unarmed punch set ships: it is the Knight's starting kit until he earns the sword (D82), with sword and shield hidden and no block. combo_* is renamed unarmed_*. Q stays a debug switch until Plan row 12, then moves to the F1 Lab. |
+| D33 | Unarmed punch set and the Q key (Q2, audit G21) | Q, E, R are skill slots from Phase 3. The unarmed punch set ships: it is the Knight's starting kit until he earns the sword (D82), with sword and shield hidden and no block. combo_* is renamed unarmed_*. Q stays a debug switch until Plan row 12, then moves to the F1 Lab. Fists hit for less than the sword at every step: 0.7x, 0.85x and 1.7x the weapon hit, against the sword's 1x, 1.2x and 2.4x (about 10, 11 and 21 beside the current fixed 14, 16 and 30). |
 | D34 | Where combo numbers live (Q3) | Damage multipliers in data/levels.json; knockback, stagger, hit stop, shake and lunge in config/tuning.tres; clip timings and hitboxes in config/assets.cfg. |
 | D35 | Sword feel values: lunge, knockback, hit stop (audit G1, G2) | Write the sword_* values into tuning.tres with hit stop 0.05 / 0.06 / 0.09 s and knockback 2.5 / 3.0 / 7.5 m/s. Keep lunge 0.25 / 0.30 m for hits 1 and 2 and use 0.85 m for hit 3 once D2's sweep exists. Keep current shake and stagger. The doc table's hit 1 and 2 lunge changes to 0.25 / 0.30. |
 | D36 | Cancelling a sword swing into movement (audit G4) | Add move_cancel 0.40 / 0.40 / 0.54 s to sw_cut1..3, with an autotest check that the combo still chains 1-2-3 with a move key held. |
@@ -78,8 +78,8 @@ Lior asked Claude on Dec 13 to settle every open question with a recommendation 
 | D63 | Rarity colours | Adopt the draft hex values (#F2F2F2, #5CC975, #F09A3E, #E04452, #F5C84B). |
 | D64 | Prices, sell ratio and stack sizes (Q15) | Checkpoint Scroll 15 coins, sells for 3, stacks to 20. Gear and potions sell for 25% (rounded down). Junk sells for 2, 5 and 9. The merchant offers no swords until the Knight has earned the sword, and no shields until he has the shield (D82). |
 | D65 | Per-quest coins (Q15) | Adopt the balance report split (314 / 588 / 992 by area, story paying 1.5x side). |
-| D66 | Monster, chest and boss drop rates (Q16) | Gear 3 / 4 / 5% for tiers A to C (Blank 70, Verdant 25, Amber 5); junk 15%; chests always 1 gear (50 / 35 / 15) and 50% a large potion; bosses 1 Amber-or-better item (75/25, final boss 60/40) and 1 large potion. |
-| D67 | Verdant gear rewards in Area 1 side and story quests | Keep the ring, boots and helmet rewards as drafted. quest_side_a1_08 gives a Verdant chest piece (item_t1_chest) instead of the buckler. |
+| D66 | Monster, chest and boss drop rates (Q16) | Gear 3 / 4 / 5% for tiers A to C (Blank 70, Verdant 25, Amber 5); junk 15%; chests always 1 gear (50 / 35 / 15) and 50% a large potion; bosses 1 Amber-or-better item (75/25, final boss 60/40) and 1 large potion. No sword drops or appears in a chest or boss reward until he has earned the sword, and no shield until he has the shield (D82); a locked pick is rerolled among the unlocked items of the same table. |
+| D67 | Verdant gear rewards in Area 1 side and story quests | Keep the ring and boots rewards as drafted. Under D88, quest_side_a1_06 (helmet) and quest_side_a1_08 (chest) give no armour; their replacement rewards are still open. No quest hands over a buckler. |
 | D68 | Which AI tank and damage dealer come later, and where? | None in Chapter 1. Chapter 2 adds a shrine-guardian tank in a dungeon first, then a damage dealer. |
 | D69 | How do real parties replace AI companions? | Same roles and the same ActorCommand: a player replaces the AI as the command source. No separate mode. |
 | D70 | Is real co-op ever built? | Not planned for Chapter 1 or its release; keep the data and command layer ready and revisit afterwards. |
@@ -102,3 +102,23 @@ Lior's own decisions, not Claude recommendations. Label them `Decided (Lior, Dec
 | --- | --- | --- |
 | D81 | Where is combat tested once the first map and later areas exist? | The combat arena stays in the game as the permanent place for all combat tests. Even after the first map and later areas exist, combat is tested in the arena, not in the world maps. |
 | D82 | When does the hero get the sword and the shield? | The hero starts with fists only. He earns the sword when he restores Pine Shore Shrine (third story quest, about 30 minutes in). Shiori, the shrine maiden, gives him the shield at the Tide Cave shrine before the Dungeon 1 boss. The combat arena (D81) stays fully armed. |
+
+## D83: Decided (Claude recommendation, Dec 13)
+
+| # | Question | Decision (Decided (Claude recommendation, Dec 13)) |
+| --- | --- | --- |
+| D83 | When does Crescent, a sword slash, unlock? | Crescent unlocks when he earns the sword (D82), not at level 1. The other skill levels stay. |
+
+## D84 to D88: Decided (Lior, Dec 13)
+
+D84 to D88: Lior approved these by telling the team to carry out the plan that listed them. They override the design doc and any earlier decision they differ from.
+
+| # | Question | Decision (Decided (Lior, Dec 13)) |
+| --- | --- | --- |
+| D84 | Block angle (playtest spec item 4) | Block covers a fixed 120 degree frontal arc (60 degrees each side). |
+| D85 | Hero outfit (playtest spec item 6) | Path A: repaint the texture of hero.glb. No Meshy credits. |
+| D86 | EXP and level balance (fresh-eyes review 7.1) | Dungeon 2 clear pays 1,300 EXP; kills give 2 / 4 / 6 EXP by area; the death penalty is 5%; Ground Slam moves to level 6; the level 7 weapon hit is 7 to 13. Boss HP is re-checked in the same task. Aggro Call's new level is not decided yet. |
+| D87 | Kintsugi limits (fresh-eyes review 7.2) | Kintsugi mends are capped by gear tier (1 / 2 / 3). Weapon affixes roll only on the weapon slot and shield affixes only on the shield slot. |
+| D88 | Area 1 free armour and coin pickup (fresh-eyes review 7.2) | Area 1 quests give free armour for 2 slots instead of 4, so Haru's shop matters. Coins are collected by walking over them. |
+
+Which armour stays free under D88 is my recommendation: the ring and boots. The helmet and chest are bought from Haru, and replacement rewards for quest_side_a1_06 and quest_side_a1_08 are still open.
