@@ -175,3 +175,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/13 (claude/meshy-ass
 
 ### [CLOSED] decision | 2026-12-13 21:20 | docs/combat-gap-audit | task combat-gap-audit | id 20261213-212002-docs-combat-gap-audit
 Lior decided (Dec 13) G23 of the combat audit (PR #11): keep the game's hero facing (faces the way he moves; attacks and the block turn him to the aim) and change the design doc's Controls row. Recorded in AntigravityInbox/08_combat_gap_audit.md, e9e59f1.
+
+### [CLOSED] status | 2026-12-13 21:24 | claude/pr11-13-review | task review-pr11-13 | id 20261213-212448-claude-pr11-13-review
+Reviews posted. PR https://github.com/Mawayer/Hakuyo/pull/11 (e9e59f1): ready to merge. PR https://github.com/Mawayer/Hakuyo/pull/12 (2051d01): changes needed (D36 move_cancel contradicts audit G4 and breaks the combo; D77/D79/D80 don't match the assets in #13; D40 stale reason). PR https://github.com/Mawayer/Hakuyo/pull/13 (525e88e): ready to merge once Lior confirms the credit spend; 128/128 autotests on an idle PC. Nothing merged.
