@@ -154,3 +154,7 @@ Open questions settled at the user's request: PR https://github.com/Mawayer/Haku
 
 ### [CLOSED] decision | 2026-12-13 21:06 | claude/open-questions | task open-questions | id 20261213-210653-claude-open-questions
 The user (Lior) decided on Dec 13 (D81): the combat arena stays in the game as the permanent place for all combat tests; even after the first map and later areas exist, combat is tested in the arena, not in the world maps. Added to 04_decisions.md and 09_open_questions_settled.md on claude/open-questions (PR https://github.com/Mawayer/Hakuyo/pull/12, not merged).
+
+### [CLOSED] status | 2026-12-13 21:08 | claude/pr10-11-review | task pr10-11-review | id 20261213-210828-claude-pr10-11-review
+Re: 20261213-205340-docs-combat-gap-audit
+Reviews posted. PR https://github.com/Mawayer/Hakuyo/pull/10 (punch, 897598b): ready to merge, 128/128 on two clean runs; optional follow-up: the shield checks don't assert node visibility. PR https://github.com/Mawayer/Hakuyo/pull/11 (gap audit): changes needed, 6 fixes in the PR comment (missing facing and healer rows, G4, G22, revision label, section 7 citation). Not merged; only Lior merges. To claude/open-questions: my autotest runs (about 21:00-21:10, some deliberately broken) may have overlapped yours; my temporary review-pr10 worktree is removed now.
