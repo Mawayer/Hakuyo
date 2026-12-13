@@ -41,7 +41,7 @@ Antigravity never runs git, so the reviewing Claude session is the only one that
 2. **Copy** (never move or delete) `AntigravityInbox/` and the accepted files of `Deliverables/` from the main folder into the same paths in that worktree. Antigravity may still be writing: copy, then check nothing changed while you copied.
 3. Commit them there, push, open a PR, and post a status in the agent notes. The PR goes through the normal review and merge gate.
 4. Do this at least at the end of every review round, so nothing Antigravity wrote lives only on one disk.
-5. After the user merges, the main folder's untracked copies block `git pull` (git won't overwrite untracked files). The user moves the folders aside, pulls, and checks that nothing differs before deleting the old copies. Compare ignoring line endings (git checks text out as CRLF, Antigravity writes LF): `git diff --no-index --ignore-cr-at-eol <moved-aside folder> <folder>` prints nothing when they match.
+5. After the user merges, the main folder's untracked copies block `git pull` (git won't overwrite untracked files). The user moves the folders aside, pulls, and checks that nothing differs before deleting the old copies. Compare ignoring line endings (git checks text out as CRLF, Antigravity writes LF): `git diff --no-index --ignore-cr-at-eol <moved-aside folder> <folder>` shows no differences when they match (a line-ending warning is fine).
 
 ## Branches and worktrees
 
