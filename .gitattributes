@@ -1,6 +1,17 @@
 * text=auto
 *.bat text eol=crlf
+# Godot writes its text files with LF. Checking them out as LF too stops every
+# asset import from showing *.import files as changed in a worktree.
+*.gd text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.import text eol=lf
+*.uid text eol=lf
+*.godot text eol=lf
+*.cfg text eol=lf
+*.gdshader text eol=lf
 *.png binary
+*.gif binary
 *.jpeg binary
 *.jpg binary
 *.webp binary
