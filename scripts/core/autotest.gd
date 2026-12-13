@@ -62,6 +62,7 @@ func _run() -> void:
 	await _move_tests(hero, cam)
 	await _hitbox_tests(hero, cam)
 	await _ai_tests(hero, cam)
+	await _gait_tests(hero)
 	_finish()
 
 
@@ -281,6 +282,50 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	await _frames(2)
 	_check(hero.state == Hero.State.DASH, "dash cancels the end of an attack")
 	await _seconds(t.dash_cooldown + t.dash_duration + 0.1)
+	# --- QA regressions: the whole roll (recovery included) is safe
+	await _place(hero, monster, cam)
+	await _tap(&"dash")
+	while hero.state == Hero.State.DASH and hero.state_time < t.dash_duration + t.dash_recovery - 1.5 / Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+	var r_end := hero.receive_hit(_monster_hit(monster, hero)) if hero.state == Hero.State.DASH else &"(roll ended early)"
+	_check(r_end == &"evaded", "a hit on the roll's last tick is evaded (%s)" % r_end)
+	await _seconds(t.dash_cooldown + 0.1)
+	# --- QA regression: a swing turns to its aim fast but never snaps in one tick
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3(3, 0, 3)
+	monster.reset_physics_interpolation()
+	hero.facing_yaw = 0.0
+	hero.aim_override_on = true
+	hero.aim_override = hero.global_position + Vector3(0, 0, 3)  # behind the hero
+	await _frames(1)
+	hero.facing_yaw = 0.0
+	hero._start_attack(0)
+	var max_step := 0.0
+	var prev_yaw := hero.facing_yaw
+	for k in int(0.12 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		max_step = maxf(max_step, absf(angle_difference(prev_yaw, hero.facing_yaw)))
+		prev_yaw = hero.facing_yaw
+	var want_yaw := Hero.yaw_of(Vector3(0, 0, 1)) - hero._aim_off
+	_check(rad_to_deg(max_step) < 25.0 and absf(angle_difference(hero.facing_yaw, want_yaw)) < deg_to_rad(5.0),
+			"a swing behind turns in 0.12 s without a snap (max %.0f deg/tick, off %.0f deg)" % [rad_to_deg(max_step), rad_to_deg(absf(angle_difference(hero.facing_yaw, want_yaw)))])
+	hero.aim_override_on = false
+	await _seconds(0.6)
+	# --- QA regression: the monster's idle <-> walk switch blends instead of snapping
+	if monster.visual.has_anims():
+		monster.set_physics_process(false)
+		monster.visual.play(&"idle", 1.0, -1.0, 0.0)
+		await _seconds(0.4)
+		var worst_jump := 0.0
+		var last := monster.visual.bone_world("RightHand")
+		monster.visual.play(&"walk", 1.0, -1.0, 0.2)
+		for k in 12:
+			await get_tree().physics_frame
+			var now := monster.visual.bone_world("RightHand")
+			worst_jump = maxf(worst_jump, now.distance_to(last))
+			last = now
+		monster.set_physics_process(true)
+		_check(worst_jump < 0.05, "monster idle -> walk blends (hand moves at most %.3f m a tick)" % worst_jump)
 
 	# --- plain block: chip damage from the front, nothing from behind
 	await _place(hero, monster, cam)
@@ -346,6 +391,14 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(monster.state != Monster.State.DEAD and monster.hp == monster.max_hp, "monster respawns with full HP")
 	_check(not monster.can_be_hit(), "monster has spawn immunity right after respawn")
 	_check(monster.global_position.distance_to(hero.global_position) > 3.0, "monster respawns away from the hero (%.1f m)" % monster.global_position.distance_to(hero.global_position))
+	# QA regression: it appears standing, not blending up from the death pose (feet dipped
+	# through the floor and the body popped upright)
+	if monster.visual.has_anims():
+		var low := 9.0
+		for k in 30:
+			await get_tree().physics_frame
+			low = minf(low, minf(monster.visual.bone_world("LeftFoot").y, monster.visual.bone_world("RightFoot").y) - monster.global_position.y)
+		_check(low > 0.05, "respawned monster stands at once (lowest ankle %.3f m above the floor)" % low)
 
 
 ## Locomotion: jog speed, the blend tree really animates, the chosen idle, the Lab.
@@ -433,8 +486,10 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 		var hit_in := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mr - 0.12))
 		_check(hit_in, "%s hits a body 0.12 m inside the reach" % cname)
 		# just past it -> miss
-		var hit_out := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mr + 0.12))
-		_check(not hit_out, "%s misses a body 0.12 m past the reach" % cname)
+		# the reach above is the farthest tip *sample*; a fast tip (the chop: ~0.23 m a tick)
+		# can pass a little further between samples, so "past" allows 0.18 m
+		var hit_out := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mr + 0.18))
+		_check(not hit_out, "%s misses a body 0.18 m past the reach" % cname)
 		# behind the hero -> miss
 		var back := Vector3(0, 0, 1)
 		var back_reach: float = maxf(sectors.get(180, 0.0), sectors.get(-180, 0.0))
@@ -717,6 +772,59 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 
 
 var _once := {}
+## QA regression: the planted foot stays put while running / chasing (the gait clips play
+## at the rate their measured ref speeds give; it skated at 1.2-1.4 m/s before).
+func _gait_tests(hero: Hero) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	if not hero.visual.has_anims() or monster == null:
+		return
+	TimeManager.clear_all()
+	hero.global_position = Vector3(-3.5, 0, 2.5)
+	hero.reset_physics_interpolation()
+	monster.passive = true
+	monster.global_position = Vector3(3.5, 0, -3.5)
+	monster.reset_physics_interpolation()
+	await _seconds(0.3)
+	Input.action_press(&"move_right")
+	await _seconds(0.5)
+	var hs := await _stance_speed(hero, 1.2)
+	Input.action_release(&"move_right")
+	_check(hs < 0.8, "hero jog: planted foot moves %.2f m/s (no skating; 1.37 before the gait fix)" % hs)
+	monster.passive = false
+	monster._attack_cd = 99.0
+	hero.global_position = Vector3(3.5, 0, 3.5)
+	hero.reset_physics_interpolation()
+	monster.global_position = Vector3(-3.5, 0, -3.5)
+	monster.reset_physics_interpolation()
+	await _seconds(1.2)
+	var ms := await _stance_speed(monster, 1.2)
+	monster.passive = true
+	monster._attack_cd = 0.0
+	_check(ms < 0.5, "monster chase: planted foot moves %.2f m/s (no skating)" % ms)
+
+
+func _stance_speed(a: Node3D, secs: float) -> float:
+	var v: CharacterVisual = a.visual
+	var samples := []
+	var prev := [v.bone_world("LeftFoot"), v.bone_world("RightFoot")]
+	for n in int(secs * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		for k in 2:
+			var p := v.bone_world("LeftFoot" if k == 0 else "RightFoot")
+			samples.append([p.y - a.global_position.y, Vector2(p.x - prev[k].x, p.z - prev[k].z).length() * Engine.physics_ticks_per_second])
+			prev[k] = p
+	var miny := 9.0
+	for sm in samples:
+		miny = minf(miny, sm[0])
+	var tot := 0.0
+	var cnt := 0
+	for sm in samples:
+		if sm[0] < miny + 0.012:
+			tot += sm[1]
+			cnt += 1
+	return tot / maxf(cnt, 1)
+
+
 func _check_once(ok: bool, what: String) -> void:
 	if _once.has(what):
 		return

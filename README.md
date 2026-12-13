@@ -31,9 +31,12 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--measure-hits --measure-shots=<dir>` | Also saves F2-view frames through every swing (sword cuts with the sword in hand, punches, the monster swipe). |
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
 | `--measure-hits --block-shots=<dir>` | F2 frames of the monster's swipe at a blocking hero: facing it (stopped at the shield) and turned away (hits the body). |
-| `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. Run `--measure-hits` afterwards. |
+| `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70° in one frame. Run `--measure-hits` afterwards. |
 | `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
+| `--qa` | QA harness (`scripts/core/qa_run.gd`, about 15 min): scripted sweeps of every move, transition, input timing, block angle, hit angle, the floor warning, the AI, death and frame rates, plus a soak and a random-input run. Every physics tick it checks invariants and animation (pops, self-clipping, foot sliding). Findings go to `qa_last.txt`; see `docs/QA_REPORT.md`. Options: `--qa-only=moves,telegraph,...`, `--qa-soak=S`, `--qa-monkey=S`, `--qa-shots=<dir>` |
+| `--qa --qa-only=gaitcal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; re-run it after changing a gait clip. |
+| `--qa --qa-only=film --qa-film=<dir>` | Films the visual-review sequences (combo, punches, roll + block, get hit, kill + respawn, monster chase, mixed chain) frame by frame at the closest zoom. |
 | `--autopilot` | The hero fights on its own (god mode). Combine with `--screenshot` for captures. |
 | `--benchmark` | What `run_benchmark.bat` runs. `--bench-seconds=N` changes the 30 s per quality; `--bench-medium-first` swaps the order. |
 | `--debug` | Starts with the hitbox view on (same as F2). |

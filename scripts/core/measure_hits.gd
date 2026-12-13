@@ -456,12 +456,16 @@ func _measure(actor: Node3D, vis: CharacterVisual, logical: StringName, segment:
 	for k in range(maxi(ki - int(0.08 * RATE), 0), mini(ki + int(0.08 * RATE) + 1, n)):
 		peak = maxf(peak, speed[k])
 	var first_k := int(maxf(search_from, c.get("start", 0.0)) * RATE)
+	# a punch only strikes while the fist travels outward: its fast pull-back (wind-up,
+	# often behind the body) and its recoil are not part of the blow
+	var outward_only := String(logical).begins_with("punch")
+	var radial := func(k: int) -> float: return Vector2(tips[k].x, tips[k].z).length()
 	var a := ki
-	while a > first_k and speed[a - 1] >= peak * PRE_FRACTION:
+	while a > first_k and speed[a - 1] >= peak * PRE_FRACTION and (not outward_only or radial.call(a - 1) <= radial.call(a) + 0.002):
 		a -= 1
 	var b := ki
 	var last_k := mini(int(minf(impact + MAX_FOLLOW, float(c.get("end", 99.0))) * RATE), n - 1)
-	while b < last_k and speed[b + 1] >= peak * POST_FRACTION:
+	while b < last_k and speed[b + 1] >= peak * POST_FRACTION and (not outward_only or radial.call(b + 1) >= radial.call(b) - 0.002):
 		b += 1
 	var peak_k := ki
 	# shape of the cut inside [a, b]

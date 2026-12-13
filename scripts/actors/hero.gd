@@ -26,6 +26,8 @@ enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD }
 const RADIUS := 0.3
 const CHEST_HEIGHT := 0.55
 const SWEEP_LOG := 48  ## debug: blade poses kept for the F2 view
+## How fast a new swing turns the hero to its aim (deg/s): 180 deg in 0.075 s.
+const ATTACK_TURN_DEG := 2400.0
 
 ## Initial facing. -135 = toward the camera (screen down).
 @export var spawn_yaw_deg := -135.0
@@ -65,6 +67,9 @@ var _lunge_left := 0.0
 var _lunge_delay := 0.0
 ## Facing offset during a swing so its measured cut lines up with the aim (rad).
 var _aim_off := 0.0
+## Facing a new swing turns to (fast, see ATTACK_TURN_DEG), and whether it still is.
+var _attack_yaw := 0.0
+var _attack_turning := false
 ## Seconds into the shield's recoil after a blocked hit (-1 = none).
 var _recoil_t := -1.0
 ## F2 view: where and when the shield last blocked.
@@ -81,6 +86,7 @@ var _combo_timer := 0.0
 var _hurt_time := 0.3
 var _flash := 0.0
 var _prev_blade := PackedVector3Array()
+var _pending_sweep := []
 var _blade_radius := 0.05
 var _enemy_cache: Array[Node] = []
 
@@ -171,6 +177,11 @@ func _physics_process(delta: float) -> void:
 	p.y = 0.0
 	global_position = p
 	rotation.y = facing_yaw
+	# the blade is swept here, after the lunge step, so it is tested exactly where it is
+	# drawn this tick (before, it lagged one tick of lunge: 3-7 cm)
+	if not _pending_sweep.is_empty():
+		_sweep_blade(int(_pending_sweep[0]), bool(_pending_sweep[1]))
+		_pending_sweep = []
 
 
 func _process(delta: float) -> void:
@@ -218,7 +229,7 @@ static func yaw_of(dir: Vector3) -> float:
 func is_invulnerable() -> bool:
 	if _iframes > 0.0:
 		return true
-	return state == State.DASH and state_time <= Game.tuning.dash_duration + 0.03
+	return state == State.DASH  # the whole roll, recovery included: nothing hits a rolling hero
 
 
 ## 0 = dash ready, 1 = just used (for the HUD).
@@ -347,7 +358,9 @@ func _start_attack(i: int) -> void:
 	_aim_off = 0.0
 	if visual.has_anims() and c.has("arc_center_deg") and float(c.get("arc_deg", 360.0)) < 220.0:
 		_aim_off = deg_to_rad(clampf(float(c.arc_center_deg), -75.0, 75.0))
-	facing_yaw = yaw_of(dir) - _aim_off
+	# turn to the aim fast (ATTACK_TURN_DEG/s) rather than in one tick: a big turn reads as a pop
+	_attack_yaw = yaw_of(dir) - _aim_off
+	_attack_turning = true
 	_lunge_dir = dir
 	var lt: float = _arr(&"lunge_time", i)
 	# the step forward arrives together with the blow
@@ -404,9 +417,13 @@ func _tick_attack(delta: float) -> Vector3:
 	if active and not _slash_done:
 		_slash_done = true
 		_spawn_slash(i)
-	_sweep_blade(i, active)
-	# turning is free before and after the blade is out, locked while it is
-	if not active:
+	_pending_sweep = [i, active]  # tested after this tick's move (see _physics_process)
+	# first the swing turns to its aim; then turning is free before and after the blade
+	# is out, locked while it is
+	if _attack_turning:
+		facing_yaw = rotate_toward(facing_yaw, _attack_yaw, deg_to_rad(ATTACK_TURN_DEG) * delta)
+		_attack_turning = absf(angle_difference(facing_yaw, _attack_yaw)) > 0.001
+	elif not active:
 		_turn_toward(aim_dir.rotated(Vector3.UP, -_aim_off), delta, 0.6)
 	# dash cancels the wind-up or the recovery, never the swing itself
 	if not active and _try_dash():
@@ -726,18 +743,18 @@ func _update_anim() -> void:
 	var rate := 1.0
 	if sp > 0.2:
 		var ref := walk_ref_speed() if pos <= 1.0 else lerpf(walk_ref_speed(), run_ref_speed(), pos - 1.0)
-		rate = clampf(t.loco_anim_rate * sp / ref, 0.4, 2.5)
+		rate = clampf(t.loco_anim_rate * sp / ref, 0.4, 3.0)
 	visual.locomote(pos, rate, 0.15)
 
 
 ## Ground speed the walk clip's feet match at loco speed 1 (it is stretched to the gait cycle).
 func walk_ref_speed() -> float:
-	return float(visual.clip(&"walk").get("ref_speed", 1.4)) * visual.gait_scale(1)
+	return float(visual.clip(&"walk").get("ref_speed", 0.57)) * visual.gait_scale(1)
 
 
 func run_ref_speed() -> float:
 	var refs: Dictionary = AssetConfig.get_value("hero", "run_ref_speeds", {})
-	return float(refs.get(Game.tuning.hero_run_clip, 3.4)) * visual.gait_scale(2)
+	return float(refs.get(Game.tuning.hero_run_clip, 1.87)) * visual.gait_scale(2)
 
 
 ## Simple procedural poses so the primitive stand-in reads without animations.

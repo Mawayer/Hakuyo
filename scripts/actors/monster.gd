@@ -196,7 +196,7 @@ func _on_enter(s: State) -> void:
 		State.IDLE, State.NOTICE, State.RECOVERY:
 			visual.play(&"idle", 1.0, -1.0, 0.15)
 		State.CHASE:
-			visual.play(&"walk", 1.0, -1.0, 0.15)
+			_locomote()
 		State.WINDUP:
 			var c := visual.clip(&"attack")
 			var hold: float = c.get("windup_hold", 0.2)
@@ -263,8 +263,7 @@ func _tick_chase(delta: float) -> void:
 		want = to / maxf(dist, 0.001) * t.monster_move_speed
 	_move_vel = _move_vel.move_toward(want, t.acceleration * 0.5 * delta)
 	if visual.has_anims():
-		var ref: float = float(visual.clip(&"walk").get("ref_speed", 1.3)) * visual.gait_scale(1)
-		visual.set_speed(clampf(_move_vel.length() / ref, 0.6, 2.0) if _move_vel.length() > 0.2 else 0.6)
+		_locomote()
 	if passive:
 		return
 	if dist <= attack_range() and _attack_cd <= 0.0:
@@ -465,6 +464,7 @@ func respawn() -> void:
 	collision.set_deferred("disabled", false)
 	_spawn_immune = t.monster_spawn_immunity
 	_set_state(State.IDLE)
+	visual.cancel_blend()  # appear standing, not getting up from the death pose
 	Fx.spawn_puff(spot)
 	Sfx.play(&"respawn")
 	hp_changed.emit(hp, max_hp)
@@ -512,12 +512,21 @@ func _update_telegraph(delta: float) -> void:
 
 
 # ================================================================ placeholder animation
+## Chasing: idle -> walk -> run by speed, the legs timed to the ground speed (ref speeds
+## measured with --qa --qa-only=gaitcal, so the planted foot stays put).
+func _locomote() -> void:
+	var v := _move_vel.length()
+	if v < 0.2:
+		visual.locomote(0.0, 1.0, 0.2)
+		return
+	var walk_ref: float = float(visual.clip(&"walk").get("ref_speed", 0.57)) * visual.gait_scale(1)
+	var run_ref: float = float(visual.clip(&"run").get("ref_speed", 1.86)) * visual.gait_scale(2) if visual.has_clip(&"run") else walk_ref
+	var pos := 1.0 + (clampf((v - 0.7) / 1.4, 0.0, 1.0) if visual.has_clip(&"run") else 0.0)
+	visual.locomote(pos, clampf(v / lerpf(walk_ref, run_ref, pos - 1.0), 0.5, 3.0), 0.2)
+
+
 func _update_pose() -> void:
 	if visual.has_anims():
-		if state == State.CHASE and _move_vel.length() < 0.2 and visual.current_clip() == &"walk":
-			visual.play(&"idle", 1.0, -1.0, 0.2)
-		elif state == State.CHASE and _move_vel.length() >= 0.2 and visual.current_clip() == &"idle":
-			visual.play(&"walk", 1.0, -1.0, 0.2)
 		return
 	var rot := Vector3.ZERO
 	var scl := Vector3.ONE

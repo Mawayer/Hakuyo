@@ -17,6 +17,9 @@ extends Node
 ##   twist   upper body turn (deg, + = to the hero's left), spread over hips and spine
 ##   lean    forward lean (deg)                  head    extra head turn (deg, + = left)
 ##   lfoot / rfoot   foot offset from where it stands in the base pose
+## A move can also have its own `feet` key list ({"t", "ease", "lfoot", "rfoot"}), timed
+## apart from the arms: steps that go with the game's lunge (the feet stay planted on the
+## floor while the hero moves, and travel only while lifted).
 ## "base" (or a missing field on the first key) = the value in the base pose
 ## (the combat idle). Missing fields on later keys keep the previous key's value.
 ## Each arm is solved with two-bone IK; the hand is turned so the real blade / shield
@@ -89,7 +92,8 @@ func _run() -> void:
 			continue
 		var anim_name := String(section).substr(5)
 		var keys: Array = cfg.get_value(section, "keys", [])
-		lib.add_animation(StringName(anim_name), _bake(keys))
+		_baking = anim_name
+		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", [])))
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
 	var err := ResourceSaver.save(lib, out)
 	print("[bake] wrote %s (%s)" % [out, error_string(err)])
@@ -362,6 +366,13 @@ func _resolve(keys: Array) -> Array:
 				v = base.get(f, null)
 			if v == null:
 				v = prev.get(f, base.get(f, null))
+			if v == null:
+				# body offsets the base pose doesn't have are zero there; without this the
+				# first key lacked them and they jumped in at the second key (a pop)
+				if f in ["drop", "step", "twist", "lean", "head"]:
+					v = 0.0
+				elif f in ["lfoot", "rfoot"]:
+					v = Vector3.ZERO
 			if v != null:
 				r[f] = v
 		r.t = float(src.t)
@@ -394,10 +405,14 @@ func _sample(keys: Array, t: float) -> Dictionary:
 	var km: Dictionary = keys[maxi(i - 1, 0)]
 	var k2: Dictionary = keys[mini(i + 2, n - 1)]
 	var out := {}
-	for f in k0:
+	var fields := k0.keys()
+	for f in k1:
+		if not fields.has(f):
+			fields.append(f)
+	for f in fields:
 		if f == "t" or f == "ease":
 			continue
-		var a: Variant = k0[f]
+		var a: Variant = k0.get(f, k1[f])
 		var b: Variant = k1.get(f, a)
 		if f in ["hand", "shield", "lfoot", "rfoot"]:
 			# smooth path through the keys (Catmull-Rom), so arcs stay arcs
@@ -415,6 +430,27 @@ static func _catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: floa
 	return 0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3)
 
 
+var _last_blade := Vector3.ZERO
+var _baking := ""
+var _last_t := -1.0
+
+
+## Bake-time check: the blade must not swing faster than a real cut can (a flip between
+## two frames means two keys ask for nearly opposite directions: add a key between).
+func _check_flip(t: float) -> void:
+	var bw := vis.blade_world()
+	if bw.size() != 2:
+		return
+	var d := (_to_actor_w(bw[1]) - _to_actor_w(bw[0])).normalized()
+	if t > 0.0 and _last_t >= 0.0 and _last_blade != Vector3.ZERO:
+		var ang := rad_to_deg(d.angle_to(_last_blade))
+		if ang > 70.0:
+			push_warning("[bake] %s: blade turns %.0f deg in one frame at t%.3f" % [_baking, ang, t])
+			print("[bake] WARNING %s: blade turns %.0f deg in one frame at t%.3f" % [_baking, ang, t])
+	_last_blade = d
+	_last_t = t
+
+
 ## Prints, for every key, what was asked and what the solved pose really gives.
 func _verify(name: String, keys: Array) -> void:
 	for k in keys:
@@ -430,8 +466,16 @@ func _verify(name: String, keys: Array) -> void:
 			rad_to_deg(got_blade.angle_to(k.blade)), got_sh.distance_to(k.shield), rad_to_deg(got_face.angle_to(k.face))])
 
 
-func _bake(raw_keys: Array) -> Animation:
+func _bake(raw_keys: Array, raw_feet: Array = []) -> Animation:
 	var keys := _resolve(raw_keys)
+	var feet := []
+	if not raw_feet.is_empty():
+		var prev := {"lfoot": Vector3.ZERO, "rfoot": Vector3.ZERO}
+		for k: Dictionary in raw_feet:
+			var r := {"t": float(k.t), "ease": String(k.get("ease", "inout")),
+				"lfoot": k.get("lfoot", prev.lfoot), "rfoot": k.get("rfoot", prev.rfoot)}
+			feet.append(r)
+			prev = r
 	if "--verify" in OS.get_cmdline_user_args():
 		_verify(str(raw_keys.size()), keys)
 	var length := float(keys[-1].t)
@@ -449,7 +493,13 @@ func _bake(raw_keys: Array) -> Animation:
 	var frames := int(ceil(length * FPS))
 	for f in frames + 1:
 		var t := minf(float(f) / FPS, length)
-		_pose(_sample(keys, t))
+		var p := _sample(keys, t)
+		if not feet.is_empty():
+			var fp := _sample(feet, t)
+			p.lfoot = fp.lfoot
+			p.rfoot = fp.rfoot
+		_pose(p)
+		_check_flip(t)
 		for i in tracks:
 			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
 		anim.position_track_insert_key(pos_tr, t, sk.get_bone_pose_position(hips))

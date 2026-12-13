@@ -34,6 +34,14 @@ var _act_time := 0.0
 var _act_len := 1.0
 var _act_loop := false
 var _loco_speed := 1.0
+var _loco_pos := 0.0
+## Transitions blend from the pose that is on screen (a snapshot of the skeleton), not
+## from the clip that was playing. So a new action in the middle of a blend, or a jump
+## of the locomotion blend (the monster's idle <-> walk), never pops.
+var _from_rot: Array[Quaternion] = []
+var _from_pos: Array[Vector3] = []
+var _xf_t := 0.0
+var _xf_dur := 0.0
 # hitbox geometry (see hitbox.gd)
 var blade_base_local := Vector3.ZERO  ## in the weapon holder's space
 var blade_tip_local := Vector3.ZERO
@@ -62,6 +70,8 @@ var _hand_extend := 0.12
 
 
 func _ready() -> void:
+	# after the AnimationTree (-10) has posed the skeleton, before the actors' hit checks (0)
+	process_physics_priority = -5
 	var scene := AssetConfig.load_resource(config_section, "model") as PackedScene
 	if scene:
 		model_root = scene.instantiate() as Node3D
@@ -81,6 +91,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if tree == null:
 		return
+	_apply_pose_blend(delta)
 	if _idle_mix != _idle_mix_target:
 		_idle_mix = move_toward(_idle_mix, _idle_mix_target, delta / maxf(idle_fade_time, 0.01))
 		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
@@ -148,7 +159,8 @@ func play(logical: StringName, speed := 1.0, from := -1.0, blend := 0.08, restar
 	_act_speed = speed
 	tree.set("parameters/act%d_speed/scale" % _slot, speed)
 	tree.set("parameters/act%d_seek/seek_request" % _slot, _act_time)
-	_mode_node.xfade_time = blend
+	_begin_pose_blend(blend)
+	_mode_node.xfade_time = 0.0
 	tree.set("parameters/mode/transition_request", "act%d" % _slot)
 
 
@@ -156,14 +168,53 @@ func play(logical: StringName, speed := 1.0, from := -1.0, blend := 0.08, restar
 func locomote(blend_pos: float, speed := 1.0, blend := 0.15) -> void:
 	if tree == null:
 		return
+	# a jump of the blend position (not the hero's smooth speed-driven changes) is blended
+	if not _in_loco or absf(blend_pos - _loco_pos) > 0.3:
+		_begin_pose_blend(blend)
+	_loco_pos = blend_pos
 	tree.set("parameters/loco/blend_position", blend_pos)
 	_loco_speed = speed
 	tree.set("parameters/loco_speed/scale", speed)
 	if not _in_loco:
 		_in_loco = true
 		_current = &"loco"
-		_mode_node.xfade_time = blend
+		_mode_node.xfade_time = 0.0
 		tree.set("parameters/mode/transition_request", "loco")
+
+
+## Drops a running transition: the next tick shows the new pose as it is (a respawn).
+func cancel_blend() -> void:
+	_xf_dur = 0.0
+
+
+## Starts blending from the pose the skeleton shows right now over `dur` seconds.
+func _begin_pose_blend(dur: float) -> void:
+	if skeleton == null or dur <= 0.0:
+		return
+	var n := skeleton.get_bone_count()
+	_from_rot.resize(n)
+	_from_pos.resize(n)
+	for i in n:
+		_from_rot[i] = skeleton.get_bone_pose_rotation(i)
+		_from_pos[i] = skeleton.get_bone_pose_position(i)
+	_xf_t = 0.0
+	_xf_dur = dur
+
+
+## Runs after the AnimationTree has posed the skeleton for this tick: mixes the snapshot
+## into it while a blend is running.
+func _apply_pose_blend(delta: float) -> void:
+	if _xf_dur <= 0.0 or skeleton == null:
+		return
+	_xf_t += delta
+	var w := clampf(_xf_t / _xf_dur, 0.0, 1.0)
+	if w >= 1.0:
+		_xf_dur = 0.0
+		return
+	w = w * w * (3.0 - 2.0 * w)
+	for i in mini(skeleton.get_bone_count(), _from_rot.size()):
+		skeleton.set_bone_pose_rotation(i, _from_rot[i].slerp(skeleton.get_bone_pose_rotation(i), w))
+		skeleton.set_bone_pose_position(i, _from_pos[i].lerp(skeleton.get_bone_pose_position(i), w))
 
 
 ## Swaps the animation used at a locomotion point (0 idle, 1 walk, 2 run).
