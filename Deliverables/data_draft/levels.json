@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "_provenance": {
+    "progression.global_exp_mult": "doc (placed here per Claude 3c ruling instead of tuning.tres)",
+    "hero_combat.block_drain_raw_mult": "Proposal (Q4)",
+    "hero_combat.block_chip_mult": "doc (POC value to retune; moved from tuning.tres per Claude 3c)",
+    "hero_combat.combo_damage_mults": "doc (placement per Claude 3d)",
+    "hero_combat.damage_roll_min": "Proposal (Q6)",
+    "levels[].weapon_hit_low_raw": "doc formula (kept unrounded per Proposal Q6)",
+    "levels[].weapon_hit_high_raw": "doc formula (kept unrounded per Proposal Q6)"
+  },
+  "progression": {
+    "level_cap": 10,
+    "exp_precision": 100,
+    "global_exp_mult": 1.0,
+    "death_exp_loss_frac": 0.10,
+    "delevel_allowed": false,
+    "level_gap_rules": [
+      { "max_levels_above": 2, "exp_mult": 1.0 },
+      { "max_levels_above": 4, "exp_mult": 0.5 },
+      { "max_levels_above": 999, "exp_mult": 0.1 }
+    ]
+  },
+  "hero_combat": {
+    "mp_regen_per_sec": 2.0,
+    "mp_gain_per_hit": 1.0,
+    "block_gauge_hp_mult": 2.0,
+    "block_drain_raw_mult": 1.0,
+    "block_chip_mult": 0.20,
+    "combo_damage_mults": [1.0, 1.2, 2.4],
+    "crit_chance": 0.15,
+    "crit_multiplier": 1.6,
+    "damage_roll_min": 1
+  },
+  "levels": [
+    { "level": 1, "exp_to_next": 800, "exp_to_next_hundredths": 80000, "total_exp": 0, "max_hp": 50, "max_mp": 30, "weapon_hit_low_raw": 3.0, "weapon_hit_high_raw": 7.0, "weapon_hit_low": 3, "weapon_hit_high": 7 },
+    { "level": 2, "exp_to_next": 940, "exp_to_next_hundredths": 94000, "total_exp": 800, "max_hp": 58, "max_mp": 33, "weapon_hit_low_raw": 3.55, "weapon_hit_high_raw": 7.9, "weapon_hit_low": 4, "weapon_hit_high": 8 },
+    { "level": 3, "exp_to_next": 1110, "exp_to_next_hundredths": 111000, "total_exp": 1740, "max_hp": 66, "max_mp": 36, "weapon_hit_low_raw": 4.1, "weapon_hit_high_raw": 8.8, "weapon_hit_low": 4, "weapon_hit_high": 9 },
+    { "level": 4, "exp_to_next": 1310, "exp_to_next_hundredths": 131000, "total_exp": 2850, "max_hp": 74, "max_mp": 39, "weapon_hit_low_raw": 4.65, "weapon_hit_high_raw": 9.7, "weapon_hit_low": 5, "weapon_hit_high": 10 },
+    { "level": 5, "exp_to_next": 1550, "exp_to_next_hundredths": 155000, "total_exp": 4160, "max_hp": 82, "max_mp": 42, "weapon_hit_low_raw": 5.2, "weapon_hit_high_raw": 10.6, "weapon_hit_low": 5, "weapon_hit_high": 11 },
+    { "level": 6, "exp_to_next": 1830, "exp_to_next_hundredths": 183000, "total_exp": 5710, "max_hp": 90, "max_mp": 45, "weapon_hit_low_raw": 5.75, "weapon_hit_high_raw": 11.5, "weapon_hit_low": 6, "weapon_hit_high": 12 },
+    { "level": 7, "exp_to_next": 2160, "exp_to_next_hundredths": 216000, "total_exp": 7540, "max_hp": 98, "max_mp": 48, "weapon_hit_low_raw": 6.3, "weapon_hit_high_raw": 12.4, "weapon_hit_low": 6, "weapon_hit_high": 12 },
+    { "level": 8, "exp_to_next": 2550, "exp_to_next_hundredths": 255000, "total_exp": 9700, "max_hp": 106, "max_mp": 51, "weapon_hit_low_raw": 6.85, "weapon_hit_high_raw": 13.3, "weapon_hit_low": 7, "weapon_hit_high": 13 },
+    { "level": 9, "exp_to_next": 3010, "exp_to_next_hundredths": 301000, "total_exp": 12250, "max_hp": 114, "max_mp": 54, "weapon_hit_low_raw": 7.4, "weapon_hit_high_raw": 14.2, "weapon_hit_low": 7, "weapon_hit_high": 14 },
+    { "level": 10, "exp_to_next": 0, "exp_to_next_hundredths": 0, "total_exp": 15260, "max_hp": 122, "max_mp": 57, "weapon_hit_low_raw": 7.95, "weapon_hit_high_raw": 15.1, "weapon_hit_low": 8, "weapon_hit_high": 15 }
+  ]
+}
