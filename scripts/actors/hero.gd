@@ -4,12 +4,17 @@ extends CharacterBody3D
 ## actor's -Z is "forward". The Visual child holds the model (CharacterVisual).
 ##
 ## Moves: 3-hit combo (LMB), dash (Space, the dodge), shield block (hold RMB).
-## States: MOVE, ATTACK, BLOCK, DASH, HURT, DEAD. All timings come from Game.tuning.
+## States: MOVE, ATTACK, BLOCK, DASH, HURT, DEAD. Feel values come from Game.tuning;
+## attack timing comes from the clip entries in assets.cfg (start / impact / end).
 ## Cancel priority: Dash > Block > Attack (see README "What cancels what").
 ##
+## Combat stance: attacking, blocking or being attacked starts it (combat_stance_time).
+## While it runs the sword is in the hand and the idle is the combat idle; when it runs
+## out the hero relaxes and the sword goes back on the back.
+##
 ## Hits are exact: the sword blade (a segment from the real sword mesh, following the
-## hand bone) is swept frame to frame against each enemy's body capsule (Hips to
-## head_end), only inside the slash clip's measured hit window.
+## hand bone), or the fist for the unarmed set, is swept tick to tick against each
+## enemy's body capsule (Hips to head_end), only inside the clip's measured hit window.
 
 signal hp_changed(hp: float, max_hp: float)
 signal combo_changed(count: int)
@@ -45,6 +50,8 @@ var god_mode := false
 ## Consecutive hits landed (resets after a short pause; shown by the HUD).
 var combo_count := 0
 var combo_index := 0
+## Seconds of combat stance left (0 = relaxed, sword on the back).
+var combat_time := 0.0
 
 ## F2 debug: blade [base, tip] pairs of the current/last swing, and contact points.
 var debug_sweep := PackedVector3Array()
@@ -55,6 +62,9 @@ var _slash_done := false
 var _lunge_dir := Vector3.ZERO
 var _lunge_speed := 0.0
 var _lunge_left := 0.0
+var _lunge_delay := 0.0
+## Facing offset during a swing so its measured cut lines up with the aim (rad).
+var _aim_off := 0.0
 var _move_vel := Vector3.ZERO
 var _knock := Vector3.ZERO
 var _buffer := &""
@@ -93,6 +103,7 @@ func _ready() -> void:
 	_blade_radius = float(AssetConfig.get_value("prop_sword", "blade_radius", 0.05))
 	apply_anim_choices()
 	Game.tuning_reloaded.connect(apply_anim_choices)
+	visual.set_weapon_drawn(false)
 	get_parent().add_child.call_deferred(preload("res://scripts/actors/hitbox_debug.gd").new())
 	Fx.prewarm.call_deferred(global_position)
 	for i in 3:
@@ -106,9 +117,14 @@ func apply_anim_choices() -> void:
 		return
 	var t := Game.tuning
 	visual.set_loco_clip(0, t.hero_idle_clip)
+	visual.set_combat_idle_clip(t.hero_combat_idle_clip if is_sword() else t.hero_unarmed_idle_clip)
 	visual.set_loco_clip(2, t.hero_run_clip)
+	visual.set_weapon_drawn(combat_time > 0.0 and is_sword())
 	var dash_table: Dictionary = AssetConfig.get_value("hero", "dash_clips", {})
 	visual.override_clip(&"dash", t.hero_dash_clip, dash_table.get(t.hero_dash_clip, {}))
+	var block_table: Dictionary = AssetConfig.get_value("hero", "block_clips", {})
+	if block_table.has(t.hero_block_clip):
+		visual.override_clip(&"block", t.hero_block_clip, block_table[t.hero_block_clip])
 
 
 # ================================================================ main loop
@@ -120,6 +136,7 @@ func _physics_process(delta: float) -> void:
 	_dash_cd = maxf(_dash_cd - delta, 0.0)
 	_iframes = maxf(_iframes - delta, 0.0)
 	_combo_timer -= delta
+	_tick_combat_stance(delta)
 	if _combo_timer <= 0.0 and combo_count > 0:
 		combo_count = 0
 		combo_changed.emit(0)
@@ -158,6 +175,30 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta / maxf(Game.tuning.flash_duration, 0.01), 0.0)
 		visual.set_flash(_flash * Game.tuning.flash_scale)
+
+
+# ================================================================ combat stance
+## Attacking, blocking or being attacked: sword in hand, combat idle, for combat_stance_time.
+func enter_combat() -> void:
+	combat_time = maxf(Game.tuning.combat_stance_time, 0.1)
+	visual.set_combat_idle(true)
+	visual.set_weapon_drawn(is_sword())
+
+
+func in_combat() -> bool:
+	return combat_time > 0.0
+
+
+## Counts down only while free (not mid-attack / block / hurt). At 0 the idle fades back
+## to calm and, halfway through that fade, the sword goes back on the back.
+func _tick_combat_stance(delta: float) -> void:
+	if combat_time > 0.0:
+		if state == State.MOVE or state == State.DASH:
+			combat_time = maxf(combat_time - delta, 0.0)
+			if combat_time == 0.0:
+				visual.set_combat_idle(false)
+	elif visual.weapon_drawn and visual.idle_mix() < 0.5:
+		visual.set_weapon_drawn(false)
 
 
 # ================================================================ helpers
@@ -288,6 +329,7 @@ func _try_attack() -> bool:
 
 func _start_attack(i: int) -> void:
 	var t := Game.tuning
+	enter_combat()
 	state = State.ATTACK
 	state_time = 0.0
 	combo_index = i
@@ -296,20 +338,28 @@ func _start_attack(i: int) -> void:
 	_prev_blade = PackedVector3Array()
 	debug_sweep.resize(0)
 	var dir := CombatMath.assisted_aim(global_position, aim_dir, _enemies(), t.aim_assist_deg, t.aim_assist_range)
-	facing_yaw = yaw_of(dir)
+	# turn so the middle of the swing's measured cut points at the target
+	var c := visual.clip(_slash_clip(i))
+	_aim_off = 0.0
+	if visual.has_anims() and c.has("arc_center_deg") and float(c.get("arc_deg", 360.0)) < 220.0:
+		_aim_off = deg_to_rad(clampf(float(c.arc_center_deg), -75.0, 75.0))
+	facing_yaw = yaw_of(dir) - _aim_off
 	_lunge_dir = dir
-	_lunge_left = t.combo_lunge_time[i]
-	_lunge_speed = t.combo_lunge_distance[i] / maxf(t.combo_lunge_time[i], 0.01)
+	var lt: float = _arr(&"lunge_time", i)
+	# the step forward arrives together with the blow
+	_lunge_delay = maxf(attack_times(i)[0] - lt - 0.03, 0.0)
+	_lunge_left = lt
+	_lunge_speed = _arr(&"lunge_distance", i) / maxf(lt, 0.01)
 	_move_vel = Vector3.ZERO
-	var clip_name := _slash_clip(i)
-	visual.play(clip_name, _clip_speed(i), -1.0, 0.04)
+	visual.play(_slash_clip(i), _clip_speed(i), -1.0, 0.08 if is_sword() else 0.04)
 
 
 func _enter_block() -> void:
+	enter_combat()
 	state = State.BLOCK
 	state_time = 0.0
 	combo_index = 0
-	visual.play(&"block", 1.0, -1.0, 0.06)
+	visual.play(&"block", 1.0, -1.0, 0.08)
 
 
 func _start_dash() -> void:
@@ -338,9 +388,10 @@ func _tick_move(delta: float) -> void:
 func _tick_attack(delta: float) -> Vector3:
 	var t := Game.tuning
 	var i := combo_index
+	var times := attack_times(i)
 	_move_vel = _move_vel.move_toward(Vector3.ZERO, t.deceleration * delta)
 	var lunge := Vector3.ZERO
-	if _lunge_left > 0.0:
+	if _lunge_left > 0.0 and state_time >= _lunge_delay:
 		var frac := minf(delta, _lunge_left) / maxf(delta, 0.0001)
 		lunge = _lunge_dir * _lunge_speed * frac
 		_lunge_left -= delta
@@ -351,21 +402,21 @@ func _tick_attack(delta: float) -> Vector3:
 	_sweep_blade(i, active)
 	# turning is free before and after the blade is out, locked while it is
 	if not active:
-		_turn_toward(aim_dir, delta, 0.6)
+		_turn_toward(aim_dir.rotated(Vector3.UP, -_aim_off), delta, 0.6)
 	# dash cancels the wind-up or the recovery, never the swing itself
 	if not active and _try_dash():
 		return lunge
-	if state_time >= t.combo_chain_start[i]:
+	if state_time >= times[1]:
 		if _buffer == &"attack":
 			_consume()
 			_start_attack(i + 1 if i < 2 else 0)
 			return lunge
 		if _try_block():
 			return lunge
-	if state_time >= t.combo_move_cancel[i] and move_input != Vector3.ZERO:
+	if state_time >= times[2] and move_input != Vector3.ZERO:
 		_enter_move()
 		return lunge
-	if state_time >= t.combo_duration[i]:
+	if state_time >= times[3]:
 		_enter_move()
 	return lunge
 
@@ -375,6 +426,7 @@ func _tick_block(delta: float) -> void:
 	if not _block_held():
 		_enter_move()
 		return
+	_hold_block_pose()
 	if _try_dash():
 		return
 	if _try_attack():
@@ -408,32 +460,78 @@ func _tick_hurt(delta: float) -> void:
 
 
 # ================================================================ offence
+func is_sword() -> bool:
+	return Game.tuning.attack_set != "unarmed"
+
+
+## The three clip entries of the current attack set (assets.cfg hero clips).
+func combo_entries() -> PackedStringArray:
+	if not is_sword():
+		var sets: Dictionary = AssetConfig.get_value("hero", "attack_sets", {})
+		var u: Array = sets.get("unarmed", [])
+		return PackedStringArray(u) if u.size() == 3 else PackedStringArray(["punch1", "punch2", "punch3"])
+	var sc := Game.tuning.sword_combo
+	return sc if sc.size() == 3 else PackedStringArray(["sw_tri1", "sw_tri2", "sw_overhead"])
+
+
 func _slash_clip(i: int) -> StringName:
-	return StringName("slash%d" % (i + 1))
+	return StringName(combo_entries()[i])
+
+
+## Per-hit feel value of the current set: sword_<name> or combo_<name> (unarmed).
+func _arr(name: StringName, i: int) -> float:
+	var a: PackedFloat32Array = Game.tuning.get(("sword_" if is_sword() else "combo_") + String(name))
+	return a[i]
 
 
 func _clip_speed(i: int) -> float:
-	return visual.speed_to_impact(_slash_clip(i), Game.tuning.combo_active_start[i])
+	var c := visual.clip(_slash_clip(i))
+	var base := Game.tuning.attack_speed_sword if is_sword() else Game.tuning.attack_speed_unarmed
+	return clampf(float(c.get("speed", 1.0)) * base, 0.05, 8.0)
 
 
-## True while the blade is inside its measured hit window (clip time).
+## Attack timing in seconds after the click: [impact, chain from, move-cancel from, end].
+## All from the clip entry (clip seconds) at the set's playback speed.
+func attack_times(i: int) -> PackedFloat32Array:
+	var c := visual.clip(_slash_clip(i))
+	if c.is_empty() or not visual.has_anims():
+		return PackedFloat32Array([0.14, 0.28, 0.34, 0.5])  # primitive stand-in
+	var sp := _clip_speed(i)
+	var st: float = c.get("start", 0.0)
+	var imp: float = c.get("impact", st + 0.3)
+	var e: float = c.get("end", imp + 0.3)
+	var ch: float = c.get("chain", c.get("hit_end", imp + 0.1))
+	var mc: float = c.get("move_cancel", e)
+	return PackedFloat32Array([(imp - st) / sp, (minf(ch, e) - st) / sp, (minf(mc, e) - st) / sp, (e - st) / sp])
+
+
+## True while the blade (or fist) is inside the clip's measured hit window (clip time).
 func _blade_active(i: int) -> bool:
 	var c := visual.clip(_slash_clip(i))
 	if visual.has_anims() and c.has("hit_start") and visual.current_clip() == _slash_clip(i):
 		var ct := visual.current_time()
-		return ct >= float(c.hit_start) and ct <= float(c.hit_end)
+		return ct >= float(c.hit_start) and ct <= minf(float(c.hit_end), float(c.get("end", 99.0)))
 	# no measured window (placeholder model): a short window from the impact time
-	var a0 := Game.tuning.combo_active_start[i]
-	return state_time >= a0 and state_time <= a0 + 0.1
+	var a0 := attack_times(i)[0]
+	return state_time >= a0 - 0.03 and state_time <= a0 + 0.1
 
 
-## Sweeps the blade from its last pose to this one against every enemy body.
+## The hit shape of the current set in world space: [from, to, radius] (sword blade or fist).
+func hit_shape() -> Array:
+	if is_sword():
+		var b := visual.blade_world()
+		return [] if b.is_empty() else [b[0], b[1], _blade_radius]
+	return visual.hand_segment()
+
+
+## Sweeps the blade (or fist) from its last pose to this one against every enemy body.
 func _sweep_blade(i: int, active: bool) -> void:
-	var blade := visual.blade_world()
-	if blade.is_empty():
+	var shape := hit_shape()
+	if shape.is_empty():
 		if active:
 			_arc_fallback(i)
 		return
+	var blade := PackedVector3Array([shape[0], shape[1]])
 	if active and debug_sweep.size() < SWEEP_LOG * 2:
 		debug_sweep.append(blade[0])
 		debug_sweep.append(blade[1])
@@ -444,7 +542,7 @@ func _sweep_blade(i: int, active: bool) -> void:
 			if _hit_set.has(id) or not n.can_be_hit():
 				continue
 			var cap: Array = n.hurt_capsule()
-			var contact: Variant = Hitbox.sweep(_prev_blade[0], _prev_blade[1], blade[0], blade[1], _blade_radius,
+			var contact: Variant = Hitbox.sweep(_prev_blade[0], _prev_blade[1], blade[0], blade[1], float(shape[2]),
 					cap[0], cap[1], cap[2])
 			if contact != null:
 				_hit_set[id] = true
@@ -471,15 +569,15 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.source_pos = global_position
 	hit.kind = &"combo"
 	hit.is_crit = randf() < t.crit_chance
-	hit.damage = t.combo_damage[i] * (t.crit_multiplier if hit.is_crit else 1.0)
+	hit.damage = _arr(&"damage", i) * (t.crit_multiplier if hit.is_crit else 1.0)
 	hit.knock_dir = CombatMath.flat(target.global_position - global_position).normalized()
 	if hit.knock_dir == Vector3.ZERO:
 		hit.knock_dir = forward()
 	hit.is_finisher = i == 2
-	hit.knockback = t.combo_knockback[i]
-	hit.stagger = t.combo_stagger[i]
-	hit.hitstop = t.combo_hitstop[i]
-	hit.shake = t.combo_shake[i]
+	hit.knockback = _arr(&"knockback", i)
+	hit.stagger = _arr(&"stagger", i)
+	hit.hitstop = _arr(&"hitstop", i)
+	hit.shake = _arr(&"shake", i)
 	hit.contact = contact
 	target.take_hit(hit)
 	Fx.hit_feel(hit)
@@ -509,11 +607,27 @@ func _spawn_slash(i: int) -> void:
 	Sfx.play(&"swing_heavy" if finisher else &"swing")
 
 
+## Block plays up to its "hold" frame, then holds that pose with a slight breathing sway.
+func _hold_block_pose() -> void:
+	var c := visual.clip(&"block")
+	if not visual.has_anims() or not c.has("hold") or visual.current_clip() != &"block":
+		return
+	var hold: float = c.hold
+	if visual.current_time() >= hold - 0.001:
+		visual.set_speed(0.0)
+		visual.seek_action(hold + 0.025 * (0.5 + 0.5 * sin(state_time * 2.4)))
+	else:
+		visual.set_speed(1.0)
+
+
 # ================================================================ defence
 ## Called by enemies. Returns &"evaded", &"blocked" or &"hit".
 func receive_hit(hit: HitInfo) -> StringName:
 	var t := Game.tuning
-	if state == State.DEAD or is_invulnerable():
+	if state == State.DEAD:
+		return &"evaded"
+	enter_combat()
+	if is_invulnerable():
 		return &"evaded"
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
 	var facing_ok := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
@@ -521,8 +635,15 @@ func receive_hit(hit: HitInfo) -> StringName:
 		_apply_damage(hit.damage * t.block_damage_mult)
 		_knock = -from_dir * t.block_knockback
 		Fx.shake(0.15)
-		Fx.sparks(global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35, from_dir, Fx.COLOR_WHITE, 0.8)
+		var sh := visual.shield_sphere()
+		var at: Vector3 = sh[0] if not sh.is_empty() else global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
+		Fx.sparks(at + from_dir * 0.1, from_dir, Fx.COLOR_WHITE, 0.8)
 		Sfx.play(&"block")
+		# the shield recoils, then settles back into the held pose
+		var c := visual.clip(&"block")
+		if c.has("hold"):
+			visual.seek_action(maxf(float(c.hold) - 0.14, float(c.get("start", 0.0))))
+			visual.set_speed(1.0)
 		if hp <= 0.0:
 			_die()
 		return &"blocked"
@@ -612,7 +733,7 @@ func _update_placeholder_pose() -> void:
 			rot.x = -0.12 * speed
 		State.ATTACK:
 			var side := -1.0 if combo_index == 1 else 1.0
-			var u := clampf(state_time / maxf(t.combo_duration[combo_index], 0.01), 0.0, 1.0)
+			var u := clampf(state_time / maxf(attack_times(combo_index)[3], 0.01), 0.0, 1.0)
 			rot.y = side * lerpf(0.9, -1.0, ease(u, 0.4))
 		State.BLOCK:
 			scl = Vector3(1.05, 0.92, 1.05)

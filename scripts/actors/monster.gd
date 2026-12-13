@@ -269,6 +269,9 @@ func _tick_chase(delta: float) -> void:
 		return
 	if dist <= attack_range() and _attack_cd <= 0.0:
 		_set_state(State.WINDUP)
+		var h := _hero_ref()
+		if h:
+			h.enter_combat()  # being attacked: the hero draws the sword
 
 
 func _tick_windup(delta: float) -> void:

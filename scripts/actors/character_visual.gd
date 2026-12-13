@@ -37,7 +37,14 @@ var _loco_speed := 1.0
 # hitbox geometry (see hitbox.gd)
 var blade_base_local := Vector3.ZERO  ## in the weapon holder's space
 var blade_tip_local := Vector3.ZERO
-var weapon_holder: Node3D  ## holder node of the weapon prop (sword), if any
+var weapon_holder: Node3D  ## holder node of the weapon prop (sword) in the hand, if any
+var sheath_holder: Node3D  ## where the weapon rests when put away (on the back), if any
+var weapon_prop: Node3D
+var weapon_drawn := true
+var _idle_node: AnimationNodeBlendTree
+var _idle_mix := 0.0
+var _idle_mix_target := 0.0
+var idle_fade_time := 0.25
 var _weapon_bone := -1
 var _shield_holder: Node3D
 var _shield_bone := -1
@@ -71,7 +78,12 @@ func _ready() -> void:
 ## Animation runs on the physics tick (the tree uses the physics callback), so the
 ## pose the hit checks read is exactly the pose of this tick, at any frame rate.
 func _physics_process(delta: float) -> void:
-	if tree == null or _in_loco:
+	if tree == null:
+		return
+	if _idle_mix != _idle_mix_target:
+		_idle_mix = move_toward(_idle_mix, _idle_mix_target, delta / maxf(idle_fade_time, 0.01))
+		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
+	if _in_loco:
 		return
 	_act_time += delta * _act_speed
 	if _act_loop:
@@ -154,15 +166,60 @@ func locomote(blend_pos: float, speed := 1.0, blend := 0.15) -> void:
 
 
 ## Swaps the animation used at a locomotion point (0 idle, 1 walk, 2 run).
+## Point 0 is the calm idle; the combat idle is set with set_combat_idle_clip.
 func set_loco_clip(point: int, anim_name: String) -> void:
 	if _loco == null or not anim_player.has_animation(anim_name):
 		return
 	var a := anim_player.get_animation(anim_name)
 	a.loop_mode = Animation.LOOP_LINEAR
 	_strip_root_motion(a)
+	if point == 0:
+		(_idle_node.get_node(&"calm") as AnimationNodeAnimation).animation = anim_name
+		return
 	(_loco.get_blend_point_node(point) as AnimationNodeAnimation).animation = anim_name
-	if point > 0:
-		_sync_gait()
+	_sync_gait()
+
+
+## The idle used in the combat stance (blended with the calm idle by set_combat_idle).
+func set_combat_idle_clip(anim_name: String) -> void:
+	if _idle_node == null or not anim_player.has_animation(anim_name):
+		return
+	var a := anim_player.get_animation(anim_name)
+	a.loop_mode = Animation.LOOP_LINEAR
+	_strip_root_motion(a)
+	(_idle_node.get_node(&"combat") as AnimationNodeAnimation).animation = anim_name
+
+
+## Fades the idle between calm (false) and the combat stance (true) over idle_fade_time.
+func set_combat_idle(on: bool, instant := false) -> void:
+	_idle_mix_target = 1.0 if on else 0.0
+	if instant and tree:
+		_idle_mix = _idle_mix_target
+		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
+
+
+## 0 = calm idle, 1 = combat idle (mid-fade in between).
+func idle_mix() -> float:
+	return _idle_mix
+
+
+## Moves the weapon prop between the hand (drawn) and its sheath on the back.
+func set_weapon_drawn(drawn: bool) -> void:
+	weapon_drawn = drawn
+	if weapon_prop == null or sheath_holder == null:
+		return
+	var to := weapon_holder if drawn else sheath_holder
+	if weapon_prop.get_parent() != to:
+		weapon_prop.get_parent().remove_child(weapon_prop)
+		to.add_child(weapon_prop)
+
+
+## Jumps the current action clip to `t` seconds (e.g. holding the block pose).
+func seek_action(t: float) -> void:
+	if tree == null or _in_loco:
+		return
+	_act_time = t
+	tree.set("parameters/act%d_seek/seek_request" % _slot, t)
 
 
 ## Walk and run play on one shared cycle length (each stretched to it) and start offset
@@ -418,6 +475,19 @@ func _build_tree() -> void:
 		if not has_clip(logical):  # fall back to the nearest clip that exists
 			logical = &"walk" if has_clip(&"walk") else &"idle"
 		an.animation = _clips[logical].clip if has_clip(logical) else ""
+		if i == 0:
+			# idle = calm idle <-> combat-stance idle (Blend2 "mix")
+			_idle_node = AnimationNodeBlendTree.new()
+			var combat := AnimationNodeAnimation.new()
+			combat.animation = an.animation
+			_idle_node.add_node(&"calm", an, Vector2(0, 0))
+			_idle_node.add_node(&"combat", combat, Vector2(0, 150))
+			_idle_node.add_node(&"mix", AnimationNodeBlend2.new(), Vector2(200, 0))
+			_idle_node.connect_node(&"mix", 0, &"calm")
+			_idle_node.connect_node(&"mix", 1, &"combat")
+			_idle_node.connect_node(&"output", 0, &"mix")
+			_loco.add_blend_point(_idle_node, 0.0, -1, pts[0])
+			continue
 		_loco.add_blend_point(an, float(i), -1, pts[i])
 	_sync_gait()
 	bt.add_node(&"loco", _loco, Vector2(0, 0))
@@ -517,8 +587,21 @@ func _attach_props() -> void:
 			_shield_center_local = _local_aabb(prop, holder).get_center()
 		if AssetConfig.get_value(section, "weapon", false):
 			weapon_holder = holder
+			weapon_prop = prop
 			_weapon_bone = skeleton.find_bone(bone)
 			_measure_blade(prop, holder, float(AssetConfig.get_value(section, "blade_from", 0.22)))
+			var sb := String(AssetConfig.get_value(section, "sheath_bone", ""))
+			if skeleton.find_bone(sb) >= 0:
+				var satt := BoneAttachment3D.new()
+				satt.name = "Sheath_" + section
+				satt.bone_name = sb
+				skeleton.add_child(satt)
+				sheath_holder = Node3D.new()
+				satt.add_child(sheath_holder)
+				var sinv := 1.0 / maxf(satt.global_basis.get_scale().x, 0.000001)
+				sheath_holder.position = (AssetConfig.get_value(section, "sheath_offset_position", Vector3.ZERO) as Vector3) * sinv
+				sheath_holder.rotation_degrees = AssetConfig.get_value(section, "sheath_rotation_deg", Vector3.ZERO)
+				sheath_holder.scale = holder.scale
 
 
 ## Blade = the prop mesh's longest axis, from the grip side (origin) to the far end.

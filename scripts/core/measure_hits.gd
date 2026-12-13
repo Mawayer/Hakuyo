@@ -22,7 +22,22 @@ const RATE := 120.0
 const PRE_FRACTION := 0.4
 const POST_FRACTION := 0.25
 const MAX_FOLLOW := 0.3
-const HERO_CLIPS := [&"slash1", &"slash2", &"slash3"]
+## Every hero attack entry: sw_* (blade) and punch* (fist) in the hero's clips table.
+func _hero_clips(hero: Hero) -> Array:
+	var out := []
+	var table: Dictionary = AssetConfig.get_value("hero", "clips", {})
+	for k in table:
+		if String(k).begins_with("sw_") or String(k).begins_with("punch"):
+			out.append(StringName(k))
+	return out
+
+
+func _hero_segment(hero: Hero, logical: StringName) -> Callable:
+	if String(logical).begins_with("punch"):
+		return func() -> PackedVector3Array:
+			var s := hero.visual.hand_segment()
+			return PackedVector3Array([s[0], s[1]]) if not s.is_empty() else PackedVector3Array()
+	return func() -> PackedVector3Array: return hero.visual.blade_world()
 
 var _results := {}
 
@@ -50,8 +65,16 @@ func _run() -> void:
 		await _gait_check(hero)
 		get_tree().quit(0)
 		return
-	for c in HERO_CLIPS:
-		_results[["hero", c]] = _measure(hero, hero.visual, c, func() -> PackedVector3Array: return hero.visual.blade_world(), 0.0)
+	if _arg("--pose-shots=") != "":
+		await _pose_shots(hero, monster, _arg("--pose-shots="))
+		get_tree().quit(0)
+		return
+	if _arg("--review-clips=") != "":
+		await _review_clips(hero, monster, _arg("--review-clips="), _arg("--review-dir="))
+		get_tree().quit(0)
+		return
+	for c in _hero_clips(hero):
+		_results[["hero", c]] = _measure(hero, hero.visual, c, _hero_segment(hero, c), 0.0)
 	var hold: float = monster.visual.clip(&"attack").get("windup_hold", 0.2)
 	var r := _measure(monster, monster.visual, &"attack",
 			func() -> PackedVector3Array:
@@ -73,8 +96,8 @@ func _shots(hero: Hero, monster: Monster, dir: String) -> void:
 	Game.debug_draw_changed.emit(true)
 	Game.tuning.camera_ortho_size = 3.2  # close-up
 	var jobs := []
-	for c in HERO_CLIPS:
-		jobs.append([hero, c, func() -> PackedVector3Array: return hero.visual.blade_world()])
+	for c in _hero_clips(hero):
+		jobs.append([hero, c, _hero_segment(hero, c)])
 	jobs.append([monster, &"attack", func() -> PackedVector3Array:
 		var s := monster.visual.hand_segment()
 		return PackedVector3Array([s[0], s[1]])])
@@ -153,6 +176,139 @@ func _gait_check(hero: Hero) -> void:
 		var avg: float = (amps[0] + amps[2]) * 0.5
 		print("[gait] walk+%-4s cycle %.3f  stride walk %.1f  jog %.1f  run %.1f   jog/avg %.0f%%" % [clip, vis.gait_cycle,
 				amps[0], amps[1], amps[2], 100.0 * amps[1] / maxf(avg, 0.001)])
+
+
+## Candidate review (--review-clips=a,b,c --review-dir=<dir>): for each raw animation,
+## prints the sword tip's speed peaks (each a cut: time, speed, reach, direction) and
+## saves a close-up frame every `--review-step` s (default 0.1) with the sword in hand.
+func _review_clips(hero: Hero, monster: Monster, names: String, dir: String) -> void:
+	monster.global_position = Vector3(30, 0, 30)
+	monster.set_physics_process(false)
+	monster.visible = false
+	hero.set_physics_process(false)
+	hero.set_process(false)
+	var vis := hero.visual
+	var ap := vis.anim_player
+	var step := float(_arg("--review-step=")) if _arg("--review-step=") != "" else 0.1
+	Game.tuning.camera_ortho_size = float(_arg("--review-zoom=")) if _arg("--review-zoom=") != "" else 3.0
+	for anim_name in names.split(","):
+		if not ap.has_animation(anim_name):
+			print("[review] %s: not in model" % anim_name)
+			continue
+		vis.override_clip(&"_review", anim_name)
+		var anim := ap.get_animation(anim_name)
+		vis.tree.active = false
+		ap.active = true
+		hero.global_position = Vector3.ZERO
+		hero.facing_yaw = 0.0
+		hero.rotation.y = 0.0
+		ap.play(anim_name, 0.0)
+		ap.speed_scale = 0.0
+		var inv := hero.global_transform.affine_inverse()
+		var n := int(anim.length * RATE) + 1
+		var tips := PackedVector3Array()
+		for k in n:
+			ap.seek(float(k) / RATE, true)
+			var seg := vis.blade_world()
+			tips.append(inv * seg[1] if seg.size() == 2 else Vector3.ZERO)
+		var speed := PackedFloat32Array()
+		speed.resize(n)
+		for k in range(1, n):
+			speed[k] = tips[k].distance_to(tips[k - 1]) * RATE
+		if _arg("--review-csv=") != "":
+			var f := FileAccess.open(_arg("--review-csv=").path_join("%s.csv" % anim_name), FileAccess.WRITE)
+			f.store_line("t,x,y,z")
+			for j in n:
+				f.store_line("%.4f,%.4f,%.4f,%.4f" % [float(j) / RATE, tips[j].x, tips[j].y, tips[j].z])
+			f.close()
+		var sm := PackedFloat32Array()
+		sm.resize(n)
+		for k in n:
+			var acc := 0.0
+			var cnt := 0
+			for j in range(maxi(k - 3, 0), mini(k + 4, n)):
+				acc += speed[j]
+				cnt += 1
+			sm[k] = acc / cnt
+		var top := 0.0
+		for v in sm:
+			top = maxf(top, v)
+		var line := "[review] %-14s len %.2f s  peak %.1f m/s  cuts:" % [anim_name, anim.length, top]
+		var k := 1
+		while k < n - 1:
+			# local maxima above 45% of the clip's top speed, at least 0.15 s apart
+			if sm[k] >= top * 0.45 and sm[k] >= sm[k - 1] and sm[k] >= sm[k + 1]:
+				var best := k
+				for j in range(k, mini(k + int(0.15 * RATE), n)):
+					if sm[j] > sm[best]:
+						best = j
+				var p := tips[best]
+				var ang := rad_to_deg(atan2(-p.x, -p.z))
+				var d := tips[mini(best + 3, n - 1)] - tips[maxi(best - 3, 0)]
+				var dir_txt := "R>L" if Vector2(-d.z, -d.x).angle_to(Vector2(-p.z, -p.x)) < 0.0 else "L>R"
+				if absf(d.y) > Vector2(d.x, d.z).length():
+					dir_txt = "down" if d.y < 0.0 else "up"
+				line += "  %.2fs %.1fm/s reach %.2f @%+.0f %s h%.2f" % [float(best) / RATE, sm[best],
+						Vector2(p.x, p.z).length(), ang, dir_txt, p.y]
+				k = best + int(0.15 * RATE)
+				continue
+			k += 1
+		print(line)
+		if dir != "":
+			hero.facing_yaw = deg_to_rad(-135.0)
+			hero.rotation.y = hero.facing_yaw
+			var t := 0.0
+			while t <= anim.length + 0.001:
+				ap.seek(t, true)
+				for w in 2:
+					await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				var img := get_viewport().get_texture().get_image()
+				var cx := img.get_width() / 2
+				var cy := img.get_height() / 2 - 40
+				img.get_region(Rect2i(cx - 260, cy - 300, 520, 560)).save_png(dir.path_join("%s_%04d.png" % [anim_name, int(round(t * 1000.0))]))
+				t += step
+		ap.speed_scale = 1.0
+		ap.stop()
+		ap.active = false
+		vis.tree.active = true
+
+
+## Close-ups for the sword / stance review (--pose-shots=<dir>): calm with the sword on
+## the back (front and back views), the combat stance, and the held block.
+func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
+	monster.global_position = Vector3(30, 0, 30)
+	monster.set_physics_process(false)
+	monster.visible = false
+	hero.set_physics_process(false)
+	hero.set_process(false)
+	hero.global_position = Vector3.ZERO
+	Game.tuning.camera_ortho_size = float(_arg("--review-zoom=")) if _arg("--review-zoom=") != "" else 2.4
+	var vis := hero.visual
+	var jobs := [["calm_front", -135.0, false, &""], ["calm_back", 45.0, false, &""], ["calm_side", -45.0, false, &""],
+			["combat_front", -135.0, true, &""], ["combat_side", -45.0, true, &""], ["block_front", -135.0, true, &"block"],
+			["block_side", -45.0, true, &"block"]]
+	for j in jobs:
+		hero.facing_yaw = deg_to_rad(float(j[1]))
+		hero.rotation.y = hero.facing_yaw
+		vis.set_weapon_drawn(j[2])
+		vis.set_combat_idle(j[2], true)
+		if j[3] == &"":
+			vis.locomote(0.0, 1.0, 0.0)
+		else:
+			vis.play(j[3], 1.0, -1.0, 0.0)
+		for w in 70:
+			await get_tree().process_frame
+			if j[3] == &"block":
+				var hold: float = vis.clip(&"block").get("hold", 1.0)
+				if vis.current_time() >= hold:
+					vis.set_speed(0.0)
+		print("[pose] %s clip %s t %.2f mix %.2f drawn %s" % [j[0], vis.current_clip(), vis.current_time(), vis.idle_mix(), vis.weapon_drawn])
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var cx := img.get_width() / 2
+		var cy := img.get_height() / 2 - 40
+		img.get_region(Rect2i(cx - 300, cy - 380, 600, 640)).save_png(dir.path_join("pose_%s.png" % j[0]))
 
 
 ## Close-ups of the hero standing in each idle clip (for comparing idles).
@@ -242,7 +398,7 @@ func _measure(actor: Node3D, vis: CharacterVisual, logical: StringName, segment:
 	while a > first_k and speed[a - 1] >= peak * PRE_FRACTION:
 		a -= 1
 	var b := ki
-	var last_k := mini(int((impact + MAX_FOLLOW) * RATE), n - 1)
+	var last_k := mini(int(minf(impact + MAX_FOLLOW, float(c.get("end", 99.0))) * RATE), n - 1)
 	while b < last_k and speed[b + 1] >= peak * POST_FRACTION:
 		b += 1
 	var peak_k := ki

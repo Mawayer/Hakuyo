@@ -1,8 +1,10 @@
 extends CanvasLayer
-## Movement Lab (F1): tune the hero's movement live while running around.
+## Movement Lab (F1): tune the hero's movement and combat live while running around.
+## Two tabs: Movement (speed, jog, dash) and Combat (attack set, combo clips, attack
+## speed, combat stance, block and combat idle clips).
 ## Sliders and pickers write straight into Game.tuning, so every change is felt at
-## once. While the lab is open the monster is passive and mouse clicks belong to the
-## panel (no attacks / blocks). WASD and Space still move and dash the hero.
+## once. While the lab is open the monster is passive; clicks on the panel belong to it,
+## clicks elsewhere attack / block as usual. WASD and Space still move and dash the hero.
 ##   Save         writes the values into config/tuning.tres (the new defaults)
 ##   Copy values  puts a short text block on the clipboard, to paste in chat
 ##   Reset        back to the values the game started with
@@ -22,9 +24,24 @@ const SLIDERS := [
 ]
 const PICKERS := [
 	# [property, label, prefix filter or fixed list]
-	["hero_idle_clip", "Idle", "idle"],
+	["hero_idle_clip", "Idle (calm, sword on the back)", "idle"],
 	["hero_run_clip", "Run clip (the jog mixes walk + this)", ["run", "run2", "run3"]],
 	["hero_dash_clip", "Dash clip", ["dash_a", "dash_b", "roll"]],
+]
+const COMBAT_SLIDERS := [
+	["attack_speed_sword", "Sword attack speed", 0.5, 2.0, 0.01, "%.2f"],
+	["attack_speed_unarmed", "Punch speed", 0.5, 1.6, 0.01, "%.2f"],
+	["combat_stance_time", "Combat stance (s)", 1.0, 10.0, 0.1, "%.1f"],
+]
+## "sword_combo:N" = entry N of the sword combo (the sw_* clip entries in assets.cfg).
+## Clip-entry pickers list logical entries ("@sw_"), the others raw clips in hero.glb.
+const COMBAT_PICKERS := [
+	["attack_set", "Attack set", ["sword", "unarmed"]],
+	["sword_combo:0", "Sword hit 1", "@sw_"],
+	["sword_combo:1", "Sword hit 2", "@sw_"],
+	["sword_combo:2", "Sword hit 3 (finisher)", "@sw_"],
+	["hero_combat_idle_clip", "Combat idle (sword drawn)", "idle"],
+	["hero_block_clip", "Block clip", "@block_clips"],
 ]
 
 var hero: Hero
@@ -46,9 +63,31 @@ func _ready() -> void:
 	visible = false
 	for row in SLIDERS:
 		_start_values[row[0]] = Game.tuning.get(row[0])
-	for row in PICKERS:
+	for row in PICKERS + COMBAT_PICKERS:
+		_start_values[row[0]] = _tget(row[0])
+	for row in COMBAT_SLIDERS:
 		_start_values[row[0]] = Game.tuning.get(row[0])
 	_build.call_deferred()
+
+
+## Tuning value, including "sword_combo:N" entries.
+func _tget(prop: String) -> Variant:
+	if prop.begins_with("sword_combo:"):
+		var sc := Game.tuning.sword_combo
+		var i := int(prop.get_slice(":", 1))
+		return sc[i] if i < sc.size() else ""
+	return Game.tuning.get(prop)
+
+
+func _put(prop: String, value: Variant) -> void:
+	if prop.begins_with("sword_combo:"):
+		var sc := Game.tuning.sword_combo.duplicate()
+		while sc.size() < 3:
+			sc.append("sw_tri1")
+		sc[int(prop.get_slice(":", 1))] = String(value)
+		Game.tuning.sword_combo = sc
+		return
+	Game.tuning.set(prop, value)
 
 
 func toggle() -> void:
@@ -83,13 +122,34 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 6)
 	_panel.add_child(box)
 	box.add_child(_label("Movement Lab", 26, Color(1, 0.9, 0.95)))
-	box.add_child(_label("WASD to try it, Space to dash. The monster waits while this is open.  F1 closes.", 14,
+	box.add_child(_label("WASD to try it, Space to dash, click outside this panel to attack / block. The monster waits while it is open.  F1 closes.", 14,
 			Color(0.85, 0.8, 0.9), true))
+	var tabs := TabContainer.new()
+	tabs.focus_mode = Control.FOCUS_NONE
+	tabs.add_theme_font_size_override("font_size", 16)
+	box.add_child(tabs)
+	var move_tab := VBoxContainer.new()
+	move_tab.name = "Movement"
+	move_tab.add_theme_constant_override("separation", 6)
+	tabs.add_child(move_tab)
 	for row in SLIDERS:
-		box.add_child(_slider_row(row))
-	box.add_child(HSeparator.new())
+		move_tab.add_child(_slider_row(row))
+	move_tab.add_child(HSeparator.new())
 	for row in PICKERS:
-		box.add_child(_picker_row(row))
+		move_tab.add_child(_picker_row(row))
+	var combat_tab := VBoxContainer.new()
+	combat_tab.name = "Combat"
+	combat_tab.add_theme_constant_override("separation", 6)
+	tabs.add_child(combat_tab)
+	combat_tab.add_child(_label("Click outside the panel to swing at nothing (the monster waits). Sword hits list every sw_ entry in assets.cfg.", 14,
+			Color(0.85, 0.8, 0.9), true))
+	for row in COMBAT_SLIDERS:
+		combat_tab.add_child(_slider_row(row))
+	combat_tab.add_child(HSeparator.new())
+	for row in COMBAT_PICKERS:
+		combat_tab.add_child(_picker_row(row))
+	if "--lab-combat" in OS.get_cmdline_user_args():
+		tabs.current_tab = 1
 	box.add_child(HSeparator.new())
 	_readout = _label("", 16, Color(0.95, 1.0, 0.85))
 	box.add_child(_readout)
@@ -146,17 +206,27 @@ func _picker_row(row: Array) -> Control:
 	var ob := OptionButton.new()
 	ob.focus_mode = Control.FOCUS_NONE
 	var items: Array = []
+	var raw_clips := true
 	if row[2] is Array:
 		items = row[2]
+		raw_clips = row[0] != "attack_set"
+	elif String(row[2]) == "@block_clips":
+		items = (AssetConfig.get_value("hero", "block_clips", {}) as Dictionary).keys()
+	elif String(row[2]).begins_with("@"):
+		raw_clips = false
+		var table: Dictionary = AssetConfig.get_value("hero", "clips", {})
+		for k in table:
+			if String(k).begins_with(String(row[2]).substr(1)):
+				items.append(k)
 	elif hero:
 		for n in hero.visual.animation_names():
 			if n.begins_with(row[2]):
 				items.append(n)
 	for it in items:
-		if hero == null or hero.visual.anim_player == null or hero.visual.anim_player.has_animation(it):
+		if not raw_clips or hero == null or hero.visual.anim_player == null or hero.visual.anim_player.has_animation(it):
 			ob.add_item(it)
 	ob.item_selected.connect(func(i: int) -> void:
-		Game.tuning.set(row[0], ob.get_item_text(i))
+		_put(row[0], ob.get_item_text(i))
 		if hero:
 			hero.apply_anim_choices())
 	v.add_child(ob)
@@ -189,13 +259,14 @@ func _sync_from_tuning() -> void:
 	for prop in _pickers:
 		var ob: OptionButton = _pickers[prop]
 		for i in ob.item_count:
-			if ob.get_item_text(i) == String(Game.tuning.get(prop)):
+			if ob.get_item_text(i) == String(_tget(prop)):
 				ob.select(i)
 
 
 func _process(delta: float) -> void:
 	if not visible or hero == null:
 		return
+	hero.mouse_locked = _mouse_on_panel()
 	_status_t -= delta
 	if _status_t <= 0.0:
 		_status.text = ""
@@ -204,6 +275,15 @@ func _process(delta: float) -> void:
 		return
 	_readout_t = 0.1
 	_readout.text = readout_text()
+
+
+## Clicks belong to the panel only while the mouse is over it (or a dropdown is open);
+## elsewhere left / right mouse attack and block as usual, to try the combat values.
+func _mouse_on_panel() -> bool:
+	for ob in _pickers.values():
+		if (ob as OptionButton).get_popup().visible:
+			return true
+	return _panel.get_global_rect().grow(8.0).has_point(_panel.get_viewport().get_mouse_position())
 
 
 ## Live numbers: ground speed, the walk/run mix and how fast the feet step.
@@ -221,11 +301,15 @@ func readout_text() -> String:
 
 ## Plain text block of every lab value (for pasting into chat).
 func values_text() -> String:
-	var lines := PackedStringArray(["ChibiValley movement (Movement Lab)"])
-	for row in SLIDERS:
+	var lines := PackedStringArray(["ChibiValley movement + combat (Movement Lab)"])
+	for row in SLIDERS + COMBAT_SLIDERS:
 		lines.append("%s = %s" % [row[0], row[5] % Game.tuning.get(row[0])])
 	for row in PICKERS:
 		lines.append("%s = \"%s\"" % [row[0], Game.tuning.get(row[0])])
+	lines.append("attack_set = \"%s\"" % Game.tuning.attack_set)
+	lines.append("sword_combo = %s" % JSON.stringify(Array(Game.tuning.sword_combo)))
+	lines.append("hero_combat_idle_clip = \"%s\"" % Game.tuning.hero_combat_idle_clip)
+	lines.append("hero_block_clip = \"%s\"" % Game.tuning.hero_block_clip)
 	return "\n".join(lines)
 
 
@@ -247,7 +331,7 @@ func _save() -> void:
 
 func _reset() -> void:
 	for prop in _start_values:
-		Game.tuning.set(prop, _start_values[prop])
+		_put(prop, _start_values[prop])
 	_sync_from_tuning()
 	hero.apply_anim_choices()
 	_flash_status("Reset to the starting values.")

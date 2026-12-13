@@ -4,6 +4,9 @@ extends Node3D
 ## camera_distance back along the view direction. All values come from tuning.tres.
 ## Follows `target` with smoothing, but never drifts more than
 ## camera_follow_max_offset from the arena centre, so the whole floor stays in view.
+## Zoom: mouse wheel or = / - (physical keys) from camera_ortho_size (widest) in to
+## camera_zoom_min_size; zoomed in, the follow range grows so the hero stays near the
+## centre. The zoom level is remembered in user://settings.cfg.
 
 @export var target_path: NodePath
 
@@ -17,6 +20,10 @@ var _noise_t := 0.0
 var _last_us := 0
 ## Zoom punch: briefly narrows the ortho view (fraction), recovers in real time.
 var _punch := 0.0
+## Current view height (m) and where it is easing to.
+var zoom_size := 0.0
+var zoom_target := 0.0
+const SETTINGS := "user://settings.cfg"
 
 
 func _ready() -> void:
@@ -27,6 +34,12 @@ func _ready() -> void:
 	_noise.fractal_octaves = 1
 	if not target_path.is_empty():
 		target = get_node_or_null(target_path) as Node3D
+	var cfg := ConfigFile.new()
+	zoom_target = Game.tuning.camera_ortho_size
+	if cfg.load(SETTINGS) == OK:
+		zoom_target = float(cfg.get_value("camera", "zoom_size", zoom_target))
+	zoom_target = _clamp_zoom(zoom_target)
+	zoom_size = zoom_target
 	apply_settings()
 	Game.tuning_reloaded.connect(apply_settings)
 	if target:
@@ -40,9 +53,46 @@ func apply_settings() -> void:
 	camera.transform = Transform3D(b, b.z * t.camera_distance)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
-	camera.size = t.camera_ortho_size
+	zoom_target = _clamp_zoom(zoom_target)
+	camera.size = zoom_size
 	camera.near = 0.1
 	camera.far = t.camera_distance + 200.0
+
+
+func _clamp_zoom(size: float) -> float:
+	var t := Game.tuning
+	return clampf(size, minf(t.camera_zoom_min_size, t.camera_ortho_size), t.camera_ortho_size)
+
+
+## steps > 0 zooms in, < 0 out (one step = camera_zoom_step of the view).
+func zoom_by(steps: float) -> void:
+	zoom_target = _clamp_zoom(zoom_target * pow(1.0 - Game.tuning.camera_zoom_step, steps))
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS)
+	cfg.set_value("camera", "zoom_size", zoom_target)
+	cfg.save(SETTINGS)
+
+
+## 0 = widest view, 1 = closest.
+func zoom_frac() -> float:
+	var t := Game.tuning
+	var lo := minf(t.camera_zoom_min_size, t.camera_ortho_size)
+	return 0.0 if t.camera_ortho_size - lo < 0.001 else (t.camera_ortho_size - zoom_size) / (t.camera_ortho_size - lo)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb and mb.pressed:
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_by(1.0)
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom_by(-1.0)
+	var k := event as InputEventKey
+	if k and k.pressed and not k.echo:
+		if k.physical_keycode == KEY_EQUAL or k.physical_keycode == KEY_KP_ADD:
+			zoom_by(1.0)
+		elif k.physical_keycode == KEY_MINUS or k.physical_keycode == KEY_KP_SUBTRACT:
+			zoom_by(-1.0)
 
 
 func zoom_punch(amount: float) -> void:
@@ -59,7 +109,10 @@ func _process(delta: float) -> void:
 	_last_us = now
 	_update_shake(real_dt)
 	_punch = move_toward(_punch, 0.0, real_dt * 0.25)
-	camera.size = Game.tuning.camera_ortho_size * (1.0 - _punch)
+	zoom_size = lerpf(zoom_size, zoom_target, 1.0 - exp(-12.0 * real_dt))
+	if absf(zoom_size - zoom_target) < 0.001:
+		zoom_size = zoom_target
+	camera.size = zoom_size * (1.0 - _punch)
 	if target == null:
 		return
 	var k := 1.0 - exp(-Game.tuning.camera_follow_smoothing * delta)
@@ -81,7 +134,9 @@ func _update_shake(real_dt: float) -> void:
 
 func _goal() -> Vector3:
 	var p := target.get_global_transform_interpolated().origin
-	var flat := Vector2(p.x, p.z).limit_length(Game.tuning.camera_follow_max_offset)
+	var t := Game.tuning
+	var reach := lerpf(t.camera_follow_max_offset, maxf(t.arena_half_extent, t.camera_follow_max_offset), zoom_frac())
+	var flat := Vector2(p.x, p.z).limit_length(reach)
 	return Vector3(flat.x, 0.0, flat.y)
 
 

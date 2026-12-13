@@ -13,8 +13,12 @@ extends Resource
 @export var camera_ortho_size := 9.4
 ## Higher = camera catches up faster.
 @export var camera_follow_smoothing := 6.0
-## How far (m) the camera may drift from the arena centre while following the hero.
+## How far (m) the camera may drift from the arena centre while following the hero
+## (at the widest zoom; zoomed in it follows further, up to the arena edge).
 @export var camera_follow_max_offset := 1.1
+## Zoom (mouse wheel, = / -): closest view height, and the size of one step (fraction).
+@export var camera_zoom_min_size := 4.0
+@export var camera_zoom_step := 0.12
 
 @export_group("Arena")
 ## Half the floor side length (4.5 = 9x9 m floor).
@@ -40,23 +44,38 @@ extends Resource
 @export var hero_idle_clip := "idle_calm"
 @export var hero_run_clip := "run"
 @export var hero_dash_clip := "dash_a"
+## Idle while in the combat stance (after attacking, blocking or being attacked).
+@export var hero_combat_idle_clip := "idle_stance"
+@export var hero_unarmed_idle_clip := "idle_combat"
+## Block clip (assets.cfg block_clips gives where it starts and the pose it holds).
+@export var hero_block_clip := "block5"
+## Seconds without attacking, blocking or being attacked before the hero relaxes and
+## puts the sword back on its back.
+@export var combat_stance_time := 4.0
 
 @export_group("Input")
 ## A press is remembered this long, so it fires as soon as the current action allows.
 @export var input_buffer_time := 0.25
 
 @export_group("Combo (per hit: 1, 2, 3)")
-## Total length of each attack.
-@export var combo_duration := PackedFloat32Array([0.40, 0.42, 0.62])
-## When the blade reaches its impact frame (seconds into the attack). The clip is sped up to
-## match. The blade can hit during the clip's measured hit window around that frame
-## (hit_start / hit_end in assets.cfg), wherever the sword actually is.
-@export var combo_active_start := PackedFloat32Array([0.09, 0.09, 0.16])
-## From this time a buffered attack chains into the next hit.
-@export var combo_chain_start := PackedFloat32Array([0.20, 0.20, 0.40])
-## From this time moving cancels the recovery.
-@export var combo_move_cancel := PackedFloat32Array([0.30, 0.30, 0.50])
-## Forward lunge distance and how long it takes.
+## Attack set: "sword" (default) or "unarmed" (fast punches, sword stays on the back).
+@export var attack_set := "sword"
+## The sword combo: three clip entries from the hero's clips table in assets.cfg
+## (the Movement Lab lists every sword_* entry). Each entry gives start / impact / end
+## times in clip seconds; the swing's timing comes from the clip at this playback speed.
+@export var sword_combo := PackedStringArray(["sw_tri1", "sw_tri2", "sw_overhead"])
+@export var attack_speed_sword := 1.1
+@export var attack_speed_unarmed := 1.0
+## Sword hits (slower, so each one weighs more).
+@export var sword_damage := PackedFloat32Array([14.0, 16.0, 30.0])
+@export var sword_knockback := PackedFloat32Array([3.0, 3.5, 8.0])
+@export var sword_stagger := PackedFloat32Array([0.32, 0.34, 0.7])
+@export var sword_hitstop := PackedFloat32Array([0.06, 0.07, 0.11])
+@export var sword_shake := PackedFloat32Array([0.25, 0.3, 0.6])
+## Forward step during each swing, timed to arrive with the impact.
+@export var sword_lunge_distance := PackedFloat32Array([0.35, 0.4, 0.6])
+@export var sword_lunge_time := PackedFloat32Array([0.14, 0.14, 0.18])
+## Unarmed (punch) hits.
 @export var combo_lunge_distance := PackedFloat32Array([0.45, 0.5, 0.85])
 @export var combo_lunge_time := PackedFloat32Array([0.10, 0.10, 0.14])
 @export var combo_damage := PackedFloat32Array([10.0, 12.0, 24.0])
