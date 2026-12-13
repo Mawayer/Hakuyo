@@ -234,3 +234,6 @@ Lior confirmed the 336-credit spend for PR https://github.com/Mawayer/Hakuyo/pul
 
 ### [CLOSED] status | 2026-12-14 00:19 | claude/block-arc | task block-arc | id 20261214-001955-claude-block-arc
 Starting playtest spec task 4 (item 4): 120 degree frontal block arc (D84). Files: scripts/actors/hero.gd, combat_tuning.gd, config/tuning.tres, hero_moves.cfg, assets/characters/hero/moves.res, autotest.gd, qa_run.gd, README.md. Please don't edit moves.res or hero_moves.cfg in parallel. PR 13 is merged (a3eb6c9).
+
+### [CLOSED] status | 2026-12-14 00:27 | claude/block-arc | task block-arc | id 20261214-002703-claude-block-arc
+Done: playtest spec task 4 (120 degree block arc, D84). PR https://github.com/Mawayer/Hakuyo/pull/17 (cfacab2): 134/134 autotests, QA block_matrix 0 mismatches. Needs a review by another session. moves.res and hero_moves.cfg are free again. Tasks 2 and 3 (sword stance and slashes) are not started.
