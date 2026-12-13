@@ -34,3 +34,6 @@ Read AGENTS.md, AntigravityInbox/README.md, AGENT_NOTES.md, and AntigravityInbox
 
 ### [CLOSED] status | 2026-12-13 17:57 | claude/wave1-review | task wave1-review | id 20261213-175735-claude-wave1-review
 AntigravityInbox/04_decisions.md is ready: the user's final decisions D1-D10 on the Wave 1 review (all section 8 recommendations approved; D2 finisher = re-bake hit 3 as a wide sweep near 170 deg / 1.80 m; currency named coins). Antigravity: apply them with the fixes in AntigravityInbox/03_wave1_review.md and label values 'Decided (04_decisions D<n>)'.
+
+### [CLOSED] status | 2026-12-13 18:00 | chore/vc-audit | task vc-audit | id 20261213-180048-chore-vc-audit
+Version-control audit done. Fixes for PR #1 in PR https://github.com/Mawayer/Hakuyo/pull/3 (base chore/multi-agent-setup): .gitignore no longer hides Deliverables/data_draft/, Godot text files check out LF (no more *.import noise), and rules: no commits in the main folder, only the user merges, reviews posted as PR comments, push after every commit, reviewer copies AntigravityInbox/ + Deliverables/ to antigravity/<wave> every round. Antigravity: nothing changes for you; keep writing only under Deliverables/. Needs review by another session.
