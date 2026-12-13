@@ -89,12 +89,12 @@ Hit windows were re-measured (`--measure-hits`) after the re-bake:
 | # | Severity | Finding | Recommendation |
 |---|---|---|---|
 | D1 | design / glitch | The monster's 1.1 m attack lunge slides its planted feet about 1.2 m (the imported attack clip has no step) | A lunge / leap attack clip, or about 0.6 m of lunge with the reach made up by the swipe |
-| D2 | design / glitch | Blocking while moving (35% speed) and the block pushback slide the feet (0.2–0.6 m): there is no shield-walk animation | A shield-walk clip or lower-body layering; or root the hero while the shield is up |
+| D2 | design / glitch | Blocking while moving (35% speed) and the block pushback slide the feet (0.2–0.6 m): there is no shield-walk animation | **Done in revision 4:** blocking now means standing still, with no pushback. The remaining "slides in block" lines are the hero's knock-back from an *unblocked* hit while the shield is up, and the block's own crouch |
 | D3 | glitch (minor) | The imported roll tumbles the shield arm and hand through the head and the blade 4–7 cm through the body, for 2–3 frames. Hard to see at speed (`roll_block` GIF) | A hand-made roll with the arms tucked |
 | D4 | glitch | Unarmed punches slide the feet 0.3–0.9 m: big lunges (up to 0.85 m) on imported clips with no step | Shorter unarmed lunges, or hand-made punches with step tracks like the sword cuts |
 | D5 | design | When the lunge is blocked by the monster's body (attacking point-blank), the step track still moves the feet, so the rear foot drags about 0.3 m | Scale the foot step by the distance actually travelled (runtime foot lock) |
 | D6 | design | "Ghost passes": at 0.72 m the wind-up or follow-through visibly passes through the monster without damage. Cut 1: 3 of 36 cells; cut 2: 1; cut 3: 5; punches 5 / 5 / 1 (the punch wind-up now no longer hits, see #10). The hit window is strict on purpose | Fine for fairness. If it reads wrong, widen the windows by about 1 tick at each end |
-| D7 | glitch (minor) | Jogging with the sword drawn, the blade sits 1–2 cm into the thigh | Carry pose tweak in the combat idle / jog |
+| D7 | glitch (minor) | Jogging with the sword drawn, the blade sits 1–2 cm into the thigh | **Done in revision 4:** in the combat stance the upper body keeps the combat idle's guard while the legs jog, so the sword stays out in front |
 | D9 | design | The roll turns the hero to its direction instantly (up to 180° in one tick) | The usual action-game choice. A 2–3 tick turn would read softer but delays the dodge |
 | D10 | info | Starting an attack out of a roll (allowed late in the roll) blends from the tumble, so for about 0.05 s the feet are off the floor and the shield is near the head | Expected with a 0.08 s blend from a tumble |
 | D11 | glitch (minor) | Jogging (between walk and run speed), the planted foot still slips 0.3–0.7 m/s, down from 1.37. Walk and run are mixed and their steps don't line up perfectly | A dedicated jog clip, or runtime foot locking |
@@ -148,3 +148,56 @@ Samples were taken every 30 s (in `qa_last.txt`). No growth; the object count mo
 Two thresholds were set wider than planned:
 - The new hero-jog check allows 0.8 m/s, not 0.6. The slip varies with real-time hit stops (0.32–0.71 over 9 runs), see D11.
 - The existing check "misses a body past the reach" now allows 0.18 m (was 0.12). The new chop's tip moves about 0.23 m per tick at the edge of its reach, so between two samples it can pass a little beyond the farthest *sampled* tip. At +0.2 m it always misses.
+
+
+## Revision 4: roll, block, dash and combat jog (your 6 points)
+
+### 1. Roll through monsters (checked first, then fixed)
+**Measured before the change** with `--qa --qa-only=rollthrough`: 12 rolls into a standing and a chasing monster, straight through, glancing (0.3 m) and edge (0.55 m), from 0.7 m and 1.5 m.
+
+| | Before | After |
+|---|---|---|
+| Monster shoved by the roll (worst) | **1.52 m**: the whole roll length; it was bulldozed | **0.000 m** |
+| Hero comes out on the far side | 6 of 12 | 12 of 12 |
+| Hero's biggest step after the roll | 0.009 m | 0.021 m (the ease-out) |
+
+**Cause:** the hero ignored the monster while rolling, but the monster still collided with the hero, so every tick its own physics pushed it out of the hero's way.
+
+**Now:**
+- While rolling, the hero and the monster ignore each other both ways.
+- A roll that ends inside the monster leaves the hero a "ghost": it eases on through, in the roll's direction, at up to 2.5 m/s, until the bodies are clear (0.2–0.42 s). Only the hero moves.
+- The roll stays invulnerable for its whole length.
+
+### 2–6
+- **Jog speed:** you can set it in game. `[` / `]` change the move speed by 0.1 m/s with an on-screen note, or use F1 → Movement → "Move speed"; F1 → Save keeps it.
+- **Block = standing still:** no walking with the shield up (it turns only), and a blocked hit doesn't push the hero.
+- **Punches:** **Q** switches sword / unarmed (or F1 → Combat → Attack set).
+- **Combat jog:** in the combat stance the spine, arms and head come from the combat idle (sword held ready) while the legs walk / run.
+  - Sword hand forward of the body: 0.15–0.22 m. The old jog swung it from 0.10 m behind to 0.19 m in front.
+  - Blade tip 0.31–0.37 m out in front. It used to swing behind the hero.
+- **The roll can't be interrupted:** an attack pressed during the roll waits in the input buffer and starts 1 tick after the roll ends, if it was pressed in the roll's last 0.25 s. Earlier presses are dropped. `dash_attack_cancel` is gone.
+
+### New autotest checks (revision 4)
+- a roll through a standing monster doesn't push it;
+- a roll through a chasing monster doesn't shove it;
+- a roll ending inside the monster eases out with no snap, and the monster isn't moved;
+- attack pressed mid-roll: the roll finishes, then the swing;
+- blocking, a move key doesn't move the hero; a blocked hit doesn't slide the hero;
+- Q switches the set; `[` and `]` change the move speed;
+- combat jog: the sword hand stays in front.
+
+Films: `docs/qa/r4_<sequence>_before_after.gif` (`roll_through`, `roll_attack`, `block_still`, `combat_jog`).
+
+### Re-verification (revision 4)
+
+| Check | Result |
+|---|---|
+| `--qa` (all scenarios, 10 min soak, random input) | **0 bugs** (47 lines; the open design items above). Soak flat: 348 nodes, 0 orphans, 74.4 MB |
+| `--autotest` 1280x720 / 1600x900 | 123 / 123 pass |
+| `--autotest` 1920x1080 | 122 / 123: the same mouse-aim check as before (window larger than the screen), fails on the old build too |
+| Benchmark, same session A/B | This build: Low 117 FPS avg / 39 1% low; Medium 72 / 22. Previous build: Low 118 / 42; Medium 71 / 22. No change; the PC is slower right now than this morning |
+
+QA harness changes in this revision:
+- the body-overlap check ignores the hero while it eases out after a roll (on purpose now);
+- the roll input trials expect a press in the roll's last 0.25 s to start right after it, and an earlier press to be dropped;
+- the `rollthrough` probe counts only the steps the monster didn't walk itself.

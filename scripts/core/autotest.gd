@@ -63,6 +63,7 @@ func _run() -> void:
 	await _hitbox_tests(hero, cam)
 	await _ai_tests(hero, cam)
 	await _gait_tests(hero)
+	await _feel_tests(hero, cam)
 	_finish()
 
 
@@ -774,6 +775,159 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 var _once := {}
 ## QA regression: the planted foot stays put while running / chasing (the gait clips play
 ## at the rate their measured ref speeds give; it skated at 1.2-1.4 m/s before).
+## Roll / block / set-switch / combat-jog feel (revision 4).
+func _feel_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	if monster == null:
+		return
+	var t := Game.tuning
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	# --- rolling through a standing monster never pushes it
+	await _place(hero, monster, cam)
+	monster.passive = true
+	hero.global_position = Vector3(0, 0, 0.7)
+	monster.global_position = Vector3(0, 0, 0)
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
+	await _frames(2)
+	var m0 := monster.global_position
+	await _tap(&"dash")
+	await _seconds(t.dash_duration + t.dash_recovery + 0.4)
+	var push := CombatMath.flat(monster.global_position - m0).length()
+	_check(push < 0.01, "a roll through a standing monster doesn't push it (moved %.3f m; 1.52 before)" % push)
+	_check(hero.global_position.z < -0.5, "the hero comes out on the far side (z %.2f)" % hero.global_position.z)
+	await _seconds(t.dash_cooldown)
+	# --- ... nor a chasing one (no step faster than its own walk)
+	await _place(hero, monster, cam)
+	hero.global_position = Vector3(0, 0, 1.2)
+	monster.global_position = Vector3(0, 0, -0.9)  # walks toward the hero as it rolls in
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
+	monster.passive = false
+	monster._attack_cd = 99.0
+	monster._set_state(Monster.State.CHASE)
+	await _frames(1)
+	var mprev := monster.global_position
+	var mstep := 0.0
+	var mpath := 0.0
+	var crossed := false
+	await _tap(&"dash")
+	for n in int((t.dash_duration + t.dash_recovery + 0.3) / tick):
+		await get_tree().physics_frame
+		var st := CombatMath.flat(monster.global_position - mprev).length()
+		mstep = maxf(mstep, st)
+		mpath += st
+		mprev = monster.global_position
+		crossed = crossed or CombatMath.flat(hero.global_position - monster.global_position).length() < Hero.RADIUS + Monster.RADIUS
+	monster.passive = true
+	var walk_step := t.monster_move_speed * tick
+	_check(crossed and mpath > 0.1 and mstep < walk_step + 0.008, "a roll through a chasing monster doesn't shove it (it walked %.2f m, fastest step %.3f m, its walk %.3f, bodies crossed %s)" % [mpath, mstep, walk_step, crossed])
+	await _seconds(t.dash_cooldown)
+	# --- a roll that ends inside the monster eases the hero out (no snap), monster stays
+	await _place(hero, monster, cam)
+	monster.passive = true
+	hero.global_position = Vector3(0, 0, 1.5)
+	monster.global_position = Vector3(0, 0, 0)
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
+	await _frames(2)
+	m0 = monster.global_position
+	await _tap(&"dash")
+	while hero.state == Hero.State.DASH:
+		await get_tree().physics_frame
+	var inside := CombatMath.flat(hero.global_position - monster.global_position).length() < Hero.RADIUS + Monster.RADIUS - 0.05
+	var hprev := hero.global_position
+	var hstep := 0.0
+	var apart := -1.0
+	for n in int(0.8 / tick):
+		await get_tree().physics_frame
+		hstep = maxf(hstep, CombatMath.flat(hero.global_position - hprev).length())
+		hprev = hero.global_position
+		if apart < 0.0 and CombatMath.flat(hero.global_position - monster.global_position).length() >= Hero.RADIUS + Monster.RADIUS - 0.01:
+			apart = n * tick
+	_check(inside, "test setup: this roll ends inside the monster")
+	_check(hstep < 0.03 and apart >= 0.0 and apart < 0.5, "a roll ending inside the monster eases out (fastest step %.3f m, apart after %.2f s)" % [hstep, apart])
+	_check(CombatMath.flat(monster.global_position - m0).length() < 0.01, "... and the monster isn't moved")
+	await _seconds(t.dash_cooldown)
+	# --- an attack pressed mid-roll waits: full roll, then the swing
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3(3, 0, 3)
+	monster.reset_physics_interpolation()
+	await _frames(2)
+	var d0 := hero.global_position
+	await _tap(&"dash")
+	while hero.state_time < t.dash_duration + t.dash_recovery - 0.2:
+		await get_tree().physics_frame
+	await _tap(&"attack")
+	var roll_len := -1.0
+	var gap_ticks := -1
+	var after_roll := 0
+	for n in int(0.8 / tick):
+		if hero.state != Hero.State.DASH:
+			if roll_len < 0.0:
+				roll_len = CombatMath.flat(hero.global_position - d0).length()
+			if hero.state == Hero.State.ATTACK:
+				gap_ticks = after_roll
+				break
+			after_roll += 1
+		await get_tree().physics_frame
+	_check(roll_len >= t.dash_distance - 0.1 and gap_ticks >= 0 and gap_ticks <= 2, "attack pressed mid-roll: the roll finishes (%.2f m), then the swing (%d ticks after)" % [roll_len, gap_ticks])
+	await _seconds(1.2)
+	# --- block means standing still, and a blocked hit doesn't slide the hero
+	await _place(hero, monster, cam)
+	Input.action_press(&"block")
+	await _seconds(0.2)
+	var b0 := hero.global_position
+	Input.action_press(&"move_right")
+	await _seconds(0.6)
+	Input.action_release(&"move_right")
+	var walked := CombatMath.flat(hero.global_position - b0).length()
+	var b1 := hero.global_position
+	hero.receive_hit(_monster_hit(monster, hero, true))
+	await _seconds(0.4)
+	var pushed := CombatMath.flat(hero.global_position - b1).length()
+	Input.action_release(&"block")
+	_check(walked < 0.02, "blocking, a move key doesn't move the hero (%.3f m)" % walked)
+	_check(pushed < 0.02, "a blocked hit doesn't slide the hero (%.3f m)" % pushed)
+	await _seconds(0.5)
+	# --- Q switches sword <-> unarmed; [ ] change the move speed
+	await _place(hero, monster, cam)
+	var set0 := t.attack_set
+	Game._switch_attack_set()
+	var set1 := t.attack_set
+	Game._switch_attack_set()
+	_check(set0 == "sword" and set1 == "unarmed" and t.attack_set == "sword", "Q switches sword -> unarmed -> sword (%s, %s, %s)" % [set0, set1, t.attack_set])
+	var sp0 := t.move_speed
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_BRACKETLEFT
+	ev.pressed = true
+	Game._unhandled_input(ev)
+	var sp1 := t.move_speed
+	ev.physical_keycode = KEY_BRACKETRIGHT
+	Game._unhandled_input(ev)
+	_check(absf(sp1 - (sp0 - 0.1)) < 0.01 and absf(t.move_speed - sp0) < 0.01, "[ and ] change the move speed (%.2f -> %.2f -> %.2f)" % [sp0, sp1, t.move_speed])
+	# --- combat jog: the sword hand stays out in front (it swung to the hip before)
+	if hero.visual.has_anims():
+		await _place(hero, monster, cam)
+		monster.global_position = Vector3(3.5, 0, -3.5)
+		monster.reset_physics_interpolation()
+		hero.global_position = Vector3(2, 0, 2)
+		hero.reset_physics_interpolation()
+		hero.enter_combat()
+		hero.combat_time = 20.0
+		Input.action_press(&"move_left")
+		await _seconds(0.6)
+		var fwd_min := 9.0
+		for n in 90:
+			await get_tree().physics_frame
+			var hand := hero.global_transform.affine_inverse() * hero.visual.bone_world("RightHand")
+			fwd_min = minf(fwd_min, -hand.z)
+		Input.action_release(&"move_left")
+		_check(fwd_min > 0.08, "combat jog: the sword hand stays in front (closest %.2f m forward; -0.10 before)" % fwd_min)
+		hero.combat_time = 0.0
+		await _seconds(0.5)
+
+
 func _gait_tests(hero: Hero) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
 	if not hero.visual.has_anims() or monster == null:

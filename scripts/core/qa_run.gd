@@ -57,6 +57,8 @@ var _yaw_flip := 0
 var _prev_dyaw := 0.0
 var _block_released_ticks := 0
 var _film_dir := ""
+var _film_seqs: Array = ["combo", "punches", "roll_block", "get_hit", "kill_respawn", "monster_walk", "chain_mix",
+		"combat_jog", "roll_through", "roll_attack", "block_still"]
 var _mon_was_dead := false
 var _foot_rest := {}
 var _filming := false
@@ -76,6 +78,8 @@ func _ready() -> void:
 			_shots = arg.get_slice("=", 1)
 		elif arg.begins_with("--qa-film="):
 			_film_dir = arg.get_slice("=", 1)
+		elif arg.begins_with("--qa-film-seqs="):
+			_film_seqs = Array(arg.get_slice("=", 1).split(","))
 	_run.call_deferred()
 
 
@@ -90,7 +94,7 @@ func _run() -> void:
 	_calibrate_feet()
 	monitor_on = true
 	var t0 := Time.get_ticks_msec()
-	for s in SCENARIOS + ["probe", "moveprobe", "film", "gaitprobe", "gaitcal", "sinkprobe"]:
+	for s in SCENARIOS + ["probe", "moveprobe", "film", "gaitprobe", "gaitcal", "sinkprobe", "rollthrough", "jogprobe"]:
 		if (not _only.is_empty() and not _only.has(s)) or (not SCENARIOS.has(s) and not _only.has(s)):
 			continue
 		scenario = s
@@ -367,7 +371,8 @@ func _mon_invariants() -> void:
 				_find("design", nm, "facing snaps instantly (> 25 deg in one tick)", "%.0f deg %s" % [rad_to_deg(dy), _hctx()], rad_to_deg(dy))
 		_prev_yaw[id] = yaw
 	# bodies inside each other (both are solid; the roll passes through on purpose)
-	if hero.state != Hero.State.DASH and hero.state != Hero.State.DEAD and mon.state != Monster.State.DEAD and mon.visible:
+	# (after a roll that ended inside the monster the hero is a "ghost" easing out: layer 2 off)
+	if hero.state != Hero.State.DASH and hero.state != Hero.State.DEAD and mon.state != Monster.State.DEAD and mon.visible and hero.get_collision_layer_value(2):
 		var gap := CombatMath.flat(hero.global_position - mon.global_position).length() - (Hero.RADIUS + Monster.RADIUS)
 		if gap < -0.06:
 			_find("glitch", "combat", "hero and monster bodies overlap", "%.2f m deep %s" % [-gap, _hctx()], -gap)
@@ -628,7 +633,9 @@ func _scn_moves() -> void:
 func _scn_film() -> void:
 	var rig := get_tree().get_first_node_in_group("camera_rig")
 	var t := Game.tuning
-	for seq in ["combo", "punches", "roll_block", "get_hit", "kill_respawn", "monster_walk", "chain_mix"]:
+	for seq in _film_seqs:
+		if not has_method("_film_" + seq):
+			continue
 		t.attack_set = "sword"
 		hero.apply_anim_choices()
 		await _reset(Vector3(0, 0, 1), false)
@@ -664,6 +671,65 @@ func _film_frames(seq: String) -> void:
 		img = img.get_region(Rect2i(w / 2 - 320, h / 2 - 260, 640, 440))
 		img.save_png(_film_dir.path_join("%s_%04d.png" % [seq, n]))
 		n += 1
+
+
+func _film_combat_jog() -> void:
+	# combat stance on: jog left, stop, jog up-right, stop (sword should stay held out)
+	mon.global_position = Vector3(-3.6, 0, -3.6)
+	mon.reset_physics_interpolation()
+	hero.combat_time = 8.0
+	_press(&"move_left")
+	await _secs(1.4)
+	_release(&"move_left")
+	await _secs(0.6)
+	_press(&"move_right")
+	_press(&"move_up")
+	await _secs(1.2)
+	_release(&"move_right")
+	_release(&"move_up")
+	await _secs(0.8)
+
+
+func _film_roll_through() -> void:
+	# standing monster: roll straight through it, then back through it
+	hero.aim_override = Vector3(0, 0, -3)
+	await _secs(0.3)
+	await _tap(&"dash")
+	await _secs(1.0)
+	_press(&"move_down")
+	await _ticks(1)
+	await _tap(&"dash")
+	_release(&"move_down")
+	await _secs(1.0)
+
+
+func _film_roll_attack() -> void:
+	# attack pressed early in the roll: the roll finishes, then the swing (if still buffered)
+	mon.global_position = Vector3(0, 0, -1.6)
+	mon.reset_physics_interpolation()
+	hero.aim_override = Vector3(0, 0, -3)
+	await _secs(0.3)
+	await _tap(&"dash")
+	await _secs(0.18)
+	await _tap(&"attack")
+	await _secs(1.4)
+
+
+func _film_block_still() -> void:
+	# shield up while pressing a direction: the hero stands still; then a swipe hits the shield
+	mon.global_position = Vector3(0, 0, -0.5)
+	mon.reset_physics_interpolation()
+	_press(&"block")
+	await _secs(0.3)
+	_press(&"move_right")
+	await _secs(0.8)
+	_release(&"move_right")
+	mon.passive = false
+	mon._attack_cd = 0.0
+	await _secs(2.0)
+	mon.passive = true
+	_release(&"block")
+	await _secs(0.5)
 
 
 func _film_combo() -> void:
@@ -812,6 +878,104 @@ func _stance_speed_of(a: Node3D, secs: float) -> float:
 	for k in cnt:
 		tot += samples[k][1]
 	return tot / cnt
+
+
+## Debug (only with --qa-only=jogprobe): sword hand and tip in hero space (x right,
+## y up, z forward) while idle and jogging, calm and in the combat stance.
+func _scn_jogprobe() -> void:
+	for mode in ["combat idle", "combat jog", "combat walk", "calm jog"]:
+		await _reset(Vector3(2, 0, 2))
+		hero.combat_time = 0.0 if mode.begins_with("calm") else 20.0
+		hero.visual.set_combat_idle(not mode.begins_with("calm"), true)
+		hero.visual.set_weapon_drawn(true)
+		var dir: StringName = &"move_left"
+		if mode.ends_with("jog") or mode.ends_with("walk"):
+			_press(dir)
+		if mode.ends_with("walk"):
+			Game.tuning.move_speed = 1.2
+		await _secs(0.6)
+		var hmin := Vector3(9, 9, 9)
+		var hmax := -hmin
+		var tmin := hmin
+		var tmax := -hmin
+		for n in 120:
+			await get_tree().physics_frame
+			var inv := hero.global_transform.affine_inverse()
+			var hand := inv * hero.visual.bone_world("RightHand")
+			var bl := hero.visual.blade_world()
+			var tip := inv * bl[1] if bl.size() > 1 else Vector3.ZERO
+			hand.z = -hand.z
+			tip.z = -tip.z
+			hmin = hmin.min(hand)
+			hmax = hmax.max(hand)
+			tmin = tmin.min(tip)
+			tmax = tmax.max(tip)
+		print("[qa] jogprobe %-12s hand x %.2f..%.2f y %.2f..%.2f fwd %.2f..%.2f | tip x %.2f..%.2f y %.2f..%.2f fwd %.2f..%.2f" % [mode,
+			hmin.x, hmax.x, hmin.y, hmax.y, hmin.z, hmax.z, tmin.x, tmax.x, tmin.y, tmax.y, tmin.z, tmax.z])
+		_release(dir)
+		Game.tuning.move_speed = 3.0
+		await _secs(0.3)
+
+
+## Debug / regression (only with --qa-only=rollthrough): rolls into and through the
+## monster (straight through, glancing, edge) from point blank and 1.5 m, monster standing
+## and chasing. Logs the monster's push, the hero's exit jump and where the hero ends up.
+func _scn_rollthrough() -> void:
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	var worst_push := 0.0
+	var worst_jump := 0.0
+	for chase in [false, true]:
+		for lat: float in [0.0, 0.3, 0.55]:
+			for d: float in [0.7, 1.5]:
+				await _reset(Vector3(lat, 0, d), false)
+				mon.global_position = Vector3.ZERO
+				mon.facing_yaw = 0.0
+				mon.reset_physics_interpolation()
+				if chase:
+					mon.passive = false
+					mon._attack_cd = 99.0
+					mon._set_state(Monster.State.CHASE)
+				await _ticks(1)
+				_forget_motion()
+				var m0 := mon.global_position
+				var h0 := hero.global_position
+				var mprev := m0
+				var hprev := h0
+				var m_step := 0.0
+				var m_path := 0.0
+				var m_push := 0.0
+				var jump := 0.0
+				var apart_t := -1.0
+				var ended := -1.0
+				await _tap(&"dash")
+				for n in int(1.2 / tick):
+					await get_tree().physics_frame
+					var ms := CombatMath.flat(mon.global_position - mprev).length()
+					# a step the monster didn't walk itself (its velocity ~0) is a shove
+					if mon.velocity.length() < 0.01:
+						m_push += ms
+					m_step = maxf(m_step, ms)
+					m_path += ms
+					mprev = mon.global_position
+					var hs := CombatMath.flat(hero.global_position - hprev).length()
+					hprev = hero.global_position
+					if hero.state != Hero.State.DASH:
+						if ended < 0.0:
+							ended = n * tick
+						jump = maxf(jump, hs)
+						var gap := CombatMath.flat(hero.global_position - mon.global_position).length() - (Hero.RADIUS + Monster.RADIUS)
+						if gap >= -0.005 and apart_t < 0.0:
+							apart_t = n * tick - ended
+				var push := m_push
+				var far_side := (hero.global_position.z - mon.global_position.z) < 0.0
+				var travelled := CombatMath.flat(hero.global_position - h0).length()
+				print("[qa] rollthrough %s lat %.2f from %.1f m: monster %s %.3f m (path %.2f), hero travelled %.2f, far side %s, max hero step after %.3f, apart %.2f s after the roll" % [
+					"chasing" if chase else "standing", lat, d, "shoved", push, m_path, travelled, far_side, jump, apart_t])
+				worst_push = maxf(worst_push, push)
+				worst_jump = maxf(worst_jump, jump)
+				mon.passive = true
+	_stat("rollthrough.worst_monster_shove", snappedf(worst_push, 0.001))
+	_stat("rollthrough.worst_hero_step_after", snappedf(worst_jump, 0.001))
 
 
 ## Debug (only with --qa-only=sinkprobe): monster ankle height through hurt, attack, death.
@@ -1091,10 +1255,10 @@ func _scn_transitions() -> void:
 		await _tap(&"attack")
 		await _secs(0.8)
 		_release(&"move_right")
-		# roll -> attack at the cancel time ; hurt -> roll ; block while walking
+		# roll -> attack pressed late in the roll (starts as it ends) ; hurt -> roll ; block + move keys
 		await _reset()
 		await _tap(&"dash")
-		while hero.state == Hero.State.DASH and hero.state_time < t.dash_attack_cancel + 0.01:
+		while hero.state == Hero.State.DASH and hero.state_time < t.dash_duration + t.dash_recovery - 0.1:
 			await get_tree().physics_frame
 		await _tap(&"attack")
 		await _until_hero_free()
@@ -1219,6 +1383,7 @@ func _scn_inputs() -> void:
 		_release(&"block")
 	for k in 10:
 		await _reset()
+		var d0 := hero.global_position
 		await _tap(&"dash")
 		var dur := t.dash_duration + t.dash_recovery
 		var at2 := dur * (k + 0.5) / 10.0
@@ -1227,15 +1392,24 @@ func _scn_inputs() -> void:
 		var p0 := hero.state_time
 		await _tap(&"attack")
 		var acted := false
-		for n in int(0.5 / tick):
+		var roll_len := -1.0
+		for n in int(0.6 / tick):
+			if hero.state != Hero.State.DASH and roll_len < 0.0:
+				roll_len = CombatMath.flat(hero.global_position - d0).length()
 			if hero.state == Hero.State.ATTACK:
 				acted = true
 				break
 			await get_tree().physics_frame
+		# the roll is never cut short: an attack waits for its end (if still buffered)
+		var cut := acted and roll_len >= 0.0 and roll_len < t.dash_distance - 0.15
 		trials += 1
-		var should := maxf(p0, t.dash_attack_cancel) - p0 <= t.input_buffer_time
+		var should := dur - p0 <= t.input_buffer_time
 		if should and not acted:
-			_find("bug", "inputs", "attack during the roll was eaten", "pressed at %.2f s of the roll" % p0)
+			_find("bug", "inputs", "attack pressed late in the roll was eaten", "pressed at %.2f s of the roll" % p0)
+		if acted and dur - p0 > t.input_buffer_time + tick * 3.0:
+			_find("bug", "inputs", "attack pressed early in the roll still fired (should be dropped)", "pressed at %.2f s of the roll" % p0)
+		if cut:
+			_find("bug", "inputs", "an attack cut the roll short", "pressed at %.2f s, roll covered %.2f m" % [p0, roll_len])
 		await _until_hero_free()
 	for k in 6:
 		await _reset()
@@ -1449,8 +1623,9 @@ func _scn_roll() -> void:
 		print("[qa] roll into monster from %.1f m: travelled %.2f m, max step after the roll %.3f m, overlap ticks after %d" % [d, travelled, max_step, overlap_ticks])
 		if max_step > 0.06:
 			_find("glitch", "roll", "hero gets shoved out of the monster after a roll that ends inside it", "from %.1f m: %.3f m in one tick" % [d, max_step], max_step)
-		if overlap_ticks > 2:
-			_find("glitch", "roll", "a roll can end inside the monster (bodies stay overlapped)", "from %.1f m: %d ticks" % [d, overlap_ticks], overlap_ticks)
+		# ending inside is allowed (Tera-style roll through); the hero must ease out within 0.5 s
+		if overlap_ticks * tick > 0.5:
+			_find("glitch", "roll", "after a roll that ends inside the monster the hero stays inside > 0.5 s", "from %.1f m: %.2f s" % [d, overlap_ticks * tick], overlap_ticks)
 	# walls and corners
 	var lim := t.arena_half_extent - Hero.RADIUS
 	for spot: Array in [[Vector3(lim - 0.2, 0, 0), Vector3(1, 0, 0)], [Vector3(lim - 0.3, 0, lim - 0.3), Vector3(1, 0, 1).normalized()], [Vector3(lim - 0.1, 0, 0), Vector3(0, 0, 1)]]:
