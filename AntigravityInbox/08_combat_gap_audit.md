@@ -18,6 +18,7 @@ How to read the verdicts:
 - **Docs right**: the game should change and no plan row covers it yet.
 - **Game right**: the docs should change to match the game.
 - **Decide**: the two disagree and neither is clearly right; a decision is needed.
+- **Decided (Lior)**: Lior has made the decision; the row says what was chosen.
 - **Clarify**: both can be read as matching; the docs should say which one they mean.
 
 ---
@@ -29,7 +30,8 @@ How to read the verdicts:
 | Planned (plan row or decision) | 17 | Hero 50 HP and weapon-hit damage (row 6), tier A cultist (row 7), block gauge (row 5), finisher wide sweep (D2), packs (row 10), skills (row 12), healer companion (row 22) |
 | Docs right, not planned | 3 | **G1** the sword's lunge, knockback and hit stop are not the doc's values (the doc's values sit in the punch set); **G2** hit 3's hit stop 0.11 s is over the 90 ms limit; G14 no violet motes on death |
 | Game right (doc or data to update) | 7 | G6 hit 3 length 0.60 s, G8 combo counter reset, G15 dodge cooldown wording, G18 monster's extra 0.5 s attack cooldown, G19 stagger immunity, G20 spawn immunity, G22 a blocked swipe nudges the monster about 7 cm |
-| Decide | 4 | **G23** the hero faces the movement direction, not the mouse, except when attacking or blocking; G4 sword can't be cancelled into movement before its end; G17 effective monster attack range 1.2 m vs data 1.5 m; G21 the unarmed set and the Q key |
+| Decided by Lior | 1 | **G23** the hero faces the movement direction, not the mouse, except when attacking or blocking: keep the game, change the design doc (Lior, Dec 13) |
+| Decide | 3 | G4 sword can't be cancelled into movement before its end; G17 effective monster attack range 1.2 m vs data 1.5 m; G21 the unarmed set and the Q key |
 | Clarify | 3 | G7 chain timing for hit 3, G12 attacking out of a block, G16 hurt cancel |
 
 Matches (no gap): input buffer 0.25 s, chain from 0.30 s on hits 1 and 2, 25° aim assist with no lock-on, crit 15% for 1.6× with large gold numbers, measured reach and arc for hits 1 and 2 (0.82 m / 190°, 0.77 m / 173°), standing-still block with no knockback (D1), shield-disc hit test (D1), 20% chip, no perfect block / slow motion / counter, the whole dodge (1.5 m in 0.32 s + 0.08 s, invulnerable for the whole roll, uninterruptible, passes through monsters), hero 0.8 s i-frames after a hit, monster notice 7 m, pause 0.45 s, chase 2.1 m/s, 0.7 s wind-up with a filling violet sector, 1.1 m lunge, 0.75 s recovery, stagger, hit stop / shake / white flash / sparks / damage numbers, zoom punch only on finishers and crits, slow motion on death, move speed 3.0 m/s (D1).
@@ -91,7 +93,7 @@ Matches (no gap): input buffer 0.25 s, chain from 0.30 s on hits 1 and 2, 25° a
 
 | # | Topic | Docs say | Game does | Which side looks right | What I'd change |
 | --- | --- | --- | --- | --- | --- |
-| G23 | **Facing** | Controls table: "Mouse: Aim; the hero faces the aim point on the floor", marked **Built**. | While moving, the hero turns toward the movement direction (`hero.gd:438`, `_turn_toward(move_input)`); standing still, he keeps his last facing and doesn't turn to the cursor. He faces the aim only when attacking (a fast turn to the aim, `hero.gd:397` and `:459`, then `:462` outside the hit window) and while blocking (`hero.gd:492`). README line 299 describes the game's behaviour ("the hero turns toward movement"). | **Decide.** Proposal: keep the game. The hero has only forward walk and run clips, so always facing the mouse would need strafe and backpedal animations, and every attack and block already turns to the aim, so the mouse still decides where hits land. | If the game is kept: change the doc's Controls row to "Mouse: aim. The hero faces the way he moves; attacks and the block turn him to the aim point." If the doc is kept: face `aim_dir` in `_tick_move` and add strafe / backpedal clips (Meshy credits, so Lior approves first) plus an autotest check. |
+| G23 | **Facing** | Controls table: "Mouse: Aim; the hero faces the aim point on the floor", marked **Built**. | While moving, the hero turns toward the movement direction (`hero.gd:438`, `_turn_toward(move_input)`); standing still, he keeps his last facing and doesn't turn to the cursor. He faces the aim only when attacking (a fast turn to the aim, `hero.gd:397` and `:459`, then `:462` outside the hit window) and while blocking (`hero.gd:492`). README line 299 describes the game's behaviour ("the hero turns toward movement"). | **Decided (Lior, Dec 13): keep the game, change the design doc.** The hero has only forward walk and run clips, so always facing the mouse would need strafe and backpedal animations, and every attack and block already turns to the aim, so the mouse still decides where hits land. | No code change. In the next design-doc edit, change the Controls row to "Mouse: aim. The hero faces the way he moves; attacks and the block turn him to the aim point." (still marked Built). |
 | G21 | **Unarmed set and Q** | The Knight fights with sword and buckler; Q, E, R are skill slots ("in the POC Q is a debug switch of the attack set"). Q2 proposal: move the unarmed switch to the F1 Lab so Q is free for skills. | Q toggles sword / punches (`game.gd:184`). The punch set has its own feel arrays (`combo_*`), which hold the doc's sword numbers (G1). At `e6b0b66` the buckler stays in the hand during a punch; PR #10 (merged as `9cb736e`) hides it. | **Decide** (Q2 is still a proposal). | Proposal: before row 12, move the switch to the F1 Lab, rename `combo_*` to `unarmed_*` so nobody mistakes them for the sword's values, and decide whether punches stay as a dev feature or ship (for example as a disarmed state). |
 | — | Skills | 7 skills, unlock levels, MP, cooldowns, D9 shapes. | None (removed in Revision 1). | **Planned** (row 12). | — |
 
@@ -105,11 +107,12 @@ Matches (no gap): input buffer 0.25 s, chain from 0.30 s on hits 1 and 2, 25° a
 
 1. G1 + G2 (one small `tuning.tres` change after Lior picks the values; no code).
 2. Rows 6, 7 and 5 as planned (numbers, tier A, gauge), together with G3's note about the punch set.
-3. G23 (facing) as soon as Lior decides it: keeping the game is a doc edit only.
+3. G23 (facing) is decided (Lior, Dec 13: keep the game): a doc edit only, in step 5.
 4. G4 and G21 before Phase 3, since skills take Q and the combo feel gets judged against packs.
-5. Doc updates for G6, G7, G12, G15, G16, G18, G19, G20 (and G23 if the game is kept) in the next design-doc edit (Claude edits the doc, per D4).
+5. Doc updates for G6, G7, G12, G15, G16, G18, G19, G20 and G23 in the next design-doc edit (Claude edits the doc, per D4).
 6. G14 in the dark look pass (row 9); G8, G17 and G22 when the monster data loader and the tuning clean-up are built.
 
 ## Changelog
 
 - 2026-12-13, after the review on PR #11: added G23 (facing) and the healer companion row; G4 now proposes `move_cancel` 0.1 s after `chain` (0.40 / 0.40 / 0.54) so a late click with a move key held still chains; G22 corrected (about 7 cm of push, no effect on Shield Counter) and moved to Game right; G1 history corrected (`sword_*` and the punch set date from `5de7c24`, the shorter lunges from Revision 3 `8af4a21`); the stale spec citation in section 7 is `hero.gd:707` in the spec's section 4, not rule 1; G21 no longer claims the buckler is hidden at `e6b0b66`; added D81 (the arena stays the place for combat tests) to the sources and to the respawn, packs and healer rows; summary counts updated.
+- 2026-12-13: G23 (facing) decided by Lior: keep the game (the hero faces the way he moves; attacks and the block turn him to the aim) and change the design doc's Controls row. Moved from Decide to a new "Decided by Lior" row in the summary.
