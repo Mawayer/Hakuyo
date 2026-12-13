@@ -93,3 +93,11 @@ Lior asked Claude on Dec 13 to settle every open question with a recommendation 
 | D78 | Triangle budgets for boss, maiden and Haru | Boss 10-12k, maiden 8-10k, Old Haru about 8k with the ledger sculpted in. |
 | D79 | Maiden and Haru clips and portraits | Maiden: idle, follow and one heal clip reused for cleanse, plus 1 portrait. Haru: idle and talk, 2 portraits. |
 | D80 | Nano Banana unit cost (TBD) | Use nano-banana-2 at 6 Meshy credits per image (Meshy connector price list dated 2026-10-12): 13 lean images = 78 credits. Confirm the price and get Lior's approval before spending. |
+
+## D81: Decided (Lior, Dec 13)
+
+Lior's own decision, not a Claude recommendation. Label it `Decided (Lior, Dec 13)`.
+
+| # | Question | Decision (Decided (Lior, Dec 13)) |
+| --- | --- | --- |
+| D81 | Where is combat tested once the first map and later areas exist? | The combat arena stays in the game as the permanent place for all combat tests. Even after the first map and later areas exist, combat is tested in the arena, not in the world maps. |

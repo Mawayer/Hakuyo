@@ -1,7 +1,7 @@
 # Open questions, settled (Dec 13, 2026)
 
-Every row is `Decided (Claude recommendation, Dec 13)`: Claude's recommendation, recorded as a decision because Lior asked for that. Lior can overrule any row.
-The same decisions are D14 to D80 in `04_decisions.md`. `Q<n>` refers to `Deliverables/questions.md`; `G<n>` to `08_combat_gap_audit.md` (PR #11).
+Every row from D14 to D80 is `Decided (Claude recommendation, Dec 13)`: Claude's recommendation, recorded as a decision because Lior asked for that. Lior can overrule any of them. D81 is Lior's own decision.
+The same decisions are D14 to D81 in `04_decisions.md`. `Q<n>` refers to `Deliverables/questions.md`; `G<n>` to `08_combat_gap_audit.md` (PR #11).
 Nothing in `Deliverables/`, the design doc or the game changed.
 
 ## Story and lore
@@ -100,6 +100,12 @@ Nothing in `Deliverables/`, the design doc or the game changed.
 | D78 | Triangle budgets for boss, maiden and Haru | Boss 10-12k, maiden 8-10k, Old Haru about 8k with the ledger sculpted in. | Close to the doc's hero and monster budgets and well under 150k per scene. |
 | D79 | Maiden and Haru clips and portraits | Maiden: idle, follow and one heal clip reused for cleanse, plus 1 portrait. Haru: idle and talk, 2 portraits. | Fewest clips and images that cover what each does. |
 | D80 | Nano Banana unit cost (TBD) | Use nano-banana-2 at 6 Meshy credits per image (Meshy connector price list dated 2026-10-12): 13 lean images = 78 credits. Confirm the price and get Lior's approval before spending. | Mid-priced model; nano-banana costs 3 and nano-banana-pro 9 if quality or budget calls for it. |
+
+## Decided by Lior
+
+| # | Question | Decision | Reason |
+| --- | --- | --- | --- |
+| D81 | Where is combat tested once the first map and later areas exist? | The combat arena stays in the game as the permanent place for all combat tests. Even after the first map and later areas exist, combat is tested in the arena, not in the world maps. | Lior's decision (Decided (Lior, Dec 13)). |
 
 ## Still not settled by a decision
 
