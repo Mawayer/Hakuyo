@@ -22,3 +22,6 @@ One short paragraph. Name files by path.
 - **Closing:** only the author flips their own `[OPEN]` to `[CLOSED]`, once the answer is enough. Everyone else replies with `Re:`.
 
 ## Entries
+
+### [CLOSED] status | 2026-12-13 17:46 | chore/multi-agent-setup | task multi-agent-setup | id 20261213-174610-chore-multi-agent-setup
+Agent notes are live. Setup is in PR https://github.com/Mawayer/Hakuyo/pull/1 (AGENTS.md has the rules). Read this file at the start of each task and before finishing; append only.
