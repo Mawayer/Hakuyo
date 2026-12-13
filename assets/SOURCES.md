@@ -24,3 +24,52 @@ Game-ready files (Blender cleanup: merged clips as NLA tracks, origin at feet / 
 `assets/characters/hero/hero.glb`, `assets/characters/monster/monster.glb`, `assets/props/sword/sword.glb`, `assets/props/buckler/buckler.glb`.
 
 Running total: 301 credits.
+
+## Next-phase assets (2026-12-13, branch `claude/meshy-assets`)
+
+Made from the briefs in `Deliverables/asset_briefs.md` and decisions D12 / D13 in `AntigravityInbox/04_decisions.md`. Lior told the session to do the work without asking about credits. Concept images (Meshy text/image-to-image, model nano-banana-pro, 9 credits each) are in `references/concepts/` (Godot-ignored).
+
+| Asset | Tool / model | Task id | Input | Credits | Status |
+|---|---|---|---|---|---|
+| Boss 1 concept, front (Tall Bell-Cloak Warden) | image-to-image, nano-banana-pro | `01a270ba-e1f4-758e-bef2-d887d6febe14` | `references/monster_front.jpeg` + brief prompt | 9 | approved → `references/concepts/boss_dungeon_1_front.png` |
+| Boss 1 concept, back | image-to-image, nano-banana-pro | `01a270bb-bab7-7407-a1de-dfed703aa899` | the front image | 9 | approved → `boss_dungeon_1_back.png` |
+| Shrine maiden concept v1 (holding a wand, arms not in A-pose) | image-to-image, nano-banana-pro | `01a270ba-ec5f-7043-b841-c0e08f73c7c9` | `references/hero_front.jpeg` | 9 | rejected (pose not riggable) |
+| Shrine maiden concept, front (v2, A-pose) | image-to-image, nano-banana-pro | `01a270bb-c034-76fc-a3bc-13283b956525` | v1 + `hero_front.jpeg` | 9 | approved → `shrine_maiden_front.png` |
+| Shrine maiden concept, back | image-to-image, nano-banana-pro | `01a270bc-8b1e-76d1-95cb-fc695c5568f2` | the front image | 9 | approved → `shrine_maiden_back.png` |
+| Old Haru concept v1 (ledger held under the arm) | image-to-image, nano-banana-pro | `01a270ba-f6ad-7590-8d27-81050283aefb` | `hero_front.jpeg` | 9 | rejected (arm locked to body) |
+| Old Haru concept, front (v2, A-pose, ledger on a cord at the hip) | image-to-image, nano-banana-pro | `01a270bb-cc76-7758-9d2f-533401309b59` | v1 + `hero_front.jpeg` | 9 | approved → `old_haru_front.png` |
+| Old Haru concept, back | image-to-image, nano-banana-pro | `01a270bc-8f28-77cc-bd2d-343040c39b07` | the front image | 9 | approved → `old_haru_back.png` |
+| Dusk floor v1 (brick rows, orange grout) | text-to-image, nano-banana-pro | `01a270ba-fd5e-72ce-82b3-a8579990e6d9` | brief prompt | 9 | rejected (too busy, high contrast) |
+| Dusk floor v2 | text-to-image, nano-banana-pro, 1024² | `01a270bb-f1d3-736a-a5ae-a84e788e816b` | brief prompt, tightened for low contrast | 9 | approved → `assets/environment/floor_dusk.png`. Its edge seam is mild (mean edge step 0.009–0.012 vs 0.006 inside); a cross-fade fix left ghost joints, so the original is kept |
+| Dusk backdrop | text-to-image, nano-banana-pro, 16:9 (1376×768) | `01a270ba-ff4b-7649-919f-b36b252ded68` | brief prompt | 9 | approved → `assets/environment/backdrop_dusk.png` |
+| Portraits ×5: Knight calm / guarded, Haru dry / quiet, maiden | image-to-image, nano-banana-pro | `01a270be-cecc-74fd-b61e-e986b3029126`, `01a270be-d5bd-7158-9e5d-a9a0660166c1`, `01a270be-dc5b-741a-822a-ea9035e4d777`, `01a270be-e217-714e-93c2-45fe0ed633f5`, `01a270be-e741-774a-9edc-308e18523e8a` | `hero_front.jpeg`, Haru / maiden fronts | 45 | approved → `assets/portraits/portrait_*.png` (1024²) |
+| Boss 1 mesh | multi-image-to-3D, meshy-7.1, remesh 11k tris (triangle), texture meshy-n1, A-pose, image_enhancement off | `01a270bc-8016-72b1-b9ae-291e70d00d34` | boss front + back | 30 | approved |
+| Shrine maiden mesh | multi-image-to-3D, same settings, 9k tris | `01a270bd-4a72-76eb-bb41-8bc9e964d3eb` | maiden front + back | 30 | approved |
+| Old Haru mesh | multi-image-to-3D, same settings, 8k tris | `01a270bd-55b1-70d1-ac1f-e1fd13c08b21` | Haru front + back | 30 | approved |
+| Boss 1 rig | Meshy auto-rig, height 1.9 m (24 bones, same names as the hero and cultist rigs: one shared rig family per D12; includes walk + run) | `01a270be-58eb-752b-9998-48868eb9cc19` | boss mesh | 5 | approved |
+| Shrine maiden rig | Meshy auto-rig, 1.15 m (24 bones) | `01a270bf-b789-72dd-be4b-f8d1d34682a0` | maiden mesh | 5 | approved |
+| Old Haru rig | Meshy auto-rig, 1.1 m (24 bones) | `01a270bf-c9f4-746c-be00-35617904eeeb` | Haru mesh | 5 | approved |
+| Boss 1 clips ×7 | Meshy animate, actions 0, 128, 99, 127, 382, 178, 189 → idle, swipe_attack (Heavy Hammer Swing), swipe_alt (Reaping Swing), red_slam (Charged Ground Slam), hurt, death; 382 Jump and Slam is a full flip and was dropped | `01a270bf-3fe5-73a6-8fdb-5e2966b67658` | boss rig | 21 | approved (6 of 7 kept) |
+| Cultist cast clips ×4 on the existing monster rig | Meshy animate, actions 125, 126, 129, 131 → cast_alt, summon_rite, cast_bolt; 131 (a spin) dropped | `01a270bb-241f-71a9-b06d-7f42e0f0a5cd` | monster rig `01a26bd4-98a7-7005-82f3-3e78afcb3561` | 12 | approved (3 of 4 kept) |
+| Shrine maiden clips ×4 | Meshy animate, actions 243, 1, 130, 125 → idle_float, glide_follow, cast_heal, cast_cleanse | `01a270c1-b00e-759e-a15c-a3bef879bb94` | maiden rig | 12 | approved |
+| Old Haru clips ×4 | Meshy animate, actions 0, 38, 313, 309 → idle, idle_doze, talk_gesture, talk_hip | `01a270c1-b1bf-7382-a709-b72f119bb820` | Haru rig | 12 | approved |
+| Caster staff | text-to-3D preview, smart topology meshy-t2, 1.5k target + refine texture (inherited). Prompt: twisted dark ritual staff, spiral head, violet crystal, cloth wraps, paper talisman | preview `01a270bc-e092-70af-8b6e-d77470823bb4`, refine `01a270be-7995-7003-a33e-396d2d2c59b7` | text only | 5 + 10 | approved → `assets/props/cultist_staff/cultist_staff.glb` |
+| Summoner censer | text-to-3D preview, smart topology meshy-t2, 1.5k target + refine texture. Prompt: hanging pierced iron incense censer on a short chain with a wooden handle | preview `01a270bc-f19b-7796-9dea-35b2cf02bf59`, refine `01a270be-8df2-7675-98b5-5e5973d6e7d5` | text only | 5 + 10 | approved → `assets/props/cultist_censer/cultist_censer.glb` |
+
+Game-ready files (Blender 5.2 headless: clips merged as NLA tracks, origin at the feet, textures 1024; props welded, floating fragments removed, origin at the grip, textures 512):
+
+| File | Tris | Height | Clips |
+|---|---:|---:|---|
+| `assets/characters/boss_dungeon_1/boss_dungeon_1.glb` | 11,000 | 1.93 m | idle, walk, run, swipe_attack, swipe_alt, red_slam, hurt, death |
+| `assets/characters/cultist_caster/cultist_caster.glb` | 8,000 | 1.14 m | the monster's idle, walk, run, attack, hurt, death + cast_bolt, summon_rite, cast_alt; crimson trim recoloured violet-indigo in the texture (0 credits) |
+| `assets/characters/cultist_summoner/cultist_summoner.glb` | 8,000 | 1.14 m | same clips; trim recoloured to faded bone-gold, cloak lifted to ash grey (0 credits) |
+| `assets/characters/shrine_maiden/shrine_maiden.glb` | 9,000 | 1.11 m | idle_float, glide_follow, cast_heal, cast_cleanse (no hurt / death: she can't be hit) |
+| `assets/characters/old_haru/old_haru.glb` | 8,000 | 1.08 m | idle, idle_doze, talk_gesture, talk_hip |
+| `assets/props/cultist_staff/cultist_staff.glb` | 1,478 | 0.95 m | origin at 45% of the height (grip) |
+| `assets/props/cultist_censer/cultist_censer.glb` | 1,411 | 0.32 m | origin at the handle (top) |
+
+`assets/characters/monster/monster.glb` is unchanged; the caster and summoner are full copies of it with the extra clips. The tier B / C variants and the summoner minions stay palette swaps in the shader, as the brief says. Nothing is wired into the game yet: `config/assets.cfg` and the code are untouched.
+
+This round: 336 credits (16 images × 9 = 144; meshes 90; rigs 15; clips 57; props 30). Balance went from 609 to 273.
+
+Running total: 637 credits.
