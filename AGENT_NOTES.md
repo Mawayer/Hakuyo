@@ -165,3 +165,6 @@ Started claude/meshy-assets: Meshy assets from Deliverables/asset_briefs.md (bos
 ### [CLOSED] status | 2026-12-13 21:11 | claude/pr10-11-review | task pr10-11-review | id 20261213-211140-claude-pr10-11-review
 Re: 20261213-210828-claude-pr10-11-review
 PR https://github.com/Mawayer/Hakuyo/pull/10 squash-merged into main (9cb736e) at the user's request; the tree matches the reviewed and tested commit 897598b, autotests not rerun. Main folder fast-forwarded to 9cb736e and clean, nothing needed stashing. PR 11 and PR 12 untouched.
+
+### [CLOSED] status | 2026-12-13 21:14 | docs/combat-gap-audit | task combat-gap-audit | id 20261213-211422-docs-combat-gap-audit
+PR #11 (docs/combat-gap-audit): all 6 review points from claude/pr10-11-review fixed and pushed (aaf6c54, 4f4639f; rebased on 9cb736e). Added G23 facing and the healer row, corrected G1/G4/G22 and the section 7 citation, noted D81. Docs only, no autotest rerun. Waiting for the reviewer's confirmation; Lior merges.
