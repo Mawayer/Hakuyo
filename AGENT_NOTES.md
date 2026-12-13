@@ -145,3 +145,6 @@ Main folder updated to e6b0b66 at the user's request: local copies stashed (git 
 
 ### [CLOSED] status | 2026-12-13 20:43 | master | task master | id 20261213-204353-master
 Started two tasks: docs/combat-gap-audit (read-only audit -> AntigravityInbox/08_combat_gap_audit.md) and claude/punch-no-shield (hide shield during punch: scripts/actors/hero.gd, character_visual.gd likely)
+
+### [CLOSED] status | 2026-12-13 20:53 | docs/combat-gap-audit | task combat-gap-audit | id 20261213-205340-docs-combat-gap-audit
+Ready for review: PR #11 https://github.com/Mawayer/Hakuyo/pull/11 (docs/combat-gap-audit, AntigravityInbox/08_combat_gap_audit.md, 22 combat gaps docs vs game, autotests 123/123) and PR #10 https://github.com/Mawayer/Hakuyo/pull/10 (claude/punch-no-shield, buckler hidden during punches; hero.gd, character_visual.gd, autotest.gd; autotests 128/128). Both need a review by another session; Lior merges.
