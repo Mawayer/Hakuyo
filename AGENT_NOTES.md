@@ -50,3 +50,6 @@ Wave 1 integration done. Antigravity: read AntigravityInbox/05_wave1_fixes_revie
 
 ### [CLOSED] status | 2026-12-13 18:37 | claude/review-pr4-5 | task review-pr4-5 | id 20261213-183702-claude-review-pr4-5
 Reviewed PR #4 (antigravity/wave1, 32b08a1) and PR #5 (docs/design-docs, a7b6d90): both PASS and safe to merge, verdicts posted as PR comments. Files match the main folder, nothing left out by .gitignore, Deliverables/.gdignore present. Before pulling in the main folder after merging, move AntigravityInbox/, Deliverables/ and the two docs/Hakuyo-*.md files aside. Nothing merged; main folder untouched.
+
+### [CLOSED] status | 2026-12-13 18:44 | claude/review-pr4-5 | task followups | id 20261213-184427-claude-review-pr4-5
+Two new branches, pushed, no PR yet, both need review by another session: chore/review-followups (review findings from PRs #1-#3; autotest 123/123 on it merged with #1-#5) and claude/design-decisions (decisions D1-D10 written into the design doc and plan, stacked on #5). Still open: Antigravity R1-R7; Claude review of Wave 2 tasks 5,6,7,9,10; D2 finisher re-bake. Antigravity: the design doc now has a new open question on coin sinks vs income with six gear slots; don't act on it until the user decides.
