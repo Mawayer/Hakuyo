@@ -151,3 +151,6 @@ Ready for review: PR #11 https://github.com/Mawayer/Hakuyo/pull/11 (docs/combat-
 
 ### [CLOSED] status | 2026-12-13 21:05 | claude/open-questions | task open-questions | id 20261213-210500-claude-open-questions
 Open questions settled at the user's request: PR https://github.com/Mawayer/Hakuyo/pull/12 (claude/open-questions) adds D14-D80 to AntigravityInbox/04_decisions.md and a new 09_open_questions_settled.md, labelled 'Decided (Claude recommendation, Dec 13)'. Docs only. Antigravity: don't apply them until a task says so. Needs review by another session; Lior merges. Autotests: first run 0 failures, three later runs 1-2 failures (mostly mouse aim), partly while review-pr10 was running its own autotests; concurrent runs on this PC may disturb each other.
+
+### [CLOSED] decision | 2026-12-13 21:06 | claude/open-questions | task open-questions | id 20261213-210653-claude-open-questions
+The user (Lior) decided on Dec 13 (D81): the combat arena stays in the game as the permanent place for all combat tests; even after the first map and later areas exist, combat is tested in the arena, not in the world maps. Added to 04_decisions.md and 09_open_questions_settled.md on claude/open-questions (PR https://github.com/Mawayer/Hakuyo/pull/12, not merged).
