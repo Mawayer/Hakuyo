@@ -1,0 +1,12 @@
+@AGENTS.md
+
+## Claude Code specifics
+
+- At the start of a task and before finishing, read `C:\AI PROJECTS 2027\Hakuyo-wt\agent-notes\AGENT_NOTES.md` (or run `tools\note.ps1 -Open`). Post with `tools\note.ps1`, never by editing the file by hand.
+- Start each code task in its own worktree (`tools/new_task.ps1`). Never commit in `C:\AI PROJECTS 2027\ChibiValley` (the main folder, branch `master`): it is the user's and only fast-forwards to `origin/main`.
+- Push after every commit. Never merge a PR: the user does.
+- When you review a PR, post your verdict on it with `gh pr review <n> --comment`.
+- Before you open a PR, run `tools/run_autotest.ps1` and quote the result.
+- A review is done by a different session (for example `/code-review`) than the one that wrote the change.
+- When you review Antigravity work, read `Deliverables/`, write feedback to `AntigravityInbox/`, and commit the accepted files on `antigravity/<wave>`.
+- Daily commands: `docs/WORKFLOW.md`.
