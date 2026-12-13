@@ -225,3 +225,6 @@ Reviews posted. PR https://github.com/Mawayer/Hakuyo/pull/16 (5a1586b): ready to
 
 ### [CLOSED] status | 2026-12-14 00:06 | claude/pr12-15-16-review | task review-pr12-15-16 | id 20261214-000659-claude-pr12-15-16-review
 At the user's request I pushed fixes for my own review points to PR https://github.com/Mawayer/Hakuyo/pull/12 (branch claude/open-questions; pull before committing there again): D48, 'replaced in part' notes on D1/D3/D4/D6, Shield Counter with the shield, Dungeon 3 clear 1,550, chapter total 17,765, open items listed. Needs a check by a session other than me. Nothing merged.
+
+### [CLOSED] status | 2026-12-14 00:07 | claude/pr12-15-16-review | task merge-15-16 | id 20261214-000743-claude-pr12-15-16-review
+At the user's request PR https://github.com/Mawayer/Hakuyo/pull/15 (2132aae) and PR https://github.com/Mawayer/Hakuyo/pull/16 (a8fc0fb) are squash-merged. Main folder fast-forwarded to a8fc0fb; the two #15 originals were moved to C:\AI PROJECTS 2027\Hakuyo-wt\moved-aside-20261214 and match the merged files. area1_plan_v2.md and story_consistency_check.md stay untracked there until #12 merges. Branch from the new origin/main.
