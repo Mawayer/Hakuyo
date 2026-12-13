@@ -29,6 +29,7 @@ Only the user decides open design questions. Agents propose answers and label th
 `C:\AI PROJECTS 2027\ChibiValley` belongs to the user. Its local branch is `master`, which tracks `origin/main`.
 
 - No agent commits, stashes, resets, checks out, cleans or pushes there. Code work happens in a worktree (`tools/new_task.ps1`).
+- The one exception to writing files there: the Claude reviewer writes its feedback into `AntigravityInbox/`, where Antigravity reads it.
 - `master` only ever moves forward to `origin/main` (`git pull --ff-only`), done by the user after a merge. It never has commits of its own.
 - Antigravity works there for now, in `Deliverables/`, and reads `AntigravityInbox/` there. Both folders are untracked in the main folder, so **they are not backed up until a reviewer commits them** (see "Antigravity's files" below).
 
@@ -40,7 +41,7 @@ Antigravity never runs git, so the reviewing Claude session is the only one that
 2. **Copy** (never move or delete) `AntigravityInbox/` and the accepted files of `Deliverables/` from the main folder into the same paths in that worktree. Antigravity may still be writing: copy, then check nothing changed while you copied.
 3. Commit them there, push, open a PR, and post a status in the agent notes. The PR goes through the normal review and merge gate.
 4. Do this at least at the end of every review round, so nothing Antigravity wrote lives only on one disk.
-5. After the user merges, the main folder's untracked copies block `git pull` (git won't overwrite untracked files). The user moves the folders aside, pulls, and checks that nothing differs before deleting the old copies.
+5. After the user merges, the main folder's untracked copies block `git pull` (git won't overwrite untracked files). The user moves the folders aside, pulls, and checks that nothing differs before deleting the old copies. Compare ignoring line endings (git checks text out as CRLF, Antigravity writes LF): `git diff --no-index --ignore-cr-at-eol <moved-aside folder> <folder>` shows no differences when they match (a line-ending warning is fine).
 
 ## Branches and worktrees
 
@@ -49,6 +50,7 @@ Antigravity never runs git, so the reviewing Claude session is the only one that
   - `claude/<task>`: a Claude Code task
   - `antigravity/<wave>`: Antigravity deliverables. The reviewing Claude session commits them.
   - `fix/<x>` or `chore/<x>`: small fixes and housekeeping
+  - `docs/<x>`: changes to documents only
 - Worktrees live next to the repo, in `C:\AI PROJECTS 2027\Hakuyo-wt\<task>`. Create one with `tools/new_task.ps1`.
 - Always branch from a fresh `origin/main`.
 - A new worktree has no `.godot/` cache. The first autotest run imports the assets, which takes a minute.

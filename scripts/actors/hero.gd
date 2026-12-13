@@ -61,6 +61,8 @@ var combat_time := 0.0
 ## F2 debug: blade [base, tip] pairs of the current/last swing, and contact points.
 var debug_sweep := PackedVector3Array()
 var debug_hits := PackedVector3Array()
+## Autotest only: false takes the body off the hero layer, so it can't bump a monster's lunge.
+var solid_body := true
 
 var _hit_set := {}
 var _slash_done := false
@@ -176,7 +178,7 @@ func _physics_process(delta: float) -> void:
 	var sep := _ghost_separation()
 	var ghost := state == State.DASH or sep != Vector3.ZERO
 	set_collision_mask_value(3, not ghost)
-	set_collision_layer_value(2, not ghost)
+	set_collision_layer_value(2, solid_body and not ghost)
 	velocity = _move_vel + _knock + extra + sep
 	_knock = _knock.move_toward(Vector3.ZERO, t.knockback_friction * delta)
 	move_and_slide()

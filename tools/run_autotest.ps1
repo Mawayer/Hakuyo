@@ -15,13 +15,14 @@ param(
     [string[]]$ExtraArgs = @()
 )
 
-$ErrorActionPreference = 'Stop'
+# Godot writes warnings to stderr; with 'Stop', a 2>&1 run would end on the first one. The exit code decides.
+$ErrorActionPreference = 'Continue'
 $project = Split-Path $PSScriptRoot -Parent
 
 $candidates = @(
     $env:GODOT_PATH,
     'C:\Users\lioro\OneDrive\Desktop\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe'
-) | Where-Object { $_ -and (Test-Path $_) }
+) | Where-Object { $_ -and (Test-Path $_ -PathType Leaf) }
 $godot = $candidates | Select-Object -First 1
 if (-not $godot) {
     $cmd = Get-Command godot -ErrorAction SilentlyContinue
@@ -39,6 +40,8 @@ if (-not (Test-Path (Join-Path $project '.godot'))) {
 }
 
 Write-Host "[autotest] $godot --path $project $ExtraArgs -- --autotest"
+# If Godot fails to start, $LASTEXITCODE keeps its old value: preset it to a failure.
+$global:LASTEXITCODE = 1
 & $godot --path $project @ExtraArgs -- --autotest
 $code = $LASTEXITCODE
 
