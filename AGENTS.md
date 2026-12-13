@@ -9,6 +9,7 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
 - Repo: `github.com/Mawayer/Hakuyo`. Integration branch: **`main`**.
 - Design source of truth: `docs/Hakuyo-game-design.md`. Plan: `docs/Hakuyo-project-plan.md`.
   Until they are merged into `main`, the only copies are untracked files in the main folder: read them there, and don't edit them without the user's say-so.
+- **Performance budget:** `docs/PERF_BUDGET.md`. Before you make, add or wire in a model, or raise the number of enemies, check against it (`tools/perf/model_report.gd`, `tools/perf/stress_test.gd`) and put the results in the PR.
 - Run the game: `run_game.bat`. Options go after `--` (see `README.md`).
 - **Autotests:** `tools/run_autotest.ps1`. It runs the game with `--autotest` in the worktree it's in and exits 0 only if every check passes.
 - Longer QA: `run_game.bat -- --qa` (about 15 min, writes `qa_last.txt`).

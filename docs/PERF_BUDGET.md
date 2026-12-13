@@ -1,0 +1,96 @@
+# Performance budget
+
+Every new or changed model, and every task that wires models into the game, is checked against this page.
+
+**Target** (design doc, "Performance"): Low quality holds **60 FPS at 1080p on integrated graphics**, under **150 draw calls** and **150k triangles**.
+
+## How to check
+
+```powershell
+# every model against the caps below (exit code 1 = something is over)
+godot --headless --path . -s tools/perf/model_report.gd
+
+# the crowd test. Only when no other Godot is running on the PC.
+godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summoner:1,boss:1 --extras=maiden
+```
+
+`godot` is the Godot 4.8 console executable. Put both results in the PR of any task that adds a model or raises the number of enemies. Change a cap here and in `tools/perf/model_report.gd` together; only Lior approves raising one.
+
+## Per model
+
+| Class | Triangles | Vertices | Texture | Materials | Bones | Files | Clips | Where the triangle figure comes from |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Hero | 12,000 | 14,000 | one 1024² | 1 | 24 | 8 MB | 60 | design doc (~12k) |
+| Cultist (melee, caster, summoner, minion) | 8,000 | 10,000 | one 1024² | 1 | 24 | 3 MB | 10 | design doc (~8k) |
+| Boss | 12,000 | 14,000 | one 1024² | 1 | 24 | 4 MB | 10 | **Proposal** (asset brief: 10 to 12k) |
+| NPC or companion | 10,000 | 12,000 | one 1024² | 1 | 24 | 3.5 MB | 6 | **Proposal** (asset brief: maiden 8 to 10k, Haru ~8k) |
+| Prop | 2,500 | 3,000 | one 512² (hero weapons may use 1024²) | 1 | 0 | 1 MB | 0 | design doc (~2k, with slack) |
+
+"Files" is the `.glb` plus the textures and hand-made clips beside it.
+
+- **One mesh, one material, one texture** per character. Each extra material is at least one more draw call per copy on screen.
+- **24 bones**, the shared rig's names and hierarchy (decision D12).
+- **Clips** cost file size and memory, not frame time. Ship the clips the game plays.
+- Cultist variants are recolours of one mesh, not new meshes.
+
+## Per scene
+
+| Limit | Value |
+| --- | --- |
+| Enemies on screen at once, boss and summoned minions included (**Proposal**) | **12** |
+| Plus | the hero and 1 companion or NPC |
+| Draw calls on Low | under 150 |
+| Triangles on Low | under 150k |
+
+- **Draw calls are the tight one.** Each enemy adds about 4. Twelve enemies already use 109, leaving about 40 for the floor, walls and scenery of a real area. Scenery has to be merged or instanced.
+- The budget is counted on **Low** (**Proposal**). Medium draws each character a second time for the outline, so its figures are about double: the planned boss fight is 176k triangles on Medium, at 92 FPS.
+- Summoners and Aggro Call must not be able to push past 12 enemies.
+
+## Measured (13 Dec 2026)
+
+Intel UHD integrated graphics, i3-1115G4, mains power, 1920×1080, VSync off, 30 s per row, the arena with the autopilot fighting. Enemies could not die and all attacked at once (no attack tokens yet). Other desktop apps were open.
+
+| Scene (plus the hero) | Low avg / 1% low FPS | Low draws / tris | Medium avg / 1% low FPS | Medium draws / tris |
+| --- | --- | --- | --- | --- |
+| 1 cultist | 207 / 73 | 46 / 26k | 110 / 36 | 50 / 50k |
+| 6 cultists | 176 / 104 | 81 / 67k | 99 / 38 | 92 / 131k |
+| 6 cultists + boss | 173 / 104 | 93 / 78k | 98 / 38 | 97 / 153k |
+| 4 cultists, caster, summoner, boss, maiden | 159 / 91 | 94 / 90k | 92 / 57 | 106 / 176k |
+| the same, repeated 6 min later | 158 / 96 | 97 / 90k | 90 / 53 | 106 / 176k |
+| 6 cultists, caster, summoner, boss, maiden (9 enemies) | 156 / 94 | 103 / 106k | 89 / 54 | 122 / 208k |
+| 12 cultists | 155 / 93 | 109 / 115k | 93 / 44 | 128 / 227k |
+| 18 cultists | 135 / 84 | 128 / **163k** | 84 / 50 | **151** / 323k |
+| 24 cultists | 124 / 71 | 149 / **211k** | 74 / 42 | **176** / 419k |
+
+- **The target is met in every row.** The worst single frame on Low was 19.8 ms.
+- On Low a frame costs about 0.13 ms more per enemy, mostly animation and hit checks on the CPU. GPU time rose only from 3.0 to 4.0 ms between 6 and 24 enemies, so cutting triangles would gain little today.
+- Medium's 1% low is under 60 on this GPU even with one enemy (the design doc's open issue). Medium's 60 FPS target is for a dedicated GPU, which has not been measured.
+- 1% lows move a lot with what else the PC is doing. Compare averages first.
+
+**Not covered:** real area scenery and painted floor, summon and bolt effects, boss attack patterns, a dedicated GPU, other PCs. Re-run when the first real area and the packs are in.
+
+## The models on 13 Dec 2026
+
+The new ones are from PR #13. "GPU texture" is memory with the current lossless import.
+
+| Model | Triangles | Vertices | Texture (GPU) | Materials | Bones | Files | Clips (seconds) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| hero | 12,000 | 10,369 | 1024² (4 MB) | 1 | 24 | 4.5 MB | 44 (128) |
+| monster (cultist) | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.1 MB | 6 (11) |
+| boss_dungeon_1 | 11,000 | 11,000 | 1024² (4 MB) | 1 | 24 | 3.1 MB | 8 (20) |
+| cultist_caster | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
+| cultist_summoner | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
+| shrine_maiden | 9,000 | 10,809 | 1024² (4 MB) | 1 | 24 | 3.0 MB | 4 (17) |
+| old_haru | 8,000 | 10,026 | 1024² (4 MB) | 1 | 24 | 3.1 MB | 4 (24) |
+| cultist_staff | 1,478 | 1,173 | 512² (1 MB) | 1 | 0 | 0.6 MB | 0 |
+| cultist_censer | 1,411 | 1,217 | 512² (1 MB) | 1 | 0 | 0.6 MB | 0 |
+| sword | 1,985 | 1,459 | 512² (1 MB) | 1 | 0 | 0.5 MB | 0 |
+| buckler | 2,024 | 1,770 | 512² (1 MB) | 1 | 0 | 0.9 MB | 0 |
+
+All are within the caps. None needs new Meshy work.
+
+Optional savings, free and not needed now:
+
+- **hero:** 21 of its 44 clips (about half of its animation keys) are named in neither `assets.cfg` nor `hero_moves.cfg`. They only feed the F1 Lab pickers.
+- **caster and summoner:** each carries the other's cast clip and an unused `cast_alt`. Drop them when wiring in.
+- **Textures:** importing as VRAM-compressed would cut each 1024² from about 4 MB to under 1 MB. Texture memory peaked at 78 MB, so check the look before changing it.
