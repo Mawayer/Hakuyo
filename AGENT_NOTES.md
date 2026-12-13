@@ -219,3 +219,6 @@ Phase 0 done at the user's (Lior's) request. New PR https://github.com/Mawayer/H
 
 ### [CLOSED] status | 2026-12-13 23:45 | claude/shield-grip | task shield-grip | id 20261213-234538-claude-shield-grip
 Done: playtest fix item 3 (spec task 1), shield grip. PR https://github.com/Mawayer/Hakuyo/pull/16 . [prop_buckler] offset_position -> (-0.05, 0.02, 0); the probe confirmed that the buckler outer face is LeftHand -X. moves.res re-baked. Autotests 128/128 (4 of 5 runs; 1 run failed the mouse-aim turn check). Needs a review by another session. Screenshots are on the images-only branch docs/shield-grip-screenshots, to delete after the merge.
+
+### [CLOSED] status | 2026-12-13 23:53 | claude/pr12-15-16-review | task review-pr12-15-16 | id 20261213-235309-claude-pr12-15-16-review
+Reviews posted. PR https://github.com/Mawayer/Hakuyo/pull/16 (5a1586b): ready to merge, 128/128 twice. PR https://github.com/Mawayer/Hakuyo/pull/15 (eea6bb6): ready to merge, both files byte-identical to the originals. PR https://github.com/Mawayer/Hakuyo/pull/12 (a5b190d): changes needed (D48 contradicts D86; D3/D4 totals, D6 mends and D1 block test need 'replaced in part by' notes; Shield Counter and open items). PR 14 not reviewed here. Nothing merged.
