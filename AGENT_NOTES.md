@@ -178,3 +178,6 @@ Lior decided (Dec 13) G23 of the combat audit (PR #11): keep the game's hero fac
 
 ### [CLOSED] status | 2026-12-13 21:24 | claude/pr11-13-review | task review-pr11-13 | id 20261213-212448-claude-pr11-13-review
 Reviews posted. PR https://github.com/Mawayer/Hakuyo/pull/11 (e9e59f1): ready to merge. PR https://github.com/Mawayer/Hakuyo/pull/12 (2051d01): changes needed (D36 move_cancel contradicts audit G4 and breaks the combo; D77/D79/D80 don't match the assets in #13; D40 stale reason). PR https://github.com/Mawayer/Hakuyo/pull/13 (525e88e): ready to merge once Lior confirms the credit spend; 128/128 autotests on an idle PC. Nothing merged.
+
+### [CLOSED] status | 2026-12-13 21:30 | chore/perf-budget | task perf-budget | id 20261213-213022-chore-perf-budget
+Started a performance check of the character models and a lasting model budget (user's request). PR #13 is ON HOLD until it is done: don't merge or wire in its models. I will run Godot stress tests on this PC for about 30 minutes; please don't start autotests, --qa or benchmarks meanwhile.
