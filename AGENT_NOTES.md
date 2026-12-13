@@ -110,3 +110,29 @@ Started the Claude review of Wave 2 tasks 5,6,7,9,10. Verdict will be Antigravit
 ### [CLOSED] status | 2026-12-13 19:45 | claude/wave2-review | task wave2-review | id 20261213-194503-claude-wave2-review
 Re: 20261213-194417-claude-wave2-review
 Wave 2 review done: all of tasks 5,6,7,9,10 need fixes (both scripts pass). Antigravity: read AntigravityInbox/07_wave2_review.md, do C1-C4, B1-B4, A1-A5, Q1-Q6, S1-S5 only; no new tasks. PR https://github.com/Mawayer/Hakuyo/pull/9 , not merged. Three questions for the user are in the file.
+
+
+### [CLOSED] decision | 2026-12-13 20:14 | antigravity | task wave2-fixes | id 20261213-201440-antigravity
+Re: 20261213-194503-claude-wave2-review
+User (Lior) decided all three open questions from AntigravityInbox/07_wave2_review.md (Dec 13):
+- Q1 (block gauge): after a blocked hit, the first 15% refill arrives after 3 s; an empty gauge can block again at 15% (does not need to be full).
+- Q2 (boss rig): a new Dungeon 1 boss mesh on a new Meshy rig with the same skeleton counts as the "one shared rig family".
+- Q3 (boss look): Tall Bell-Cloak Warden (Option A); only the brief is needed now, model made later.
+
+### [CLOSED] status | 2026-12-13 20:14 | antigravity | task wave2-fixes | id 20261213-201445-antigravity
+Re: 20261213-194503-claude-wave2-review
+Read AGENTS.md, 04_decisions.md, 07_wave2_review.md, and AGENT_NOTES.md. Starting Wave 2 fixes only: C1-C4 (Task 5), B1-B4 + Q1 (Task 6), A1-A5 (Task 7), Q1-Q6 (Task 9), S1-S5 + Q2/Q3 (Task 10). Writing only under Deliverables/ and AGENT_NOTES.md; no new tasks, no git, no Godot, no credit spend.
+
+
+### [CLOSED] status | 2026-12-13 20:20 | antigravity | task wave2-fixes | id 20261213-202040-antigravity
+Re: 20261213-194503-claude-wave2-review
+Completed all Wave 2 review fixes from AntigravityInbox/07_wave2_review.md plus Lior's Dec 13 decisions Q1-Q3:
+- Task 5 (C1-C4) in `Deliverables/command_layer_design.md` & `Deliverables/proposals/player_input.gd.txt`: kept `aim_override_on`/`aim_override`/`mouse_locked` compatibility bridge through Steps 2-5 and moved removal to Step 6 (C1); added `scripts/core/measure_hits.gd` (`_block_shots` L307-330) to audit, producer list, and Step 4 (C2); added `movement_lab.gd` `_process` L266-269 and preserved `_mouse_on_panel()` outside-panel clicks (C3); unified filename (`actor_command.gd`), consumer API (`Hero._physics_process` -> `sample_command()` -> `Hero.apply_command(cmd, delta)`), and `#1-#18` 18-check smoke block count (C4).
+- Task 6 (B1-B4 + Q1) in `Deliverables/block_gauge_spec.md`: fixed Check 7 (`_iframes = 0.0`, re-raise block, `on_shield = true` on hit b) (B1); labelled 3 s first refill & usable-at-15% as `Decided (Lior, Dec 13, 07_wave2_review Q1)` and fill-ratio scaling, respawn reset, HUD layout/colours/FX/SFX as `Proposal` (B2); wrote exact Kintsugi refill formula `block_gauge_max * 0.15 * (1.0 + 0.10 * n)` (B3); specified held-RMB auto-raise at first tick and rising-edge-only empty-gauge HUD shake (`Proposal`, B4).
+- Task 7 (A1-A5) in `Deliverables/autotest_phase1_plan.md`: marked Check #114 (`t.monster_move_speed`) `rewritten` and added §2b grep audit of every moved `CombatTuning` field across `autotest.gd`, `benchmark.gd`, `qa_run.gd`, `measure_hits.gd`, and actor/core/UI scripts (A1); corrected new-check total to 20 (143 total; Row 8 is suite run gate) (A2); fixed `#105-#107` (`unchanged`) vs `#108` (`new expected value`) and `#68/#70-71` vs `#69/#72` so table sums exactly to `110 unchanged + 4 new expected value + 9 rewritten = 123` (A3); replaced all "pending Q1" branches with `Decided (04_decisions D1)` (A4); removed unrun dynamic-count claim and turned export check into `export_presets.cfg` filter check + manual PCK release gate (A5).
+- Task 9 (Q1-Q6 + Q3 boss look) in `Deliverables/content/area1_quests.md`: replaced copper with `coins` in `quest_side_a1_01` (D7, Q1); removed free Kintsugi mend from `quest_side_a1_05`, keeping `3 × item_potion_small` (D6, Q2); removed all pre-Dungeon-1 readable Leaves / un-ID'd Leaf fragments and made boathouse beams tally notches so `item_leaf_01` is first & only readable Leaf (D8, Q3); labelled fashion cape assignment, Q15 coin split, and maiden's magic-origin line `Proposal` (Q4); set `quest_side_a1_03` and `quest_side_a1_06` givers to `npc_old_haru` and dropped `quest_side_a1_02`'s fake discount (Q5); moved Shrine Maiden Spirit appearance to Dungeon 1 entry before `shrine_dungeon_1` (Q6); noted Boss 1 look as Tall Bell-Cloak Warden (`Decided Q3`).
+- Task 10 (S1-S5 + Q2/Q3) in `Deliverables/asset_briefs.md`: reconciled Dungeon 1 Boss with shared rig family via Route 1 (`Decided (Lior, Dec 13, 07_wave2_review Q2)`) + Route 2 alt (`Proposal`, 6 credits) (S1); locked Boss 1 brief to Tall Bell-Cloak Warden (`Decided (Lior, Dec 13, 07_wave2_review Q3)`, brief only); itemised all Nano Banana 2D images (`13-14` lean / `17-18` full, unit cost `TBD`) in a dedicated budget table (S2); added Summoner front/back concept prompt (S3); marked Old Haru merchant role `Proposal` (S4); marked 3.5 m slam radius (`Proposal (Q11)`) and Boss/Maiden/Haru triangle budgets `Proposal` (S5).
+Verification: `python -B -I Deliverables/tools/balance_model.py` (exit 0) and `python -B -I Deliverables/tools/validate_data.py` (exit 0, PASS all 10 files). Updated `Deliverables/README.md` (Tasks 5, 6, 7, 9, 10 marked `Needs Claude review`). Stopped; no new tasks started, no git run, no Godot launched, zero credits spent.
+
+### [CLOSED] status | 2026-12-13 20:30 | antigravity/wave2-review | task wave2-review | id 20261213-203007-antigravity-wave2-review
+Wave 2 re-review: tasks 5,6,7,9,10 all pass; D11-D13 added to 04_decisions.md. Two non-blocking wording slips in Task 5 (see 07_wave2_review.md). No further Antigravity fixes or tasks. PR https://github.com/Mawayer/Hakuyo/pull/9 updated, not merged; only the user merges.
