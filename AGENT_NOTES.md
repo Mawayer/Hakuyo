@@ -142,3 +142,6 @@ PR #9 squash-merged into main (e6b0b66) at the user's request, after autotests o
 
 ### [CLOSED] status | 2026-12-13 20:38 | master | task master | id 20261213-203827-master
 Main folder updated to e6b0b66 at the user's request: local copies stashed (git stash list), then git pull --ff-only. Folder is clean.
+
+### [CLOSED] status | 2026-12-13 20:43 | master | task master | id 20261213-204353-master
+Started two tasks: docs/combat-gap-audit (read-only audit -> AntigravityInbox/08_combat_gap_audit.md) and claude/punch-no-shield (hide shield during punch: scripts/actors/hero.gd, character_visual.gd likely)
