@@ -334,7 +334,8 @@ func _block_shots(hero: Hero, monster: Monster, dir: String) -> void:
 
 
 ## Close-ups for the sword / stance review (--pose-shots=<dir>): calm with the sword on
-## the back (front and back views), the combat stance, and the held block.
+## the back (front and back views), the combat stance, the held block, and walking
+## (calm and in combat). The back views show the buckler's outer face.
 func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 	monster.global_position = Vector3(30, 0, 30)
 	monster.set_physics_process(false)
@@ -348,8 +349,10 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 		var bt: Dictionary = AssetConfig.get_value("hero", "block_clips", {})
 		vis.override_clip(&"block", _arg("--pose-block="), bt.get(_arg("--pose-block="), {}))
 	var jobs := [["calm_front", -135.0, false, &""], ["calm_back", 45.0, false, &""], ["calm_side", -45.0, false, &""],
-			["combat_front", -135.0, true, &""], ["combat_side", -45.0, true, &""], ["block_front", -135.0, true, &"block"],
-			["block_side", -45.0, true, &"block"]]
+			["combat_front", -135.0, true, &""], ["combat_side", -45.0, true, &""], ["combat_back", 45.0, true, &""],
+			["block_front", -135.0, true, &"block"], ["block_side", -45.0, true, &"block"],
+			["walk_front", -135.0, false, &"walk"], ["combat_walk_front", -135.0, true, &"walk"],
+			["combat_walk_side", -45.0, true, &"walk"], ["combat_walk_back", 45.0, true, &"walk"]]
 	for j in jobs:
 		hero.facing_yaw = deg_to_rad(float(j[1]))
 		hero.rotation.y = hero.facing_yaw
@@ -357,6 +360,8 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 		vis.set_combat_idle(j[2], true)
 		if j[3] == &"":
 			vis.locomote(0.0, 1.0, 0.0)
+		elif j[3] == &"walk":  # mid-stride: the walk blend point, legs at normal speed
+			vis.locomote(1.0, 1.0, 0.0)
 		else:
 			vis.play(j[3], 1.0, -1.0, 0.0)
 		for w in 70:
