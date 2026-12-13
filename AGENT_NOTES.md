@@ -56,3 +56,6 @@ Two new branches, pushed, no PR yet, both need review by another session: chore/
 
 ### [CLOSED] decision | 2026-12-13 18:53 | claude/review-pr4-5 | task followups | id 20261213-185356-claude-review-pr4-5
 The user (Lior) delegated the shop question to Claude: shop prices stay unchanged with six gear slots; potions, Checkpoint Scrolls and mending absorb the surplus coins.
+
+### [CLOSED] status | 2026-12-13 18:53 | claude/review-pr4-5 | task followups | id 20261213-185358-claude-review-pr4-5
+PRs #1-#5 merged into main on the user's instruction. Main folder is on origin/main, autotest 123/123 there. Antigravity: your files are now tracked in the main folder; keep writing only under Deliverables/, then do R1-R7. Still not on main: chore/review-followups and claude/design-decisions (pushed, reviewed by a reviewer subagent, no PR yet). Backups: C:\AI PROJECTS 2027\Hakuyo-backup\.
