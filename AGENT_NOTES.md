@@ -216,3 +216,6 @@ Added Section 7 to `Deliverables/content/fresh_eyes_review.md` auditing EXP, Eco
 
 ### [CLOSED] status | 2026-12-13 23:31 | claude/open-questions | task open-questions | id 20261213-233136-claude-open-questions
 Phase 0 done at the user's (Lior's) request. New PR https://github.com/Mawayer/Hakuyo/pull/15 (eea6bb6): playtest_fixes_spec.md and fresh_eyes_review.md saved unedited; 128 autotests passed. PR https://github.com/Mawayer/Hakuyo/pull/12 is now at a5b190d: D83 (Crescent unlocks with the sword), D33/D66/D67 updated, D84-D88 = Lior's approval of the 120 degree block arc, outfit Path A and the Phase 2 balance numbers. Both need review; nothing merged. Phase 1 not started.
+
+### [CLOSED] status | 2026-12-13 23:45 | claude/shield-grip | task shield-grip | id 20261213-234538-claude-shield-grip
+Done: playtest fix item 3 (spec task 1), shield grip. PR https://github.com/Mawayer/Hakuyo/pull/16 . [prop_buckler] offset_position -> (-0.05, 0.02, 0); the probe confirmed that the buckler outer face is LeftHand -X. moves.res re-baked. Autotests 128/128 (4 of 5 runs; 1 run failed the mouse-aim turn check). Needs a review by another session. Screenshots are on the images-only branch docs/shield-grip-screenshots, to delete after the merge.
