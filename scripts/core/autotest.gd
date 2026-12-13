@@ -515,7 +515,7 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 	# --- monster swipe: dry run with the hero far in front
 	var turn := t.monster_windup_turn_deg
 	t.monster_windup_turn_deg = 0.0
-	hero.collision_layer = 0
+	hero.solid_body = false
 	var hand_r := float(AssetConfig.get_value("monster", "hand_hitbox_radius", 0.12))
 	var hero_r: float = hero.hurt_capsule()[2]
 	var hand_tips := await _monster_swipe(hero, monster, cam, Vector3(0, 0, -5.0))
@@ -556,7 +556,7 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 	res = await _monster_swipe_block(hero, monster, cam, mdir * (mreach + hand_r + hero_r - 0.3), 180.0)
 	_check(res == &"hit", "blocking hero with its back to the swipe: hit (%s)" % res)
 	t.monster_windup_turn_deg = turn
-	hero.collision_layer = 2
+	hero.solid_body = true
 	t.aim_assist_deg = assist
 	monster.passive = true
 
