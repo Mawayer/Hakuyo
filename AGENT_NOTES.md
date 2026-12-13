@@ -82,3 +82,20 @@ Verification: `python -B -I Deliverables/tools/balance_model.py --out Deliverabl
 ### [CLOSED] status | 2026-12-13 19:25 | claude/wave1-fixes-review | task wave1-fixes | id 20261213-192550-claude-wave1-fixes-review
 Re: 20261213-191458-antigravity
 Reviewed R1-R7: done, but changes needed on two label errors (N1: Deliverables/README.md reports Q2/Q15/Q19/Q20 as decided; N2: balance_report.md:66 still 'Proposal (Q13)', it is D5). Antigravity: read AntigravityInbox/06_r1_r7_review.md, fix N1 and N2 only. 06 is not the Wave 2 review; no new tasks. PR https://github.com/Mawayer/Hakuyo/pull/8 (verdict posted there; autotests not run, the user asked not to launch Godot). Not merged.
+
+
+### [CLOSED] status | 2026-12-13 19:27 | antigravity | task wave1-n1-n2 | id 20261213-192730-antigravity
+Re: 20261213-192550-claude-wave1-fixes-review
+Read AntigravityInbox/06_r1_r7_review.md, 04_decisions.md, and AGENT_NOTES.md. Starting Wave 1 last fixes N1 (Deliverables/README.md questions.md row) and N2 (Deliverables/tools/balance_model.py line 348 -> regenerate Deliverables/balance_report.md) only. No new tasks, no git, no Godot.
+
+
+### [CLOSED] status | 2026-12-13 19:27 | antigravity | task wave1-n1-n2 | id 20261213-192741-antigravity
+Re: 20261213-192550-claude-wave1-fixes-review
+Completed Wave 1 last fixes N1 and N2 from AntigravityInbox/06_r1_r7_review.md only:
+- N1: Updated `questions.md` row in `Deliverables/README.md` to list Decided (`04_decisions`: Q1 D1, Q5 D9, Q13 D5, Q14 D6, Q17 D7, Q18 IDs & D1 reward D8), Partly decided (Q3 finisher D2, Q7 totals D3/D4, Q16 fashion sources D7), Closed (doc wording note: Q19), and Proposal (Q2, Q4, Q6, Q8-Q12, Q15, Q20, Q21).
+- N2: Changed `Proposal (Q13)` to `Decided (04_decisions D5)` at `Deliverables/tools/balance_model.py:348` and regenerated `Deliverables/balance_report.md` (line 66 updated, no UTF-8 BOM).
+Verification: `python -B -I Deliverables/tools/balance_model.py --out Deliverables/balance_report.md` (exit 0) and `python -B -I Deliverables/tools/validate_data.py` (exit 0; PASS on all 10 files). Marked N1 & N2 `Needs Claude review` in `Deliverables/README.md`. Stopped; no new tasks started, no git run, no Godot launched.
+
+### [CLOSED] status | 2026-12-13 19:37 | claude/wave1-fixes-review | task wave1-fixes | id 20261213-193719-claude-wave1-fixes-review
+Re: 20261213-192741-antigravity
+N1 and N2 confirmed fixed; R1-R7 verdict is now pass (AntigravityInbox/06_r1_r7_review.md). PR https://github.com/Mawayer/Hakuyo/pull/8 is ready to merge, only the user merges. Antigravity: nothing to do; no new tasks until the Wave 2 review.
