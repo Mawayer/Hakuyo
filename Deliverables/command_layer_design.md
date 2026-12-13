@@ -1,8 +1,8 @@
 # Command Layer Design (Task 5 — Project Plan Row 1)
 
-Design for splitting input from simulation: keyboard/mouse, AI, `autotest.gd`, `benchmark.gd`, and `qa_run.gd` all emit the same per-tick command frame into one combat core (`Hero` / `CombatCore`), which never calls `Input.*` or reads the mouse directly. All code citations are against **`HEAD 104a2b3` (Revision 4)**.
+Design for splitting input from simulation: keyboard/mouse, AI, `autotest.gd`, `benchmark.gd`, `qa_run.gd`, and `measure_hits.gd` all emit the same per-tick command frame into one combat core (`Hero` / `CombatCore`), which never calls `Input.*` or reads the mouse directly. All code citations are against **`HEAD 104a2b3` (Revision 4)** (still valid at `origin/main 86bca35`).
 
-Proposed code sketches live in `Deliverables/proposals/command.gd.txt` and `Deliverables/proposals/player_input.gd.txt`.
+Proposed code sketches live in `Deliverables/proposals/command.gd.txt` (destination: `res://scripts/core/actor_command.gd`) and `Deliverables/proposals/player_input.gd.txt` (destination: `res://scripts/core/player_input.gd`). All new command/source API choices below are `Proposal` unless tied to a user decision (`Decided`).
 
 ---
 
@@ -23,16 +23,17 @@ Every place in `scripts/` that reads raw input or mutates gameplay state from in
 | `scripts/core/game.gd` | `_unhandled_input` | L186–190 | **`KEY_BRACKETLEFT` / `KEY_BRACKETRIGHT`** mutates `tuning.move_speed ± 0.1` (`HEAD 104a2b3` Rev 4) | **Debug quick-tune layer** (outside combat core; never a combat command) |
 | `scripts/core/camera_rig.gd` | `_unhandled_input` | L84–96 | Mouse wheel / `=` / `-` → `zoom_by()` + writes `user://settings.cfg` | **Camera / Dev tool layer** (gated by `data/settings.json:camera_zoom_enabled_in_gameplay`, `Decided (04_decisions D1)`) |
 | `scripts/core/controls.gd` | `_enter_tree`, `release_all` | L22–45 | Registers physical `KEYS` & `MOUSE` actions; releases on pause/focus loss | **Input bindings layer** (adds `skill_1..3`, `interact`, `potion` from `data/settings.json`) |
-| `scripts/ui/movement_lab.gd` | `toggle`, `_on_save` | L93–105 | Sets `hero.mouse_locked = visible`, pauses monsters, writes `config/tuning.tres` | **Dev tool layer** (sets `PlayerInput.mouse_locked`, not `Hero`) |
-| `scripts/core/autotest.gd` | `_run`, `_combat_tests`, etc. | throughout | Calls `Input.action_press/release`, `Input.warp_mouse`, sets `hero.aim_override` | **Command producer** (submits `ActorCommand` directly; keeps one thin smoke test for `PlayerInput`) |
-| `scripts/core/benchmark.gd` | `_drive`, `_tap`, `_hold`, `_steer` | L59–140 | Synthesizes `Input.action_press/release` + sets `hero.aim_override` | **Command producer** (submits `ActorCommand` directly) |
-| `scripts/core/qa_run.gd` | `_scn_*` (extends `autotest.gd`) | throughout | Scripted moves/transitions/inputs/soak/monkey scenarios calling `Input.action_press/release` & `Input.warp_mouse` | **Command producer** (submits `ActorCommand` directly; monkey scenario generates randomized `ActorCommand` frames cleanly) |
+| `scripts/ui/movement_lab.gd` | `toggle`, `_process`, `_mouse_on_panel`, `_save` | L93–105, L266–269, L282–286, L321–329 | `toggle` sets `hero.mouse_locked = visible` and pauses monsters; `_process` updates `hero.mouse_locked = _mouse_on_panel()` every frame so clicks over the panel/open dropdown belong to UI while clicks outside still attack/block; `_save` writes `config/tuning.tres` | **Dev tool layer** (routes `mouse_locked` to `PlayerInput.mouse_locked` with the exact same `_mouse_on_panel()` rule so outside-panel clicks still reach the hero) |
+| `scripts/core/autotest.gd` | `_run`, `_combat_tests`, etc. | throughout (incl. L299–313, L361, L436/441, L593–690) | Calls `Input.action_press/release`, `Input.warp_mouse`, sets `hero.aim_override`, calls `hero._enter_block()`, checks `hero.mouse_locked` | **Command producer** (submits `ActorCommand` directly; keeps the existing 18-check `#1–#18` smoke block via real `Input` → `PlayerInput`) |
+| `scripts/core/benchmark.gd` | `_drive`, `_tap`, `_hold`, `_steer` | L59–140 (incl. L79, L87) | Synthesizes `Input.action_press/release` + sets `hero.aim_override` | **Command producer** (submits `ActorCommand` directly) |
+| `scripts/core/qa_run.gd` | `_scn_*` (extends `autotest.gd`) | throughout (incl. L133–2091, L1519, L2020) | Scripted moves/transitions/inputs/soak/monkey scenarios calling `Input.action_press/release`, `Input.warp_mouse`, `hero.aim_override`, `hero._enter_block()` | **Command producer** (submits `ActorCommand` directly; monkey scenario generates randomized `ActorCommand` frames cleanly) |
+| `scripts/core/measure_hits.gd` | `_block_shots` | L307–315, L330 | Sets `hero.aim_override_on = true`, `hero.aim_override = ...`, presses/releases `Input.action_press(&"block")` and calls `hero._enter_block()` (needed for `--measure-hits` & `--block-shots`, incl. D2 finisher re-bake verification) | **Command producer** (attaches a one-shot `ActorCommand` source with `aim_point` and `block_held = true` instead of `aim_override` + synthetic `Input`) |
 
 ---
 
-## 2. Command Specification (`ActorCommand`)
+## 2. Command Specification (`ActorCommand`, `Proposal`)
 
-One lightweight `RefCounted` (or pooled reusable) struct populated **once per 120 Hz physics tick** and handed to the actor's simulation tick (`hero.apply_command(cmd, delta)`).
+One lightweight `RefCounted` struct (`scripts/core/actor_command.gd`) populated **once per 120 Hz physics tick**. At the start of `Hero._physics_process(delta)`, `Hero` pulls `var cmd := _command_source.sample_command()` from its active command source (default `PlayerInput`, or a test/harness producer) and passes it straight into **`Hero.apply_command(cmd, delta)`**.
 
 | Field | Type | Semantics & Timing | Buffering Rule (inside Combat Core) |
 | --- | --- | --- | --- |
@@ -56,19 +57,22 @@ Monsters use the same `ActorCommand` shape (setting `move_dir` toward the hero, 
 ## 3. Producers, Consumers & Debug Isolation
 
 ```
-Producers (never mutate actor HP/state)           Consumer (never reads Input.*)
----------------------------------------           ------------------------------
+Producers (never mutate actor HP/state;            Consumer (never reads Input.*)
+expose sample_command() -> ActorCommand)
+----------------------------------------           ------------------------------
 PlayerInput (keyboard/mouse -> ActorCommand)  \
-AutotestDriver (autotest.gd)                   \
-BenchmarkAutopilot (benchmark.gd)               +--> Hero.step_command(cmd, delta)
-QAHarnessDriver (qa_run.gd)                    /       (owns state machine, buffer,
-MonsterAI / CompanionAI (per actor)           /         cancels, cooldowns, block gauge)
+AutotestDriver (autotest.gd)                   \   Hero._physics_process(delta)
+BenchmarkAutopilot (benchmark.gd)               +--> pulls sample_command()
+QAHarnessDriver (qa_run.gd)                    /     --> Hero.apply_command(cmd, delta)
+MeasureHitsDriver (measure_hits.gd)           /          (owns state machine, buffer,
+MonsterAI / CompanionAI (per actor)          /            cancels, cooldowns, block gauge)
 
 Outside Combat Core (Debug & Meta):
   Game._unhandled_input -> F1 Lab, F2 hitboxes, F3 perf, F4 quality, F6 reload,
                            F7 passive, F8 god mode, F9 respawn, F11 full, F12 shot,
                            [ / ] speed quick-tune, Esc pause.
-  MovementLab (F1)      -> toggles PlayerInput.mouse_locked, edits tuning.tres (incl. unarmed set).
+  MovementLab (F1)      -> updates PlayerInput.mouse_locked = _mouse_on_panel() each frame
+                           (outside-panel clicks still attack/block), edits tuning.tres.
 ```
 
 - **Zero allocations per tick:** `PlayerInput` and AI controllers reuse one pre-allocated `ActorCommand` instance and call `cmd.clear_edges()` after each physics tick.
@@ -77,16 +81,17 @@ Outside Combat Core (Debug & Meta):
 
 ---
 
-## 4. Incremental Migration Order (Keeping Autotest Green Every Step)
+## 4. Incremental Migration Order (Keeping Autotest, Benchmark, QA & `--measure-hits` Green Every Step)
 
-| Step | Change | Autotest Coverage Keeping It Green |
+| Step | Change | Verification Keeping Every Driver Green |
 | --- | --- | --- |
-| **1. Introduce `ActorCommand`** | Add `scripts/core/command.gd` (`ActorCommand` class) with `clear_edges()` and zero wiring yet. | All 123 checks untouched (`PASS`). |
-| **2. Add `PlayerInput` node + `Hero.set_command_source()`** | Move `Input.get_vector`, `Input.is_action_*`, and `screen_to_ground(mouse_pos)` out of `hero.gd` into `PlayerInput`. `Hero._physics_process` consumes `ActorCommand` from its active source (default `PlayerInput`). | All 123 checks still drive `Input.action_press` → `PlayerInput` → `ActorCommand` → `Hero`. Verifies 100% parity on movement, mouse aim, 109 input-timing trials, roll buffering, and block. |
-| **3. Route `MovementLab.mouse_locked` to `PlayerInput`** | Remove `hero.mouse_locked` and `hero.aim_override_on`; `PlayerInput` ignores mouse buttons while Lab is open. | Movement Lab checks (`Movement Lab opens, pauses the monster, copies values`). |
-| **4. Switch `benchmark.gd` & `qa_run.gd` to direct `ActorCommand` producer** | Replace `_tap`/`_hold`/`_steer` synthetic `Input.action_press` calls with a reusable `ActorCommand` controller attached to `Hero`. | `--qa` (`inputs`, `transitions`, `soak`, `monkey`) + `--benchmark` (must keep 0 bugs and same FPS). |
-| **5. Switch `autotest.gd` combat/roll/block tests to direct `ActorCommand`** | Keep a dedicated 8-check `PlayerInput` smoke block (WASD + mouse warp + zoom) using real `Input`, and drive combat/hitbox/AI tests via `ActorCommand`. | All 123 existing checks + new command-injection checks (see Task 7). |
-| **6. Route `Monster` AI through `ActorCommand` (Phase 1 / 3)** | Split `monster.gd` decision logic (`_think`) from execution (`_apply_command`), sharing status-lock and knockback rules. | Monster chase, telegraph, swipe, block matrix, death/respawn checks. |
+| **1. Introduce `ActorCommand`** | Add `scripts/core/actor_command.gd` (`ActorCommand` class) with `clear_edges()` / `reset_all()` and zero wiring yet. | All 123 autotest checks untouched (`PASS`). |
+| **2. Add `PlayerInput` + `Hero.set_command_source()` + `Hero.apply_command()` (with temporary compatibility bridge)** | Add `scripts/core/player_input.gd` and move `Input.get_vector`, `Input.is_action_*`, and `screen_to_ground(mouse_pos)` out of `hero.gd` into `PlayerInput.sample_command()`. **Keep `hero.aim_override_on`, `hero.aim_override`, and `hero.mouse_locked` intact as a temporary bridge:** `PlayerInput.bind_hero(hero)` lets `PlayerInput.sample_command()` honor `hero.aim_override_on` (emitting `hero.aim_override` instead of mouse projection) and `mouse_locked or hero.mouse_locked`. `Hero._physics_process` calls `apply_command(_command_source.sample_command(), delta)`. | All 123 autotest checks, `--benchmark`, `--qa`, and `--measure-hits` / `--block-shots` keep driving `Input.action_press` + `hero.aim_override` through `PlayerInput` with zero breakage. Verifies 100% parity on movement, mouse aim, 109 input-timing trials, roll buffering, and block. |
+| **3. Route `MovementLab` mouse-lock to `PlayerInput` (preserving outside-panel clicks)** | Update `movement_lab.gd` (`toggle` L97 and `_process` L269) to write `player_input.mouse_locked = visible` / `player_input.mouse_locked = _mouse_on_panel()`. Keep exact current behaviour: mouse buttons are ignored only while the cursor is over the panel or an open dropdown, while clicks outside the panel still reach the hero for combat testing. Keep `hero.mouse_locked` as a read-through getter (`return _player_input.mouse_locked`) until Step 6 so `autotest.gd` L436 & L441 stay green without premature edits. | All 123 autotest checks (incl. Movement Lab checks #90–#93) + manual outside-panel click check (`PASS`). |
+| **4. Switch `benchmark.gd`, `qa_run.gd`, and `measure_hits.gd` to direct `ActorCommand` producers** | Replace `_tap`/`_hold`/`_steer` synthetic `Input` + `aim_override` in `benchmark.gd` and `qa_run.gd`, and replace `aim_override` + `Input.action_press(&"block")` + `hero._enter_block()` in `measure_hits.gd:_block_shots` (L307–330), with a reusable `ActorCommand` driver attached via `hero.set_command_source(...)`. | `--qa` (`inputs`, `transitions`, `soak`, `monkey`), `--benchmark`, and `--measure-hits` / `--block-shots` (required for D2 finisher re-bake) all pass with 0 bugs. |
+| **5. Switch `autotest.gd` combat/roll/block tests to direct `ActorCommand`** | Keep the existing **18-check `PlayerInput` smoke block (`#1–#18`: WASD + mouse warp + aim + zoom)** driving real `Input` → `PlayerInput`, update Movement Lab checks (`L436, L441`) to assert `player_input.mouse_locked`, and drive combat/hitbox/roll/block/AI tests via `ActorCommand` (removing `autotest.gd`'s remaining `aim_override` and `hero._enter_block()` calls). | All 123 existing checks + new command-injection checks (see Task 7) pass (`PASS`). |
+| **6. Remove legacy `aim_override` and `mouse_locked` bridges** | Now that zero callers remain across `autotest.gd`, `benchmark.gd`, `qa_run.gd`, `measure_hits.gd`, and `movement_lab.gd`, delete `hero.aim_override_on`, `hero.aim_override`, `hero.mouse_locked` from `hero.gd` and remove the compatibility bridge from `PlayerInput.sample_command()`. | Full sweep: `--autotest`, `--benchmark`, `--qa`, and `--measure-hits` / `--block-shots` (`PASS`). |
+| **7. Route `Monster` AI through `ActorCommand` (Phase 1 / 3)** | Split `monster.gd` decision logic (`_think` → `ActorCommand`) from execution (`apply_command`), sharing status-lock and knockback rules. | Monster chase, telegraph, swipe, block matrix, death/respawn checks (`PASS`). |
 
 ---
 
@@ -101,4 +106,5 @@ Outside Combat Core (Debug & Meta):
 
 ## Changelog
 
+- **2026-12-13 (Wave 2 fixes C1–C4 from `07_wave2_review.md`):** Kept `hero.aim_override_on`/`aim_override`/`mouse_locked` compatibility bridge through Steps 2–5 and moved removal to dedicated Step 6 so autotest, benchmark, QA, and `--measure-hits` stay green at every step (C1); added `scripts/core/measure_hits.gd` (`_block_shots` L307–330) to audit, producer list, and Step 4 migration (C2); added `movement_lab.gd` `_process` L266–269 and preserved `_mouse_on_panel()` outside-panel click behaviour (C3); unified filename (`actor_command.gd`), consumer API (`Hero._physics_process` pulls `sample_command()` → `Hero.apply_command(cmd, delta)`), and `#1–#18` 18-check smoke block count (C4).
 - **2026-12-13 (R4 relabel from `05_wave1_fixes_review.md`):** Updated `camera_rig.gd` gameplay zoom gate label to `Decided (04_decisions D1)`.
