@@ -333,7 +333,7 @@ func _sweep_hand(active: bool) -> void:
 	if active and not _hit_done and not _prev_hand.is_empty() and h:
 		var contact: Variant = null
 		var on_shield := false
-		var sh: Array = h.shield_disc()  # a raised shield is in front of the body: test it first
+		var sh: Array = h.shield_disc()  # where the hand meets a raised shield, for the sparks
 		if not sh.is_empty():
 			contact = Hitbox.sweep_disc(_prev_hand[0], _prev_hand[1], seg[0], seg[1], seg[2], sh[0], sh[1], sh[2])
 			on_shield = contact != null

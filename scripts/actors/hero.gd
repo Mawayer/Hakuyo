@@ -704,16 +704,16 @@ func receive_hit(hit: HitInfo) -> StringName:
 	if is_invulnerable():
 		return &"evaded"
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
-	# Only what touches the raised shield is blocked. (A model without a shield falls back
-	# to blocking hits from the front arc.)
-	var blocked := hit.on_shield
-	if visual.shield_disc().is_empty():
-		blocked = from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
+	# Block covers a fixed frontal arc. The shield disc only places the sparks.
+	var blocked := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
 	if state == State.BLOCK and blocked:
 		_apply_damage(hit.damage * t.block_damage_mult)
 		_knock = -from_dir * t.block_knockback
 		Fx.shake(0.15)
 		var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
+		var disc := visual.shield_disc()
+		if not hit.on_shield and not disc.is_empty():
+			at = disc[0]  # the hand reached past the shield: spark on its face, not on the body
 		Fx.sparks(at, from_dir, Fx.COLOR_WHITE, 0.8)
 		Sfx.play(&"block")
 		debug_block_at = at

@@ -375,9 +375,19 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(is_equal_approx(Engine.time_scale, 1.0), "plain block: no slow motion (%.2f)" % Engine.time_scale)
 	r = hero.receive_hit(_monster_hit(monster, hero, true))
 	_check(r == &"blocked", "block holds against a second hit (%s)" % r)
-	var hp_side := hero.hp
 	r = hero.receive_hit(_monster_hit(monster, hero, false))
-	_check(r == &"hit" and hero.hp <= hp_side - 9.0, "while blocking, a hit that misses the shield and reaches the body still hurts (%s)" % r)
+	_check(r == &"blocked", "a hit from the front that misses the shield disc is blocked too (%s)" % r)
+	# the arc's edges: 60 degrees each side of the facing
+	var half := t.block_arc_deg * 0.5
+	for off: float in [half - 1.0, 1.0 - half, half + 1.0, -half - 1.0]:
+		hero._iframes = 0.0
+		hero.hp = hero.max_hp
+		hero._enter_block()
+		var edge := _monster_hit(monster, hero)
+		edge.source_pos = hero.global_position + hero.forward().rotated(Vector3.UP, deg_to_rad(off))
+		var want: StringName = &"blocked" if absf(off) < half else &"hit"
+		r = hero.receive_hit(edge)
+		_check(r == want, "blocking, hit from %+.0f deg off the facing = %s (%s)" % [off, want, r])
 	await _seconds(t.hero_hurt_iframes + 0.1)
 	hero._iframes = 0.0
 	hero._enter_block()
@@ -573,8 +583,11 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 	var bpos := mdir * (mreach + hand_r + hero_r - 0.12)
 	res = await _monster_swipe_block(hero, monster, cam, bpos, 0.0)
 	_check(res == &"blocked", "blocking hero facing the swipe: it meets the shield and is blocked (%s)" % res)
+	for deg: float in [45.0, -45.0]:
+		res = await _monster_swipe_block(hero, monster, cam, bpos, deg)
+		_check(res == &"blocked", "blocking hero turned %+.0f deg from the swipe: inside the block arc, blocked (%s)" % [deg, res])
 	res = await _monster_swipe_block(hero, monster, cam, bpos, 100.0)
-	_check(res == &"hit", "blocking hero turned so the shield is out of the swipe's path: it reaches the body and hits (%s)" % res)
+	_check(res == &"hit", "blocking hero turned 100 deg from the swipe: outside the block arc, hit (%s)" % res)
 	res = await _monster_swipe_block(hero, monster, cam, mdir * (mreach + hand_r + hero_r - 0.3), 180.0)
 	_check(res == &"hit", "blocking hero with its back to the swipe: hit (%s)" % res)
 	t.monster_windup_turn_deg = turn
