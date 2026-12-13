@@ -26,7 +26,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 105 automatic checks (movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, shield-only blocking, jog speed and leg animation, Movement Lab, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 123 automatic checks (movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, shield-only blocking, jog speed and leg animation, Movement Lab, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--measure-hits` | Re-measures the attack clips (hit windows, reach, arc, the monster's hand path with its lunge) and writes them into `config/assets.cfg`. Run it after changing an attack clip, its `impact` time or the lunge. |
 | `--measure-hits --measure-shots=<dir>` | Also saves F2-view frames through every swing (sword cuts with the sword in hand, punches, the monster swipe). |
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
@@ -52,9 +52,11 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | W A S D (or arrows) | Move, relative to the screen (W = up the screen) |
 | Mouse | Aim |
 | Left mouse | Attack: 3-hit sword combo (press again during a swing to chain; presses are buffered). The first attack draws the sword |
-| Right mouse (hold) | Shield block: the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). **Only what touches the shield is blocked**: 20% damage and a small push back, and the shield recoils. A swipe that misses the shield and reaches the body is a full hit, even while blocking (turned sideways, from behind) |
+| Right mouse (hold) | Shield block: the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Only what touches the shield is blocked**: 20% damage, the feet stay planted, and the shield recoils. A swipe that misses the shield and reaches the body is a full hit, even while blocking (turned sideways, from behind) |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). Remembered between runs. The camera follows the hero further when zoomed in |
-| Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll, and it passes through the monster; 0.45 s cooldown (the pip under the HP bar) |
+| Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll. It passes through the monster without pushing it; a roll that ends inside the monster eases the hero out (the monster stays put). Nothing cuts a roll short: an attack or block pressed during it starts as the roll ends (if pressed in its last 0.25 s). 0.45 s cooldown (the pip under the HP bar) |
+| Q | Switch the attack set: sword / unarmed (punches). Works when the hero is free (not mid-move) |
+| `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
@@ -70,9 +72,9 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 
 The move set is exactly three things: the **3-hit combo**, the **dash** and the **shield block**.
 
-**Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (4 s): the sword is in the hand and standing still plays the combat idle (`idle_stance`, sword forward, shield up). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
+**Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (4 s): the sword is in the hand and standing still plays the combat idle (`idle_stance`, sword forward, shield up). Moving in the stance, the legs walk / run while the upper body keeps the combat idle's guard (sword held out in front). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
 
-**Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left, a backhand return cut left to right, then an overhead chop with a step in. Hits 1 and 2 land 0.20 s after the click and take 0.45 s; the finisher lands at 0.28 s and takes 0.60 s (at `attack_speed_sword` 1.0). *Unarmed* (pick it in the Lab) is the old fast set as punches (impact 0.09 s after the click) with fist hitboxes; the sword stays on the back. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
+**Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left, a backhand return cut left to right, then an overhead chop with a step in. Hits 1 and 2 land 0.20 s after the click and take 0.45 s; the finisher lands at 0.28 s and takes 0.60 s (at `attack_speed_sword` 1.0). *Unarmed* (**Q**, or pick it in the Lab) is the old fast set as punches (impact 0.09 s after the click) with fist hitboxes; the sword stays on the back. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
 
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases, then **winds up for 0.7 s** while a violet sector fills on the floor. It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window). When it dies: slow motion, dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
@@ -87,7 +89,7 @@ The move set is exactly three things: the **3-hit combo**, the **dash** and the 
 | Attack | Block | From the clip entry's `chain` time |
 | Attack | Moving | From the clip entry's `move_cancel` time (default: its end) |
 | Block | Dash, attack | Any time (releasing RMB goes back to moving) |
-| Dash | Attack | From `dash_attack_cancel` (0.14 s) |
+| Dash | Nothing | Never cut short. A buffered attack / held block starts right after it |
 | Hurt | Dash | After 60% of the hurt time |
 | Moving / idle | Anything | Any time |
 
@@ -186,10 +188,9 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | `input_buffer_time` | 0.25 | How long a press is remembered. |
 | `aim_assist_deg` | 25 | Attack snaps up to this far toward an enemy in front. |
 | `block_damage_mult` / `block_arc_deg` | 0.2 / 150 | Chip damage on a blocked hit. The arc is only used by the placeholder model, which has no shield: with the buckler, only what touches it is blocked. |
-| `block_move_speed_mult` / `block_knockback` | 0.35 / 2.0 | Walk speed while blocking; push-back on a blocked hit. |
+| `block_move_speed_mult` / `block_knockback` | 0.0 / 0.0 | Walk speed while blocking (0 = standing still); push-back on a blocked hit (0 = feet planted). |
 | `dash_distance` / `dash_duration` | 1.5 m / 0.32 s | Roll length and time (invulnerable for all of it). |
 | `dash_recovery` / `dash_cooldown` | 0.08 s / 0.45 s | Short slow-down after it; wait before the next dash. |
-| `dash_attack_cancel` | 0.14 | From this time an attack can cut the dash short. |
 | `hero_hurt_iframes` | 0.8 | Invulnerable after being hit (no stun-lock). |
 | `monster_stagger_immunity` | 0.6 | Monster cannot be re-staggered this soon (finishers still stagger). |
 | `crit_chance` / `crit_multiplier` | 0.15 / 1.6 | Crits show as bigger gold numbers with "!". |
@@ -301,7 +302,7 @@ Checked automatically (`--autotest`, 105 checks, all passing at 1280x720, 1600x9
 - [x] Combat stance: an attack at nothing draws the sword and switches to the combat idle; it runs out back to calm with the sword on the back; a monster's wind-up draws it; unarmed never takes the sword out
 - [x] Block raises the shield and holds that pose (within its breathing sway)
 - [x] Zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
-- [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster; cancels an attack's recovery
+- [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
 - [x] Plain block: a hit on the shield is blocked with chip damage and no slow motion; a hit that misses the shield still hurts; holding block stops the monster's real swipe
 - [x] Shield-only blocking with the real swipe: facing it = blocked; turned 100° (shield out of its path) = hit; back to it = hit
 - [x] Only attack, dash and block exist: no Q/E/R inputs, no mana, no stunned state

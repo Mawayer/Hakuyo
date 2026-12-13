@@ -6,6 +6,8 @@ extends Node
 signal tuning_reloaded
 signal debug_draw_changed(enabled: bool)
 signal quality_changed(quality: int)
+## A short on-screen note (the HUD shows it for a moment), e.g. after a quick-tune key.
+signal note_posted(text: String)
 
 enum Quality { LOW, MEDIUM }
 
@@ -179,6 +181,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_fullscreen()
 		KEY_F12:
 			save_screenshot()
+		KEY_Q:
+			_switch_attack_set()
+		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
+			var step := 0.1 if key.physical_keycode == KEY_BRACKETRIGHT else -0.1
+			tuning.move_speed = snappedf(clampf(tuning.move_speed + step, 1.0, 6.0), 0.05)
+			_sync_lab()
+			note_posted.emit("Move speed %.2f m/s   ( [ slower  ] faster;  F1 > Save keeps it )" % tuning.move_speed)
+
+
+## Q: sword <-> unarmed (punches). Waits for the hero to be free so a combo never
+## switches sets mid-swing.
+func _switch_attack_set() -> void:
+	var hero := get_tree().get_first_node_in_group("hero") as Hero
+	if hero == null:
+		return
+	if hero.state != Hero.State.MOVE:
+		note_posted.emit("Finish the move first, then Q")
+		return
+	tuning.attack_set = "unarmed" if tuning.attack_set == "sword" else "sword"
+	hero.apply_anim_choices()
+	_sync_lab()
+	note_posted.emit("Sword" if tuning.attack_set == "sword" else "Unarmed: punches   (Q switches back)")
+
+
+func _sync_lab() -> void:
+	var lab := get_tree().get_first_node_in_group("movement_lab")
+	if lab and lab.has_method("_sync_from_tuning"):
+		lab._sync_from_tuning()
 
 
 func _notification(what: int) -> void:

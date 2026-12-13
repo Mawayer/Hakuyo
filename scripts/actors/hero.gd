@@ -28,6 +28,9 @@ const CHEST_HEIGHT := 0.55
 const SWEEP_LOG := 48  ## debug: blade poses kept for the F2 view
 ## How fast a new swing turns the hero to its aim (deg/s): 180 deg in 0.075 s.
 const ATTACK_TURN_DEG := 2400.0
+## Easing a hero out of a monster after a roll ended inside it (m/s).
+const GHOST_SEP_MAX := 2.5
+const GHOST_SEP_MIN := 0.6
 
 ## Initial facing. -135 = toward the camera (screen down).
 @export var spawn_yaw_deg := -135.0
@@ -87,6 +90,7 @@ var _hurt_time := 0.3
 var _flash := 0.0
 var _prev_blade := PackedVector3Array()
 var _pending_sweep := []
+var _ghost_dir := Vector3.ZERO
 var _blade_radius := 0.05
 var _enemy_cache: Array[Node] = []
 
@@ -166,10 +170,15 @@ func _physics_process(delta: float) -> void:
 			_tick_hurt(delta)
 		State.DEAD:
 			_move_vel = _move_vel.move_toward(Vector3.ZERO, t.deceleration * delta)
-	velocity = _move_vel + _knock + extra
+	# Rolling passes through enemies both ways: the hero ignores them (mask 3) and they
+	# don't feel the hero (layer 2), so a roll never shoves a monster. A roll that ends
+	# inside one stays a "ghost" and eases only the hero out, then collides again.
+	var sep := _ghost_separation()
+	var ghost := state == State.DASH or sep != Vector3.ZERO
+	set_collision_mask_value(3, not ghost)
+	set_collision_layer_value(2, not ghost)
+	velocity = _move_vel + _knock + extra + sep
 	_knock = _knock.move_toward(Vector3.ZERO, t.knockback_friction * delta)
-	# the dash passes through enemies (layer 3); walls still stop it
-	set_collision_mask_value(3, state != State.DASH)
 	move_and_slide()
 	var p := global_position
 	if _arena:
@@ -296,6 +305,30 @@ func _turn_toward(dir: Vector3, delta: float, speed_mult := 1.0) -> void:
 	if dir.length_squared() < 0.0001:
 		return
 	facing_yaw = rotate_toward(facing_yaw, yaw_of(dir), deg_to_rad(Game.tuning.turn_speed_deg * speed_mult) * delta)
+
+
+## After a roll (not during it): if the hero overlaps a living enemy, a gentle push
+## (only the hero moves) out along enemy -> hero; zero when clear. Eases from
+## GHOST_SEP_MAX m/s with a deep overlap down to GHOST_SEP_MIN as they part.
+func _ghost_separation() -> Vector3:
+	if state == State.DASH:
+		return Vector3.ZERO
+	for e: Node in _enemies():
+		var m := e as Monster
+		if m == null or m.state == Monster.State.DEAD:
+			continue
+		var d := CombatMath.flat(global_position - m.global_position)
+		var overlap := (RADIUS + Monster.RADIUS) - d.length()
+		if overlap <= -0.002:  # 2 mm clear before collisions come back (no depenetration nudge)
+			continue
+		# chosen once per overlap: on through, the way the roll went, unless the roll
+		# stopped well short of the monster's centre (then straight back out)
+		if _ghost_dir == Vector3.ZERO:
+			var roll := _dash_dir if _dash_dir != Vector3.ZERO else forward()
+			_ghost_dir = roll if d.dot(roll) > -0.25 or d.length() < 0.01 else d.normalized()
+		return _ghost_dir * clampf(overlap * 8.0, GHOST_SEP_MIN, GHOST_SEP_MAX)
+	_ghost_dir = Vector3.ZERO
+	return Vector3.ZERO
 
 
 func _accelerate(target_v: Vector3, delta: float) -> void:
@@ -466,8 +499,8 @@ func _tick_dash(_delta: float) -> void:
 		_move_vel = _dash_dir * (2.0 * t.dash_distance / dur) * (1.0 - u)
 	else:
 		_move_vel = _dash_dir * t.move_speed * 0.35
-	if state_time >= t.dash_attack_cancel and _try_attack():
-		return
+	# the roll can't be cut short: an attack (or block) pressed now waits in the input
+	# buffer and starts the moment the roll ends, if it is still fresh
 	if state_time >= dur + t.dash_recovery:
 		_move_vel = _dash_dir * t.move_speed * 0.5 if move_input != Vector3.ZERO else Vector3.ZERO
 		_enter_move()
