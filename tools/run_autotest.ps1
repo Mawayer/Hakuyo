@@ -15,7 +15,8 @@ param(
     [string[]]$ExtraArgs = @()
 )
 
-$ErrorActionPreference = 'Stop'
+# Godot writes warnings to stderr; with 'Stop', a 2>&1 run would end on the first one. The exit code decides.
+$ErrorActionPreference = 'Continue'
 $project = Split-Path $PSScriptRoot -Parent
 
 $candidates = @(

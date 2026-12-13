@@ -91,6 +91,8 @@ The user merges when the autotests pass on the latest commit and the PR has a "r
 gh pr merge <number> --squash --delete-branch
 ```
 
+If the PR's commit is already on the main folder's `master`, use `--merge` instead of `--squash`. A squash makes a new commit, and `master` could then no longer fast-forward.
+
 Then the user brings the main folder up to date (it only ever fast-forwards):
 
 ```powershell

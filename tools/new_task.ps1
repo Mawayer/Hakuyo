@@ -8,7 +8,7 @@
 #>
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('claude', 'antigravity', 'fix', 'chore')]
+    [ValidateSet('claude', 'antigravity', 'fix', 'chore', 'docs')]
     [string]$Agent,
 
     [Parameter(Mandatory = $true)]
