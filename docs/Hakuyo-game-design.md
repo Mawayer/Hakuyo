@@ -30,7 +30,8 @@ Six pillars settle every trade-off, in this order:
 - Every hero, monster, item and skill has a stable ID and serializable state.
 - Companion roles (healer, tank, damage dealer) are data, so real party members can replace AI companions later.
 - Saves are data-driven and never networked now.
-- EXP is stored in hundredths, and one global EXP multiplier sits in the tuning table.
+- EXP is stored in hundredths, and one global EXP multiplier sits in `data/levels.json` under `progression`.
+- **Decided:** every `data/` table is JSON and carries a `_provenance` object; `config/tuning.tres` holds feel values only and `config/assets.cfg` stays as it is. The loader casts integer fields and the export includes `data/*.json`.
 
 ### How to read this doc
 
@@ -102,7 +103,7 @@ Chapter 1 is one Japan-inspired island: a hub shrine, three linked combat areas 
 | --- | --- | --- | --- | --- |
 | Hub shrine | Enemy-free | None | 1 | Old Haru, the merchant, the first quests, Kintsugi mending |
 | Area 1: shore and forest edge | Combat area | Tier A | 1 to 4 | 5 story steps, 8 side requests; learn the combo, block and dodge; Haru's fine gives the first quests |
-| Dungeon 1: first cave | Dungeon | Tier A, boss 1 | 4 to 5 | First Leaves, the shrine-maiden spirit healer, boss 1 |
+| Dungeon 1: first cave | Dungeon | Tier A, boss 1 | 4 to 5 | First Leaves, the shrine-maiden spirit healer, boss 1; the clear gives the first readable Leaf |
 | Area 2 | Combat area | Tier B | 5 to 7 | 5 story steps, 8 side requests |
 | Dungeon 2 | Dungeon | Tier B, boss 2 | 7 | Boss 2; no companion |
 | Area 3 | Combat area | Tier C | 7 to 10 | 5 story steps, 8 side requests |
@@ -116,6 +117,7 @@ Names for areas 2 and 3 and for the dungeons are open. The areas link on foot; e
 - **Decided:** restoring a shrine costs nothing and is a pure reward.
 - **Decided:** progress is kept continuously (autosave); the last shrine is stored as the spawn point.
 - **Decided:** shrines host Kintsugi mending, the only crafting, and sell Checkpoint Scrolls that return the player to a shrine.
+- **Decided:** there are seven shrines: one in the hub, one in each area and one inside each dungeon. They and the scenes use placeholder IDs (`area_1`, `dungeon_1`, `shrine_hub` and so on) until display names are chosen.
 - **Decided:** shrines glow with warm pools of light, as lanterns do, against the permanent dusk.
 
 ### Respawn and death
@@ -126,8 +128,8 @@ Names for areas 2 and 3 and for the dungeons are open. The areas link on foot; e
 
 ### Movement through the world
 
-- **Decided:** one run pace of 4.2 m/s, no jump. Climbing happens only at marked locations (planned).
-- **Decided:** the camera is fixed (angle and zoom), so levels are authored for one view: a ground mesh with a painted texture per elevation tier, low-poly props, collision and stairs.
+- **Decided:** one run pace, no jump. It stays at the POC's 3.0 m/s in the arena and is settled against 4.2 m/s in Phase 5, with real area sizes. Climbing happens only at marked locations (planned).
+- **Decided:** the camera is fixed (angle and zoom, 9.4 m view), so levels are authored for one view: a ground mesh with a painted texture per elevation tier, low-poly props, collision and stairs. The POC's zoom is a development and review tool only.
 - **Proposal:** a small top-down map render of each area feeds the minimap (see Quests, UI and settings).
 
 ## Hero and combat
@@ -143,7 +145,7 @@ Combat is the core of the game. The hero fights with a 3-hit combo, a gauge-only
 | Left mouse button | Attack, the three-hit combo | Built |
 | Right mouse button (hold) | Block | Built |
 | Space | Dodge roll | Built |
-| Q, E, R | The three equipped skills | Built |
+| Q, E, R | The three equipped skills | Decided, not built (in the POC `Q` is a debug switch of the attack set) |
 | F | Interact: talk, pick up loot and coins, climb at marked spots | Decided |
 | G | Drink an HP potion; remappable | Decided |
 | Esc | Pause; the game also pauses when the window loses focus | Built |
@@ -154,27 +156,33 @@ Keys are bound by physical position, so they work on any keyboard layout. Key re
 
 ### Basic attack
 
-A three-hit combo on the left mouse button. The first two hits are quick; the third is a heavy finisher with a longer lunge and more knockback. Presses are buffered for 0.25 s, the next hit can chain from 0.20 s, and the attack snaps up to 25° toward an enemy in front. Attacks can be cancelled into movement. Damage is a multiple of the weapon hit, which grows with level and gear (see Progression).
+A three-hit combo on the left mouse button. The first two hits are quick; the third is a heavy finisher with a longer lunge and more knockback. Presses are buffered for 0.25 s, and the attack snaps up to 25° toward an enemy in front. Attacks can be cancelled into movement. Damage is a multiple of the weapon hit, which grows with level and gear (see Progression).
+
+**Decided:** hit timings and hitboxes are measured from the animation clips and stored in `config/assets.cfg`. Hits 1 and 2 below show the measured values; hit 3 shows the target.
 
 | Hit | Length (s) | Damage | Reach (m) | Arc | Lunge (m) | Knockback (m/s) | Hit stop (s) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0.40 | 1× the hit (3 to 7 at level 1) | 1.55 | 130° | 0.45 | 2.5 | 0.05 |
-| 2 | 0.42 | 1.2× (4 to 8) | 1.55 | 130° | 0.50 | 3.0 | 0.06 |
+| 1 | 0.45 | 1× the hit (3 to 7 at level 1) | 0.82 | 190° | 0.45 | 2.5 | 0.05 |
+| 2 | 0.45 | 1.2× (4 to 8) | 0.77 | 173° | 0.50 | 3.0 | 0.06 |
 | 3 | 0.62 | 2.4× (7 to 17) | 1.80 | 170° | 0.85 | 7.5 | 0.09 |
+
+Reach is how far the blade goes, not counting the lunge.
+
+**Decided, not built:** hit 3 is a wide sweep. The POC's overhead chop (27° arc, 0.68 m reach) is re-animated to about 170° and 1.80 m before packs are built (Phase 3).
 
 Critical hits happen 15% of the time for 1.6× damage and show as larger gold numbers. The POC uses fixed damage of 10, 12 and 24 and must change to the multiples above.
 
 ### Block
 
-- **Decided:** gauge only. The right mouse button raises the buckler over a 150° front arc while the block gauge lasts.
-- Each blocked hit drains the gauge and deals 20% chip damage (a POC value to retune). The hero moves at 35% speed while blocking.
+- **Decided:** gauge only. The right mouse button raises the buckler, and it blocks what touches the shield disc, while the block gauge lasts.
+- Each blocked hit drains the gauge and deals 20% chip damage (a POC value to retune). **Decided, built:** the hero stands still while blocking and is not knocked back.
 - The gauge equals 2× max HP and refills 15% every 2 s, starting 1 s after the last blocked hit. An empty gauge stops blocking until it refills; there is no stun.
-- **Decided:** perfect block, its slow motion and its counter are removed. The POC still contains them (a block raised less than 0.18 s before a hit), so the code, the tuning and the autotest checks must change.
+- **Decided, built:** there is no perfect block, slow motion or block counter.
 - Shield Counter is a skill, not a block bonus: it can be used within 1.5 s after any successful block.
 
 ### Dodge
 
-Space rolls 3 m in 0.36 s. The hero is invulnerable for the first 0.30 s, can roll through monsters and must wait 0.55 s before the next roll. The cooldown is the only limit; there is no stamina and no charges. **Built.**
+**Decided, built:** Space rolls 1.5 m in 0.32 s, followed by 0.08 s of recovery. The hero is invulnerable for the whole roll, recovery included. The roll cannot be interrupted, passes through monsters and has a 0.45 s cooldown. The cooldown is the only limit; there is no stamina and no charges.
 
 ### Resources
 
@@ -185,7 +193,7 @@ Space rolls 3 m in 0.36 s. The hero is invulnerable for the first 0.30 s, can ro
 | Block gauge | 2× max HP | Refills 15% every 2 s after 1 s without a blocked hit |
 | Potions | HP only, 10 s shared cooldown | Small, medium and large heal 10, 25 and 50 HP; bought or dropped; shrines do not refill them; a stack holds 100 |
 
-The POC uses 100 HP, 100 MP, +7 MP per second and +4 per hit, and must change to the values above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (15%), Crit Damage (1.6×), Defense, Magic Defense and Regeneration Rate. Movement speed stays fixed.
+The POC uses 100 HP and has no MP, and must change to the values above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (15%), Crit Damage (1.6×), Defense, Magic Defense and Regeneration Rate. Movement speed stays fixed.
 
 ### Targeting
 
@@ -211,19 +219,18 @@ The hero learns 7 skills automatically at fixed levels; there are no skill point
 
 | Skill | Unlock level | Damage | MP | Cooldown | What it does | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| Crescent | 1 | 2.2× the weapon hit | 9 | 3 s | A red and violet slash wave that flies 6 m | Built (old numbers) |
-| Dash | 2 | 2.6× | 10 | 5 s | A 3.6 m dash toward the aim, hitting everything on the path; invulnerable while dashing | Built (old numbers) |
-| Whirlwind spin | 3 | 1.8× | 10 | 6 s | A spin that hits everything around the hero; radius is a tuning value | Decided |
-| Shield Counter | 4 | 2× plus a 1.5 s stun | 0 | 4 s | A shield bash usable within 1.5 s after any successful block; no perfect-block timing | Decided |
+| Crescent | 1 | 2.2× the weapon hit | 9 | 3 s | A red and violet slash wave, 1.2 m wide, that flies 6 m at 14 m/s | Decided |
+| Dash | 2 | 2.6× | 10 | 5 s | A 3.6 m dash toward the aim, hitting everything on a 1.0 m wide path; invulnerable while dashing | Decided |
+| Whirlwind spin | 3 | 1.8× | 10 | 6 s | A spin that hits everything within 2.0 m of the hero | Decided |
+| Shield Counter | 4 | 2× plus a 1.5 s stun | 0 | 4 s | A 0.45 s shield bash hitting a 90° cone with 1.6 m reach, usable within 1.5 s after any successful block; no perfect-block timing | Decided |
 | Aggro Call | 6 | none | 7 | 12 s | Pulls every monster within 10 m to attack the hero; the attack-token rule still stops a pulled pack from striking together | Decided |
-| Ground slam | 8 | 3× plus a 40% slow for 3 s | 14 | 8 s | An area slam around the hero; radius is a tuning value | Decided |
-| Burst | 9 | 4× | 18 | 9 s | A short wind-up, then a 2.6 m area blast with heavy knockback | Built (old numbers) |
+| Ground slam | 8 | 3× plus a 40% slow for 3 s | 14 | 8 s | An area slam within 2.8 m of the hero | Decided |
+| Burst | 9 | 4× | 18 | 9 s | A 0.35 s wind-up, then a 2.6 m area blast with 9 m/s knockback | Decided |
 
-The POC's three skills cost 25, 30 and 50 MP and deal 22, 26 and 40 damage, and must change to the numbers above. Levels 5, 7 and 10 teach no skill: level 5 follows the first dungeon, level 7 unlocks tier 3 gear and level 10 is the cap.
+The POC has no skills: the three it had were removed, and these are built in Phase 3. Levels 5, 7 and 10 teach no skill: level 5 follows the first dungeon, level 7 unlocks tier 3 gear and level 10 is the cap.
 
 - **Proposal:** a newly learned skill goes into the first empty slot, and the player can swap it at any time outside combat.
 - **Proposal:** runes later modify skills and reuse the red and violet effect colours. Their name, rules and sources are open, and no rune ships in chapter 1.
-- **Open:** the Shield Counter animation length and whether it hits a cone or a single enemy.
 
 ## Monsters, bosses and the healer companion
 
@@ -256,7 +263,7 @@ Each dungeon ends in a larger masked cult figure. Telegraph colours carry the ru
 
 | Boss | Recommended level | HP | Swipe damage | Red slam | Clear EXP | Coins |
 | --- | --- | --- | --- | --- | --- | --- |
-| Dungeon 1 boss | 4 | 1,800 | 8 to 12 | 22 | 900 | 120 |
+| Dungeon 1 boss | 4 | 1,800 | 8 to 12 | 22 | 975 | 120 |
 | Dungeon 2 boss | 7 | 3,000 | 11 to 16 | 30 | 1,000 | 220 |
 | Dungeon 3 boss, final | 9 | 4,800 | 13 to 19 | 34 | 1,250 | 400 |
 
@@ -283,12 +290,12 @@ The first island has a level cap of 10 and takes 8 to 9 hours. Levels come from 
 | Source | Share | Total EXP | Count | EXP each |
 | --- | --- | --- | --- | --- |
 | Monster kills | 10% | 1,510 | 700 kills (180, 230 and 290 by area) | 1, 2 and 3 by area |
-| Story quests | 40% | 6,195 | 15 | 330 rising to 495 |
-| Side quests | 30% | 4,640 | 24 | 155 rising to 230 |
-| Dungeon clears | 20% | 3,150 | 3 | 900, 1,000 and 1,250 |
-| Total | 100% | 15,495 |  | The level bars need 15,260; the 1.5% extra covers rounding |
+| Story quests | 40% | 6,300 | 15 | 345 rising to 495 |
+| Side quests | 30% | 4,620 | 24 | 155 rising to 230 |
+| Dungeon clears | 20% | 3,225 | 3 | 975, 1,000 and 1,250 |
+| Total | 100% | 15,655 |  | The level bars need 15,260; the 2.6% extra is margin for rounding and a death |
 
-A dungeon is the densest content: about 22 minutes pay 900 to 1,250 EXP, around 1.4 times the questing rate, and it holds the boss. With 30% on side quests, a player who skips them all still reaches level 8 from story, dungeons and kills, so the story never forces side content; level 10 needs most of it. The third dungeon's clear lifts the hero to level 10, and the first dungeon's clear lifts him to level 5.
+A dungeon is the densest content: about 22 minutes pay 975 to 1,250 EXP, around 1.4 times the questing rate, and it holds the boss. With 30% on side quests, a player who skips them all still reaches level 8 from story, dungeons and kills, so the story never forces side content; level 10 needs most of it. The third dungeon's clear lifts the hero to level 10, and the first dungeon's clear lifts him to level 5.
 
 ### Level table
 
@@ -315,7 +322,7 @@ Formulas for the data file: EXP to next = 800 × 1.18^(level − 1), rounded to 
 | 2 | 5 to 7 | 5 | 8 | Dungeon 2, recommended level 7 | Tier B | 156 |
 | 3 | 7 to 10 | 5 | 8 | Dungeon 3 and the final boss, recommended level 9 | Tier C | 156 |
 
-The plan counts 11 minutes per story step, 8 per side request, 22 per dungeon and 15 for the hub, shops and walking: 468 minutes, or 7.8 hours. Deaths, shopping, exploring and retries add 10 to 20%, so a typical player needs 8 to 9.5 hours. A story-only route takes about 5 hours and ends at level 8. Area 1 alone (about 2.6 hours) is the natural vertical slice to build first.
+The plan counts 11 minutes per story step, 8 per side request, 22 per dungeon and 15 per area for the hub, shops and walking: 468 minutes, or 7.8 hours. Deaths, shopping, exploring and retries add 10 to 20%, so a typical player needs 8 to 9.5 hours. A story-only route takes about 5 hours and ends at level 8. Area 1 alone (about 2.6 hours) is the natural vertical slice to build first.
 
 ### Anti-grind rules
 
@@ -325,7 +332,7 @@ The plan counts 11 minutes per story step, 8 per side request, 22 per dungeon an
 - There is no rested EXP and no EXP booster in chapter 1.
 - Death costs 10% of the current level's bar (80 EXP at level 1, 301 at level 9) and never de-levels.
 
-At 5 kills a minute, which is fast for packs of 3 to 6, grinding gives about 5, 10 and 15 EXP a minute in areas 1, 2 and 3, while questing gives about 26, 32 and 40. Grinding therefore runs at roughly 20 to 40% of the questing rate before the level-gap penalty.
+At 5 kills a minute, which is fast for packs of 3 to 6, grinding gives about 5, 10 and 15 EXP a minute in areas 1, 2 and 3, while questing gives about 27, 31 and 35 (each area's story and side quest EXP over its 119 quest minutes). Grinding therefore runs at roughly 20 to 45% of the questing rate before the level-gap penalty.
 
 ## Items and economy
 
@@ -333,9 +340,9 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 
 ### Gear and fashion
 
-- **Decided:** 10 stat slots: weapon, shield, helmet, chest, gloves, boots, necklace, two rings and a charm. Item data needs ten slot types; chapter 1 fills only some of them, and which ones is open. Only the weapon and shield change the hero's model (the sword and buckler sockets).
-- **Decided:** a separate cosmetic layer of fashion wearables with no stats, visible on the model: outfit, hat, cape, shoes and weapon skin. The direction is set; chapter 1 ships only part of it, and how the player obtains fashion (merchant, drops or quests) is open.
-- **Decided:** five rarity tiers named for leaf seasons: Blank (white), Verdant (green), Amber (orange), Crimson (red) and Gilded (gold, tied to Kintsugi). Rarity sets the item colour and the tooltip frame.
+- **Decided:** 10 stat slots: weapon, shield, helmet, chest, gloves, boots, necklace, two rings and a charm. Chapter 1 fills six: weapon, shield, helmet, chest, boots and one ring. Gloves, necklace, the second ring and the charm are defined but stay empty. Only the weapon and shield change the hero's model (the sword and buckler sockets).
+- **Decided:** a separate cosmetic layer of fashion wearables with no stats, visible on the model: outfit, hat, cape, shoes and weapon skin. Chapter 1 ships only part of it, and it comes only from quests and bosses, never from random drops.
+- **Decided:** five rarity tiers named for leaf seasons: Blank (white), Verdant (green), Amber (orange), Crimson (red) and Gilded (gold, tied to Kintsugi). Rarity sets the item colour, the tooltip frame and the number of affixes (Blank 0, Verdant 1, Amber 2, Crimson 3); it does not multiply base stats.
 - The equipment screen shows tooltips and compares an item with the one worn.
 
 ### Gear tiers and prices
@@ -343,19 +350,19 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 | Item | Price in coins | Unlocks at level | Bonus |
 | --- | --- | --- | --- |
 | Small, medium, large HP potion | 4, 10, 20 | 1 | Heals 10, 25, 50 HP |
-| Tier 1 weapon, shield, other slot | 60, 40, 25 | 1 | Weapon hit +1 to +2; armour +1 max HP |
-| Tier 2 weapon, shield, other slot | 200, 130, 80 | 4 | Weapon hit +2 to +4; armour +3 max HP |
-| Tier 3 weapon, shield, other slot | 600, 400, 250 | 7 | Weapon hit +3 to +6; armour +5 max HP |
+| Tier 1 weapon, shield, other slot | 60, 40, 25 | 1 | Weapon hit +1 to +2; shield and armour +1 max HP |
+| Tier 2 weapon, shield, other slot | 200, 130, 80 | 4 | Weapon hit +2 to +4; shield and armour +3 max HP |
+| Tier 3 weapon, shield, other slot | 600, 400, 250 | 7 | Weapon hit +3 to +6; shield and armour +5 max HP |
 | Bag upgrades | 75, 150, 300 | 1 | +3 inventory slots each |
 
-"Other slot" covers the 8 armour and jewellery slots. A full tier 1 set costs 300 coins, and a tier 2 weapon and shield together cost 330. Everything on sale costs about 5,400 coins with potions, while the hero earns about 4,600 in the chapter (about 650 in area 1, 1,360 in area 2 and 2,610 in area 3), so he must choose what to buy.
+"Other slot" covers the armour and jewellery slots (helmet, chest, boots and one ring in chapter 1). A tier 1 set for the six slots costs 200 coins, and a tier 2 weapon and shield together cost 330. The hero earns about 4,600 coins in the chapter (about 650 in area 1, 1,360 in area 2 and 2,610 in area 3). Whether that still forces a choice with only six slots is open (see Open questions).
 
 ### Coins and the merchant
 
 - **Decided:** monsters drop coins, 60% of the time, by tier (2, 4 and 7 coins); quests and boss chests also pay coins. Coins are picked up with F, like loot.
-- The model uses one coin unit. Whether the old Gold and Silver names stay is open.
+- **Decided:** there is one coin unit, named coins.
 - **Decided:** one merchant buys junk and sells potions, gear and bags. **Proposal:** Old Haru is the first seller, since he already fines the knight.
-- **Decided:** coin sinks are merchant gear and potions, bag upgrades, Checkpoint Scrolls, Kintsugi mending and upgrades, rune respec and skill reset.
+- **Decided:** coin sinks in chapter 1 are merchant gear and potions, bag upgrades, Checkpoint Scrolls and Kintsugi mending.
 
 ### Potions
 
@@ -363,11 +370,11 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 
 ### Inventory
 
-The player starts with 20 slots, and each bag bought from the merchant adds 3, for 29 with all three bags. Loot is random, from a drop table per monster with a percentage per item, kept in a loot database. The player picks items up with F. Crafting needs no materials, so a materials category is not needed; whether slots are shared or split by category is open.
+**Decided:** one shared inventory of 20 slots; each bag bought from the merchant adds 3, for 29 with all three bags. Equipped items, quest items and Leaves take no bag slots, and potions stack to 100 per slot. Loot is random, from a drop table per monster with a percentage per item, kept in a loot database. The player picks items up with F. Crafting needs no materials, so a materials category is not needed.
 
 ### Crafting: Kintsugi mending
 
-**Decided:** Kintsugi mending is the only crafting, with no gathering, no recipes and no materials system. **Proposal:** at a shrine, worn gear is mended with coins and the gold seam adds one new random affix; each item can be mended up to 3 times, and a mended item can reach Gilded rarity.
+**Decided:** Kintsugi mending is the only crafting, with no gathering, no recipes and no materials system. At a shrine, worn gear is mended with coins, up to 3 times per item. Each mend adds one random affix and costs 25%, 50% and then 100% of the item's buy price; any mended item becomes Gilded. The affix pool is +2 max HP, +1 weapon hit high, +3% crit rate, +2 HP per potion and +10% block gauge refill.
 
 ## Quests, UI and settings
 
@@ -382,7 +389,8 @@ The player starts with 20 slots, and each bag bought from the merchant adds 3, f
 
 | Element | Status | Notes |
 | --- | --- | --- |
-| HP and MP bars, portrait, Q, E and R icons with cooldowns, combo counter | Built | Drawn from code |
+| HP bar, portrait, dodge pip, combo counter | Built | Drawn from code |
+| MP bar and Q, E and R icons with cooldowns | Decided, not built | Removed from the POC with the skills |
 | Block gauge bar | Decided, not built | Sits beside the HP bar |
 | Potion cooldown timer and status icons (slow, stun, burn) | Decided, not built | One timer, three icons |
 | Minimap | Decided, not built | Small, with one quest marker; needs a top-down render of each area |
@@ -460,19 +468,15 @@ Each item needs a decision before the system it touches is built. Everything not
 
 ### Items and economy
 
-- [ ] Which fashion items ship in chapter 1, and how does the player get them: merchant, drops or quests?
-- [ ] How many items per gear slot ship in chapter 1, and which slots stay empty?
-- [ ] Do the Gold and Silver names stay, or is there one coin?
-- [ ] Are inventory slots shared, or split into categories?
+- [ ] Which fashion items ship in chapter 1, and which quest or boss gives each?
+- [ ] How many items per gear slot ship in chapter 1?
+- [ ] With six gear slots the shop catalogue costs less than the coins earned (first estimate about 4,000 against 4,600). Raise prices, cut income or leave the surplus for mending and scrolls?
 - [ ] Is Old Haru the first seller, or a travelling merchant near the first shrine?
 
 ### Combat and companions
 
-- [ ] How long is the Shield Counter animation, and does it hit a cone or a single enemy?
-- [ ] What are the radii of Whirlwind spin and Ground slam?
 - [ ] Which AI tank and damage-dealer companions come later, and in which dungeons?
 - [ ] How do real parties replace the AI companions later: same roles, same commands, or a separate mode?
-- [ ] Should the first dungeon give a story reward at the clear, since it also lifts the hero to level 5?
 - [ ] What do elites do differently from normal monsters?
 
 ### Production
