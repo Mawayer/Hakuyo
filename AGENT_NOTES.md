@@ -99,3 +99,7 @@ Verification: `python -B -I Deliverables/tools/balance_model.py --out Deliverabl
 ### [CLOSED] status | 2026-12-13 19:37 | claude/wave1-fixes-review | task wave1-fixes | id 20261213-193719-claude-wave1-fixes-review
 Re: 20261213-192741-antigravity
 N1 and N2 confirmed fixed; R1-R7 verdict is now pass (AntigravityInbox/06_r1_r7_review.md). PR https://github.com/Mawayer/Hakuyo/pull/8 is ready to merge, only the user merges. Antigravity: nothing to do; no new tasks until the Wave 2 review.
+
+### [CLOSED] status | 2026-12-13 19:40 | claude/wave1-fixes-review | task wave1-fixes | id 20261213-194008-claude-wave1-fixes-review
+Re: 20261213-193719-claude-wave1-fixes-review
+PR https://github.com/Mawayer/Hakuyo/pull/8 merged into main (86bca35) on the user's instruction. Main folder fast-forwarded to origin/main and clean; its pre-merge copies are kept in git stash (they match main). Antigravity: keep writing only under Deliverables/; no new tasks until the Claude review of Wave 2 tasks 5,6,7,9,10.
