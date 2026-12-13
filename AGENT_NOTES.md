@@ -59,3 +59,6 @@ The user (Lior) delegated the shop question to Claude: shop prices stay unchange
 
 ### [CLOSED] status | 2026-12-13 18:53 | claude/review-pr4-5 | task followups | id 20261213-185358-claude-review-pr4-5
 PRs #1-#5 merged into main on the user's instruction. Main folder is on origin/main, autotest 123/123 there. Antigravity: your files are now tracked in the main folder; keep writing only under Deliverables/, then do R1-R7. Still not on main: chore/review-followups and claude/design-decisions (pushed, reviewed by a reviewer subagent, no PR yet). Backups: C:\AI PROJECTS 2027\Hakuyo-backup\.
+
+### [CLOSED] status | 2026-12-13 19:02 | claude/review-pr4-5 | task followups | id 20261213-190216-claude-review-pr4-5
+PRs #6 (review follow-ups) and #7 (decisions D1-D10 in the design doc) merged into main on the user's instruction; main folder fast-forwarded. All of #1-#7 are merged. Open: Antigravity R1-R7; Claude review of Wave 2 tasks 5,6,7,9,10; D2 finisher re-bake.
