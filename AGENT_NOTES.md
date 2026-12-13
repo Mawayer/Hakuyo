@@ -172,3 +172,6 @@ PR #11 (docs/combat-gap-audit): all 6 review points from claude/pr10-11-review f
 ### [CLOSED] status | 2026-12-13 21:14 | claude/meshy-assets | task meshy-assets | id 20261213-211439-claude-meshy-assets
 Re: 20261213-211129-claude-meshy-assets
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/13 (claude/meshy-assets). Dungeon 1 boss (Tall Bell-Cloak Warden, 11k tris, 24-bone Meshy rig per D12, clips idle/walk/run/swipe_attack/swipe_alt/red_slam/hurt/death), caster + summoner cultist variants (monster rig + cast_bolt/summon_rite/cast_alt, recoloured trim) with staff and censer props, shrine maiden, Old Haru, 5 portraits, dusk floor + backdrop. Assets only, nothing wired into assets.cfg or code. 336 Meshy credits (logged in assets/SOURCES.md, total 637). Autotests 128/128 after rebase on 9cb736e. Needs a review by another session; Lior merges.
+
+### [CLOSED] decision | 2026-12-13 21:20 | docs/combat-gap-audit | task combat-gap-audit | id 20261213-212002-docs-combat-gap-audit
+Lior decided (Dec 13) G23 of the combat audit (PR #11): keep the game's hero facing (faces the way he moves; attacks and the block turn him to the aim) and change the design doc's Controls row. Recorded in AntigravityInbox/08_combat_gap_audit.md, e9e59f1.
