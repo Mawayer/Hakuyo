@@ -110,6 +110,8 @@ func _shots(hero: Hero, monster: Monster, dir: String) -> void:
 		actor.rotation.y = deg_to_rad(-135.0)
 		var vis: CharacterVisual = actor.visual
 		var r: Dictionary = _results[["hero" if actor == hero else "monster", job[1]]]
+		if actor == hero:
+			vis.set_weapon_drawn(String(job[1]).begins_with("sw_"))
 		var ap := vis.anim_player
 		vis.tree.active = false
 		ap.active = true
@@ -188,6 +190,7 @@ func _review_clips(hero: Hero, monster: Monster, names: String, dir: String) -> 
 	hero.set_physics_process(false)
 	hero.set_process(false)
 	var vis := hero.visual
+	vis.set_weapon_drawn(true)
 	var ap := vis.anim_player
 	var step := float(_arg("--review-step=")) if _arg("--review-step=") != "" else 0.1
 	Game.tuning.camera_ortho_size = float(_arg("--review-zoom=")) if _arg("--review-zoom=") != "" else 3.0
@@ -285,6 +288,9 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 	hero.global_position = Vector3.ZERO
 	Game.tuning.camera_ortho_size = float(_arg("--review-zoom=")) if _arg("--review-zoom=") != "" else 2.4
 	var vis := hero.visual
+	if _arg("--pose-block=") != "":  # compare another block clip (e.g. the old block_guard)
+		var bt: Dictionary = AssetConfig.get_value("hero", "block_clips", {})
+		vis.override_clip(&"block", _arg("--pose-block="), bt.get(_arg("--pose-block="), {}))
 	var jobs := [["calm_front", -135.0, false, &""], ["calm_back", 45.0, false, &""], ["calm_side", -45.0, false, &""],
 			["combat_front", -135.0, true, &""], ["combat_side", -45.0, true, &""], ["block_front", -135.0, true, &"block"],
 			["block_side", -45.0, true, &"block"]]

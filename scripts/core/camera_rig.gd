@@ -23,6 +23,7 @@ var _punch := 0.0
 ## Current view height (m) and where it is easing to.
 var zoom_size := 0.0
 var zoom_target := 0.0
+var _widest := 0.0
 const SETTINGS := "user://settings.cfg"
 
 
@@ -109,6 +110,10 @@ func _process(delta: float) -> void:
 	_last_us = now
 	_update_shake(real_dt)
 	_punch = move_toward(_punch, 0.0, real_dt * 0.25)
+	if Game.tuning.camera_ortho_size != _widest:  # widest view changed (tuning / tools): apply at once
+		_widest = Game.tuning.camera_ortho_size
+		zoom_target = _clamp_zoom(zoom_target)
+		zoom_size = zoom_target
 	zoom_size = lerpf(zoom_size, zoom_target, 1.0 - exp(-12.0 * real_dt))
 	if absf(zoom_size - zoom_target) < 0.001:
 		zoom_size = zoom_target
