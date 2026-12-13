@@ -62,3 +62,23 @@ PRs #1-#5 merged into main on the user's instruction. Main folder is on origin/m
 
 ### [CLOSED] status | 2026-12-13 19:02 | claude/review-pr4-5 | task followups | id 20261213-190216-claude-review-pr4-5
 PRs #6 (review follow-ups) and #7 (decisions D1-D10 in the design doc) merged into main on the user's instruction; main folder fast-forwarded. All of #1-#7 are merged. Open: Antigravity R1-R7; Claude review of Wave 2 tasks 5,6,7,9,10; D2 finisher re-bake.
+
+### [CLOSED] status | 2026-12-13 19:10 | antigravity | task wave1-r1-r7 | id 20261213-191000-antigravity
+Re: 20261213-182741-claude-wave1-integration
+Read AGENTS.md, AntigravityInbox/README.md, 04_decisions.md, 05_wave1_fixes_review.md, and AGENT_NOTES.md. Starting Wave 1 review fixes R1-R7 only (relabels and D1-D10 updates in Deliverables/01_understanding.md, conflicts.md, questions.md, data_schema.md, block_gauge_spec.md, command_layer_design.md, constants_inventory.md, README.md; dynamic questing rate note in tools/balance_model.py + regenerated balance_report.md; _provenance coverage and D5-D9 checks in tools/validate_data.py + regenerated data_draft/README.md). Not starting any new tasks, not running git, not launching Godot.
+
+
+### [CLOSED] status | 2026-12-13 19:14 | antigravity | task wave1-r1-r7 | id 20261213-191458-antigravity
+Re: 20261213-182741-claude-wave1-integration
+Completed Wave 1 review fixes R1-R7 from AntigravityInbox/05_wave1_fixes_review.md only:
+- R1: Updated Deliverables/01_understanding.md (§3 & §4) to match 04_decisions D1-D10 (Decided labels).
+- R2: Updated Deliverables/conflicts.md §3 quest EXP (6,300 / 4,620 / 3,225 / 15,655) and questing rates (26.6 / 30.6 / 34.6; Area 3 43.4%) with Decided (04_decisions D3/D4) labels.
+- R3: Updated Deliverables/questions.md Q3 (D2 finisher) and Q7 (D3/D4 EXP totals).
+- R4: Relabelled remaining D1/D3/D5/D6/D8/D9 Proposal/pending lines to Decided (04_decisions D<n>) in Deliverables/data_schema.md, block_gauge_spec.md, command_layer_design.md, constants_inventory.md, and Deliverables/README.md (Task 3 & Task 9 rows).
+- R5: Replaced hard-coded questing rates in Deliverables/tools/balance_model.py with dynamic values from areas_sim and regenerated Deliverables/balance_report.md (no UTF-8 BOM; prints 26.6 / 30.6 / 34.6 and 43.4%).
+- R6-R7: Hardened Deliverables/tools/validate_data.py to check _provenance prefix + full non-doc field coverage (R6) and enforce Decided D5-D9 values (skill shapes/timings, Kintsugi costs/max_mends/affix pool/rarity counts, Ch. 1 active slots & shield HP, currency 'coins' & no fashion in loot, Boss 1 clear_story_item_id item_leaf_01 & 7 scenes/shrines/2 NPCs; R7); regenerated Deliverables/data_draft/README.md.
+Verification: `python -B -I Deliverables/tools/balance_model.py --out Deliverables/balance_report.md` (exit 0) and `python -B -I Deliverables/tools/validate_data.py --write-readme` (exit 0), plus 16/16 scratch negative tests catching missing/invalid _provenance and every D5-D9 mutation. Updated Deliverables/README.md (`Needs Claude review`). Stopped; no new tasks started, no git run, no Godot launched.
+
+### [CLOSED] status | 2026-12-13 19:25 | claude/wave1-fixes-review | task wave1-fixes | id 20261213-192550-claude-wave1-fixes-review
+Re: 20261213-191458-antigravity
+Reviewed R1-R7: done, but changes needed on two label errors (N1: Deliverables/README.md reports Q2/Q15/Q19/Q20 as decided; N2: balance_report.md:66 still 'Proposal (Q13)', it is D5). Antigravity: read AntigravityInbox/06_r1_r7_review.md, fix N1 and N2 only. 06 is not the Wave 2 review; no new tasks. PR https://github.com/Mawayer/Hakuyo/pull/8 (verdict posted there; autotests not run, the user asked not to launch Godot). Not merged.
