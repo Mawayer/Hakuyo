@@ -21,7 +21,7 @@ Every place in `scripts/` that reads raw input or mutates gameplay state from in
 | `scripts/core/game.gd` | `_unhandled_input` | L155–183 | `KEY_F1..F4`, `F6..F9`, `F11`, `F12` | **Debug layer** (outside combat core) |
 | `scripts/core/game.gd` | `_unhandled_input`, `_switch_attack_set` | L184–185, L195–205 | **`KEY_Q`** toggles `tuning.attack_set` sword ↔ unarmed (`HEAD 104a2b3` Rev 4) | **Debug / Movement Lab (`F1`) only** (`Proposal (Q2)`) so `Q` frees for `skill_slot = 0` in Phase 3 |
 | `scripts/core/game.gd` | `_unhandled_input` | L186–190 | **`KEY_BRACKETLEFT` / `KEY_BRACKETRIGHT`** mutates `tuning.move_speed ± 0.1` (`HEAD 104a2b3` Rev 4) | **Debug quick-tune layer** (outside combat core; never a combat command) |
-| `scripts/core/camera_rig.gd` | `_unhandled_input` | L84–96 | Mouse wheel / `=` / `-` → `zoom_by()` + writes `user://settings.cfg` | **Camera / Dev tool layer** (gated by `data/settings.json:camera_zoom_enabled_in_gameplay`, `Proposal (Q1)`) |
+| `scripts/core/camera_rig.gd` | `_unhandled_input` | L84–96 | Mouse wheel / `=` / `-` → `zoom_by()` + writes `user://settings.cfg` | **Camera / Dev tool layer** (gated by `data/settings.json:camera_zoom_enabled_in_gameplay`, `Decided (04_decisions D1)`) |
 | `scripts/core/controls.gd` | `_enter_tree`, `release_all` | L22–45 | Registers physical `KEYS` & `MOUSE` actions; releases on pause/focus loss | **Input bindings layer** (adds `skill_1..3`, `interact`, `potion` from `data/settings.json`) |
 | `scripts/ui/movement_lab.gd` | `toggle`, `_on_save` | L93–105 | Sets `hero.mouse_locked = visible`, pauses monsters, writes `config/tuning.tres` | **Dev tool layer** (sets `PlayerInput.mouse_locked`, not `Hero`) |
 | `scripts/core/autotest.gd` | `_run`, `_combat_tests`, etc. | throughout | Calls `Input.action_press/release`, `Input.warp_mouse`, sets `hero.aim_override` | **Command producer** (submits `ActorCommand` directly; keeps one thin smoke test for `PlayerInput`) |
@@ -96,3 +96,9 @@ Outside Combat Core (Debug & Meta):
 2. **Buffer decay timing:** Buffer age (`_buffer_age += delta`, `0.25 s`) must stay inside `Hero`'s physics tick (using physics `delta`, frozen during hit stop) so buffered chains and mid-roll attacks behave identically to `HEAD 104a2b3`.
 3. **Cancel priority:** `Hero` must still evaluate **Dodge > Block > Attack** in the same order when both `dodge_pressed` and `attack_pressed` arrive on the same tick.
 4. **Aim precision during mouse movement:** `PlayerInput` must compute `aim_point` via `_rig.screen_to_ground()` inside `_physics_process` (not cached from an older render frame) so rapid camera follow or zoom keeps the `< 0.15 m` aim accuracy verified by `autotest.gd`.
+
+---
+
+## Changelog
+
+- **2026-12-13 (R4 relabel from `05_wave1_fixes_review.md`):** Updated `camera_rig.gd` gameplay zoom gate label to `Decided (04_decisions D1)`.

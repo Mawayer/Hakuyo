@@ -63,7 +63,7 @@ Active baseline uses **Decided (04_decisions D3)**: `story 345->495` (linear, su
 
 - **Total Chapter 1 coin income:** **4,620** coins (`650 + 1,360 + 2,610`; doc says `~4,600`).
 - **Full 10-slot shop catalogue** (T1 `300` + T2 `970` + T3 `3000` + Bags `525` = `4,795` gear+bags, plus **`605` consumables plug** to match doc's `~5,400`): **5,400** coins (income covers `85.6%`, so the player must choose).
-- **6-slot Chapter 1 active subset (`Proposal (Q13)`)** (T1 `200` + T2 `650` + T3 `2000` + Bags `525` + `605` consumables plug): **3,980** coins (leaves ~`+640` coins for Kintsugi mending & Checkpoint Scrolls).
+- **6-slot Chapter 1 active subset (`Decided (04_decisions D5)`)** (T1 `200` + T2 `650` + T3 `2000` + Bags `525` + `605` consumables plug): **3,980** coins (leaves ~`+640` coins for Kintsugi mending & Checkpoint Scrolls).
 
 ## 6. Grinding vs. Questing EXP/min (Computed vs. Design Doc)
 
@@ -75,4 +75,4 @@ Assumes fast pack grinding at **5 kills/min**. Questing rate computed as `(area 
 | Area 2 (L5) | **30.6** (doc 32) | 10.0 | **32.7%** | 5.0 (16.3%) | 1.0 (3.3%) |
 | Area 3 (L8) | **34.6** (doc 40) | 15.0 | **43.4%** | 7.5 (21.7%) | 1.5 (4.3%) |
 
-- **Doc housekeeping note:** Computed questing rates are `26.1 / 30.3 / 34.5` EXP/min (doc printed `26 / 32 / 40`), putting Area 3 even-level grinding at **43.5%** of questing (slightly above the doc's `20 to 40%` range). Logged in `Deliverables/conflicts.md` §3.
+- **Doc housekeeping note (`Decided (04_decisions D4)`):** Computed questing rates are `26.6 / 30.6 / 34.6` EXP/min (doc originally printed `26 / 32 / 40`), putting Area 3 even-level grinding at **43.4%** of questing (slightly above the doc's `20 to 40%` range). Logged in `Deliverables/conflicts.md` §3.

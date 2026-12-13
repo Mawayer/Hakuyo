@@ -16,7 +16,7 @@ Buildable specification for the gauge-only block system (`docs/Hakuyo-game-desig
 | `block_gauge_refill_delay_s` | `config/tuning.tres` | `1.0` s after last blocked hit | Design doc (feel per Claude §3c) |
 | `block_gauge_refill_interval_s` | `config/tuning.tres` | `2.0` s between refill ticks | Design doc (feel per Claude §3c) |
 | `block_gauge_refill_pct` | `config/tuning.tres` | `0.15` (15% of `max_gauge` per tick) | Design doc (feel per Claude §3c) |
-| `block_arc_deg` / `block_move_speed_mult` / `block_knockback` | `config/tuning.tres` | `150°` (placeholder fallback) / `0.0` (`104a2b3`) / `0.0` (`104a2b3`) | `HEAD 104a2b3` (Q1 pending) |
+| `block_arc_deg` / `block_move_speed_mult` / `block_knockback` | `config/tuning.tres` | `150°` (placeholder fallback) / `0.0` (`104a2b3`) / `0.0` (`104a2b3`) | `Decided (04_decisions D1)` |
 
 ---
 
@@ -63,7 +63,7 @@ Gauge state runs alongside `Hero.State` (tracked by `block_gauge: float`, `block
 5. **Max HP changes (level up, gear equip/unequip, Kintsugi affix):**
    - Recompute `new_max = max_hp * block_gauge_hp_mult`.
    - Preserve the current fill ratio (`block_gauge = clampf(old_ratio * new_max, 0.0, new_max)`), unless `block_gauge == 0.0` (stays `0.0` so swapping gear cannot cheat an empty gauge). On shrine respawn / fresh spawn, reset to `block_gauge = block_gauge_max`.
-   - **Shield gear (`Proposal (Q13)`):** Because shields add `+1 / +3 / +5 max HP`, equipping a Tier 1/2/3 shield automatically raises `block_gauge_max` by `+2 / +6 / +10`.
+   - **Shield gear (`Decided (04_decisions D5)`):** Because shields add `+1 / +3 / +5 max HP`, equipping a Tier 1/2/3 shield automatically raises `block_gauge_max` by `+2 / +6 / +10`.
 
 ---
 
@@ -106,3 +106,9 @@ Refill per 2 s tick = `15` gauge. Time from `0` to usable (`15` gauge) = `1 s de
 | 6 | `blocking a hit resets refill delay` | Hero at `block_gauge = 50.0`, `_block_refill_wait = 0.0`, `_block_refill_tick = 1.8`. | Deliver 1 blocked hit (`damage = 5`). | `block_gauge == 45.0`; after `0.5 s`, `block_gauge` is still `45.0` (refill timer reset to `1.0 s`). |
 | 7 | `flank/back hit and unblockable (red) hit bypass gauge` | Hero blocking with `block_gauge = 100.0`. | (a) Swipe from `+100°` (misses shield disc); (b) Frontal hit with `is_blockable = false` (`damage = 22`). | Both return `&"hit"`, full damage applied, `block_gauge` stays `100.0`. |
 | 8 | `max HP change scales max gauge without cheating empty` | Hero at `max_hp = 50` (a) `block_gauge = 50.0` (50%); (b) `block_gauge = 0.0`. | Raise `max_hp` to `58` (Level 2 / gear). | `block_gauge_max == 116.0`; (a) `block_gauge == 58.0`; (b) stays `0.0`. |
+
+---
+
+## Changelog
+
+- **2026-12-13 (R4 relabel from `05_wave1_fixes_review.md`):** Updated `block_move_speed_mult`/`block_knockback` label to `Decided (04_decisions D1)` and shield gear bonus label to `Decided (04_decisions D5)`.
