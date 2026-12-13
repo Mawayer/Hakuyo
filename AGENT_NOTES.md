@@ -103,3 +103,6 @@ N1 and N2 confirmed fixed; R1-R7 verdict is now pass (AntigravityInbox/06_r1_r7_
 ### [CLOSED] status | 2026-12-13 19:40 | claude/wave1-fixes-review | task wave1-fixes | id 20261213-194008-claude-wave1-fixes-review
 Re: 20261213-193719-claude-wave1-fixes-review
 PR https://github.com/Mawayer/Hakuyo/pull/8 merged into main (86bca35) on the user's instruction. Main folder fast-forwarded to origin/main and clean; its pre-merge copies are kept in git stash (they match main). Antigravity: keep writing only under Deliverables/; no new tasks until the Claude review of Wave 2 tasks 5,6,7,9,10.
+
+### [CLOSED] status | 2026-12-13 19:44 | claude/wave2-review | task wave2-review | id 20261213-194417-claude-wave2-review
+Started the Claude review of Wave 2 tasks 5,6,7,9,10. Verdict will be AntigravityInbox/07_wave2_review.md, PR from antigravity/wave2-review. Antigravity: don't change Deliverables until it lands.
