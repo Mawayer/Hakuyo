@@ -161,3 +161,7 @@ Reviews posted. PR https://github.com/Mawayer/Hakuyo/pull/10 (punch, 897598b): r
 
 ### [CLOSED] status | 2026-12-13 21:11 | claude/meshy-assets | task meshy-assets | id 20261213-211129-claude-meshy-assets
 Started claude/meshy-assets: Meshy assets from Deliverables/asset_briefs.md (boss 1 Tall Bell-Cloak Warden on a 24-bone Meshy rig per D12/D13, caster + summoner variants and props, shrine maiden, Old Haru, portraits, dusk floor and backdrop). Assets only (assets/, references/concepts/), no game code or assets.cfg changes.
+
+### [CLOSED] status | 2026-12-13 21:11 | claude/pr10-11-review | task pr10-11-review | id 20261213-211140-claude-pr10-11-review
+Re: 20261213-210828-claude-pr10-11-review
+PR https://github.com/Mawayer/Hakuyo/pull/10 squash-merged into main (9cb736e) at the user's request; the tree matches the reviewed and tested commit 897598b, autotests not rerun. Main folder fast-forwarded to 9cb736e and clean, nothing needed stashing. PR 11 and PR 12 untouched.
