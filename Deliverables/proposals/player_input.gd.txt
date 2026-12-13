@@ -1,0 +1,81 @@
+# PROPOSAL ONLY — saved as .gd.txt per AGENTS.md so Godot never loads or compiles it.
+# Proposed destination: res://scripts/core/player_input.gd
+
+class_name PlayerInput
+extends Node
+## Reads mouse & keyboard (via Controls InputMap actions) and fills one reusable ActorCommand
+## per 120 Hz physics tick. Simulation (Hero) never touches Input.* or the viewport mouse.
+
+var mouse_locked := false  ## True while Movement Lab (F1) or modal UI owns mouse clicks.
+var _rig: Node
+var _cmd := ActorCommand.new()
+
+## Edge latches written in _unhandled_input so fast clicks are never dropped between
+## render frames and 120 Hz physics ticks.
+var _latched_attack := false
+var _latched_dodge := false
+var _latched_potion := false
+var _latched_interact := false
+var _latched_skill := -1
+
+
+func bind_camera_rig(rig: Node) -> void:
+	_rig = rig
+
+
+func reset() -> void:
+	_latched_attack = false
+	_latched_dodge = false
+	_latched_potion = false
+	_latched_interact = false
+	_latched_skill = -1
+	_cmd.reset_all()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not mouse_locked and event.is_action_pressed("attack"):
+		_latched_attack = true
+	if event.is_action_pressed("dash"):
+		_latched_dodge = true
+	if InputMap.has_action("potion") and event.is_action_pressed("potion"):
+		_latched_potion = true
+	if InputMap.has_action("interact") and event.is_action_pressed("interact"):
+		_latched_interact = true
+	for slot in 3:
+		var act := "skill_%d" % (slot + 1)
+		if InputMap.has_action(act) and event.is_action_pressed(act):
+			_latched_skill = slot
+
+
+## Called by Hero at the start of _physics_process to obtain this tick's command frame.
+func sample_command() -> ActorCommand:
+	_cmd.move_dir = _read_move_dir()
+	if _rig != null:
+		_cmd.aim_point = _rig.screen_to_ground(get_viewport().get_mouse_position())
+		_cmd.has_aim = true
+	else:
+		_cmd.has_aim = false
+	_cmd.block_held = (not mouse_locked) and Input.is_action_pressed("block")
+	# Also OR with Input.is_action_just_pressed so legacy autotest Input.action_press calls work during migration.
+	_cmd.attack_pressed = _latched_attack or ((not mouse_locked) and Input.is_action_just_pressed("attack"))
+	_cmd.dodge_pressed = _latched_dodge or Input.is_action_just_pressed("dash")
+	_cmd.potion_pressed = _latched_potion
+	_cmd.interact_pressed = _latched_interact
+	_cmd.skill_slot = _latched_skill
+	_latched_attack = false
+	_latched_dodge = false
+	_latched_potion = false
+	_latched_interact = false
+	_latched_skill = -1
+	return _cmd
+
+
+func _read_move_dir() -> Vector3:
+	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if v == Vector2.ZERO or _rig == null:
+		return Vector3.ZERO
+	var right: Vector3 = _rig.ground_right()
+	var up: Vector3 = _rig.ground_up()
+	var mag := minf(v.length(), 1.0)
+	var dir := (right * v.x + up * -v.y).normalized() * mag
+	return right * dir.dot(right) + up * dir.dot(up) * Game.tuning.vertical_speed_scale

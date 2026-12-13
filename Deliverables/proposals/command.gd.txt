@@ -1,0 +1,40 @@
+# PROPOSAL ONLY — saved as .gd.txt per AGENTS.md so Godot never loads or compiles it.
+# Proposed destination: res://scripts/core/actor_command.gd
+
+class_name ActorCommand
+extends RefCounted
+## Single per-physics-tick command frame consumed by Hero, Companion, and Monster simulation.
+## Pre-allocate one instance per controller and reuse every tick (zero per-frame allocations).
+
+## Desired movement on the world XZ plane (length 0..1; camera-projected by PlayerInput).
+var move_dir := Vector3.ZERO
+## World point on the ground plane (y = 0) the actor is aiming at.
+var aim_point := Vector3.ZERO
+## True if aim_point was updated this tick (allows AI/idle to keep current facing).
+var has_aim := false
+
+## Edge-triggered actions (true only on the physics tick pressed; cleared after consumption).
+var attack_pressed := false
+var dodge_pressed := false
+var potion_pressed := false
+var interact_pressed := false
+## -1 = none, 0 = Q slot, 1 = E slot, 2 = R slot (Phase 3 skills).
+var skill_slot := -1
+
+## Level-sensitive held state (true while block button/command is held).
+var block_held := false
+
+
+func clear_edges() -> void:
+	attack_pressed = false
+	dodge_pressed = false
+	potion_pressed = false
+	interact_pressed = false
+	skill_slot = -1
+
+
+func reset_all() -> void:
+	move_dir = Vector3.ZERO
+	has_aim = false
+	block_held = false
+	clear_edges()
