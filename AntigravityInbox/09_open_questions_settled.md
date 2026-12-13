@@ -52,7 +52,7 @@ Nothing in `Deliverables/`, the design doc or the game changed.
 | D45 | Held block button after the gauge empties | Holding RMB raises the block again at the first refill tick; the empty shake fires only on a new press. | Matches D11 and how held block already behaves. |
 | D46 | Block gauge HUD, colours, FX and SFX | Adopt section 4 of block_gauge_spec.md. The gauge bar stays hidden, and there is no block, until the Knight has the shield (D82). | It sits beside the HP bar as the doc says, and an empty-handed Knight has nothing to show. |
 | D47 | Command layer design (ActorCommand, Task 5) | Adopt it as the Phase 1 design, fixing the two wording slips noted in 07 when the code is written. | Reviewed and passed, and it delivers the doc's MMO-ready command rule. |
-| D48 | Damage roll and Chapter 1 stat formula (Q6) | Uniform whole number between the rounded low and high weapon hit, then combo or skill multiplier, then crit, rounded, minimum 1. No Defense in Chapter 1; L6 and L7 may both show 6 to 12. | Gives the doc's small numbers with no extra stat. |
+| D48 | Damage roll and Chapter 1 stat formula (Q6) | Uniform whole number between the rounded low and high weapon hit, then combo or skill multiplier, then crit, rounded, minimum 1. No Defense in Chapter 1. | Gives the doc's small numbers with no extra stat. |
 | D49 | Weapon tier bonus reading (Q21) | Flat bonus to low / high: +1/+2, +2/+4, +3/+6. | Reads the doc's ranges directly and matches the Q6 roll. |
 | D50 | Caster, summoner, minion and elite stats (Q8) | Adopt the draft values in data_draft/monsters.json: caster 80% of melee HP with a violet bolt (7 m, 8 m/s, 0.9 s wind-up, 2.5 s cooldown); summoner 8 s cast, 2 alive, 4 per life; minions 40% HP, damage 2-3 / 3-5 / 5-7, no EXP, coins or drops. | Matches the doc's 80% bolt and 40% minion rules and cannot be farmed. |
 | D51 | Monster HP and damage ranges (Q9) | Random whole numbers: HP once per spawn, damage per hit. | Small numbers stay varied and the data already holds ranges. |
@@ -107,10 +107,10 @@ Nothing in `Deliverables/`, the design doc or the game changed.
 | --- | --- | --- | --- |
 | D81 | Where is combat tested once the first map and later areas exist? | The combat arena stays in the game as the permanent place for all combat tests. Even after the first map and later areas exist, combat is tested in the arena, not in the world maps. | Lior's decision (Decided (Lior, Dec 13)). |
 | D82 | When does the hero get the sword and the shield? | The hero starts with fists only. He earns the sword when he restores Pine Shore Shrine (third story quest, about 30 minutes in). Shiori, the shrine maiden, gives him the shield at the Tide Cave shrine before the Dungeon 1 boss. The combat arena (D81) stays fully armed. | Lior's decision (Decided (Lior, Dec 13)). |
-| D83 | When does Crescent, a sword slash, unlock? | Crescent unlocks when he earns the sword (D82), not at level 1. The other skill levels stay. | A sword skill cannot come before the sword. |
-| D84 | Block angle (playtest spec item 4) | Block covers a fixed 120 degree frontal arc (60 degrees each side). | Lior's decision (Decided (Lior, Dec 13)). |
+| D83 | When does Crescent, a sword slash, unlock? | Crescent unlocks when he earns the sword (D82), not at level 1. Shield Counter unlocks with the shield or at level 4, whichever is later. The other skill levels stay, except where D86 moves them. | A sword skill cannot come before the sword. |
+| D84 | Block angle (playtest spec item 4) | Block covers a fixed 120 degree frontal arc (60 degrees each side). It replaces D1's shield-disc hit test; the disc is kept only to place the block's sparks. | Lior's decision (Decided (Lior, Dec 13)). |
 | D85 | Hero outfit (playtest spec item 6) | Path A: repaint the texture of hero.glb. No Meshy credits. | Lior's decision (Decided (Lior, Dec 13)). |
-| D86 | EXP and level balance (fresh-eyes review 7.1) | Dungeon 2 clear pays 1,300 EXP; kills give 2 / 4 / 6 EXP by area; the death penalty is 5%; Ground Slam moves to level 6; the level 7 weapon hit is 7 to 13. Boss HP is re-checked in the same task. Aggro Call's new level is not decided yet. | Lior's decision (Decided (Lior, Dec 13)). |
+| D86 | EXP and level balance (fresh-eyes review 7.1) | Dungeon 2 clear pays 1,300 EXP and Dungeon 3 clear 1,550; kills give 2 / 4 / 6 EXP by area; the death penalty is 5%; Ground Slam moves to level 6; the level 7 weapon hit is 7 to 13. Boss HP is re-checked in the same task. Aggro Call's new level is not decided yet. This replaces the dungeon clears and totals in D3 and D4: clears 975 / 1,300 / 1,550 = 3,825, kills 3,020, chapter total 17,765 with story and side EXP unchanged; Area 1 ends at 4,500, Area 2 at 10,360, Area 3 at 17,765. Dungeon 3's 1,550 (was 1,250) was added on Dec 14, when Lior accepted the review's recommendation. | Lior's decision (Decided (Lior, Dec 13)). |
 | D87 | Kintsugi limits (fresh-eyes review 7.2) | Kintsugi mends are capped by gear tier (1 / 2 / 3). Weapon affixes roll only on the weapon slot and shield affixes only on the shield slot. | Lior's decision (Decided (Lior, Dec 13)). |
 | D88 | Area 1 free armour and coin pickup (fresh-eyes review 7.2) | Area 1 quests give free armour for 2 slots instead of 4, so Haru's shop matters. Coins are collected by walking over them. | Lior's decision (Decided (Lior, Dec 13)). |
 
@@ -123,3 +123,7 @@ Which armour stays free under D88 is my recommendation: the ring and boots. The 
 - Shrine spawn positions: wait for the Phase 5-6 scenes.
 - Boss HP, prices and other first-model numbers: play-testing retunes them.
 - Every Meshy and Nano Banana spend: needs Lior's approval in chat at the time.
+- Aggro Call's new level: it shares level 6 with Ground Slam after D86.
+- The replacement rewards for quest_side_a1_06 and quest_side_a1_08 (D88).
+- Whether quest EXP comes down: at 17,765 the level 10 cap (15,260) is passed before the last dungeon is cleared. Claude's recommendation: leave it until play-testing.
+- Levels 7 and 8 both show a 7 to 13 weapon hit after D86.
