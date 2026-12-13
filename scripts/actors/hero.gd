@@ -172,6 +172,9 @@ func _physics_process(delta: float) -> void:
 			_tick_hurt(delta)
 		State.DEAD:
 			_move_vel = _move_vel.move_toward(Vector3.ZERO, t.deceleration * delta)
+	# a punch is fists only: the shield is put away for it and back as soon as it ends
+	# (a punch chained into a block raises the shield on that same tick)
+	visual.set_shield_shown(not is_punching())
 	# Rolling passes through enemies both ways: the hero ignores them (mask 3) and they
 	# don't feel the hero (layer 2), so a roll never shoves a monster. A roll that ends
 	# inside one stays a "ghost" and eases only the hero out, then collides again.
@@ -519,6 +522,11 @@ func _tick_hurt(delta: float) -> void:
 # ================================================================ offence
 func is_sword() -> bool:
 	return Game.tuning.attack_set != "unarmed"
+
+
+## True during an unarmed attack (a punch): the shield is not held or shown then.
+func is_punching() -> bool:
+	return state == State.ATTACK and not is_sword()
 
 
 ## The three clip entries of the current attack set (assets.cfg hero clips).

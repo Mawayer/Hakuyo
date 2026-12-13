@@ -59,6 +59,8 @@ var _idle_mix_target := 0.0
 var idle_fade_time := 0.25
 var _weapon_bone := -1
 var _shield_holder: Node3D
+## False while the shield prop is put away (hidden), e.g. during a punch: fists only.
+var shield_shown := true
 var _shield_bone := -1
 var _shield_radius := 0.2
 var _shield_center_local := Vector3.ZERO
@@ -274,6 +276,16 @@ func set_weapon_drawn(drawn: bool) -> void:
 		to.add_child(weapon_prop)
 
 
+## Shows or hides the shield prop (the punches are fists only). Hidden, it also has no
+## hit disc. No-op for a character without a shield.
+func set_shield_shown(on: bool) -> void:
+	if on == shield_shown:
+		return
+	shield_shown = on
+	if _shield_holder:
+		_shield_holder.visible = on
+
+
 ## Jumps the current action clip to `t` seconds (e.g. holding the block pose).
 func seek_action(t: float) -> void:
 	if tree == null or _in_loco:
@@ -394,10 +406,10 @@ func hurt_capsule(origin: Vector3, fallback_radius: float) -> Array:
 	return [bottom, head + (head - hips).normalized() * _hurt_above, _hurt_radius]
 
 
-## Shield sphere in world space: [centre, radius], or empty if the character has none.
-## The shield as a flat disc in world space: [centre, face direction, radius], or [].
+## The shield as a flat disc in world space: [centre, face direction, radius], or []
+## when the character has none or it is hidden (set_shield_shown).
 func shield_disc() -> Array:
-	if _shield_holder == null or _shield_bone < 0:
+	if _shield_holder == null or _shield_bone < 0 or not shield_shown:
 		return []
 	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(_shield_bone) * _shield_holder.transform
 	return [xf * _shield_center_local, (xf.basis * _shield_normal_local).normalized(), _shield_radius]
