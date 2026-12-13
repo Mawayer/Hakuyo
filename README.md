@@ -294,7 +294,7 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 
 ## Acceptance checklist
 
-Checked automatically (`--autotest`, 105 checks, all passing at 1280x720, 1600x900 and 1920x1080) or by the benchmark:
+Checked automatically (`--autotest`, 123 checks, all passing at 1280x720 and 1600x900) or by the benchmark:
 
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets
@@ -305,7 +305,7 @@ Checked automatically (`--autotest`, 105 checks, all passing at 1280x720, 1600x9
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
 - [x] Plain block: a hit on the shield is blocked with chip damage and no slow motion; a hit that misses the shield still hurts; holding block stops the monster's real swipe
 - [x] Shield-only blocking with the real swipe: facing it = blocked; turned 100° (shield out of its path) = hit; back to it = hit
-- [x] Only attack, dash and block exist: no Q/E/R inputs, no mana, no stunned state
+- [x] Only attack, dash and block exist: no skills on Q/E/R (`Q` is a debug switch of the attack set), no mana, no stunned state
 - [x] Top speed 3.0 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
 - [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a rolling hero; its floor warning matches the real reach
 - [x] Hurt i-frames prevent stun-lock
