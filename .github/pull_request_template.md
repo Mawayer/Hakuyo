@@ -1,0 +1,20 @@
+## What changed
+
+<!-- One or two sentences, and why. -->
+
+## Agent and branch
+
+- Author (session / agent):
+- Branch:
+
+## Checks
+
+- [ ] Rebased on the latest `origin/main`
+- [ ] `tools/run_autotest.ps1` passes. Result: `__ / __ checks`
+- [ ] Only files this task needs; new resources include their `.uid` / `.import`
+- [ ] No `.godot/`, logs, screenshots, secrets or local settings
+- [ ] Reviewed by a different session than the author. Reviewer:
+
+## Notes for the reviewer
+
+<!-- Risky spots, files another task is also touching, anything to try by hand. -->

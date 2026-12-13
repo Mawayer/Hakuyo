@@ -1,20 +1,40 @@
-# Godot cache / import data (regenerated automatically)
+# Godot 4.8 cache / import data (regenerated automatically).
+# Keep *.import and *.uid files tracked: Godot 4.4+ needs them.
 .godot/
 *.tmp
+
+# Godot exports and Android build template
+/build/
+/exports/
+/android/
+
+# Godot .NET / Mono leftovers (the project is GDScript, but just in case)
+.mono/
+data_*/
+mono_crash.*.json
 
 # Rejected or scratch asset generations (keep out of git)
 assets/_rejected/
 assets/_scratch/
 
-# Local captures and logs
+# Local captures, logs and run results
 screenshots/
 *.log
+benchmark_last.txt
+combat_screenshot.png
+combat_screenshot.png.import
+qa_last.txt
+
+# Merge and patch leftovers
+*.orig
+*.rej
+
+# Personal editor and agent settings
+.vscode/
+.idea/
+.claude/settings.local.json
 
 # OS clutter
 Thumbs.db
 desktop.ini
 .DS_Store
-benchmark_last.txt
-combat_screenshot.png
-combat_screenshot.png.import
-qa_last.txt

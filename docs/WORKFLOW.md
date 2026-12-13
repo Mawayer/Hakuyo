@@ -1,0 +1,86 @@
+# Daily workflow for agents
+
+The rules are in `AGENTS.md`; this page is the commands. All commands are PowerShell and run from the repo or a worktree.
+
+## 1. Start a task
+
+```powershell
+.\tools\new_task.ps1 -Agent claude -Task hit-stop
+```
+
+This fetches `origin/main` and creates branch `claude/hit-stop` with its own worktree at `C:\AI PROJECTS 2027\Hakuyo-wt\hit-stop`. Open that folder in a new Claude Code session, or pass the path to the agent.
+For other kinds of work, use `-Agent fix`, `-Agent chore` or `-Agent antigravity`.
+
+To see who is working on what:
+
+```powershell
+git worktree list
+```
+
+## 2. Work and commit small
+
+```powershell
+git status
+git add scripts/actors/hero.gd scripts/actors/hero.gd.uid
+git commit -m "Add hit-stop on heavy sword hits"
+```
+
+- One logical change per commit, and the game still runs after each one.
+- Stage files by name, and include the `.uid` and `.import` files next to new resources.
+
+Push early so the work is backed up:
+
+```powershell
+git push -u origin claude/hit-stop
+```
+
+## 3. Get up to date and run the autotests
+
+```powershell
+git fetch origin
+git rebase origin/main
+.\tools\run_autotest.ps1
+```
+
+`run_autotest.ps1` exits 0 only when all checks pass. In a fresh worktree it first imports the assets, which takes a minute. If a rebase stops on a conflict, fix the files, `git add` them and run `git rebase --continue`. Then rerun the autotests.
+After a rebase, push with `git push --force-with-lease`, and only to your own task branch.
+
+## 4. Open a PR and get it reviewed
+
+```powershell
+gh pr create --base main --fill
+```
+
+Fill in the template: what changed, the autotest pass count, and which files the change touches.
+Then ask a **different** Claude Code session to review it, for example with `/code-review <PR number>`. Fix what it finds, push, and rerun the autotests.
+
+## 5. Merge
+
+Merge only when the autotests pass on the latest commit and the review is done. The user merges, or an agent does when the user says so in chat:
+
+```powershell
+gh pr merge <number> --squash --delete-branch
+```
+
+Never push to `main` directly.
+
+## 6. Clean up
+
+```powershell
+git worktree remove "C:\AI PROJECTS 2027\Hakuyo-wt\hit-stop"
+git branch -D claude/hit-stop
+git fetch --prune
+```
+
+Use `-D` only after the PR shows as merged. A squash merge makes git think the branch is unmerged.
+
+## Antigravity
+
+- Antigravity takes its tasks from `AntigravityInbox/` and writes only under `Deliverables/`. It never runs git.
+- A Claude reviewer session reads the deliverables, writes feedback to the inbox, and commits the accepted files on `antigravity/<wave>`. That branch then goes through steps 3 to 6 like any other.
+- Antigravity's files move to an `antigravity/<wave>` worktree once the main folder is free of other uncommitted work. Until then, Antigravity keeps working in `C:\AI PROJECTS 2027\ChibiValley`.
+
+## Optional: protect `main` on GitHub
+
+Do this in the repo's **Settings → Branches → Add rule** for `main`: turn on "Require a pull request before merging" and block force pushes.
+GitHub does not let you approve your own PR, so leave "Required approvals" at 0. The review is the reviewer session's report.
