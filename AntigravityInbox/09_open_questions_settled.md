@@ -1,7 +1,7 @@
 # Open questions, settled (Dec 13, 2026)
 
-Every row from D14 to D80 is `Decided (Claude recommendation, Dec 13)`: Claude's recommendation, recorded as a decision because Lior asked for that. Lior can overrule any of them. D81 is Lior's own decision.
-The same decisions are D14 to D81 in `04_decisions.md`. `Q<n>` refers to `Deliverables/questions.md`; `G<n>` to `08_combat_gap_audit.md` (PR #11).
+Every row from D14 to D80 is `Decided (Claude recommendation, Dec 13)`: Claude's recommendation, recorded as a decision because Lior asked for that. Lior can overrule any of them. D81 and D82 are Lior's own decisions. D25, D33, D36, D40, D46, D64, D67, D77, D79 and D80 were revised on Dec 13 after review.
+The same decisions are D14 to D82 in `04_decisions.md`. `Q<n>` refers to `Deliverables/questions.md`; `G<n>` to `08_combat_gap_audit.md` (PR #11).
 Nothing in `Deliverables/`, the design doc or the game changed.
 
 ## Story and lore
@@ -19,7 +19,7 @@ Nothing in `Deliverables/`, the design doc or the game changed.
 | D22 | Doc Proposals: dull first Leaves, a half-familiar script, cultists repeating rituals at dusk | All three adopted. | The Area 1 draft is already written around them and none needs new systems. |
 | D23 | What is the shrine maiden spirit's name? | Shiori ("bookmark"). | A short Japanese name that suits the keeper of a place among Leaves. |
 | D24 | The maiden's line on where violet and red come from ("their borrowed trick ... Red is older") | Keep the line. Canon: violet is shrine craft the cult has copied and twisted; red is the raw corruption from the impact, older than the cult. Chapter 1 explains no further. | Consistent with violet being controllable and blockable and red being raw and unblockable. |
-| D25 | Area 1 sample dialogue and quest hooks (all marked Proposal) | Adopted as the working Chapter 1 script for Area 1, including the fine, the scarf-weave glyph, the ledger margin and the unfinished ferry log. | Reviewed and passed (07), dry then quiet as the doc asks; wording can still be polished. |
+| D25 | Area 1 sample dialogue and quest hooks (all marked Proposal) | Adopted as the working Chapter 1 script for Area 1, including the fine, the scarf-weave glyph, the ledger margin and the unfinished ferry log, changed to fit D82: quest 1 teaches the fist combo and dodge with no buckler line; quest 3 teaches dodging the caster's bolts, not blocking them; Shiori's violet and red line is spoken as she hands over the shield; before the sword, no line assumes steel. | Reviewed and passed (07), dry then quiet as the doc asks; the lines must not arm the Knight before D82 does. |
 
 ## Characters, quests and world names
 
@@ -37,20 +37,20 @@ Nothing in `Deliverables/`, the design doc or the game changed.
 
 | # | Question | Decision | Reason |
 | --- | --- | --- | --- |
-| D33 | Unarmed punch set and the Q key (Q2, audit G21) | Q, E, R are skill slots from Phase 3. The unarmed switch moves to the F1 Lab as a dev feature that does not ship; combo_* is renamed unarmed_*. Q stays a debug key until Plan row 12. | The doc gives the Knight sword and buckler and three skill slots; keeping Q for now keeps autotests green. |
+| D33 | Unarmed punch set and the Q key (Q2, audit G21) | Q, E, R are skill slots from Phase 3. The unarmed punch set ships: it is the Knight's starting kit until he earns the sword (D82), with sword and shield hidden and no block. combo_* is renamed unarmed_*. Q stays a debug switch until Plan row 12, then moves to the F1 Lab. | D82 makes fists the first weapon; keeping Q for now keeps autotests green. |
 | D34 | Where combo numbers live (Q3) | Damage multipliers in data/levels.json; knockback, stagger, hit stop, shake and lunge in config/tuning.tres; clip timings and hitboxes in config/assets.cfg. | Already the 3d ruling and consistent with D1 and D10. |
 | D35 | Sword feel values: lunge, knockback, hit stop (audit G1, G2) | Write the sword_* values into tuning.tres with hit stop 0.05 / 0.06 / 0.09 s and knockback 2.5 / 3.0 / 7.5 m/s. Keep lunge 0.25 / 0.30 m for hits 1 and 2 and use 0.85 m for hit 3 once D2's sweep exists. Keep current shake and stagger. The doc table's hit 1 and 2 lunge changes to 0.25 / 0.30. | Brings hit stop inside the 50 to 90 ms rule; the measured swings already reach far enough with short lunges. |
-| D36 | Cancelling a sword swing into movement (audit G4) | Add move_cancel 0.30 / 0.30 / 0.44 s to sw_cut1..3, with an autotest check. | The doc says attacks cancel into movement. |
+| D36 | Cancelling a sword swing into movement (audit G4) | Add move_cancel 0.40 / 0.40 / 0.54 s to sw_cut1..3, with an autotest check that the combo still chains 1-2-3 with a move key held. | The doc says attacks cancel into movement; 0.1 s after chain keeps the combo working (audit G4). |
 | D37 | Chain timing, combo reset, attacking from a block, hurt state (audit G7, G8, G12, G16) | 0.30 s chain applies to hits 1 and 2; a click after hit 3 (from 0.44 s) restarts the combo. The combo counter's 1.6 s reset moves to tuning. Attacking from a raised block drops it. Hurt lasts 0.32 s and can be dodged out of after 60%. | Documents what the game does now; only the 1.6 s constant moves. |
 | D38 | Monster and dodge behaviour missing from the doc (audit G15, G18, G19, G20) | Keep and document: dodge cooldown starts when the roll's movement ends; 0.5 s monster attack cooldown after recovery; 0.6 s stagger immunity (finishers always stagger); 1.0 s spawn immunity. | All are tuned, working behaviour that fits D1. |
 | D39 | Effective melee attack range, 1.2 m or 1.5 m (audit G17) | Data says attack_range_m 1.2 for the melee cultist, noted as capped by the measured swipe reach; the code cap stays. | Data should state the value the game really uses. |
-| D40 | Does a blocked swipe push the monster back? (audit G22) | Yes, keep 2.0 m/s, move it to tuning.tres as monster_blocked_knockback, and check it against Shield Counter's 1.6 m reach in Phase 3. | It reads as the shield winning and D1 only rules out hero knockback. |
+| D40 | Does a blocked swipe push the monster back? (audit G22) | Yes, keep 2.0 m/s and move it to tuning.tres as monster_blocked_knockback. | It reads as the shield winning, moves the monster only about 7 cm, and D1 only rules out hero knockback. |
 | D41 | Death motes and hit 3 length (audit G14, G6) | Add violet motes in the dark look pass (Plan row 9). Update hit 3's length from the measured clip after the D2 re-bake. | The doc already asks for motes, and D1 makes clip timings authoritative. |
 | D42 | Block gauge drain (Q4) | A blocked hit drains its full raw damage (multiplier 1.0), then deals 20% chip. | A full gauge then absorbs two HP bars for about 40% of one bar in chip. |
 | D43 | Block gauge when max HP changes | Keep the fill ratio; an empty gauge stays empty. | Swapping gear can neither refill nor punish the gauge. |
 | D44 | Block gauge on respawn | Full on shrine respawn and fresh spawn. | A respawn should not start with a penalty. |
 | D45 | Held block button after the gauge empties | Holding RMB raises the block again at the first refill tick; the empty shake fires only on a new press. | Matches D11 and how held block already behaves. |
-| D46 | Block gauge HUD, colours, FX and SFX | Adopt section 4 of block_gauge_spec.md as written. | It sits beside the HP bar as the doc says and reuses existing widgets. |
+| D46 | Block gauge HUD, colours, FX and SFX | Adopt section 4 of block_gauge_spec.md. The gauge bar stays hidden, and there is no block, until the Knight has the shield (D82). | It sits beside the HP bar as the doc says, and an empty-handed Knight has nothing to show. |
 | D47 | Command layer design (ActorCommand, Task 5) | Adopt it as the Phase 1 design, fixing the two wording slips noted in 07 when the code is written. | Reviewed and passed, and it delivers the doc's MMO-ready command rule. |
 | D48 | Damage roll and Chapter 1 stat formula (Q6) | Uniform whole number between the rounded low and high weapon hit, then combo or skill multiplier, then crit, rounded, minimum 1. No Defense in Chapter 1; L6 and L7 may both show 6 to 12. | Gives the doc's small numbers with no extra stat. |
 | D49 | Weapon tier bonus reading (Q21) | Flat bonus to low / high: +1/+2, +2/+4, +3/+6. | Reads the doc's ranges directly and matches the Q6 roll. |
@@ -73,10 +73,10 @@ Nothing in `Deliverables/`, the design doc or the game changed.
 | D61 | How many items per gear slot? | One per active slot per tier: 18 items. | Already in the draft, matches the price table, and Kintsugi supplies variety. |
 | D62 | Gear, bag and junk display names | Gear tiers are Driftwood, Cedar and Shrine-Iron ("Cedar Buckler"). Bags: Ferry Satchel, Cedar Pack, Keeper's Trunk. Junk keeps its placeholder names. | Island materials that read as a clear ladder; Kintsugi stays reserved for Gilded. |
 | D63 | Rarity colours | Adopt the draft hex values (#F2F2F2, #5CC975, #F09A3E, #E04452, #F5C84B). | They match the doc's white, green, orange, red and gold. |
-| D64 | Prices, sell ratio and stack sizes (Q15) | Checkpoint Scroll 15 coins, sells for 3, stacks to 20. Gear and potions sell for 25% (rounded down). Junk sells for 2, 5 and 9. | Keeps the doc's coin sinks meaningful; shop prices stay as already decided. |
+| D64 | Prices, sell ratio and stack sizes (Q15) | Checkpoint Scroll 15 coins, sells for 3, stacks to 20. Gear and potions sell for 25% (rounded down). Junk sells for 2, 5 and 9. The merchant offers no swords until the Knight has earned the sword, and no shields until he has the shield (D82). | Keeps the doc's coin sinks meaningful without the shop arming him early. |
 | D65 | Per-quest coins (Q15) | Adopt the balance report split (314 / 588 / 992 by area, story paying 1.5x side). | Sums exactly to the doc's area income. |
 | D66 | Monster, chest and boss drop rates (Q16) | Gear 3 / 4 / 5% for tiers A to C (Blank 70, Verdant 25, Amber 5); junk 15%; chests always 1 gear (50 / 35 / 15) and 50% a large potion; bosses 1 Amber-or-better item (75/25, final boss 60/40) and 1 large potion. | Already in the draft and consistent with D6 rarities. |
-| D67 | Verdant gear rewards in Area 1 side and story quests | Keep the ring, boots, helmet and buckler rewards as drafted. | Each shows the player one affix early without replacing the shop. |
+| D67 | Verdant gear rewards in Area 1 side and story quests | Keep the ring, boots and helmet rewards as drafted. quest_side_a1_08 gives a Verdant chest piece (item_t1_chest) instead of the buckler. | Each shows one affix early; a side quest must not hand over a shield before Shiori does (D82). |
 
 ## Companions, settings and production
 
@@ -96,16 +96,17 @@ Nothing in `Deliverables/`, the design doc or the game changed.
 
 | # | Question | Decision | Reason |
 | --- | --- | --- | --- |
-| D77 | Caster and summoner: recolour or new meshes? | Lean path: recolour monster.glb, reuse its rig, 2 new clips, simple Blender props (6 Meshy credits). No concept images. | Follows the one-rig-family rule at the lowest cost. |
+| D77 | Caster and summoner: recolour or new meshes? | Lean path, as made in PR #13: recolour monster.glb and reuse its rig, 3 cast clips (cast_bolt, summon_rite, cast_alt) and 2 Meshy props (staff, censer): 42 Meshy credits, already spent. No concept images. | Follows the one-rig-family rule and matches the assets that exist. |
 | D78 | Triangle budgets for boss, maiden and Haru | Boss 10-12k, maiden 8-10k, Old Haru about 8k with the ledger sculpted in. | Close to the doc's hero and monster budgets and well under 150k per scene. |
-| D79 | Maiden and Haru clips and portraits | Maiden: idle, follow and one heal clip reused for cleanse, plus 1 portrait. Haru: idle and talk, 2 portraits. | Fewest clips and images that cover what each does. |
-| D80 | Nano Banana unit cost (TBD) | Use nano-banana-2 at 6 Meshy credits per image (Meshy connector price list dated 2026-10-12): 13 lean images = 78 credits. Confirm the price and get Lior's approval before spending. | Mid-priced model; nano-banana costs 3 and nano-banana-pro 9 if quality or budget calls for it. |
+| D79 | Maiden and Haru clips and portraits | Maiden: idle_float, glide_follow, cast_heal and a separate cast_cleanse, plus 1 portrait. Haru: idle, idle_doze, talk_gesture and talk_hip, 2 portraits. | Matches the assets made in PR #13. |
+| D80 | Nano Banana unit cost (TBD) | Images were made with nano-banana-pro at 9 Meshy credits each: 16 images including 3 rejected, 144 credits (PR #13). Any further spend needs Lior's approval. | Records what was really used and spent. |
 
 ## Decided by Lior
 
 | # | Question | Decision | Reason |
 | --- | --- | --- | --- |
 | D81 | Where is combat tested once the first map and later areas exist? | The combat arena stays in the game as the permanent place for all combat tests. Even after the first map and later areas exist, combat is tested in the arena, not in the world maps. | Lior's decision (Decided (Lior, Dec 13)). |
+| D82 | When does the hero get the sword and the shield? | The hero starts with fists only. He earns the sword when he restores Pine Shore Shrine (third story quest, about 30 minutes in). Shiori, the shrine maiden, gives him the shield at the Tide Cave shrine before the Dungeon 1 boss. The combat arena (D81) stays fully armed. | Lior's decision (Decided (Lior, Dec 13)). |
 
 ## Still not settled by a decision
 
