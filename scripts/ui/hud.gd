@@ -6,6 +6,8 @@ extends CanvasLayer
 const HP_COLOR := Color(0.9, 0.22, 0.3)
 const MON_COLOR := Color(0.62, 0.26, 0.95)
 
+var _note: Label
+var _note_t := 0.0
 var hero: Hero
 var monster: Monster
 var _hp_bar: Bar
@@ -103,6 +105,23 @@ func _ready() -> void:
 	dl.label_settings = dls
 	_death_panel.add_child(dl)
 
+	# --- short notes (quick-tune keys), under the monster bar
+	_note = Label.new()
+	_note.position = Vector2(0, 104)
+	_note.size = Vector2(1920, 40)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var nls := LabelSettings.new()
+	nls.font_size = 26
+	nls.font_color = Color(1.0, 0.96, 0.88)
+	nls.outline_size = 8
+	nls.outline_color = Color(0.25, 0.1, 0.2)
+	_note.label_settings = nls
+	_note.modulate.a = 0.0
+	root.add_child(_note)
+	Game.note_posted.connect(func(text: String) -> void:
+		_note.text = text
+		_note_t = 2.0)
+
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
 	_bind.call_deferred()
 
@@ -120,6 +139,9 @@ func _bind() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _note_t > 0.0:
+		_note_t = maxf(_note_t - _delta, 0.0)
+		_note.modulate.a = clampf(_note_t / 0.4, 0.0, 1.0)
 	var now := Time.get_ticks_usec()
 	var dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
 	_last_us = now

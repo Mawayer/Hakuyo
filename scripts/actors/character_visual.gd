@@ -50,6 +50,10 @@ var sheath_holder: Node3D  ## where the weapon rests when put away (on the back)
 var weapon_prop: Node3D
 var weapon_drawn := true
 var _idle_node: AnimationNodeBlendTree
+## Bones the combat upper-body layer takes from the combat idle (legs and hips keep walking).
+const UPPER_BODY_BONES := ["Spine01", "Spine", "neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
+		"RightShoulder", "RightArm", "RightForeArm", "RightHand"]
+var _upper_anim: AnimationNodeAnimation
 var _idle_mix := 0.0
 var _idle_mix_target := 0.0
 var idle_fade_time := 0.25
@@ -95,6 +99,7 @@ func _physics_process(delta: float) -> void:
 	if _idle_mix != _idle_mix_target:
 		_idle_mix = move_toward(_idle_mix, _idle_mix_target, delta / maxf(idle_fade_time, 0.01))
 		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
+		tree.set("parameters/upper_blend/blend_amount", _idle_mix)
 	if _in_loco:
 		return
 	_act_time += delta * _act_speed
@@ -240,6 +245,8 @@ func set_combat_idle_clip(anim_name: String) -> void:
 	a.loop_mode = Animation.LOOP_LINEAR
 	_strip_root_motion(a)
 	(_idle_node.get_node(&"combat") as AnimationNodeAnimation).animation = anim_name
+	if _upper_anim:
+		_upper_anim.animation = anim_name
 
 
 ## Fades the idle between calm (false) and the combat stance (true) over idle_fade_time.
@@ -248,6 +255,7 @@ func set_combat_idle(on: bool, instant := false) -> void:
 	if instant and tree:
 		_idle_mix = _idle_mix_target
 		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
+		tree.set("parameters/upper_blend/blend_amount", _idle_mix)
 
 
 ## 0 = calm idle, 1 = combat idle (mid-fade in between).
@@ -561,6 +569,23 @@ func _build_tree() -> void:
 	bt.add_node(&"loco", _loco, Vector2(0, 0))
 	bt.add_node(&"loco_speed", AnimationNodeTimeScale.new(), Vector2(200, 0))
 	bt.connect_node(&"loco_speed", 0, &"loco")
+	# combat upper body: while the combat stance is on, the spine, arms and head come from
+	# the combat idle (sword held ready) and only the legs and hips walk / run
+	_upper_anim = AnimationNodeAnimation.new()
+	_upper_anim.animation = (_idle_node.get_node(&"combat") as AnimationNodeAnimation).animation
+	var upper_blend := AnimationNodeBlend2.new()
+	upper_blend.filter_enabled = true
+	var ref_name: String = _clips[&"walk"].clip if has_clip(&"walk") else ""
+	if ref_name != "" and anim_player.has_animation(ref_name):
+		var ref := anim_player.get_animation(ref_name)
+		for tr in ref.get_track_count():
+			var path := ref.track_get_path(tr)
+			if path.get_subname_count() > 0 and UPPER_BODY_BONES.has(String(path.get_subname(0))):
+				upper_blend.set_filter_path(path, true)
+	bt.add_node(&"upper", _upper_anim, Vector2(200, -150))
+	bt.add_node(&"upper_blend", upper_blend, Vector2(400, 0))
+	bt.connect_node(&"upper_blend", 0, &"loco_speed")
+	bt.connect_node(&"upper_blend", 1, &"upper")
 	_mode_node = AnimationNodeTransition.new()
 	_mode_node.add_input("loco")
 	_mode_node.set_input_reset(0, false)
@@ -574,7 +599,7 @@ func _build_tree() -> void:
 		bt.connect_node(StringName("act%d_seek" % i), 0, StringName("act%d_speed" % i))
 		_mode_node.add_input("act%d" % i)
 	bt.add_node(&"mode", _mode_node, Vector2(600, 0))
-	bt.connect_node(&"mode", 0, &"loco_speed")
+	bt.connect_node(&"mode", 0, &"upper_blend")
 	bt.connect_node(&"mode", 1, &"act0_seek")
 	bt.connect_node(&"mode", 2, &"act1_seek")
 	bt.connect_node(&"output", 0, &"mode")

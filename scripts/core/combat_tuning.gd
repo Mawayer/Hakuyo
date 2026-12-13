@@ -98,18 +98,18 @@ extends Resource
 @export var block_damage_mult := 0.2
 ## Placeholder model only (no shield): blocks hits from within this frontal arc. With the buckler, only what touches the shield is blocked.
 @export var block_arc_deg := 150.0
-@export var block_move_speed_mult := 0.35
-## Push-back when blocking a hit (m/s).
-@export var block_knockback := 2.0
+## Blocking means standing still: 0 = the hero can't walk with the shield up (only turn).
+@export var block_move_speed_mult := 0.0
+## Push-back when blocking a hit (m/s). 0 = the feet stay planted; the shield recoil still plays.
+@export var block_knockback := 0.0
 @export_group("Dash (Space): the dodge")
 @export var dash_distance := 1.5
-## Time to cover dash_distance. Invulnerable for all of it.
+## Time to cover dash_distance. Invulnerable for all of it, and nothing cuts it short:
+## an attack or block pressed during the roll starts as it ends (if still buffered).
 @export var dash_duration := 0.32
 ## Short slow-down after the dash before you can move freely.
 @export var dash_recovery := 0.08
 @export var dash_cooldown := 0.45
-## From this time (seconds into the dash) an attack can cut the dash short.
-@export var dash_attack_cancel := 0.14
 
 @export_group("Hero")
 @export var hero_max_hp := 100.0
