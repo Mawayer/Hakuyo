@@ -56,6 +56,9 @@ func _ready() -> void:
 		elif arg == "--measure-hits" or arg == "--gait-check":
 			automated = true
 			add_child.call_deferred(load("res://scripts/core/measure_hits.gd").new())
+		elif arg == "--bake-moves":
+			automated = true
+			add_child.call_deferred(load("res://tools/pose_baker.gd").new())
 		elif arg == "--autotest":
 			automated = true
 			var at: Node = load("res://scripts/core/autotest.gd").new()

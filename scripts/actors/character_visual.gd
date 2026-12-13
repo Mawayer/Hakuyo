@@ -50,6 +50,7 @@ var _shield_holder: Node3D
 var _shield_bone := -1
 var _shield_radius := 0.2
 var _shield_center_local := Vector3.ZERO
+var _shield_normal_local := Vector3.ZERO  ## face direction, in the shield holder's space
 var _hips := -1
 var _head_end := -1
 var _hurt_radius := 0.3
@@ -335,11 +336,12 @@ func hurt_capsule(origin: Vector3, fallback_radius: float) -> Array:
 
 
 ## Shield sphere in world space: [centre, radius], or empty if the character has none.
-func shield_sphere() -> Array:
+## The shield as a flat disc in world space: [centre, face direction, radius], or [].
+func shield_disc() -> Array:
 	if _shield_holder == null or _shield_bone < 0:
 		return []
 	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(_shield_bone) * _shield_holder.transform
-	return [xf * _shield_center_local, _shield_radius]
+	return [xf * _shield_center_local, (xf.basis * _shield_normal_local).normalized(), _shield_radius]
 
 
 ## AABB of every mesh under `prop`, in `space` coordinates.
@@ -447,6 +449,7 @@ func _model_aabb() -> AABB:
 func _load_clips() -> void:
 	if anim_player == null:
 		return
+	_merge_extra_anims()
 	var table: Variant = AssetConfig.get_value(config_section, "clips", {})
 	if typeof(table) != TYPE_DICTIONARY:
 		return
@@ -462,6 +465,20 @@ func _load_clips() -> void:
 	_build_tree()
 
 
+## Hand-made clips baked by tools/pose_baker.gd (`extra_anims` in assets.cfg) join the
+## model's own clips, so every system treats them the same.
+func _merge_extra_anims() -> void:
+	var path: String = AssetConfig.get_value(config_section, "extra_anims", "")
+	if path == "" or not ResourceLoader.exists(path):
+		return
+	var extra := load(path) as AnimationLibrary
+	var main := anim_player.get_animation_library(&"")
+	if extra == null or main == null:
+		return
+	for n in extra.get_animation_list():
+		if main.has_animation(n):
+			main.remove_animation(n)
+		main.add_animation(n, extra.get_animation(n))
 func _build_tree() -> void:
 	var bt := AnimationNodeBlendTree.new()
 	_loco = AnimationNodeBlendSpace1D.new()
@@ -584,7 +601,21 @@ func _attach_props() -> void:
 			_shield_holder = holder
 			_shield_bone = skeleton.find_bone(bone)
 			_shield_radius = float(AssetConfig.get_value(section, "shield_radius", 0.2))
-			_shield_center_local = _local_aabb(prop, holder).get_center()
+			var sbox := _local_aabb(prop, holder)
+			_shield_center_local = sbox.get_center()
+			# the face is the shield's thinnest axis, pointing away from the body
+			var axes := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+			var ext := [sbox.size.x, sbox.size.y, sbox.size.z]
+			var thin := 0
+			for k in 3:
+				if ext[k] < ext[thin]:
+					thin = k
+			_shield_normal_local = axes[thin]
+			var hxf := skeleton.global_transform * skeleton.get_bone_global_pose(_shield_bone) * holder.transform
+			var chest_bone := skeleton.find_bone("Spine02")
+			var chest := skeleton.global_transform * skeleton.get_bone_global_pose(maxi(chest_bone, 0)).origin
+			if (hxf.basis * _shield_normal_local).dot(hxf * _shield_center_local - chest) < 0.0:
+				_shield_normal_local = -_shield_normal_local
 		if AssetConfig.get_value(section, "weapon", false):
 			weapon_holder = holder
 			weapon_prop = prop

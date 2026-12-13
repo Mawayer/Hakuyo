@@ -1,0 +1,457 @@
+extends Node
+## Pose baker: builds hand-made hero moves from key poses.
+##   run_game.bat -- --bake-moves            bake config/hero_moves.cfg -> moves.res
+##   run_game.bat -- --bake-moves --probe    print the body's measurements (actor space)
+##
+## Every vector in hero_moves.cfg is in the hero's own space, in metres:
+##   x = to the hero's right, y = up from the floor, z = forward (toward the aim).
+## A key pose (one Dictionary in a move's `keys` list) can set:
+##   t       time in seconds (required)
+##   ease    how the motion arrives at this key: "inout" (default), "in", "out", "linear"
+##   hand    right hand (grip) position          blade   direction of the blade
+##   edge    direction the cutting edge faces (the way the cut travels)
+##   elbow   right elbow hint (direction from the shoulder)
+##   shield  left shield centre position         face    direction the shield's face points
+##   lelbow  left elbow hint
+##   drop    hips lower by this (m)              step    hips forward by this (m)
+##   twist   upper body turn (deg, + = to the hero's left), spread over hips and spine
+##   lean    forward lean (deg)                  head    extra head turn (deg, + = left)
+##   lfoot / rfoot   foot offset from where it stands in the base pose
+## "base" (or a missing field on the first key) = the value in the base pose
+## (the combat idle). Missing fields on later keys keep the previous key's value.
+## Each arm is solved with two-bone IK; the hand is turned so the real blade / shield
+## points where the key says; half the wrist roll goes into the forearm.
+
+const CFG := "res://config/hero_moves.cfg"
+const FPS := 60.0
+
+var hero: Hero
+var vis: CharacterVisual
+var sk: Skeleton3D
+var ap: AnimationPlayer
+var bone := {}
+var base_rot := {}
+var base_pos := {}
+var base := {}  # base pose values in actor space
+var foot_base := {}  # bone -> [skeleton-space position, global basis]
+# props in their hand bone's space
+var blade_h := Vector3.ZERO
+var edge_h := Vector3.ZERO
+var grip_h := Vector3.ZERO
+var shield_c_h := Vector3.ZERO
+var shield_n_h := Vector3.ZERO
+var larm_h := Vector3.ZERO
+var _track_prefix := ""
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	for i in 10:
+		await get_tree().process_frame
+	hero = get_tree().get_first_node_in_group("hero") as Hero
+	for m in get_tree().get_nodes_in_group("enemy"):
+		m.set_physics_process(false)
+		m.visible = false
+		m.global_position = Vector3(30, 0, 30)
+	hero.set_physics_process(false)
+	hero.set_process(false)
+	hero.global_position = Vector3.ZERO
+	hero.rotation = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	vis = hero.visual
+	sk = vis.skeleton
+	ap = vis.anim_player
+	vis.set_weapon_drawn(true)
+	vis.tree.active = false
+	for i in sk.get_bone_count():
+		bone[sk.get_bone_name(i)] = i
+	var cfg := ConfigFile.new()
+	if cfg.load(CFG) != OK:
+		push_error("[bake] cannot read %s" % CFG)
+		get_tree().quit(1)
+		return
+	var base_clip: String = cfg.get_value("settings", "base_clip", "idle_stance")
+	var base_time: float = cfg.get_value("settings", "base_time", 0.0)
+	await _capture_base(base_clip, base_time)
+	_measure_props()
+	_fill_base()
+	if "--probe" in OS.get_cmdline_user_args():
+		_probe()
+		get_tree().quit(0)
+		return
+	var out: String = cfg.get_value("settings", "output", "res://assets/characters/hero/moves.res")
+	var lib := AnimationLibrary.new()
+	for section in cfg.get_sections():
+		if not String(section).begins_with("move_"):
+			continue
+		var anim_name := String(section).substr(5)
+		var keys: Array = cfg.get_value(section, "keys", [])
+		lib.add_animation(StringName(anim_name), _bake(keys))
+		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
+	var err := ResourceSaver.save(lib, out)
+	print("[bake] wrote %s (%s)" % [out, error_string(err)])
+	get_tree().quit(0 if err == OK else 1)
+
+
+# ================================================================ base pose
+func _capture_base(clip_name: String, t: float) -> void:
+	ap.active = true
+	ap.play(clip_name, 0.0)
+	ap.speed_scale = 0.0
+	ap.seek(t, true)
+	await get_tree().process_frame
+	for i in sk.get_bone_count():
+		base_rot[i] = sk.get_bone_pose_rotation(i)
+		base_pos[i] = sk.get_bone_pose_position(i)
+	ap.stop()
+	ap.active = false
+	_reset()
+	for f in ["LeftFoot", "RightFoot"]:
+		var g := sk.get_bone_global_pose(bone[f])
+		foot_base[f] = [g.origin, g.basis.orthonormalized()]
+	# track paths of the model's own clips, e.g. "Armature/Skeleton3D:"
+	var a := ap.get_animation(clip_name)
+	for k in a.get_track_count():
+		var p := String(a.track_get_path(k))
+		if p.ends_with(":Hips"):
+			_track_prefix = p.substr(0, p.length() - 4)
+			break
+
+
+func _reset() -> void:
+	for i in sk.get_bone_count():
+		sk.set_bone_pose_rotation(i, base_rot[i])
+		sk.set_bone_pose_position(i, base_pos[i])
+
+
+func _measure_props() -> void:
+	var rh: int = bone["RightHand"]
+	var hb := sk.get_bone_global_pose(rh).basis.orthonormalized()
+	# blade: from the measured blade line (holder space) into hand space
+	var holder := vis.weapon_holder
+	var b0 := holder.transform * vis.blade_base_local
+	var b1 := holder.transform * vis.blade_tip_local
+	blade_h = (b1 - b0).normalized()
+	grip_h = b0
+	# cutting edge: the sword mesh's second-longest axis
+	var box := vis._local_aabb(vis.weapon_prop, holder)
+	var axes := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+	var ext := [box.size.x, box.size.y, box.size.z]
+	var order := [0, 1, 2]
+	order.sort_custom(func(p: int, q: int) -> bool: return ext[p] > ext[q])
+	var e := holder.transform.basis * (axes[order[1]] as Vector3)
+	edge_h = (e - blade_h * e.dot(blade_h)).normalized()
+	# shield: centre, and the face normal = its thinnest axis, pointing away from the chest
+	var lh: int = bone["LeftHand"]
+	var sh := vis._shield_holder
+	shield_c_h = sh.transform * vis._shield_center_local
+	var sbox := vis._local_aabb(sh, sh)
+	var sext := [sbox.size.x, sbox.size.y, sbox.size.z]
+	var thin := 0
+	for k in 3:
+		if sext[k] < sext[thin]:
+			thin = k
+	shield_n_h = (sh.transform.basis * (axes[thin] as Vector3)).normalized()
+	var lg := sk.get_bone_global_pose(lh)
+	var chest := sk.get_bone_global_pose(bone["Spine02"]).origin
+	if (lg.basis.orthonormalized() * shield_n_h).dot(lg * shield_c_h - chest) < 0.0:
+		shield_n_h = -shield_n_h
+	# the left hand's own "along the arm" axis (hand space)
+	var lf := sk.get_bone_global_pose(bone["LeftForeArm"]).origin
+	larm_h = (lg.basis.orthonormalized().inverse() * (lg.origin - lf)).normalized()
+	var _unused := hb
+
+
+func _fill_base() -> void:
+	var rg := sk.get_bone_global_pose(bone["RightHand"])
+	var lg := sk.get_bone_global_pose(bone["LeftHand"])
+	base.hand = _to_actor(rg.origin)
+	base.blade = _dir_to_actor(rg.basis.orthonormalized() * blade_h)
+	base.edge = _dir_to_actor(rg.basis.orthonormalized() * edge_h)
+	base.shield = _to_actor(lg * shield_c_h)
+	base.face = _dir_to_actor(lg.basis.orthonormalized() * shield_n_h)
+	base.elbow = _dir_to_actor(sk.get_bone_global_pose(bone["RightForeArm"]).origin - sk.get_bone_global_pose(bone["RightArm"]).origin)
+	base.lelbow = _dir_to_actor(sk.get_bone_global_pose(bone["LeftForeArm"]).origin - sk.get_bone_global_pose(bone["LeftArm"]).origin)
+
+
+func _probe() -> void:
+	print("[probe] actor space: x right, y up, z forward (m)")
+	for n in ["Hips", "Spine", "Spine01", "Spine02", "neck", "Head", "head_end", "headfront",
+			"RightShoulder", "RightArm", "RightForeArm", "RightHand", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
+			"RightUpLeg", "RightLeg", "RightFoot", "LeftUpLeg", "LeftLeg", "LeftFoot"]:
+		print("[probe] %-13s %s" % [n, _v(_to_actor(sk.get_bone_global_pose(bone[n]).origin))])
+	var s := _to_actor(sk.get_bone_global_pose(bone["RightArm"]).origin)
+	var el := _to_actor(sk.get_bone_global_pose(bone["RightForeArm"]).origin)
+	var w := _to_actor(sk.get_bone_global_pose(bone["RightHand"]).origin)
+	print("[probe] right arm: upper %.3f forearm %.3f reach %.3f" % [s.distance_to(el), el.distance_to(w), s.distance_to(el) + el.distance_to(w)])
+	var bw := vis.blade_world()
+	print("[probe] blade %s -> %s (length %.2f)" % [_v(_to_actor_w(bw[0])), _v(_to_actor_w(bw[1])), bw[0].distance_to(bw[1])])
+	for k in base:
+		print("[probe] base %-7s %s" % [k, _v(base[k])])
+
+
+static func _v(v: Vector3) -> String:
+	return "(%+.3f, %+.3f, %+.3f)" % [v.x, v.y, v.z]
+
+
+# ================================================================ spaces
+func _to_actor_w(w: Vector3) -> Vector3:
+	return Vector3(w.x, w.y, -w.z)
+
+
+func _to_actor(p_sk: Vector3) -> Vector3:
+	return _to_actor_w(sk.global_transform * p_sk)
+
+
+func _dir_to_actor(d_sk: Vector3) -> Vector3:
+	return _to_actor_w(sk.global_transform.basis * d_sk).normalized()
+
+
+func _to_sk(a: Vector3) -> Vector3:
+	return sk.global_transform.affine_inverse() * Vector3(a.x, a.y, -a.z)
+
+
+func _dir_to_sk(a: Vector3) -> Vector3:
+	return (sk.global_transform.basis.inverse() * Vector3(a.x, a.y, -a.z)).normalized()
+
+
+# ================================================================ bone helpers
+func _g(i: int) -> Transform3D:
+	return sk.get_bone_global_pose(i)
+
+
+func _set_global_basis(i: int, gb: Basis) -> void:
+	var p := sk.get_bone_parent(i)
+	var pb := _g(p).basis.orthonormalized() if p >= 0 else Basis()
+	sk.set_bone_pose_rotation(i, (pb.inverse() * gb.orthonormalized()).get_rotation_quaternion())
+
+
+func _rot_global(i: int, q: Quaternion) -> void:
+	_set_global_basis(i, Basis(q) * _g(i).basis.orthonormalized())
+
+
+## Turns bone i (about its own origin) so its child bone's origin moves onto `target`.
+func _aim(i: int, child: int, target: Vector3) -> void:
+	var o := _g(i).origin
+	var a := (_g(child).origin - o).normalized()
+	var b := (target - o).normalized()
+	if a.dot(b) > 0.99999:
+		return
+	if a.dot(b) < -0.9999:
+		var perp := a.cross(Vector3.UP if absf(a.y) < 0.9 else Vector3.RIGHT).normalized()
+		_rot_global(i, Quaternion(perp, PI))
+		return
+	_rot_global(i, Quaternion(a, b))
+
+
+## Two-bone IK: upper -> mid -> end reaches `target`; the mid joint bends toward `pole`.
+func _ik(upper: int, mid: int, end: int, target: Vector3, pole: Vector3) -> void:
+	var a := _g(upper).origin
+	var la := (_g(mid).origin - a).length()
+	var lb := (_g(end).origin - _g(mid).origin).length()
+	var to := target - a
+	var d := clampf(to.length(), absf(la - lb) + 0.002, la + lb - 0.001)
+	var dir := to.normalized()
+	var x := (la * la - lb * lb + d * d) / (2.0 * d)
+	var h := sqrt(maxf(la * la - x * x, 0.0))
+	var pp := pole - dir * pole.dot(dir)
+	if pp.length() < 0.001:
+		pp = Vector3.UP - dir * dir.y
+	var mid_pos := a + dir * x + pp.normalized() * h
+	_aim(upper, mid, mid_pos)
+	_aim(mid, end, a + dir * d)
+
+
+static func _frame(a: Vector3, b: Vector3) -> Basis:
+	var x := a.normalized()
+	var z := x.cross(b).normalized()
+	var y := z.cross(x)
+	return Basis(x, y, z)
+
+
+## Global basis for a bone that makes its local axes la / lb point along wa / wb.
+static func _basis_for(la: Vector3, lb: Vector3, wa: Vector3, wb: Vector3) -> Basis:
+	return _frame(wa, wb) * _frame(la, lb).inverse()
+
+
+## Gives half of the hand's roll about the forearm to the forearm (keeps the hand's pose).
+func _share_twist(fore: int, hand: int, amount := 0.5) -> void:
+	var q := sk.get_bone_pose_rotation(hand)
+	var t := sk.get_bone_pose_position(hand).normalized()  # forearm -> hand, forearm space
+	var proj := Vector3(q.x, q.y, q.z).dot(t) * t
+	var tw := Quaternion(proj.x, proj.y, proj.z, q.w)
+	if tw.length() < 0.0001:
+		return
+	tw = tw.normalized()
+	var half := Quaternion.IDENTITY.slerp(tw, amount)
+	sk.set_bone_pose_rotation(fore, sk.get_bone_pose_rotation(fore) * half)
+	sk.set_bone_pose_rotation(hand, half.inverse() * q)
+
+
+# ================================================================ solving one pose
+func _pose(p: Dictionary) -> void:
+	_reset()
+	var up := _dir_to_sk(Vector3.UP)
+	var right := _dir_to_sk(Vector3.RIGHT)
+	var hips: int = bone["Hips"]
+	# hips: lower / step forward (pose position is in skeleton space for the root bone)
+	var delta := sk.global_transform.basis.inverse() * Vector3(0, -float(p.get("drop", 0.0)), -float(p.get("step", 0.0)))
+	sk.set_bone_pose_position(hips, base_pos[hips] + delta)
+	# upper body turn and lean
+	var tw := deg_to_rad(float(p.get("twist", 0.0)))
+	var lean := deg_to_rad(float(p.get("lean", 0.0)))
+	_rot_global(hips, Quaternion(up, tw * 0.2))
+	for pair in [["Spine", 0.25, 0.4], ["Spine01", 0.3, 0.3], ["Spine02", 0.25, 0.3]]:
+		_rot_global(bone[pair[0]], Quaternion(up, tw * float(pair[1])))
+		_rot_global(bone[pair[0]], Quaternion(right, -lean * float(pair[2])))
+	# the big chibi head keeps looking ahead
+	var head_turn := -tw * 0.75 + deg_to_rad(float(p.get("head", 0.0)))
+	_rot_global(bone["neck"], Quaternion(up, head_turn * 0.4))
+	_rot_global(bone["Head"], Quaternion(up, head_turn * 0.6))
+	_rot_global(bone["Head"], Quaternion(right, lean * 0.5))
+	# legs keep the feet where they stand
+	for side in [["Left", "lfoot"], ["Right", "rfoot"]]:
+		var fb: Array = foot_base[side[0] + "Foot"]
+		var off: Vector3 = p.get(side[1], Vector3.ZERO)
+		var tgt: Vector3 = fb[0] + sk.global_transform.basis.inverse() * Vector3(off.x, off.y, -off.z)
+		var knee_hint := _dir_to_sk(Vector3(0.15 if side[0] == "Right" else -0.15, 0.0, 1.0))
+		_ik(bone[side[0] + "UpLeg"], bone[side[0] + "Leg"], bone[side[0] + "Foot"], tgt, knee_hint)
+		_set_global_basis(bone[side[0] + "Foot"], fb[1])
+	# right arm: grip position, blade and edge direction
+	var rhand: int = bone["RightHand"]
+	var wb := _dir_to_sk(p.blade)
+	var we := _dir_to_sk(p.edge)
+	var best := Basis()
+	var best_ang := INF
+	for s in [1.0, -1.0]:  # a two-edged blade: pick the grip with less wrist roll
+		var hb := _basis_for(blade_h, edge_h * s, wb, we)
+		_ik(bone["RightArm"], bone["RightForeArm"], rhand, _to_sk(p.hand), _dir_to_sk(p.elbow))
+		var fb := _g(bone["RightForeArm"]).basis.orthonormalized()
+		var ang := (fb.inverse() * hb).get_rotation_quaternion().get_angle()
+		if ang < best_ang:
+			best_ang = ang
+			best = hb
+	_ik(bone["RightArm"], bone["RightForeArm"], rhand, _to_sk(p.hand), _dir_to_sk(p.elbow))
+	_set_global_basis(rhand, best)
+	_share_twist(bone["RightForeArm"], rhand)
+	# left arm: shield centre and face direction; the hand runs across the body
+	var lhand: int = bone["LeftHand"]
+	var wf := _dir_to_sk(p.face)
+	var across := _dir_to_sk(p.get("shield_across", Vector3(1, 0.15, 0)))
+	var lb := _basis_for(shield_n_h, larm_h, wf, across - wf * across.dot(wf))
+	var hand_target := _to_sk(p.shield) - lb * shield_c_h
+	_ik(bone["LeftArm"], bone["LeftForeArm"], lhand, hand_target, _dir_to_sk(p.lelbow))
+	_set_global_basis(lhand, lb)
+	_share_twist(bone["LeftForeArm"], lhand)
+
+
+# ================================================================ keys -> animation
+func _resolve(keys: Array) -> Array:
+	var out := []
+	var prev := {}
+	for k in keys.size():
+		var src: Dictionary = keys[k]
+		var r := {}
+		for f in ["hand", "blade", "edge", "elbow", "shield", "face", "lelbow", "drop", "step", "twist", "lean", "head",
+				"lfoot", "rfoot", "shield_across"]:
+			var v: Variant = src.get(f, null)
+			if typeof(v) == TYPE_STRING and v == "base":
+				v = base.get(f, null)
+			if v == null:
+				v = prev.get(f, base.get(f, null))
+			if v != null:
+				r[f] = v
+		r.t = float(src.t)
+		r.ease = String(src.get("ease", "inout"))
+		out.append(r)
+		prev = r
+	return out
+
+
+static func _ease(u: float, kind: String) -> float:
+	match kind:
+		"in":
+			return u * u
+		"out":
+			return 1.0 - (1.0 - u) * (1.0 - u)
+		"linear":
+			return u
+	return u * u * (3.0 - 2.0 * u)
+
+
+func _sample(keys: Array, t: float) -> Dictionary:
+	var n := keys.size()
+	var i := 0
+	while i < n - 2 and t > float(keys[i + 1].t):
+		i += 1
+	var k0: Dictionary = keys[i]
+	var k1: Dictionary = keys[mini(i + 1, n - 1)]
+	var span := maxf(float(k1.t) - float(k0.t), 0.0001)
+	var u := _ease(clampf((t - float(k0.t)) / span, 0.0, 1.0), k1.ease)
+	var km: Dictionary = keys[maxi(i - 1, 0)]
+	var k2: Dictionary = keys[mini(i + 2, n - 1)]
+	var out := {}
+	for f in k0:
+		if f == "t" or f == "ease":
+			continue
+		var a: Variant = k0[f]
+		var b: Variant = k1.get(f, a)
+		if f in ["hand", "shield", "lfoot", "rfoot"]:
+			# smooth path through the keys (Catmull-Rom), so arcs stay arcs
+			out[f] = _catmull(km.get(f, a), a, b, k2.get(f, b), u)
+		elif f in ["blade", "edge", "face", "elbow", "lelbow", "shield_across"]:
+			out[f] = (a as Vector3).slerp(b as Vector3, u).normalized()
+		else:
+			out[f] = lerpf(float(a), float(b), u)
+	return out
+
+
+static func _catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: float) -> Vector3:
+	var u2 := u * u
+	var u3 := u2 * u
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * u + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * u2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * u3)
+
+
+## Prints, for every key, what was asked and what the solved pose really gives.
+func _verify(name: String, keys: Array) -> void:
+	for k in keys:
+		_pose(_sample(keys, float(k.t)))
+		var bw := vis.blade_world()
+		var got_blade := (_to_actor_w(bw[1]) - _to_actor_w(bw[0])).normalized()
+		var got_hand := _to_actor(_g(bone["RightHand"]).origin)
+		var lg := _g(bone["LeftHand"])
+		var got_sh := _to_actor(lg * shield_c_h)
+		var got_face := _dir_to_actor(lg.basis.orthonormalized() * shield_n_h)
+		print("[verify] %s t%.3f hand %s (want %s)  blade %s (want %s, off %.0f deg)  shield off %.3f m face off %.0f deg" % [
+			name, k.t, _v(got_hand), _v(k.hand), _v(got_blade), _v((k.blade as Vector3).normalized()),
+			rad_to_deg(got_blade.angle_to(k.blade)), got_sh.distance_to(k.shield), rad_to_deg(got_face.angle_to(k.face))])
+
+
+func _bake(raw_keys: Array) -> Animation:
+	var keys := _resolve(raw_keys)
+	if "--verify" in OS.get_cmdline_user_args():
+		_verify(str(raw_keys.size()), keys)
+	var length := float(keys[-1].t)
+	var anim := Animation.new()
+	anim.length = length
+	anim.loop_mode = Animation.LOOP_NONE
+	var tracks := {}
+	for i in sk.get_bone_count():
+		var tr := anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(tr, NodePath(_track_prefix + sk.get_bone_name(i)))
+		tracks[i] = tr
+	var hips: int = bone["Hips"]
+	var pos_tr := anim.add_track(Animation.TYPE_POSITION_3D)
+	anim.track_set_path(pos_tr, NodePath(_track_prefix + "Hips"))
+	var frames := int(ceil(length * FPS))
+	for f in frames + 1:
+		var t := minf(float(f) / FPS, length)
+		_pose(_sample(keys, t))
+		for i in tracks:
+			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
+		anim.position_track_insert_key(pos_tr, t, sk.get_bone_pose_position(hips))
+	_reset()
+	return anim
