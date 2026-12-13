@@ -10,7 +10,8 @@
 
 # Godot .NET / Mono leftovers (the project is GDScript, but just in case)
 .mono/
-data_*/
+# Anchored to the repo root: unanchored "data_*/" also hid Deliverables/data_draft/.
+/data_*/
 mono_crash.*.json
 
 # Rejected or scratch asset generations (keep out of git)
