@@ -355,7 +355,7 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 | Tier 3 weapon, shield, other slot | 600, 400, 250 | 7 | Weapon hit +3 to +6; shield and armour +5 max HP |
 | Bag upgrades | 75, 150, 300 | 1 | +3 inventory slots each |
 
-"Other slot" covers the armour and jewellery slots (helmet, chest, boots and one ring in chapter 1). A tier 1 set for the six slots costs 200 coins, and a tier 2 weapon and shield together cost 330. The hero earns about 4,600 coins in the chapter (about 650 in area 1, 1,360 in area 2 and 2,610 in area 3). Whether that still forces a choice with only six slots is open (see Open questions).
+"Other slot" covers the armour and jewellery slots (helmet, chest, boots and one ring in chapter 1). A tier 1 set for the six slots costs 200 coins, and a tier 2 weapon and shield together cost 330. The hero earns about 4,600 coins in the chapter (about 650 in area 1, 1,360 in area 2 and 2,610 in area 3). The gear for those six slots across all three tiers, plus the three bags, costs 3,375. **Decided:** prices stay as they are; potions, Checkpoint Scrolls and mending take up the rest (three mends on a tier 3 weapon alone cost 1,050), so the hero still has to choose. Play-testing may retune this.
 
 ### Coins and the merchant
 
@@ -470,7 +470,6 @@ Each item needs a decision before the system it touches is built. Everything not
 
 - [ ] Which fashion items ship in chapter 1, and which quest or boss gives each?
 - [ ] How many items per gear slot ship in chapter 1?
-- [ ] With six gear slots the shop catalogue costs less than the coins earned (first estimate about 4,000 against 4,600). Raise prices, cut income or leave the surplus for mending and scrolls?
 - [ ] Is Old Haru the first seller, or a travelling merchant near the first shrine?
 
 ### Combat and companions
