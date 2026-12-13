@@ -7,7 +7,7 @@ Validate with:
 python -I Deliverables/tools/validate_data.py
 ```
 
-## Provenance Index (`Proposal`, `TBD`, `POC HEAD 104a2b3`)
+## Provenance Index (`Decided`, `Proposal`, `TBD`, `POC HEAD 104a2b3`)
 
 | File | Field / Scope | Provenance |
 | --- | --- | --- |
@@ -100,5 +100,6 @@ python -I Deliverables/tools/validate_data.py
 
 ## Changelog
 
+- **2026-12-13 (R6-R7 fixes from `05_wave1_fixes_review.md`):** Hardened `validate_data.py` to verify `_provenance` coverage for every non-doc field (R6) and enforce all Decided D5-D9 values (skill shapes/timings, Kintsugi costs/affixes/rarities, Ch. 1 active slots & shield HP, currency `'coins'` & no fashion in loot, D1 clear reward `item_leaf_01` & 7 shrines/scenes; R7). Regenerated this README.
 - **2026-12-13 (04_decisions D1-D10 applied):** Updated Boss 1 `clear_exp` to `975` (`D3`), `currency_name` to `"coins"` (`D7`), and provenance labels for `D3`, `D5`, `D6`, `D7`, `D8`, `D9`.
 - **2026-12-13 (Wave 1 review fixes):** Added `world.json`; added top-level `_provenance` to every file and generated this README directly from `_provenance`; removed duplicate fields (`unlock_skill_id`, `unlock_gear_tier`, item `unlock_level`, `red_slam_iframe_window_s`, Gilded `affix_count`, shrine `unlocks_scene_id`); changed rings to `slot: "ring"`; added `hero_combat.block_chip_mult` and `economy_rules.gear_tier_unlock_levels`.

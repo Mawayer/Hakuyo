@@ -369,8 +369,18 @@ def render_report(cfg: dict) -> str:
             f"| {area['name']} (L{ml}) | **{q_comp:.1f}** (doc {q_doc:.0f}) | {g_even:.1f} | **{g_even / q_comp * 100:.1f}%** | "
             f"{g_mid:.1f} ({g_mid / q_comp * 100:.1f}%) | {g_high:.1f} ({g_high / q_comp * 100:.1f}%) |"
         )
+    comp_rates_str = " / ".join(f"{s['quest_exp_per_min']:.1f}" for s in areas_sim)
+    doc_rates_str = " / ".join(f"{a['questing_exp_per_min_doc']:.0f}" for a in cfg["areas"])
+    a3_area = cfg["areas"][-1]
+    a3_sim = areas_sim[-1]
+    a3_grind = kpm * a3_area["kill_exp"] * level_gap_mult(a3_area["monster_level"], a3_area["monster_level"], cfg["level_gap_rules"])
+    a3_ratio = a3_grind / a3_sim["quest_exp_per_min"] * 100.0 if a3_sim["quest_exp_per_min"] > 0 else 0.0
     lines.append("")
-    lines.append("- **Doc housekeeping note:** Computed questing rates are `26.1 / 30.3 / 34.5` EXP/min (doc printed `26 / 32 / 40`), putting Area 3 even-level grinding at **43.5%** of questing (slightly above the doc's `20 to 40%` range). Logged in `Deliverables/conflicts.md` §3.")
+    lines.append(
+        f"- **Doc housekeeping note (`Decided (04_decisions D4)`):** Computed questing rates are `{comp_rates_str}` EXP/min "
+        f"(doc originally printed `{doc_rates_str}`), putting Area 3 even-level grinding at **{a3_ratio:.1f}%** of questing "
+        "(slightly above the doc's `20 to 40%` range). Logged in `Deliverables/conflicts.md` §3."
+    )
     lines.append("")
     return "\n".join(lines)
 

@@ -75,4 +75,4 @@ Assumes fast pack grinding at **5 kills/min**. Questing rate computed as `(area 
 | Area 2 (L5) | **30.6** (doc 32) | 10.0 | **32.7%** | 5.0 (16.3%) | 1.0 (3.3%) |
 | Area 3 (L8) | **34.6** (doc 40) | 15.0 | **43.4%** | 7.5 (21.7%) | 1.5 (4.3%) |
 
-- **Doc housekeeping note:** Computed questing rates are `26.1 / 30.3 / 34.5` EXP/min (doc printed `26 / 32 / 40`), putting Area 3 even-level grinding at **43.5%** of questing (slightly above the doc's `20 to 40%` range). Logged in `Deliverables/conflicts.md` §3.
+- **Doc housekeeping note (`Decided (04_decisions D4)`):** Computed questing rates are `26.6 / 30.6 / 34.6` EXP/min (doc originally printed `26 / 32 / 40`), putting Area 3 even-level grinding at **43.4%** of questing (slightly above the doc's `20 to 40%` range). Logged in `Deliverables/conflicts.md` §3.

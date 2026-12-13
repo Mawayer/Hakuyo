@@ -46,7 +46,7 @@ Audit of every gameplay, balance, AI, feel, UI, and input constant living in `sc
 | `scripts/ui/hud.gd` | `_process` / `Bar` | L156–157, L196, L207 | Death fade `0.9 s / 0.5 s`, ghost hold `0.45 s`, drain `0.9/s` | HUD animation feel timings | Stays as UI code constants | `later` |
 | `scripts/ui/hud.gd` | `_ready` | L33–118 | Fixed 1920×1080 pixel coordinates & font sizes (`24`, `26`, `56`, `64`) | Static layout & unscaled font sizes | Font sizes scaled by `data/settings.json:text_size_pct` (`100/125/150%`); layout stays in UI scene/code | `later` (Phase 4) |
 | `scripts/core/camera_rig.gd` | class const / `_process` | L27, L112, L117 | `SETTINGS := "user://settings.cfg"`, punch decay `0.25`, zoom lerp `12.0` | Settings path & camera easing rates | `SETTINGS` centralized in `Settings` / `Game` using `data/settings.json`; easing stays as code rule | `later` |
-| `scripts/core/camera_rig.gd` | `_unhandled_input` | L84–96 | Mouse wheel / `=` / `-` always active | Live gameplay zoom (conflicts with fixed camera design) | Gated by `data/settings.json:camera_zoom_enabled_in_gameplay` (`false` in gameplay, `Proposal (Q1)`) | `later` |
+| `scripts/core/camera_rig.gd` | `_unhandled_input` | L84–96 | Mouse wheel / `=` / `-` always active | Live gameplay zoom (conflicts with fixed camera design) | Gated by `data/settings.json:camera_zoom_enabled_in_gameplay` (`false` in gameplay, `Decided (04_decisions D1)`) | `later` |
 | `scripts/core/game.gd` | class var | L20 | `var quality := Quality.MEDIUM` | Always boots in Medium regardless of GPU | `data/settings.json:quality_default_mode = "auto_gpu"` (`Proposal (Q20)`) | `later` (Phase 4) |
 | `scripts/core/game.gd` | `_unhandled_input` | L184–190 | `KEY_Q` unarmed toggle; `[` / `]` `±0.1 m/s` clamped `1.0..6.0` | Quick-tune keys (committed at `104a2b3`) conflicting with `Q` skill slot | Move unarmed to Movement Lab (`F1`) only (`Proposal (Q2)`); keep `[` / `]` debug-only | `must` (Phase 1 command split) |
 | `scripts/actors/combat_math.gd` | `in_arc` | L20 | `+ atan2(target_radius, dist)` | Angular fairness widening for fallback arc check | Stays as pure combat-geometry code rule | `later` |
@@ -66,4 +66,5 @@ Audit of every gameplay, balance, AI, feel, UI, and input constant living in `sc
 
 ## Changelog
 
+- **2026-12-13 (R4 relabel from `05_wave1_fixes_review.md`):** Updated `camera_rig.gd` gameplay zoom gate label to `Decided (04_decisions D1)`.
 - **2026-12-13 (Wave 1 review fixes):** Re-verified and updated every `hero.gd` line number against `HEAD 104a2b3` (dropping stale `1bb491d` approximations); added missing `hero.gd:571` (`_blade_active` fallback window) and `hero.gd:703` (`block_damage_mult` → `levels.hero_combat.block_chip_mult` per §3c); fixed `combat_math.gd` path (`scripts/actors/combat_math.gd`).

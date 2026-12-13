@@ -1,4 +1,4 @@
-"""Hardened validator for Hakuyo draft JSON tables (Task 8).
+"""Hardened validator for Hakuyo draft JSON tables (Task 8 + R6/R7 fixes).
 
 Standard-library only. Run with:
     python -I Deliverables/tools/validate_data.py
@@ -18,6 +18,14 @@ from pathlib import Path
 
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
+VALID_PROVENANCE_PREFIXES = (
+    "doc",
+    "Proposal",
+    "Decided (04_decisions D",
+    "TBD",
+    "POC HEAD 104a2b3",
+)
+
 EXPECTED_FILES = [
     "world.json",
     "levels.json",
@@ -31,8 +39,21 @@ EXPECTED_FILES = [
     "shrines.json",
 ]
 
-# Design doc authoritative invariants checked on every run:
+# Design doc authoritative invariants + Decided (04_decisions D1-D10) values:
+EXPECTED_SCENES = {"area_hub", "area_1", "area_2", "area_3", "dungeon_1", "dungeon_2", "dungeon_3"}
+EXPECTED_NPCS = {"npc_old_haru", "npc_shrine_maiden"}
+EXPECTED_SHRINES = {
+    "shrine_hub",
+    "shrine_area_1",
+    "shrine_dungeon_1",
+    "shrine_area_2",
+    "shrine_dungeon_2",
+    "shrine_area_3",
+    "shrine_dungeon_3",
+}
+
 EXPECTED_SKILLS = {
+    # id: (unlock_level, damage_mult, mp_cost, cooldown_s)
     "skill_crescent": (1, 2.2, 9, 3.0),
     "skill_dash": (2, 2.6, 10, 5.0),
     "skill_whirlwind": (3, 1.8, 10, 6.0),
@@ -40,6 +61,23 @@ EXPECTED_SKILLS = {
     "skill_aggro_call": (6, 0.0, 7, 12.0),
     "skill_ground_slam": (8, 3.0, 14, 8.0),
     "skill_burst": (9, 4.0, 18, 9.0),
+}
+
+# Decided (04_decisions D9) skill geometry, speed, timing & knockback:
+EXPECTED_SKILL_D9 = {
+    "skill_crescent": {"range_m": 6.0, "width_m": 1.2, "projectile_speed_mps": 14.0},
+    "skill_dash": {"range_m": 3.6, "width_m": 1.0, "invulnerable_during": True},
+    "skill_whirlwind": {"radius_m": 2.0},
+    "skill_shield_counter": {
+        "duration_s": 0.45,
+        "arc_deg": 90.0,
+        "range_m": 1.6,
+        "requires_recent_block_s": 1.5,
+        "status_id": "status_stun",
+    },
+    "skill_aggro_call": {"range_m": 10.0, "radius_m": 10.0},
+    "skill_ground_slam": {"radius_m": 2.8, "status_id": "status_slow"},
+    "skill_burst": {"windup_s": 0.35, "knockback_mps": 9.0, "radius_m": 2.6},
 }
 
 EXPECTED_TIERS = {
@@ -50,7 +88,7 @@ EXPECTED_TIERS = {
 }
 
 EXPECTED_BOSSES = {
-    # id: (rec_lvl, hp, swipe_min, swipe_max, red_slam, clear_exp, coins)
+    # id: (rec_lvl, hp, swipe_min, swipe_max, red_slam, clear_exp, coins) — D3 sets Boss 1 clear_exp = 975
     "boss_dungeon_1": (4, 1800, 8, 12, 22, 975, 120),
     "boss_dungeon_2": (7, 3000, 11, 16, 30, 1000, 220),
     "boss_dungeon_3": (9, 4800, 13, 19, 34, 1250, 400),
@@ -81,6 +119,133 @@ EXPECTED_ITEM_PRICES = {
     "item_t3_helmet": (250, 0),
 }
 
+# Decided (04_decisions D5, D6, D7):
+EXPECTED_CH1_SLOTS_D5 = ["weapon", "shield", "helmet", "chest", "boots", "ring_1"]
+EXPECTED_SHIELD_HP_BY_TIER_D5 = {1: 1, 2: 3, 3: 5}
+EXPECTED_RARITY_AFFIX_COUNTS_D6 = {"blank": 0, "verdant": 1, "amber": 2, "crimson": 3}
+EXPECTED_KINTSUGI_MAX_MENDS_D6 = 3
+EXPECTED_KINTSUGI_COSTS_D6 = [0.25, 0.50, 1.00]
+EXPECTED_AFFIX_POOL_D6 = {
+    "affix_max_hp": ("max_hp", 2),
+    "affix_weapon_high": ("weapon_hit_high", 1),
+    "affix_crit_rate": ("crit_chance", 0.03),
+    "affix_potion_heal": ("potion_heal_bonus", 2),
+    "affix_block_refill": ("block_refill_mult", 0.10),
+}
+
+# R6: Every non-doc field in every draft file must be covered in that file's `_provenance`
+# (either exact path or via `[]` / selector wildcard). Removing any required entry fails validation.
+REQUIRED_NON_DOC_PROVENANCE: dict[str, list[str]] = {
+    "world.json": [
+        "scenes[].id",
+        "scenes[].name",
+        "npcs[npc_shrine_maiden].name",
+        "npcs[npc_old_haru].roles",
+    ],
+    "levels.json": [
+        "progression.global_exp_mult",
+        "hero_combat.block_drain_raw_mult",
+        "hero_combat.block_chip_mult",
+        "hero_combat.combo_damage_mults",
+        "hero_combat.damage_roll_min",
+        "levels[].weapon_hit_low_raw",
+        "levels[].weapon_hit_high_raw",
+    ],
+    "skills.json": [
+        "skills[skill_crescent].width_m",
+        "skills[skill_crescent].projectile_speed_mps",
+        "skills[skill_dash].width_m",
+        "skills[skill_whirlwind].radius_m",
+        "skills[skill_shield_counter].range_m",
+        "skills[skill_shield_counter].arc_deg",
+        "skills[skill_shield_counter].duration_s",
+        "skills[skill_ground_slam].radius_m",
+        "skills[skill_burst].windup_s",
+        "skills[skill_burst].knockback_mps",
+        "skills[].windup_s",
+        "skills[].duration_s",
+        "skills[].knockback_mps",
+        "skills[].sfx_event",
+    ],
+    "monsters.json": [
+        "pack_rules.attack_tokens_small_pack",
+        "pack_rules.attack_tokens_default",
+        "pack_rules.crowd_hitstop_cap_s",
+        "pack_rules.spawn_immunity_s",
+        "monsters[].turn_speed_deg",
+        "monsters[].attack_range_m",
+        "monsters[].attack_cooldown_s",
+        "monsters[].lunge_time_s",
+        "monsters[].knockback_mps",
+        "monsters[].stagger_immunity_s",
+        "monsters[role=caster].hp_min",
+        "monsters[role=caster].hp_max",
+        "monsters[role=summoner].summon_cooldown_s",
+        "monsters[role=summoner].summon_max_alive",
+        "monsters[role=summoner].summon_max_per_life",
+        "monsters[role=minion].name",
+        "monsters[role=minion].damage_min",
+        "monsters[role=minion].damage_max",
+        "monsters[role=minion].kill_exp",
+        "monsters[role=elite].enabled",
+    ],
+    "bosses.json": [
+        "bosses[].name",
+        "bosses[].swipe_windup_s",
+        "bosses[].swipe_recovery_s",
+        "bosses[].red_slam_windup_s",
+        "bosses[].red_slam_radius_m",
+        "bosses[].red_slam_cooldown_s",
+        "bosses[].stun_immune",
+        "bosses[].stun_fallback_stagger_s",
+        "bosses[].slow_effectiveness",
+        "bosses[boss_dungeon_1].clear_exp",
+        "bosses[boss_dungeon_1].clear_story_item_id",
+    ],
+    "status.json": [
+        "statuses[].reapply_rule",
+        "statuses[].boss_mult",
+        "statuses[].icon_id",
+    ],
+    "companions.json": [
+        "companions[comp_shrine_maiden].id",
+        "companions[comp_shrine_maiden].name",
+    ],
+    "items.json": [
+        "economy_rules.currency_name",
+        "economy_rules.stat_slots_chapter1_active",
+        "economy_rules.gear_sell_ratio",
+        "economy_rules.rarities[].color_hex",
+        "economy_rules.rarities[].affix_count",
+        "economy_rules.kintsugi.mend_cost_fracs",
+        "economy_rules.kintsugi.affix_pool",
+        "items[category=gear,slot=weapon].weapon_hit_low_bonus",
+        "items[category=gear,slot=shield].max_hp_bonus",
+        "items[category=gear].name",
+        "items[category=potion].sell_price",
+        "items[item_scroll_checkpoint].buy_price",
+        "items[item_scroll_checkpoint].sell_price",
+        "items[category=junk].sell_price",
+        "items[item_leaf_01]",
+    ],
+    "loot.json": [
+        "loot_tables[monster].gear_chance",
+        "loot_tables[monster].junk_chance",
+        "loot_tables[chest].gear_chance",
+        "loot_tables[chest].large_potion_chance",
+        "loot_tables[boss].guaranteed_amber_plus_and_large_potion",
+        "loot_tables[boss].amber_crimson_split",
+    ],
+    "shrines.json": [
+        "shrines[].id",
+        "shrines[].name",
+        "shrines[].spawn_pos",
+        "shrines[].spawn_yaw_deg",
+        "shrines[].safe_radius_m",
+        "shrines[].services",
+    ],
+}
+
 
 def round_half_up(value: float, step: int = 1) -> int:
     return int(math.floor(value / step + 0.5)) * step
@@ -95,11 +260,57 @@ def check_required(obj: dict, fields: list[str], context: str, errors: list[str]
     return ok
 
 
+def _expand_provenance_keys(prov: dict[str, str]) -> set[str]:
+    """Expand slash-grouped leaf keys like `a[x].f1/f2` into `a[x].f1` and `a[x].f2`."""
+    expanded: set[str] = set()
+    for raw_key in prov:
+        if "." in raw_key:
+            head, tail = raw_key.rsplit(".", 1)
+            if "/" in tail:
+                for part in tail.split("/"):
+                    expanded.add(f"{head}.{part}")
+                continue
+        expanded.add(raw_key)
+    return expanded
+
+
+def _provenance_covers(expanded_keys: set[str], target: str) -> bool:
+    """True if `target` is matched exactly, via `[]` wildcard, or by parent prefix."""
+    if target in expanded_keys:
+        return True
+    # Replace `[selector]` with `[]` to allow wildcard coverage (e.g. `skills[].windup_s` covers `skills[skill_burst].windup_s`).
+    wildcarded = re.sub(r"\[[^\]]+\]", "[]", target)
+    if wildcarded in expanded_keys:
+        return True
+    # Parent object key (e.g. `items[item_leaf_01]` covers `items[item_leaf_01].name`).
+    if "." in target:
+        parent = target.rsplit(".", 1)[0]
+        if parent in expanded_keys:
+            return True
+    return False
+
+
+def check_provenance(fname: str, obj: dict, errors: list[str]) -> None:
+    prov = obj.get("_provenance")
+    if not isinstance(prov, dict) or not prov:
+        errors.append(f"{fname}: missing or empty top-level '_provenance' map")
+        return
+    for key, val in prov.items():
+        if not isinstance(val, str) or not val.startswith(VALID_PROVENANCE_PREFIXES):
+            errors.append(
+                f"{fname}: _provenance['{key}']='{val}' must start with one of {VALID_PROVENANCE_PREFIXES}"
+            )
+    expanded = _expand_provenance_keys(prov)
+    for req_path in REQUIRED_NON_DOC_PROVENANCE.get(fname, []):
+        if not _provenance_covers(expanded, req_path):
+            errors.append(f"{fname}: missing '_provenance' entry covering non-doc field '{req_path}'")
+
+
 def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
     errors: list[str] = []
     loaded: dict[str, dict] = {}
 
-    # 1. Parse all JSON files & verify schema_version + _provenance
+    # 1. Parse all JSON files & verify schema_version + _provenance coverage (R6)
     for fname in EXPECTED_FILES:
         fpath = data_dir / fname
         if not fpath.exists():
@@ -115,12 +326,10 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
             continue
         if obj.get("schema_version") != 1:
             errors.append(f"{fname}: schema_version must be 1 (got {obj.get('schema_version')})")
-        prov = obj.get("_provenance")
-        if not isinstance(prov, dict) or not prov:
-            errors.append(f"{fname}: missing or empty top-level '_provenance' map")
+        check_provenance(fname, obj, errors)
         loaded[fname] = obj
 
-    if errors:
+    if any(e.startswith(("MISSING FILE", "JSON PARSE ERROR")) for e in errors):
         return errors, loaded
 
     # 2. Global ID uniqueness & naming rules
@@ -144,6 +353,8 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
             rid = register_id(row["id"], ("area_", "dungeon_"), "world.json:scenes")
             if rid:
                 scene_ids.add(rid)
+    if scene_ids != EXPECTED_SCENES:
+        errors.append(f"world.json: scenes {sorted(scene_ids)} != expected D8 {sorted(EXPECTED_SCENES)}")
 
     npc_ids: set[str] = set()
     for idx, row in enumerate(loaded["world.json"].get("npcs", [])):
@@ -153,6 +364,8 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
                 npc_ids.add(rid)
             if row["home_scene_id"] not in scene_ids:
                 errors.append(f"world.json:npcs[{row['id']}]: unknown home_scene_id '{row['home_scene_id']}'")
+    if not EXPECTED_NPCS.issubset(npc_ids):
+        errors.append(f"world.json: missing required NPC IDs {sorted(EXPECTED_NPCS - npc_ids)}")
 
     skill_ids: set[str] = set()
     for idx, row in enumerate(loaded["skills.json"].get("skills", [])):
@@ -219,7 +432,7 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
     for idx, row in enumerate(loaded["items.json"].get("items", [])):
         if check_required(
             row,
-            ["id", "name", "category", "slot", "is_fashion", "gear_tier", "default_rarity", "buy_price", "sell_price", "max_stack", "takes_bag_slot", "heal_hp"],
+            ["id", "name", "category", "slot", "is_fashion", "gear_tier", "default_rarity", "buy_price", "sell_price", "max_stack", "takes_bag_slot", "max_hp_bonus", "heal_hp"],
             f"items.json:items[{idx}]",
             errors,
         ):
@@ -232,11 +445,13 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
 
     affix_ids: set[str] = set()
     econ = loaded["items.json"].get("economy_rules", {})
+    affix_actual: dict[str, tuple[str, float | int]] = {}
     for idx, affix in enumerate(econ.get("kintsugi", {}).get("affix_pool", [])):
         if check_required(affix, ["id", "stat", "value"], f"items.json:affix_pool[{idx}]", errors):
             rid = register_id(affix["id"], ("affix_",), "items.json:kintsugi.affix_pool")
             if rid:
                 affix_ids.add(rid)
+                affix_actual[rid] = (affix["stat"], affix["value"])
 
     loot_ids: set[str] = set()
     for idx, row in enumerate(loaded["loot.json"].get("loot_tables", [])):
@@ -253,6 +468,8 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
                 shrine_ids.add(rid)
             if "unlocks_scene_id" in row:
                 errors.append(f"shrines.json:{row.get('id')}: remove 'unlocks_scene_id' (shrine restore is pure reward)")
+    if shrine_ids != EXPECTED_SHRINES:
+        errors.append(f"shrines.json: shrines {sorted(shrine_ids)} != expected D8 {sorted(EXPECTED_SHRINES)}")
 
     # 3. Validate levels.json arithmetic, derived columns, and hero_combat design values
     lv_doc = loaded["levels.json"]
@@ -302,7 +519,7 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
     if levels and levels[-1].get("total_exp") != 15260:
         errors.append(f"levels.json: L10 total_exp={levels[-1].get('total_exp')} != 15260")
 
-    # 4. Validate skills.json references & design doc expected values
+    # 4. Validate skills.json references, design doc values & Decided D9 values (R7)
     skills = loaded["skills.json"].get("skills", [])
     if len(skills) != len(EXPECTED_SKILLS):
         errors.append(f"skills.json: expected {len(EXPECTED_SKILLS)} skills, got {len(skills)}")
@@ -314,6 +531,10 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
             exp_lvl, exp_mult, exp_mp, exp_cd = EXPECTED_SKILLS[sid]
             if (s.get("unlock_level"), s.get("damage_mult"), s.get("mp_cost"), s.get("cooldown_s")) != (exp_lvl, exp_mult, exp_mp, exp_cd):
                 errors.append(f"skills.json {sid}: design values mismatch (expected lvl={exp_lvl}, mult={exp_mult}, mp={exp_mp}, cd={exp_cd})")
+        if sid in EXPECTED_SKILL_D9:
+            for field, expected_val in EXPECTED_SKILL_D9[sid].items():
+                if s.get(field) != expected_val:
+                    errors.append(f"skills.json {sid}: Decided D9 '{field}'={s.get(field)} != {expected_val}")
 
     # 5. Validate status.json design values
     statuses = loaded["status.json"].get("statuses", [])
@@ -359,7 +580,7 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
                 if m.get("kill_exp") != 0 or m.get("coin_amount") != 0 or m.get("loot_table_id") is not None:
                     errors.append(f"monsters.json {mid}: minion must grant 0 EXP, 0 coins, null loot")
 
-    # 7. Validate bosses.json design values, references & ~30% red slam invariant
+    # 7. Validate bosses.json design values, D3/D8 values, references & ~30% red slam invariant (R7)
     bosses = loaded["bosses.json"].get("bosses", [])
     if len(bosses) != len(EXPECTED_BOSSES):
         errors.append(f"bosses.json: expected {len(EXPECTED_BOSSES)} bosses, got {len(bosses)}")
@@ -373,10 +594,12 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
             errors.append(f"bosses.json {bid}: unknown loot_table_id '{b.get('loot_table_id')}'")
         if b.get("clear_story_item_id") is not None and b["clear_story_item_id"] not in item_ids:
             errors.append(f"bosses.json {bid}: unknown clear_story_item_id '{b['clear_story_item_id']}'")
+        if bid == "boss_dungeon_1" and b.get("clear_story_item_id") != "item_leaf_01":
+            errors.append(f"bosses.json {bid}: Decided D8 clear_story_item_id must be 'item_leaf_01' (got '{b.get('clear_story_item_id')}')")
         if bid in EXPECTED_BOSSES:
             actual = (b.get("recommended_level"), b.get("max_hp"), b.get("swipe_damage_min"), b.get("swipe_damage_max"), b.get("red_slam_damage"), b.get("clear_exp"), b.get("coin_reward"))
             if actual != EXPECTED_BOSSES[bid]:
-                errors.append(f"bosses.json {bid}: design values {actual} != {EXPECTED_BOSSES[bid]}")
+                errors.append(f"bosses.json {bid}: design/D3 values {actual} != {EXPECTED_BOSSES[bid]}")
         rec_hp = hp_by_level.get(b.get("recommended_level"))
         if rec_hp and b.get("red_slam_damage"):
             ratio = b["red_slam_damage"] / rec_hp
@@ -400,7 +623,11 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
             if actual_healer != expected_healer:
                 errors.append(f"companions.json {cid}: healer timings/percentages {actual_healer} != {expected_healer}")
 
-    # 9. Validate items.json economy rules, slots, rarities & design prices
+    # 9. Validate items.json economy rules, D5/D6/D7 decided values, slots, rarities & design prices (R7)
+    if econ.get("currency_name") != "coins":
+        errors.append(f"items.json: Decided D7 currency_name must be 'coins' (got '{econ.get('currency_name')}')")
+    if econ.get("stat_slots_chapter1_active") != EXPECTED_CH1_SLOTS_D5:
+        errors.append(f"items.json: Decided D5 stat_slots_chapter1_active={econ.get('stat_slots_chapter1_active')} != {EXPECTED_CH1_SLOTS_D5}")
     if econ.get("gear_tier_unlock_levels") != [1, 4, 7]:
         errors.append("items.json: economy_rules.gear_tier_unlock_levels must be [1, 4, 7]")
     if econ.get("potion_shared_cooldown_s") != 10.0 or econ.get("potion_max_stack") != 100:
@@ -408,14 +635,26 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
     if econ.get("base_inventory_slots") != 20 or econ.get("bag_upgrade_slots_each") != 3 or econ.get("bag_upgrade_max") != 3:
         errors.append("items.json: inventory must start at 20 + 3x3 bags")
 
+    kintsugi = econ.get("kintsugi", {})
+    if kintsugi.get("max_mends") != EXPECTED_KINTSUGI_MAX_MENDS_D6:
+        errors.append(f"items.json: Decided D6 kintsugi.max_mends={kintsugi.get('max_mends')} != {EXPECTED_KINTSUGI_MAX_MENDS_D6}")
+    if kintsugi.get("mend_cost_fracs") != EXPECTED_KINTSUGI_COSTS_D6:
+        errors.append(f"items.json: Decided D6 kintsugi.mend_cost_fracs={kintsugi.get('mend_cost_fracs')} != {EXPECTED_KINTSUGI_COSTS_D6}")
+    if affix_actual != EXPECTED_AFFIX_POOL_D6:
+        errors.append(f"items.json: Decided D6 kintsugi.affix_pool={affix_actual} != {EXPECTED_AFFIX_POOL_D6}")
+
     valid_item_slots = set(econ.get("slot_accepts", {}).values()) | set(econ.get("fashion_slots_all", []))
     valid_rarities: set[str] = set()
     for r in econ.get("rarities", []):
         rid = r.get("id")
         if rid:
             valid_rarities.add(rid)
-        if rid == "gilded" and "affix_count" in r:
-            errors.append("items.json: Gilded rarity must not carry fixed 'affix_count' (per-instance mends)")
+        if rid == "gilded":
+            if "affix_count" in r:
+                errors.append("items.json: Decided D6 Gilded rarity must not carry fixed 'affix_count'")
+        elif rid in EXPECTED_RARITY_AFFIX_COUNTS_D6:
+            if r.get("affix_count") != EXPECTED_RARITY_AFFIX_COUNTS_D6[rid]:
+                errors.append(f"items.json: Decided D6 rarity '{rid}' affix_count={r.get('affix_count')} != {EXPECTED_RARITY_AFFIX_COUNTS_D6[rid]}")
 
     for iid, it in items_by_id.items():
         if it.get("slot") is not None and it["slot"] not in valid_item_slots:
@@ -424,12 +663,16 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
             errors.append(f"items.json {iid}: invalid rarity '{it.get('default_rarity')}'")
         if it.get("max_stack", 0) < 1:
             errors.append(f"items.json {iid}: max_stack must be >= 1")
+        if it.get("slot") == "shield" and it.get("gear_tier") in EXPECTED_SHIELD_HP_BY_TIER_D5:
+            exp_hp = EXPECTED_SHIELD_HP_BY_TIER_D5[it["gear_tier"]]
+            if it.get("max_hp_bonus") != exp_hp:
+                errors.append(f"items.json {iid}: Decided D5 Tier {it['gear_tier']} shield max_hp_bonus={it.get('max_hp_bonus')} != {exp_hp}")
         if iid in EXPECTED_ITEM_PRICES:
             exp_price, exp_heal = EXPECTED_ITEM_PRICES[iid]
             if it.get("buy_price") != exp_price or it.get("heal_hp") != exp_heal:
                 errors.append(f"items.json {iid}: price/heal ({it.get('buy_price')}, {it.get('heal_hp')}) != ({exp_price}, {exp_heal})")
 
-    # 10. Validate loot.json references & probability sums
+    # 10. Validate loot.json references, probability sums & Decided D7 no-fashion rule (R7)
     for lt in loaded["loot.json"].get("loot_tables", []):
         lid = lt.get("id")
         for idx, entry in enumerate(lt.get("entries", [])):
@@ -440,6 +683,10 @@ def validate(data_dir: Path) -> tuple[list[str], dict[str, dict]]:
             for iid in entry["item_ids"]:
                 if iid not in item_ids:
                     errors.append(f"loot.json {lid}[{idx}]: unknown item_id '{iid}'")
+                else:
+                    it = items_by_id[iid]
+                    if it.get("is_fashion") or it.get("category") == "fashion":
+                        errors.append(f"loot.json {lid}[{idx}]: Decided D7 forbids fashion item '{iid}' in loot tables")
             w_sum = sum(entry["rarity_weights"].values())
             if abs(w_sum - 1.0) > 1e-6:
                 errors.append(f"loot.json {lid}[{idx}]: rarity_weights sum={w_sum} != 1.0")
@@ -466,7 +713,7 @@ def generate_readme(loaded: dict[str, dict]) -> str:
         "python -I Deliverables/tools/validate_data.py",
         "```",
         "",
-        "## Provenance Index (`Proposal`, `TBD`, `POC HEAD 104a2b3`)",
+        "## Provenance Index (`Decided`, `Proposal`, `TBD`, `POC HEAD 104a2b3`)",
         "",
         "| File | Field / Scope | Provenance |",
         "| --- | --- | --- |",
@@ -480,6 +727,7 @@ def generate_readme(loaded: dict[str, dict]) -> str:
     lines.append("")
     lines.append("## Changelog")
     lines.append("")
+    lines.append("- **2026-12-13 (R6-R7 fixes from `05_wave1_fixes_review.md`):** Hardened `validate_data.py` to verify `_provenance` coverage for every non-doc field (R6) and enforce all Decided D5-D9 values (skill shapes/timings, Kintsugi costs/affixes/rarities, Ch. 1 active slots & shield HP, currency `'coins'` & no fashion in loot, D1 clear reward `item_leaf_01` & 7 shrines/scenes; R7). Regenerated this README.")
     lines.append("- **2026-12-13 (04_decisions D1-D10 applied):** Updated Boss 1 `clear_exp` to `975` (`D3`), `currency_name` to `\"coins\"` (`D7`), and provenance labels for `D3`, `D5`, `D6`, `D7`, `D8`, `D9`.")
     lines.append("- **2026-12-13 (Wave 1 review fixes):** Added `world.json`; added top-level `_provenance` to every file and generated this README directly from `_provenance`; removed duplicate fields (`unlock_skill_id`, `unlock_gear_tier`, item `unlock_level`, `red_slam_iframe_window_s`, Gilded `affix_count`, shrine `unlocks_scene_id`); changed rings to `slot: \"ring\"`; added `hero_combat.block_chip_mult` and `economy_rules.gear_tier_unlock_levels`.")
     lines.append("")
@@ -509,7 +757,7 @@ def main() -> int:
     if args.write_readme:
         readme_path = args.data_dir / "README.md"
         readme_path.write_text(generate_readme(loaded), encoding="utf-8")
-    print(f"PASS: all {len(EXPECTED_FILES)} draft data files parsed, IDs unique, FKs, design invariants, and _provenance verified.")
+    print(f"PASS: all {len(EXPECTED_FILES)} draft data files parsed, IDs unique, FKs, design/D3-D9 invariants, and _provenance coverage verified.")
     return 0
 
 

@@ -62,7 +62,7 @@ Canonical registry for scene IDs (`scenes[]`) and NPC IDs (`npcs[]`) referenced 
 
 | Section / Field | Type | Unit / Range | Role | Notes |
 | --- | --- | --- | --- | --- |
-| `scenes[].id` | `string` | `area_*\|dungeon_*` | PK | `area_hub`, `area_1..3`, `dungeon_1..3` (`Proposal (Q18)`) |
+| `scenes[].id` | `string` | `area_*\|dungeon_*` | PK | `area_hub`, `area_1..3`, `dungeon_1..3` (`Decided (04_decisions D8)`) |
 | `scenes[].kind` | `enum` | `hub\|area\|dungeon` | Rule | Scene category |
 | `scenes[].tier` | `enum\|null` | `A\|B\|C\|null` | Value | Monster tier (`null` for `area_hub`) |
 | `scenes[].name` | `string` | — | Display | Placeholder until Areas 2–3 & Dungeons 1–3 are named (Open) |
@@ -141,19 +141,19 @@ Holds L1–10 stats, EXP/death rules (`progression`), and hero combat balance (`
 | `cooldown_s` | `float` | seconds (`> 0`) | Value | `3.0..12.0` |
 | `delivery` | `enum` | `projectile\|dash\|aoe_self\|cone\|taunt` | Rule | Delivery archetype |
 | `range_m` | `float` | metres (`>= 0`) | Value | Travel/reach distance (`6.0`, `3.6`, `1.6`, `10.0`) |
-| `radius_m` | `float` | metres (`>= 0`) | Value | AoE radius (`2.0`, `2.8`, `2.6`; `Proposal (Q5)` for Whirlwind/Slam) |
-| `width_m` | `float` | metres (`>= 0`) | Value | Projectile/dash width (`1.2`, `1.0`; `Proposal (Q5)`) |
-| `arc_deg` | `float` | degrees (`0..360`) | Value | Cone angle (`90.0` Shield Counter `Proposal (Q5)`) |
-| `projectile_speed_mps` | `float` | m/s (`>= 0`) | Value | `14.0` Crescent (`Proposal (Q5)`), else `0.0` |
-| `windup_s` | `float` | seconds (`>= 0`) | Value | `0.35` Burst (`Proposal (Q5)`); others `TBD` |
-| `duration_s` | `float` | seconds (`> 0`) | Value | `0.45` Shield Counter (`Proposal (Q5)`); others `TBD` |
+| `radius_m` | `float` | metres (`>= 0`) | Value | AoE radius (`2.0`, `2.8`, `2.6`; `Decided (04_decisions D9)` for Whirlwind/Slam) |
+| `width_m` | `float` | metres (`>= 0`) | Value | Projectile/dash width (`1.2`, `1.0`; `Decided (04_decisions D9)`) |
+| `arc_deg` | `float` | degrees (`0..360`) | Value | Cone angle (`90.0` Shield Counter `Decided (04_decisions D9)`) |
+| `projectile_speed_mps` | `float` | m/s (`>= 0`) | Value | `14.0` Crescent (`Decided (04_decisions D9)`), else `0.0` |
+| `windup_s` | `float` | seconds (`>= 0`) | Value | `0.35` Burst (`Decided (04_decisions D9)`); others `TBD` |
+| `duration_s` | `float` | seconds (`> 0`) | Value | `0.45` Shield Counter (`Decided (04_decisions D9)`); others `TBD` |
 | `invulnerable_during` | `bool` | — | Rule | `true` for Dash only |
 | `requires_recent_block_s` | `float` | seconds (`>= 0`) | Rule | `1.5` for Shield Counter, else `0.0` |
-| `knockback_mps` | `float` | m/s (`>= 0`) | Value | `9.0` Burst (`Proposal (Q5)`); others `TBD` |
+| `knockback_mps` | `float` | m/s (`>= 0`) | Value | `9.0` Burst (`Decided (04_decisions D9)`); others `TBD` |
 | `status_id` | `string\|null` | `status_*` | FK → `status.id` | `status_stun`, `status_slow`, or `null` |
 | `sfx_event` | `string` | — | Ref → SFX | Sound event name |
 
-*Example row (Crescent; `width_m`/`projectile_speed_mps` = `Proposal (Q5)`; `windup_s`/`duration_s`/`knockback_mps` = `TBD`):*
+*Example row (Crescent; `width_m`/`projectile_speed_mps` = `Decided (04_decisions D9)`; `windup_s`/`duration_s`/`knockback_mps` = `TBD`):*
 ```json
 {
   "id": "skill_crescent", "name": "Crescent", "unlock_level": 1,
@@ -228,9 +228,9 @@ The 3 dungeon bosses. **No duplicate `red_slam_iframe_window_s` field:** per §3
 | `swipe_windup_s` / `swipe_recovery_s` | `float` | seconds | AI | `0.8` / `0.9` (`Proposal (Q11)`) |
 | `red_slam_damage` | `int` | dmg | Value | `22`, `30`, `34` (~30% hero HP at rec level; red, dodge-only) |
 | `red_slam_windup_s` / `red_slam_radius_m` / `red_slam_cooldown_s` | `float` | s / m / s | AI | `1.2` / `3.5` / `10.0` (`Proposal (Q11)`) |
-| `clear_exp` / `coin_reward` | `int` | EXP / coins | Value | `900/120`, `1000/220`, `1250/400` |
+| `clear_exp` / `coin_reward` | `int` | EXP / coins | Value | `975/120` (`Decided (04_decisions D3)`), `1000/220`, `1250/400` |
 | `loot_table_id` | `string` | `loot_*` | FK → `loot.id` | Guaranteed Amber+ gear & large potion (`Proposal (Q16)`) |
-| `clear_story_item_id` | `string\|null` | `item_*` | FK → `items.id` | `item_leaf_01` for Boss 1 (`Proposal (Q18)`), else `null` |
+| `clear_story_item_id` | `string\|null` | `item_*` | FK → `items.id` | `item_leaf_01` for Boss 1 (`Decided (04_decisions D8)`), else `null` |
 | `stun_immune` / `stun_fallback_stagger_s` / `slow_effectiveness` | `bool / float / float` | — / s / mult | Rule | `true` / `0.3` / `0.5` (`Proposal (Q12)`) |
 
 *Example row (Dungeon 1 Boss):*
@@ -240,7 +240,7 @@ The 3 dungeon bosses. **No duplicate `red_slam_iframe_window_s` field:** per §3
   "recommended_level": 4, "max_hp": 1800, "swipe_damage_min": 8, "swipe_damage_max": 12,
   "swipe_windup_s": 0.8, "swipe_recovery_s": 0.9, "red_slam_damage": 22,
   "red_slam_windup_s": 1.2, "red_slam_radius_m": 3.5, "red_slam_cooldown_s": 10.0,
-  "clear_exp": 900, "coin_reward": 120, "loot_table_id": "loot_boss_dungeon_1",
+  "clear_exp": 975, "coin_reward": 120, "loot_table_id": "loot_boss_dungeon_1",
   "clear_story_item_id": "item_leaf_01", "stun_immune": true,
   "stun_fallback_stagger_s": 0.3, "slow_effectiveness": 0.5
 }
@@ -313,11 +313,11 @@ Single source of truth for gear tier unlocks (`economy_rules.gear_tier_unlock_le
 - `gear_tier_unlock_levels`: `[1, 4, 7]` *(single source of truth per §3b; items store `gear_tier` only)*
 - `gear_sell_ratio`: `0.25` (`Proposal (Q15)`)
 - `stat_slots_all`: `["weapon","shield","helmet","chest","gloves","boots","necklace","ring_1","ring_2","charm"]`
-- `stat_slots_chapter1_active`: `["weapon","shield","helmet","chest","boots","ring_1"]` (`Proposal (Q13)`)
+- `stat_slots_chapter1_active`: `["weapon","shield","helmet","chest","boots","ring_1"]` (`Decided (04_decisions D5)`)
 - `slot_accepts`: `{"ring_1": "ring", "ring_2": "ring"}` *(ring items carry `slot: "ring"` per §3f)*
 - `fashion_slots_all`: `["outfit","hat","cape","shoes","weapon_skin"]`
-- `rarities`: `blank (affix_count: 0)`, `verdant (1)`, `amber (2)`, `crimson (3)`, `gilded` *(no `affix_count` on `gilded` per §3f; mends & `affix_ids` live per item instance; `color_hex` values `TBD`)*
-- `kintsugi`: `max_mends: 3`, `mend_cost_fracs: [0.25, 0.50, 1.00]`, `affix_pool` (5 affixes per `Proposal (Q14)`)
+- `rarities`: `blank (affix_count: 0)`, `verdant (1)`, `amber (2)`, `crimson (3)`, `gilded` *(no `affix_count` on `gilded` per §3f; mends & `affix_ids` live per item instance; `Decided (04_decisions D6)`; `color_hex` values `TBD`)*
+- `kintsugi`: `max_mends: 3`, `mend_cost_fracs: [0.25, 0.50, 1.00]`, `affix_pool` (5 affixes, `Decided (04_decisions D6)`)
 
 **Per-item rows (`items[]`):**
 
@@ -333,7 +333,7 @@ Single source of truth for gear tier unlocks (`economy_rules.gear_tier_unlock_le
 | `buy_price` / `sell_price` | `int\|null` / `int` | coins | Value | Gear sell = `floor(buy_price * 0.25)`; potion/scroll sell prices `TBD`; junk fixed sell |
 | `max_stack` / `takes_bag_slot` | `int` / `bool` | count / — | Rule | `100` potions, `1` gear, `20` scrolls (`TBD`); `false` for `leaf`, `quest`, `bag` |
 | `weapon_hit_low_bonus` / `weapon_hit_high_bonus` | `int` | dmg | Stat | `+1/+2`, `+2/+4`, `+3/+6` (`Proposal (Q21)`) |
-| `max_hp_bonus` / `heal_hp` / `bag_slots_added` | `int` | HP / HP / slots | Stat/Effect | Armour & shield `+1/+3/+5` HP (`Proposal (Q13)`); potions `10/25/50`; bags `+3` |
+| `max_hp_bonus` / `heal_hp` / `bag_slots_added` | `int` | HP / HP / slots | Stat/Effect | Armour & shield `+1/+3/+5` HP (`Decided (04_decisions D5)`); potions `10/25/50`; bags `+3` |
 | `changes_hero_model` | `bool` | — | Visual | `true` for `weapon`, `shield`, and `is_fashion = true` |
 
 *Example row (Tier 1 Ring):*
@@ -395,7 +395,7 @@ Drop tables referenced by monsters, dungeon chests, and bosses (`Proposal (Q16)`
   "id": "quest_story_01", "kind": "story", "area_id": "area_1", "order_index": 1,
   "title": "Example: Permit Fine", "giver_npc_id": "npc_old_haru", "prereq_quest_ids": [],
   "steps": [{ "step_id": "s1", "type": "kill", "target_id": "mon_cultist_melee_a", "count": 4, "marker_id": "marker_example_01", "text": "Example objective text" }],
-  "exp_reward": 330, "coin_reward": 31, "item_rewards": [],
+  "exp_reward": 345, "coin_reward": 31, "item_rewards": [],
   "dialogue_offer_id": "dlg_example_offer", "dialogue_complete_id": "dlg_example_done"
 }
 ```
@@ -423,7 +423,7 @@ Text boxes with portraits, short blips, and Leaf script readability gates.
 ---
 
 ### 3.12 `data/shrines.json`
-Checkpoints, save/resurrection points, and Kintsugi services (`Proposal (Q18)`). *`unlocks_scene_id` removed per §3f: restoring a shrine is a pure reward; area gating belongs to quests in Phase 5.*
+Checkpoints, save/resurrection points, and Kintsugi services (`Decided (04_decisions D8)`). *`unlocks_scene_id` removed per §3f: restoring a shrine is a pure reward; area gating belongs to quests in Phase 5.*
 
 | Field | Type | Unit / Range | Role | Notes |
 | --- | --- | --- | --- | --- |
@@ -454,7 +454,7 @@ Default user preferences (copied to `user://settings.cfg` on first launch).
 | `quality_default_mode` | `enum` | `auto_gpu\|low\|medium` | `"auto_gpu"` (`Proposal (Q20)`) |
 | `text_size_pct` / `text_size_presets` | `int` / `array<int>` | percent | `100` / `[100, 125, 150]` (`Proposal (Q20)`) |
 | `high_contrast_telegraphs` | `bool` | — | `false` default; solid violet vs. dashed red when `true` (`Proposal (Q20)`) |
-| `camera_zoom_enabled_in_gameplay` | `bool` | — | `false` (`Proposal (Q1)`) |
+| `camera_zoom_enabled_in_gameplay` | `bool` | — | `false` (`Decided (04_decisions D1)`) |
 | `audio_bus_db` | `map<bus, float>` | dB (`-80..6`) | `{"Master": 0.0, "SFX": -4.0, "Music": -6.0}` (`SFX -4.0` from `sfx.gd:30` `POC HEAD 104a2b3`; `Music` `TBD`) |
 | `default_keybinds` | `map<action, array<string>>` | physical keys | `move_*`, `attack`, `block`, `dash (Space)`, `skill_1..3 (Q/E/R)`, `interact (F)`, `potion (G)`, `pause (Escape)` |
 
@@ -477,7 +477,7 @@ All **87** `@export` fields in `scripts/core/combat_tuning.gd` at `HEAD 104a2b3`
 | Group | Field (`combat_tuning.gd` at `HEAD 104a2b3`) | Destination | Reason |
 | --- | --- | --- | --- |
 | **Camera** | `camera_pitch_deg`, `camera_yaw_deg`, `camera_distance`, `camera_ortho_size`, `camera_follow_smoothing`, `camera_follow_max_offset` | **Stays in `tuning.tres`** | Camera framing & follow feel |
-| | `camera_zoom_min_size`, `camera_zoom_step` | **Stays in `tuning.tres` (dev tool)** | Dev/review zoom (`Proposal (Q1)`) |
+| | `camera_zoom_min_size`, `camera_zoom_step` | **Stays in `tuning.tres` (dev tool)** | Dev/review zoom (`Decided (04_decisions D1)`) |
 | **Arena** | `arena_half_extent` | **Moves to scene / arena metadata** | Per-scene geometry |
 | **Movement** | `move_speed`, `acceleration`, `deceleration`, `turn_speed_deg`, `vertical_speed_scale`, `aim_deadzone`, `jog_blend`, `loco_anim_rate`, `combat_stance_time` | **Stays in `tuning.tres`** | Movement & stance feel |
 | | `hero_idle_clip`, `hero_run_clip`, `hero_dash_clip`, `hero_combat_idle_clip`, `hero_block_clip` | **Stays in `tuning.tres` (or `assets.cfg`)** | Lab animation pickers |
@@ -489,7 +489,7 @@ All **87** `@export` fields in `scripts/core/combat_tuning.gd` at `HEAD 104a2b3`
 | | `sword_damage` | **Moves to `data/levels.json` (`hero_combat.combo_damage_mults`)** | Replaced by `1×/1.2×/2.4×` weapon-hit multiples |
 | | `crit_chance`, `crit_multiplier` | **Moves to `data/levels.json` (`hero_combat.*`)** | Balance (`0.15` / `1.6`), modified by Kintsugi affixes |
 | **Block** | `block_damage_mult` | **Moves to `data/levels.json` (`hero_combat.block_chip_mult`)** | HP loss is balance (per Claude §3c ruling) |
-| | `block_arc_deg`, `block_move_speed_mult`, `block_knockback` | **Stays in `tuning.tres`** | Block feel (`0.0`/`0.0` at `104a2b3` vs `0.35`/`2.0` at `1bb491d`, pending Q1) |
+| | `block_arc_deg`, `block_move_speed_mult`, `block_knockback` | **Stays in `tuning.tres`** | Block feel (`0.0`/`0.0` standing still at `104a2b3`, `Decided (04_decisions D1)`) |
 | *(New feel)* | *`block_gauge_refill_delay_s` (`1.0`), `_interval_s` (`2.0`), `_pct` (`0.15`)* | **Add to `tuning.tres`** | Block gauge refill cadence (per Claude §3c ruling) |
 | **Dash** | `dash_distance`, `dash_duration`, `dash_recovery`, `dash_cooldown` | **Stays in `tuning.tres`** | Roll feel (`1.5 m / 0.32 s / 0.08 s / 0.45 s`) |
 | *(Removed)* | *`dash_attack_cancel` (`1bb491d` only)* | **Already removed at `104a2b3`** | Roll is uninterruptible |
@@ -556,5 +556,6 @@ Plain JSON values and stable IDs only. Written atomically (`autosave.tmp` → re
 
 ## Changelog
 
+- **2026-12-13 (R4 fixes from `05_wave1_fixes_review.md`):** Relabelled all remaining `Proposal (Q1/Q5/Q13/Q14/Q18)` and `pending Q1` entries to `Decided (04_decisions D1/D5/D6/D8/D9)`; updated Boss 1 example `"clear_exp": 975` and Quest 1 example `"exp_reward": 345` (`D3`).
 - **2026-12-13 (`04_decisions.md` D1–D10 applied):** Marked JSON format as `Decided (04_decisions D10)` and updated `currency_name` to `"coins"` (`D7`).
 - **2026-12-13 (Wave 1 review fixes):** Recorded Claude's JSON format decision (§3a) and added 4 JSON implementation rules (float→int casting, export preset filter, `_provenance`, format scope); eliminated all duplicate fields (§3b: dropped `levels[].unlock_skill_id`, `levels[].unlock_gear_tier`, `items[].unlock_level`, and `bosses[].red_slam_iframe_window_s`; added `economy_rules.gear_tier_unlock_levels`); applied §3c rulings (`block_damage_mult` → `levels.hero_combat.block_chip_mult`; `monster_attack_duration/active_start` → `assets.cfg`); added `data/world.json` (§3e); applied §3f fixes (`slot: "ring"`, dropped Gilded `affix_count`, removed `shrines[].unlocks_scene_id`, labelled POC/TBD values, removed `"Ren"` / `"Shrine Cult Warden"` / `"Landing Shrine"` and marked quest/dialogue lines as examples); updated `CombatTuning` split to `HEAD 104a2b3`.

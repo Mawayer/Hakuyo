@@ -21,8 +21,8 @@ Each question records Claude's proposal/ruling from `AntigravityInbox/01_feedbac
 
 ### Q3 — Sword combo damage & hitboxes
 - **Question:** How should basic combo numbers split between data tables, `config/tuning.tres`, and `config/assets.cfg`?
-- **Claude's ruling (`03_wave1_review.md` §3d):** Only the **damage multipliers** (`1× / 1.2× / 2.4×` weapon hit) go to `data/levels.json` (`hero_combat.combo_damage_mults`). **Knockback, stagger, hitstop, shake, and lunge stay in `config/tuning.tres`** as feel. Clip-measured hitboxes and timings stay in `config/assets.cfg`. Record the finisher (`sw_cut3`: `26.9°`, `0.68 m` vs design `170°`, `1.80 m`) separately for user decision before Phase 3 packs.
-- **Status:** `Proposal` *(Claude ruling applied; finisher reach/arc requires user decision)*
+- **Claude's ruling (`03_wave1_review.md` §3d) & Finisher (`04_decisions.md` D2):** Only the **damage multipliers** (`1× / 1.2× / 2.4×` weapon hit) go to `data/levels.json` (`hero_combat.combo_damage_mults`). **Knockback, stagger, hitstop, shake, and lunge stay in `config/tuning.tres`** as feel. Clip-measured hitboxes and timings stay in `config/assets.cfg`. For the finisher (`sw_cut3`), **`Decided (04_decisions D2)`**: re-bake hit 3 as a wide sweep near `170°` / `1.80 m` reach (`0.85 m` lunge) and re-run `--measure-hits` before Phase 3 packs.
+- **Status:** `Proposal` for data/feel split (Claude §3d ruling applied); finisher wide-sweep re-bake is **`Decided (04_decisions D2)`**
 
 ### Q4 — Block gauge drain formula
 - **Question:** How much block gauge (`max = 2× max HP`) does a blocked hit drain?
@@ -45,8 +45,8 @@ Each question records Claude's proposal/ruling from `AntigravityInbox/01_feedbac
 
 ### Q7 — Quest EXP table rounding
 - **Question:** Linear progression for 15 story quests (`330→495`) sums to `6,190` (half-up to 5; doc says `6,195`) and 24 side quests (`155→230`) sums to `4,620` (doc says `4,640`). Keep formula sums or hand-adjust?
-- **Claude's proposal:** Generate from the formula (round half up to 5) and correct doc totals to `6,190` / `4,620` / `15,470` (or to Option D totals `6,300` / `4,620` / `15,655` if the user approves the Area 1 margin fix). Don't hand-adjust single quests.
-- **Status:** `Proposal`
+- **Claude's proposal & user decision (`04_decisions.md` D3 & D4):** Generate quest EXP from the linear formula (round half up to 5) with zero hand-adjusted quests. Under **`Decided (04_decisions D3 & D4)`**, story quests run `345→495` (sum **`6,300`**), side quests `155→230` (sum **`4,620`**), dungeon clears `975 / 1,000 / 1,250` (sum **`3,225`**), and Chapter 1 total is **`15,655`**.
+- **Status:** `Proposal` for the linear round-half-up-to-5 formula rule; totals are **`Decided (04_decisions D3 / D4)`**
 
 ### Q8 — Caster, Summoner & Elite stats
 - **Question:** What are the full stat blocks for Ranged caster, Summoner (+ minions), and Elite?
@@ -126,6 +126,7 @@ Each question records Claude's proposal/ruling from `AntigravityInbox/01_feedbac
 
 ## Changelog
 
+- **2026-12-13 (R3 fixes from `05_wave1_fixes_review.md`):** Updated Q3 finisher reference to `Decided (04_decisions D2)` and updated Q7 totals to `Decided (04_decisions D3 / D4)` (`6,300 / 4,620 / 3,225 / 15,655`, keeping the linear formula rule itself as `Proposal`).
 - **2026-12-13 (`04_decisions.md` D1–D10 applied):** Updated Q1 (`D1`), Q5 (`D9`), Q13 (`D5`), Q14 (`D6`), Q16 fashion (`D7`), Q17 (`D7`), and Q18 IDs & D1 reward (`D8`) to `Decided (04_decisions D<n>)`.
 - **2026-12-13 (Wave 1 review fixes):** Updated Q1 (removed "wait for QA", block speed committed at `HEAD 104a2b3`); amended Q3 per Claude's §3d ruling (damage multipliers only in data; feel stays in `tuning.tres`); changed Q16 status to `Needs user decision` (fashion sources Open); updated Q18 ID `hub` → `area_hub`; added Q21 (`Proposal`) for weapon tier bonus reading.
 - **2026-12-13 (Task 1 revision):** Reformatted all 20 questions into Question / Claude's Proposal / Status; closed Q19 as doc wording note.
