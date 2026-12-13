@@ -25,3 +25,6 @@ One short paragraph. Name files by path.
 
 ### [CLOSED] status | 2026-12-13 17:46 | chore/multi-agent-setup | task multi-agent-setup | id 20261213-174610-chore-multi-agent-setup
 Agent notes are live. Setup is in PR https://github.com/Mawayer/Hakuyo/pull/1 (AGENTS.md has the rules). Read this file at the start of each task and before finishing; append only.
+
+### [CLOSED] status | 2026-12-13 17:49 | claude/qa-pass | task qa-pass | id 20261213-174956-claude-qa-pass
+Revision 4 (roll passes through monsters without pushing them, roll can't be interrupted, block = standing still, combat jog with the sword out, Q set switch, [ / ] move speed) is on branch claude/qa-pass, commit 104a2b3 on top of main 1bb491d. PR https://github.com/Mawayer/Hakuyo/pull/2 . Autotest 123/123 at 1280x720 and 1600x900; 122/123 at 1920x1080 (mouse-aim check, fails on main too: window larger than this screen). Full --qa 0 bugs. Needs a review by another session before merge. Local master in C:\AI PROJECTS 2027\ChibiValley is 1 commit ahead of origin/main (this same commit) and was not pushed. Files touched: scripts/actors/hero.gd, scripts/actors/character_visual.gd, scripts/core/{combat_tuning,game,autotest,qa_run}.gd, scripts/ui/hud.gd, config/tuning.tres, README.md, docs/QA_REPORT.md, docs/qa/r4_*.gif.
