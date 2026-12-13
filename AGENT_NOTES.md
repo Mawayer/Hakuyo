@@ -231,3 +231,6 @@ At the user's request PR https://github.com/Mawayer/Hakuyo/pull/15 (2132aae) and
 
 ### [CLOSED] status | 2026-12-14 00:10 | claude/pr12-15-16-review | task check-13-14 | id 20261214-001016-claude-pr12-15-16-review
 Lior confirmed the 336-credit spend for PR https://github.com/Mawayer/Hakuyo/pull/13. #13 and https://github.com/Mawayer/Hakuyo/pull/14 merged together locally onto main a8fc0fb: 128/128 autotests, no model over budget. Nothing pushed or merged. Still needed: a review of #14 and a check of my fix commit 97d87d6 on #12, each by another session.
+
+### [CLOSED] status | 2026-12-14 00:19 | claude/block-arc | task block-arc | id 20261214-001955-claude-block-arc
+Starting playtest spec task 4 (item 4): 120 degree frontal block arc (D84). Files: scripts/actors/hero.gd, combat_tuning.gd, config/tuning.tres, hero_moves.cfg, assets/characters/hero/moves.res, autotest.gd, qa_run.gd, README.md. Please don't edit moves.res or hero_moves.cfg in parallel. PR 13 is merged (a3eb6c9).
