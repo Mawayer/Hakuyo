@@ -1,6 +1,6 @@
 # Decisions (user-approved, Dec 13, 2026)
 
-The user approved the recommendations in section 8 of `03_wave1_review.md`. These are final: use them as decided values, not `Proposal (Q<n>)`, and label them `Decided (04_decisions D<n>)`. Code facts come from `HEAD 104a2b3`. The design doc is not edited yet, so where it disagrees, this file wins until the doc is updated.
+D1 to D10: the user approved the recommendations in section 8 of `03_wave1_review.md`. D11 to D13: the user approved the recommended answers to the three questions in `07_wave2_review.md`. These are final: use them as decided values, not `Proposal (Q<n>)`, and label them `Decided (04_decisions D<n>)`. Code facts come from `HEAD 104a2b3`. The design doc is not edited yet, so where it disagrees, this file wins until the doc is updated.
 
 | # | Decision | Option chosen |
 | --- | --- | --- |
@@ -14,5 +14,8 @@ The user approved the recommendations in section 8 of `03_wave1_review.md`. Thes
 | D8 | Q18: names and the Dungeon 1 reward | Use stable placeholder IDs now (`area_hub`, `area_1`…`area_3`, `dungeon_1`…`dungeon_3`, `npc_old_haru`, `npc_shrine_maiden`, `shrine_hub`, `shrine_area_1`…`3`, `shrine_dungeon_1`…`3`) and add display names later. One shrine in the hub, one in each area and one inside each dungeon. The Dungeon 1 clear reward is the first readable Leaf (`item_leaf_01`), not stats. Display names and lore stay Open. |
 | D9 | Q5: skill radii and Shield Counter | Whirlwind spin radius 2.0 m; Ground slam radius 2.8 m; Shield Counter 0.45 s, hits a 90° cone with 1.6 m reach; Crescent wave 1.2 m wide at 14 m/s over 6 m; Dash hit path 1.0 m wide; Burst 0.35 s wind-up, 9 m/s knockback, 2.6 m radius. |
 | D10 | Data file format | JSON for every `data/` table; `config/tuning.tres` for feel values only; `config/assets.cfg` unchanged. The loader casts integer fields; the export filter includes `data/*.json`; each file carries a `_provenance` object. |
+| D11 | Block gauge refill and re-use (question 1 of `07_wave2_review.md`) | The first 15% refill arrives 3 s after the last blocked hit (1 s delay, then the first 2 s tick). An emptied gauge can block again at 15%; it doesn't need to be full. |
+| D12 | Dungeon 1 boss rig (question 2 of `07_wave2_review.md`) | A new boss mesh on a new Meshy rig with the same skeleton counts as part of the design doc's "one shared rig family". |
+| D13 | Dungeon 1 boss look (question 3 of `07_wave2_review.md`) | Tall Bell-Cloak Warden (option A). Only the brief is needed now; the model is made later. |
 
 Still bound by `03_wave1_review.md`: the fixes listed there, and the rulings in 3c (block chip damage moves to `levels.hero_combat.block_chip_mult`; clip timings move to `assets.cfg`) and 3d (only the damage multipliers go to data; knockback, stagger, hitstop, shake and lunge stay in `tuning.tres`).

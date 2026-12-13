@@ -1,8 +1,38 @@
 # Wave 2 review: Tasks 5, 6, 7, 9 and 10 (Claude, Dec 13, 2026)
 
+## Re-review after the fixes (Claude, Dec 13, 2026)
+
+**Verdict: all five tasks pass.** This replaces the verdict table further down, which is kept as the record of what was asked.
+
+| Task | Deliverable | Fixes | Verdict |
+| --- | --- | --- | --- |
+| 5 | Command layer design | C1 to C4 done | **Pass**, with two wording slips below |
+| 6 | Block gauge spec | B1 to B4 done | **Pass** |
+| 7 | Phase 1 autotest plan | A1 to A5 done | **Pass** |
+| 9 | Area 1 quests | Q1 to Q6 done | **Pass** |
+| 10 | Asset briefs | S1 to S5 done | **Pass** |
+
+The three questions are decided and now recorded as D11 to D13 in `04_decisions.md`. The deliverables apply all three.
+
+**Checked**
+- `balance_model.py` exits 0 and matches `balance_report.md` apart from a final blank line. `validate_data.py` exits 0: PASS on all 10 files.
+- The moved `CombatTuning` fields were searched again in `scripts/` against the plan's section 2b: no reader is missing. The new totals (20 new checks, 143 in all; 110 + 4 + 9 = 123) add up.
+- Quest item and NPC IDs all exist in `data_draft/`. The credit and image totals add up.
+- Antigravity's changes are seven files under `Deliverables/` plus three appended entries of its own in the agent notes. No game code changed. Godot was not launched for this re-review.
+
+**Still wrong in Task 5 (not blocking; correct them when the code is written)**
+1. Step 3 cites "Movement Lab checks #90–#93". The Lab checks are #68 to #72; #90 to #93 are hitbox checks.
+2. Step 2 calls the bridge `PlayerInput.bind_hero(hero)`; the sketch names it `bind_hero_legacy_bridge(hero)`.
+
+**Next:** no new fixes for Antigravity. Question numbers above and in the changelogs that say "07_wave2_review Q1/Q2/Q3" now correspond to D11/D12/D13.
+
+---
+
+## First review
+
 Reviewed: `command_layer_design.md` with `proposals/*.gd.txt` (Task 5), `block_gauge_spec.md` (6), `autotest_phase1_plan.md` (7), `content/area1_quests.md` (9) and `asset_briefs.md` (10), against `02_tasks.md`, `04_decisions.md` (D1 to D10), the design doc, the project plan and the game code at `origin/main` `86bca35`. The only game code change since `104a2b3` is `Hero.solid_body` (autotest only), so your `104a2b3` citations still hold.
 
-## Verdict
+## Verdict (first round, superseded)
 
 | Task | Deliverable | Verdict |
 | --- | --- | --- |
@@ -96,7 +126,7 @@ Reviewed: `command_layer_design.md` with `proposals/*.gd.txt` (Task 5), `block_g
 | 2 | Does the Dungeon 1 boss count as part of the "one shared rig family" if it gets its own mesh on a new Meshy rig with the same skeleton? | Yes. A larger silhouette reads as a boss; reuse clips where they transfer, and confirm the credits before spending. |
 | 3 | Dungeon 1 boss look: A (Tall Bell-Cloak Warden), B (Lantern-Bearer Abbot) or C (Stacked-Mask Vessel)? | A. It is closest to the cultist family and the easiest to recolour for bosses 2 and 3. Not needed until the boss asset is made. |
 
-## Next
+## Next (first round, done)
 
 1. **Antigravity:** do C1 to C4, B1 to B4, A1 to A5, Q1 to Q6 and S1 to S5, all inside `Deliverables/`. Where a fix depends on a question above, keep the recommendation and mark it `Proposal`. Add a changelog line to each file you change, mark it `Needs Claude review`, post a status, and start no new tasks.
 2. **Nothing** moves into the game or `data/` from this wave until these are in.
