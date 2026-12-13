@@ -26,10 +26,12 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 101 automatic checks (movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, dash, block and its held pose, jog speed and leg animation, Movement Lab, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 105 automatic checks (movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, shield-only blocking, jog speed and leg animation, Movement Lab, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--measure-hits` | Re-measures the attack clips (hit windows, reach, arc, the monster's hand path with its lunge) and writes them into `config/assets.cfg`. Run it after changing an attack clip, its `impact` time or the lunge. |
 | `--measure-hits --measure-shots=<dir>` | Also saves F2-view frames through every swing (sword cuts with the sword in hand, punches, the monster swipe). |
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
+| `--measure-hits --block-shots=<dir>` | F2 frames of the monster's swipe at a blocking hero: facing it (stopped at the shield) and turned away (hits the body). |
+| `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. Run `--measure-hits` afterwards. |
 | `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
 | `--autopilot` | The hero fights on its own (god mode). Combine with `--screenshot` for captures. |
@@ -47,9 +49,9 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | W A S D (or arrows) | Move, relative to the screen (W = up the screen) |
 | Mouse | Aim |
 | Left mouse | Attack: 3-hit sword combo (press again during a swing to chain; presses are buffered). The first attack draws the sword |
-| Right mouse (hold) | Shield block: the hero raises the buckler in front of the face and holds it there. Hits from the front do 20% damage and push you back a little (the shield recoils). A swipe that reaches the raised buckler is blocked too. Nothing from behind |
+| Right mouse (hold) | Shield block: the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). **Only what touches the shield is blocked**: 20% damage and a small push back, and the shield recoils. A swipe that misses the shield and reaches the body is a full hit, even while blocking (turned sideways, from behind) |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). Remembered between runs. The camera follows the hero further when zoomed in |
-| Space | **Dash** (the dodge): 2.6 m in 0.2 s in the move direction (or facing), invulnerable for all of it, passes through the monster; 0.45 s cooldown (the pip under the HP bar) |
+| Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll, and it passes through the monster; 0.45 s cooldown (the pip under the HP bar) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
@@ -67,11 +69,11 @@ The move set is exactly three things: the **3-hit combo**, the **dash** and the 
 
 **Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (4 s): the sword is in the hand and standing still plays the combat idle (`idle_stance`, sword forward, shield up). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
 
-**Attack sets.** *Sword* (default) is a weighted 3-hit combo: two cuts from a triple combo, then an overhead finisher. Each blow lands 0.3-0.5 s after the click and a hit lasts 0.6-0.8 s (at `attack_speed_sword` 1.1). *Unarmed* (pick it in the Lab) is the old fast set as punches (impact 0.09 s after the click) with fist hitboxes; the sword stays on the back. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
+**Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left, a backhand return cut left to right, then an overhead chop with a step in. Hits 1 and 2 land 0.20 s after the click and take 0.45 s; the finisher lands at 0.28 s and takes 0.60 s (at `attack_speed_sword` 1.0). *Unarmed* (pick it in the Lab) is the old fast set as punches (impact 0.09 s after the click) with fist hitboxes; the sword stays on the back. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
 
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases, then **winds up for 0.7 s** while a violet sector fills on the floor. It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window). When it dies: slow motion, dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
-**HUD**: portrait, HP bar (top left) with the dash pip under it (empties when you dash, refills over the cooldown, flashes when ready), monster bar (top centre); both bars have a pale "ghost" bar that shows the damage just taken before draining. Combo counter on the right. When the hero dies: "Enter / F5 restart".
+**HUD**: portrait, HP bar (top left) with the roll pip under it (empties when you roll, refills over the cooldown, flashes when ready), monster bar (top centre); both bars have a pale "ghost" bar that shows the damage just taken before draining. Combo counter on the right. When the hero dies: "Enter / F5 restart".
 
 ### What cancels what
 
@@ -94,14 +96,14 @@ Press **F1** while playing. A panel opens on the right; the monster waits (passi
 
 **Movement tab**
 - **Sliders** (all live): move speed, acceleration, deceleration, turn speed, **jog blend**, leg animation rate, dash distance, dash time, dash recovery, dash cooldown.
-- **Pickers**: calm idle clip (`idle_calm` default, `idle_hip`, `idle_relaxed`, `idle_ready`, `idle_look`, `idle_free`, `idle_stance`, `idle_axe`, and the old crouched `idle_combat`), the run clip the jog mixes with (`run`, `run2`, `run3`), and the dash clip (`dash_a` default, `dash_b`, or the old `roll`).
+- **Pickers**: calm idle clip (`idle_calm` default, `idle_hip`, `idle_relaxed`, `idle_ready`, `idle_look`, `idle_free`, `idle_stance`, `idle_axe`, and the old crouched `idle_combat`), the run clip the jog mixes with (`run`, `run2`, `run3`), and the dash clip (`roll` default, or the straight dashes `dash_a`, `dash_b`).
 
 **Combat tab**
 - **Sliders**: sword attack speed, punch speed, combat stance time.
 - **Attack set**: sword / unarmed.
-- **Sword hit 1 / 2 / 3**: any `sw_` entry: `sw_tri1`, `sw_tri2`, `sw_tri3` (the three cuts of the triple combo), `sw_across`, `sw_backcut`, `sw_overhead` (custom cuts), `sw_chop`.
+- **Sword hit 1 / 2 / 3**: any `sw_` entry: `sw_cut1`, `sw_cut2`, `sw_cut3` (the hand-made cuts, default), and the earlier Meshy ones `sw_tri1`, `sw_tri2`, `sw_tri3` (the three cuts of the triple combo), `sw_across`, `sw_backcut`, `sw_overhead` (custom cuts), `sw_chop`.
 - **Combat idle**: the idle while the sword is drawn (`idle_stance` default).
-- **Block clip**: `block5` (default), `block3`, `block_parry`, `block_guard` (the old one). Each has a hold frame in `block_clips` in `assets.cfg`.
+- **Block clip**: `shield_block` (hand-made, default), `block5`, `block3`, `block_parry`, `block_guard` (the old one). Each has a hold frame in `block_clips` in `assets.cfg`.
 
 - **Readout**: speed right now, the walk/run mix at top speed, and steps per second.
 - **Save** writes the values into `config/tuning.tres` (the new defaults). **Copy values** puts a short text block on the clipboard: paste it to me and I'll set exactly that. **Reset** goes back to the values the game started with.
@@ -115,7 +117,8 @@ What you see hit is what hits:
 - **Bodies** are capsules from just below the Hips bone to the top of the head, following the animation every tick (hero radius 0.26 m, monster 0.34 m; `hurt_radius` in `assets.cfg`).
 - **The sword** is a line from just above the hilt to the tip, taken from the real sword mesh (0.40 m), 0.05 m thick, following the hand. Each physics tick, the blade's move from last tick to this one is swept in 4 steps against every body capsule, plus the path of the tip between them, so a fast swing can't pass through a body between ticks.
 - **Punches** (unarmed set) use the right forearm-to-hand line, extended 0.08 m, 0.09 m thick.
-- **The monster's swipe** is its left forearm-to-mitten line (extended 0.12 m, 0.12 m thick), swept the same way against your body, and against your buckler while you block.
+- **The monster's swipe** is its left forearm-to-mitten line (extended 0.12 m, 0.12 m thick), swept the same way against your body.
+- **The shield** (while blocking) is a flat disc, 0.19 m radius, at the buckler's centre, facing out of its face (`shield_radius` in `assets.cfg`). The swipe is tested against it first: if it touches the disc, or reaches the body *through* it (the shield sits between the hand and the body's centre line), it is blocked. Otherwise a body hit is a hit. F2 draws the disc with its facing: cyan while blocking, faint grey otherwise, yellow at the spot where it just stopped a hit.
 - **When** the blade can hit comes from the animation itself: `--measure-hits` steps each attack clip, follows the blade tip and writes `hit_start` / `hit_end` into `assets.cfg`. That span runs from the reviewed impact frame back to where the cut starts and forward through the follow-through, while the tip moves at least 40% / 25% of its speed at impact. It ends at most 0.3 s after impact. The tool also writes the swing's reach, arc and height, which shape the slash trail and the monster's floor warning.
 - Animation runs on the physics tick (120 per second), so the pose the hit check reads is exactly the pose of that tick, at any frame rate.
 
@@ -123,25 +126,26 @@ Measured (blade tip from the hero's centre, before the lunge):
 
 | Swing | Hit window (clip s) | Tip reach | Notes |
 |---|---|---|---|
-| sw_tri1 (sword hit 1) | 0.683-0.842 | 0.54 m | low left-to-right cut |
-| sw_tri2 (sword hit 2) | 1.458-1.850 | 0.75 m | high right-to-left backhand |
-| sw_overhead (finisher) | 1.092-1.342 | 0.80 m | overhead downward chop |
-| sw_tri3 / sw_across / sw_backcut / sw_chop | see `assets.cfg` | 0.64-0.73 m | other Lab choices |
+| sw_cut1 (sword hit 1) | 0.150-0.233 | 0.82 m | flat forehand cut, right to left, belly/chest height |
+| sw_cut2 (sword hit 2) | 0.158-0.242 | 0.80 m | backhand return cut, left to right, a little higher |
+| sw_cut3 (finisher) | 0.233-0.292 | 0.71 m | overhead chop down in front, with a step in |
+| sw_tri1-3 / sw_overhead / sw_across / sw_backcut / sw_chop | see `assets.cfg` | 0.54-0.80 m | earlier Meshy cuts, still in the Lab |
 | punch1 / punch2 / punch3 | 0.575-1.000 / 0.433-0.708 / 1.042-1.383 | 0.45-0.47 m | fist, unarmed set |
 | monster swipe | 0.225-0.408 | 0.47 m (0.92 m with the lunge) | left mitten sweeps from its left to its right |
 
-The autotest proves it in the running game. It does this for all six combo hits, the three sword cuts and the three punches. For each swing it first swings with nothing in range and records where the blade really went. Then it checks four placements:
+The autotest proves it in the running game, for the three sword cuts and the three punches. For each swing it first swings with nothing in range and records where the blade really went. Then it checks four placements:
 - a body 0.12 m inside that reach **is** hit;
 - 0.12 m past it is **not**;
 - a body behind the hero is not;
 - a body on the side the swing never covers is not, even at a distance that would be hit in front.
 
-For the monster: an idle hero 0.12 m inside the hand's reach is hit, one 0.3 m past it is not, and a dashing hero is not.
+For the monster: an idle hero 0.12 m inside the hand's reach is hit, one 0.3 m past it is not, and a rolling hero is not. Against a blocking hero the same swipe is blocked when the hero faces it, but hits when the hero is turned 100° (shield on the far side) or has its back to it.
 
 ## Tuning
 
 - **`config/tuning.tres`**: every feel value (camera, movement, combat, monster AI, feel, quality). Edit it in the Godot Inspector or a text editor, then press **F6** in game to apply it live. Times are in seconds, distances in metres.
-- **`config/assets.cfg`**: model, prop and texture paths, prop offsets, facing offsets, hurtbox sizes, the monster's hand hitbox, the shield sphere, gait phases and the clip map. Attack entries (`sw_*`, `punch*`) have `start`, `impact`, `chain`, `move_cancel` and `end` times in clip seconds, reviewed by eye. The clip plays at its set's speed times the entry's `speed`, and the attack's timing follows from those times: impact at (impact - start) / speed after the click, and so on. `attack_sets` lists the unarmed combo; `block_clips` gives each block clip's `start` and `hold` frame. The sword's back position is `sheath_*` under `[prop_sword]`. The measured `hit_start`, `hit_end`, `reach`, `arc_deg` and so on are written by `--measure-hits`. An empty or missing path uses a built-in placeholder and logs a warning.
+- **`config/assets.cfg`**: model, prop and texture paths, prop offsets, facing offsets, hurtbox sizes, the monster's hand hitbox, the shield disc, gait phases and the clip map. `extra_anims` under `[hero]` adds the hand-made moves (`moves.res`) to the model's clips. Attack entries (`sw_*`, `punch*`) have `start`, `impact`, `chain`, `move_cancel` and `end` times in clip seconds, reviewed by eye. The clip plays at its set's speed times the entry's `speed`, and the attack's timing follows from those times: impact at (impact - start) / speed after the click, and so on. `attack_sets` lists the unarmed combo; `block_clips` gives each block clip's `start` and `hold` frame (the hand-made `shield_block` also has `sway`, the breathing range after `hold`, and `recoil`, the part played once when the shield stops a hit). The sword's back position is `sheath_*` under `[prop_sword]`. The measured `hit_start`, `hit_end`, `reach`, `arc_deg` and so on are written by `--measure-hits`. An empty or missing path uses a built-in placeholder and logs a warning.
+- **`config/hero_moves.cfg`**: the hand-made moves as key poses (see below). Edit, then run `--bake-moves` and `--measure-hits`.
 - **`assets/sfx/*.wav`**: placeholder sounds, generated by `tools/gen_sfx.gd`. Replace any file with a real sound of the same name; the code only knows event names. A missing file is silent (one warning).
 - The lighting is "painted": characters use `shaders/toon.gdshader`, lit by the global `sun_direction`, `sun_color` and `shade_color` (Project Settings > Shader Globals). The `SunLight` node's `light_from` sets the direction.
 
@@ -157,7 +161,7 @@ Current movement and camera values:
 | `move_speed` | 3.0 | Top speed (m/s): a jog. |
 | `jog_blend` | 0.6 | Legs at top speed: 0 = walk clip, 1 = run clip, between = a jog. |
 | `loco_anim_rate` | 1.0 | Leg speed multiplier (1 = feet matched to the ground speed). |
-| `hero_idle_clip` / `hero_run_clip` / `hero_dash_clip` | idle_calm / run / dash_a | Which clips are used (the Lab's pickers). |
+| `hero_idle_clip` / `hero_run_clip` / `hero_dash_clip` | idle_calm / run / roll | Which clips are used (the Lab's pickers). |
 | `acceleration` / `deceleration` | 32 / 45 | How snappy starting and stopping feel. |
 | `turn_speed_deg` | 720 | Turning speed toward the move direction. |
 | `vertical_speed_scale` | 1.0 | Raise it (for example 1.15) if moving up and down the screen feels slower than sideways. |
@@ -168,20 +172,20 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | Value | Default | Effect |
 |---|---|---|
 | `attack_set` | sword | sword or unarmed. |
-| `sword_combo` | sw_tri1, sw_tri2, sw_overhead | The three sword hits (entries in `assets.cfg`). |
-| `attack_speed_sword` / `attack_speed_unarmed` | 1.1 / 1.0 | Clip playback speed per set (higher = faster swings). |
+| `sword_combo` | sw_cut1, sw_cut2, sw_cut3 | The three sword hits (entries in `assets.cfg`). |
+| `attack_speed_sword` / `attack_speed_unarmed` | 1.0 / 1.0 | Clip playback speed per set (higher = faster swings). |
 | `sword_damage` / `combo_damage` | 14, 16, 30 / 10, 12, 24 | Damage per hit. |
 | `sword_knockback` / `combo_knockback` | 3, 3.5, 8 / 2.5, 3, 7.5 | Push on the target (m/s). |
 | `sword_stagger` / `combo_stagger` | 0.32, 0.34, 0.7 / 0.28, 0.28, 0.6 | How long the target staggers. |
 | `sword_hitstop` / `combo_hitstop` | 0.06, 0.07, 0.11 / 0.05, 0.06, 0.09 | Freeze frame on hit (s). |
 | `sword_shake` / `combo_shake` | 0.25, 0.3, 0.6 / 0.22, 0.26, 0.55 | Camera shake per hit (0-1), times `shake_scale`. |
-| `sword_lunge_distance` / `combo_lunge_distance` | 0.35, 0.4, 0.6 / 0.45, 0.5, 0.85 | Forward step per hit (m); it arrives together with the blow. |
+| `sword_lunge_distance` / `combo_lunge_distance` | 0.25, 0.3, 0.45 / 0.45, 0.5, 0.85 | Forward step per hit (m); it arrives together with the blow. |
 | `input_buffer_time` | 0.25 | How long a press is remembered. |
 | `aim_assist_deg` | 25 | Attack snaps up to this far toward an enemy in front. |
-| `block_damage_mult` / `block_arc_deg` | 0.2 / 150 | Chip damage while blocking; blocked arc. |
+| `block_damage_mult` / `block_arc_deg` | 0.2 / 150 | Chip damage on a blocked hit. The arc is only used by the placeholder model, which has no shield: with the buckler, only what touches it is blocked. |
 | `block_move_speed_mult` / `block_knockback` | 0.35 / 2.0 | Walk speed while blocking; push-back on a blocked hit. |
-| `dash_distance` / `dash_duration` | 2.6 m / 0.2 s | Dash length and time (invulnerable for all of it). |
-| `dash_recovery` / `dash_cooldown` | 0.1 s / 0.45 s | Short slow-down after it; wait before the next dash. |
+| `dash_distance` / `dash_duration` | 1.5 m / 0.32 s | Roll length and time (invulnerable for all of it). |
+| `dash_recovery` / `dash_cooldown` | 0.08 s / 0.45 s | Short slow-down after it; wait before the next dash. |
 | `dash_attack_cancel` | 0.14 | From this time an attack can cut the dash short. |
 | `hero_hurt_iframes` | 0.8 | Invulnerable after being hit (no stun-lock). |
 | `monster_stagger_immunity` | 0.6 | Monster cannot be re-staggered this soon (finishers still stagger). |
@@ -216,6 +220,8 @@ Measured with `--benchmark` on this PC (Intel UHD Graphics, integrated), 15 s of
 | Medium (outline, MSAA 2x, full scale) | 1920x1080 | 118 | 40 | 31.0 ms | 54 | 46k |
 | Low, fullscreen (3D capped to 1080p) | 2560x1440 | 111-134 | 55-65 | 22 ms | 50 | 26k |
 
+Revision 3 build (hand-made moves, shield disc, roll), 20 s per quality at 1920x1080: Low avg 225 FPS, 1% low 97, worst frame 13.5 ms; Medium avg 116, 1% low 43. Draw calls 45 / 50, triangles 24k / 46k.
+
 Revision 2 build (sheath, idle blend, sword clips), 20 s per quality at 1920x1080: Low avg 217 FPS, 1% low 99, worst frame 14 ms; Medium avg 111, 1% low 53. A run started right after other Godot instances finished gave Low avg 174 / 1% low 70, still above 60. Draw calls (44 / 48) and triangles (24k / 46k) did not change.
 
 - **Low holds well above 60 FPS at 1080p on integrated graphics**, including its 1% lows, which is the Low target.
@@ -230,17 +236,19 @@ Made with Meshy from the concept images (full log with task ids and prompts in `
 
 | Model | Triangles | Clips |
 |---|---|---|
-| Hero (silver hair, red scarf) | ~12k | idles: idle_calm (default), idle_hip, idle_relaxed, idle_ready, idle_look, idle_free, idle_combat (the old crouched one), idle_stance (combat idle, custom), idle_axe; walk, run, run2, run3; sword: sw_triple, sw_attack, sw_double, sw_judgment, sw_thrust, sw_upward, sw_combo, sw_combo1, sw_combo2, cut_across, cut_back, cut_overhead (the last three custom); punch1, punch2, punch3 (the old slashes); blocks: block5 (default), block2-block10, block_parry, block_brace (custom), block_guard (the old one); dash_a (default), dash_b, roll; hurt, death |
+| Hero (silver hair, red scarf) | ~12k | idles: idle_calm (default), idle_hip, idle_relaxed, idle_ready, idle_look, idle_free, idle_combat (the old crouched one), idle_stance (combat idle, custom), idle_axe; walk, run, run2, run3; sword: sw_triple, sw_attack, sw_double, sw_judgment, sw_thrust, sw_upward, sw_combo, sw_combo1, sw_combo2, cut_across, cut_back, cut_overhead (the last three custom); punch1, punch2, punch3 (the old slashes); blocks: block5, block2-block10, block_parry, block_brace (custom), block_guard (the old one); dash_a, dash_b, roll (default dash); hurt, death. Hand-made (`moves.res`, baked from key poses): sword_cut1, sword_cut2, sword_cut3, shield_block (all defaults) |
 | Hooded cultist monster | ~8k | idle, walk, run, attack (hand swipe), hurt, death |
 | Sword (right hand) | ~2k | - |
 | Buckler (left hand, made from a text prompt: dark metal, red ring) | ~2k | - |
 
-Nothing from the planned clip list is missing. All clips play in place: root motion is removed at load and the code moves the characters, so distances always match the tuning values. The dash clip is stretched to the dash time plus recovery, the hurt clip to the hurt time, and attack clips play at their set's speed (timing from the clip entries in `assets.cfg`).
+**Hand-made moves.** The Meshy sword and block clips were made for normal proportions; on the chibi body they twisted, crouched and swung the arms past the big head. So the sword cuts and the shield block are built here from key poses. `config/hero_moves.cfg` lists, per move, keys with a time and an ease, and for each key the right-hand position and blade direction, the shield's centre and facing, and the body (hips drop, step, spine twist, lean, head turn), all in the hero's own space in metres. `tools/pose_baker.gd` (`--bake-moves`) solves each key on the real skeleton: two-bone IK for each arm with an elbow hint, the hand turned so the real blade (the same line the hitbox uses) points along the key's blade direction and the real buckler faces where asked, the forearm sharing the wrist's twist, the legs kept on the combat stance's feet. Every move starts and ends on the combat stance pose. It samples at 60 fps and writes an AnimationLibrary that the game merges into the model's clips. `--verify` showed every key solved exactly (blade 0° off, shield within 2 cm).
+
+Nothing from the planned clip list is missing. All clips play in place: root motion is removed at load and the code moves the characters, so distances always match the tuning values. The roll plays its tumble (0.25-1.6 s of the clip) stretched to the roll time plus recovery, the hurt clip to the hurt time, and attack clips play at their set's speed (timing from the clip entries in `assets.cfg`).
 
 ## Project layout
 
 ```
-config/       tuning.tres, assets.cfg
+config/       tuning.tres, assets.cfg, hero_moves.cfg
 assets/       characters (hero.glb, monster.glb), props (sword.glb, buckler.glb), sfx/*.wav,
               SOURCES.md (every Meshy task id, prompt and credit), */source/ approved raw downloads
 references/   concept images (hero, monster, sword, arena framing)
@@ -248,7 +256,8 @@ scenes/       main.tscn and actor/FX scenes
 scripts/      core/ (game, time manager, camera, fx, sfx, benchmark, autotest, measure_hits),
               actors/ (hero, monster, character visual, hitbox, hitbox debug view), ui/ (hud, movement lab)
 shaders/      floor grid, background gradient, toon, outline, slash arc, ring, telegraph, blob shadow
-tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (gait phase of each clip)
+tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (gait phase of each clip),
+              pose_baker.gd (bakes the hand-made moves from config/hero_moves.cfg)
 ```
 
 ## Build log
@@ -273,22 +282,28 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
     - **Block:** a real shield raise that holds its pose and recoils when hit.
     - **Camera:** zoom with the wheel or `=` / `-`.
     - **Lab:** Combat tab.
+12. Revision 3:
+    - **Hand-made moves:** sword cuts and shield block built from key poses for the chibi body (`config/hero_moves.cfg`, `tools/pose_baker.gd`, `--bake-moves`) instead of retargeted Meshy clips; reviewed in close-ups from front, side, behind and the game camera.
+    - **Faster attacks:** blows land 0.20 / 0.20 / 0.28 s after the click (were 0.32-0.50 s).
+    - **Shield:** held straight out in front of the chest; only a swipe that touches the shield disc is blocked (F2 draws it).
+    - **Roll:** the dodge is a short 1.5 m roll in 0.32 s, untouchable throughout.
 
 ## Acceptance checklist
 
-Checked automatically (`--autotest`, 101 checks, all passing at 1280x720, 1600x900 and 1920x1080) or by the benchmark:
+Checked automatically (`--autotest`, 105 checks, all passing at 1280x720, 1600x900 and 1920x1080) or by the benchmark:
 
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets
-- [x] Sword blows land 0.2 s or more after the click and each hit lasts 0.55 s or more; punches stay quick
+- [x] Sword blows land 0.15-0.3 s after the click; punches stay quick
 - [x] Combat stance: an attack at nothing draws the sword and switches to the combat idle; it runs out back to calm with the sword on the back; a monster's wind-up draws it; unarmed never takes the sword out
-- [x] Block raises the shield and holds that pose
+- [x] Block raises the shield and holds that pose (within its breathing sway)
 - [x] Zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
-- [x] Dash ~2.6 m with i-frames and cooldown; passes through the monster; cancels an attack's recovery
-- [x] Plain block: front only, chip damage, no slow motion; holding block stops the monster's real swipe
+- [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster; cancels an attack's recovery
+- [x] Plain block: a hit on the shield is blocked with chip damage and no slow motion; a hit that misses the shield still hurts; holding block stops the monster's real swipe
+- [x] Shield-only blocking with the real swipe: facing it = blocked; turned 100° (shield out of its path) = hit; back to it = hit
 - [x] Only attack, dash and block exist: no Q/E/R inputs, no mana, no stunned state
 - [x] Top speed 3.0 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
-- [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a dashing hero; its floor warning matches the real reach
+- [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a rolling hero; its floor warning matches the real reach
 - [x] Hurt i-frames prevent stun-lock
 - [x] Monster chases, shows the telegraph during the wind-up, and its real attack hits an idle hero
 - [x] Monster death, no hits while dead, respawn with full HP away from the hero, spawn immunity
@@ -300,7 +315,7 @@ Check by hand (needs a person playing):
 - [ ] 5-minute session with no crash or stuck state (play, die, restart with Enter, pause with Esc, alt-tab)
 - [ ] Hits feel heavy: hit stop, shake, flash, sparks, numbers, sounds; the finisher feels stronger
 - [ ] The jog and idle look right (F1 to adjust, then Copy values or Save)
-- [ ] The sword combo feels weighty; the combat stance, sheathing and block look right (F1 Combat tab to swap clips and speeds)
+- [ ] The hand-made cuts, the shield block and the roll look right in play; the sword combo feels good at the new speed; the combat stance and sheathing look right (F1 Combat tab to swap clips and speeds)
 - [ ] The wind-up telegraph is readable and the punish window after the swipe feels fair
 - [ ] Mouse aim feels right at 1600x900, 1920x1080 and fullscreen (F2 shows the aim point)
 - [ ] F4 Low/Medium, F6 live tuning reload, F7/F8/F9, F11, F12 all work

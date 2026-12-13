@@ -333,17 +333,27 @@ func _sweep_hand(active: bool) -> void:
 	var h := _hero_ref()
 	if active and not _hit_done and not _prev_hand.is_empty() and h:
 		var contact: Variant = null
-		var sh: Array = h.shield_sphere()  # a raised shield is in front of the body: test it first
+		var on_shield := false
+		var sh: Array = h.shield_disc()  # a raised shield is in front of the body: test it first
 		if not sh.is_empty():
-			contact = Hitbox.sweep(_prev_hand[0], _prev_hand[1], seg[0], seg[1], seg[2], sh[0], sh[0], sh[1])
+			contact = Hitbox.sweep_disc(_prev_hand[0], _prev_hand[1], seg[0], seg[1], seg[2], sh[0], sh[1], sh[2])
+			on_shield = contact != null
 		if contact == null:
 			var cap: Array = h.hurt_capsule()
 			contact = Hitbox.sweep(_prev_hand[0], _prev_hand[1], seg[0], seg[1], seg[2], cap[0], cap[1], cap[2])
+			# the body sits behind the raised shield: a hand that reaches it through the
+			# shield (shield between the hand and the body's centre line) is stopped by it
+			if contact != null and not sh.is_empty():
+				var axis_pt: Vector3 = Hitbox.closest_points(contact, contact, cap[0], cap[1])[1]
+				var through: Array = Hitbox.seg_disc(contact, axis_pt, sh[0], sh[1], sh[2])
+				if float(through[0]) <= float(seg[2]):
+					on_shield = true
+					contact = through[1]
 		if contact != null:
 			debug_hits.append(contact)
 			if debug_hits.size() > 4:
 				debug_hits.remove_at(0)
-			_try_hit_hero(contact)
+			_try_hit_hero(contact, on_shield)
 	_prev_hand = seg
 
 
@@ -351,10 +361,14 @@ func _sweep_hand(active: bool) -> void:
 func _fallback_hit() -> void:
 	var h := _hero_ref()
 	if h and CombatMath.in_arc(global_position, _attack_dir, h.global_position, Hero.RADIUS, 1.35, 110.0):
-		_try_hit_hero(h.global_position + Vector3(0, CHEST_HEIGHT, 0))
+		# no hand to sweep: a raised shield facing this monster stops it
+		var sh: Array = h.shield_disc()
+		var to_me := CombatMath.flat(global_position - h.global_position).normalized()
+		var on_shield := not sh.is_empty() and CombatMath.flat(sh[1]).normalized().dot(to_me) > 0.5
+		_try_hit_hero(h.global_position + Vector3(0, CHEST_HEIGHT, 0), on_shield)
 
 
-func _try_hit_hero(contact: Vector3) -> void:
+func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
 	var t := Game.tuning
 	var h := _hero_ref()
 	if h == null:
@@ -373,6 +387,7 @@ func _try_hit_hero(contact: Vector3) -> void:
 	hit.hitstop = t.monster_hitstop
 	hit.shake = t.monster_shake
 	hit.contact = contact
+	hit.on_shield = on_shield
 	var result := h.receive_hit(hit)
 	if result == &"evaded":
 		_hit_done = false  # a dash through the swipe does not use it up

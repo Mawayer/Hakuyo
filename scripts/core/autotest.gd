@@ -129,7 +129,7 @@ func _tap(action: StringName) -> void:
 	Input.action_release(action)
 
 
-func _monster_hit(monster: Monster, hero: Hero) -> HitInfo:
+func _monster_hit(monster: Monster, hero: Hero, on_shield := false) -> HitInfo:
 	var h := HitInfo.new()
 	h.attacker = monster
 	h.source_pos = monster.global_position
@@ -138,6 +138,7 @@ func _monster_hit(monster: Monster, hero: Hero) -> HitInfo:
 	h.knock_dir = CombatMath.flat(hero.global_position - monster.global_position).normalized()
 	h.stagger = 0.3
 	h.kind = &"monster"
+	h.on_shield = on_shield
 	return h
 
 
@@ -182,7 +183,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	# --- sword swings are weighted: the blow lands well after the click
 	for i in 3:
 		var at := hero.attack_times(i)
-		_check(at[0] >= 0.2 and at[3] >= 0.55, "sword hit %d (%s): impact %.2f s after the click (>= 0.2), lasts %.2f s (>= 0.55)" % [
+		_check(at[0] >= 0.15 and at[0] <= 0.3 and at[3] >= 0.4, "sword hit %d (%s): impact %.2f s after the click (0.15-0.3), lasts %.2f s (>= 0.4)" % [
 				i + 1, hero.combo_entries()[i], at[0], at[3]])
 	t.attack_set = "unarmed"
 	var pt := hero.attack_times(0)
@@ -261,14 +262,14 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	await _seconds(t.dash_cooldown + 0.1)
 	# --- dash passes through the monster's body
 	await _place(hero, monster, cam)
-	hero.global_position = Vector3(0, 0, 1.2)
+	hero.global_position = Vector3(0, 0, 0.8)
 	monster.global_position = Vector3(0, 0, 0)
 	hero.reset_physics_interpolation()
 	monster.reset_physics_interpolation()
 	await _frames(2)
 	await _tap(&"dash")  # no move key: dashes the way the hero faces (-Z, at the monster)
 	await _seconds(t.dash_duration + t.dash_recovery + 0.05)
-	_check(hero.global_position.z < -0.7, "dash goes through the monster (hero z %.2f)" % hero.global_position.z)
+	_check(hero.global_position.z < -0.45, "the roll goes through the monster (hero z %.2f)" % hero.global_position.z)
 	await _seconds(t.dash_cooldown)
 	# --- dash cancels an attack's recovery
 	await _place(hero, monster, cam)
@@ -293,18 +294,26 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	var bt0 := hero.visual.current_time()
 	await _seconds(0.6)
 	var bt1 := hero.visual.current_time()
-	_check(absf(bt0 - float(bc.hold)) < 0.05 and absf(bt1 - float(bc.hold)) < 0.05,
+	var sway := float(bc.get("sway", 0.025))
+	_check(bt0 >= float(bc.hold) - 0.01 and bt0 <= float(bc.hold) + sway + 0.01 and bt1 >= float(bc.hold) - 0.01 and bt1 <= float(bc.hold) + sway + 0.01,
 			"block raises the shield and holds that pose (clip time %.2f then %.2f, hold %.2f)" % [bt0, bt1, bc.hold])
 	# the camera followed meanwhile: point the mouse at the monster again
 	Input.warp_mouse(get_viewport().get_screen_transform() * cam.unproject_position(monster.global_position))
 	await _seconds(0.3)
-	r = hero.receive_hit(_monster_hit(monster, hero))
+	r = hero.receive_hit(_monster_hit(monster, hero, true))
 	var chip := hero.max_hp - hero.hp
 	_check(r == &"blocked" and absf(chip - 10.0 * t.block_damage_mult) < 0.01,
-			"front hit while blocking = blocked, chip damage %.1f (%s)" % [chip, r])
+			"hit on the raised shield = blocked, chip damage %.1f (%s)" % [chip, r])
 	_check(is_equal_approx(Engine.time_scale, 1.0), "plain block: no slow motion (%.2f)" % Engine.time_scale)
-	r = hero.receive_hit(_monster_hit(monster, hero))
+	r = hero.receive_hit(_monster_hit(monster, hero, true))
 	_check(r == &"blocked", "block holds against a second hit (%s)" % r)
+	var hp_side := hero.hp
+	r = hero.receive_hit(_monster_hit(monster, hero, false))
+	_check(r == &"hit" and hero.hp <= hp_side - 9.0, "while blocking, a hit that misses the shield and reaches the body still hurts (%s)" % r)
+	await _seconds(t.hero_hurt_iframes + 0.1)
+	hero._iframes = 0.0
+	hero._enter_block()
+	await _frames(3)
 	hero.facing_yaw = PI  # face away from the monster
 	await _frames(2)
 	var hp_before := hero.hp
@@ -482,6 +491,14 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(tele_reach >= mreach + hand_r + hero_r - 0.03 and tele_reach <= mreach + hand_r + hero_r + 0.1,
 			"floor warning matches the real swipe (warning %.2f m = hand %.2f + hand radius %.2f + body %.2f)" % [tele_reach, mreach, hand_r, hero_r])
 	_check(monster.attack_range() < mreach + hand_r + hero_r, "monster only swings when it can connect (range %.2f m)" % monster.attack_range())
+	# --- the shield blocks only what touches it: the same swipe at a blocking hero
+	var bpos := mdir * (mreach + hand_r + hero_r - 0.12)
+	res = await _monster_swipe_block(hero, monster, cam, bpos, 0.0)
+	_check(res == &"blocked", "blocking hero facing the swipe: it meets the shield and is blocked (%s)" % res)
+	res = await _monster_swipe_block(hero, monster, cam, bpos, 100.0)
+	_check(res == &"hit", "blocking hero turned so the shield is out of the swipe's path: it reaches the body and hits (%s)" % res)
+	res = await _monster_swipe_block(hero, monster, cam, mdir * (mreach + hand_r + hero_r - 0.3), 180.0)
+	_check(res == &"hit", "blocking hero with its back to the swipe: hit (%s)" % res)
 	t.monster_windup_turn_deg = turn
 	hero.collision_layer = 2
 	t.aim_assist_deg = assist
@@ -582,6 +599,39 @@ func _monster_swipe_result(hero: Hero, monster: Monster, cam: Camera3D, hero_pos
 		hero._buffer_age = 0.0
 		hero._dash_cd = 0.0
 	await _until_swipe_done(monster)
+	monster.attack_landed.disconnect(cb)
+	if results.has(&"hit"):
+		return &"hit"
+	return results[0] if not results.is_empty() else &""
+
+
+## Monster swipe at a hero holding block, turned `turn_deg` from facing the monster
+## (+ = to the hero's left, so its right side, away from the shield, faces the swipe).
+func _monster_swipe_block(hero: Hero, monster: Monster, cam: Camera3D, hero_pos: Vector3, turn_deg: float) -> StringName:
+	var results: Array[StringName] = []
+	var cb := func(r: StringName) -> void: results.append(r)
+	monster.attack_landed.connect(cb)
+	await _start_swipe(hero, monster, cam, hero_pos)
+	var face := (-hero_pos).normalized().rotated(Vector3.UP, deg_to_rad(turn_deg))
+	hero.facing_yaw = Hero.yaw_of(face)
+	hero.aim_override_on = true
+	hero.aim_override = hero.global_position + face * 2.0
+	hero._enter_block()
+	Input.action_press(&"block")
+	for k in 3 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if monster.state == Monster.State.ATTACK:
+			break
+	var seen := {}
+	for k in 5 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		seen[Monster.State.keys()[monster.state]] = true
+		if monster.state == Monster.State.RECOVERY or monster.state == Monster.State.CHASE:
+			break
+	TimeManager.clear_all()
+	print("[autotest]   swipe at a blocking hero turned %+.0f deg: %s (monster went %s)" % [turn_deg, results, seen.keys()])
+	Input.action_release(&"block")
+	hero.aim_override_on = false
 	monster.attack_landed.disconnect(cb)
 	if results.has(&"hit"):
 		return &"hit"

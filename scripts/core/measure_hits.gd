@@ -65,6 +65,10 @@ func _run() -> void:
 		await _gait_check(hero)
 		get_tree().quit(0)
 		return
+	if _arg("--block-shots=") != "":
+		await _block_shots(hero, monster, _arg("--block-shots="))
+		get_tree().quit(0)
+		return
 	if _arg("--pose-shots=") != "":
 		await _pose_shots(hero, monster, _arg("--pose-shots="))
 		get_tree().quit(0)
@@ -205,6 +209,7 @@ func _review_clips(hero: Hero, monster: Monster, names: String, dir: String) -> 
 		hero.global_position = Vector3.ZERO
 		hero.facing_yaw = 0.0
 		hero.rotation.y = 0.0
+		hero.reset_physics_interpolation()
 		ap.play(anim_name, 0.0)
 		ap.speed_scale = 0.0
 		var inv := hero.global_transform.affine_inverse()
@@ -258,8 +263,9 @@ func _review_clips(hero: Hero, monster: Monster, names: String, dir: String) -> 
 			k += 1
 		print(line)
 		if dir != "":
-			hero.facing_yaw = deg_to_rad(-135.0)
+			hero.facing_yaw = deg_to_rad(float(_arg("--review-yaw=")) if _arg("--review-yaw=") != "" else -135.0)
 			hero.rotation.y = hero.facing_yaw
+			hero.reset_physics_interpolation()
 			var t := 0.0
 			while t <= anim.length + 0.001:
 				ap.seek(t, true)
@@ -269,12 +275,62 @@ func _review_clips(hero: Hero, monster: Monster, names: String, dir: String) -> 
 				var img := get_viewport().get_texture().get_image()
 				var cx := img.get_width() / 2
 				var cy := img.get_height() / 2 - 40
-				img.get_region(Rect2i(cx - 260, cy - 300, 520, 560)).save_png(dir.path_join("%s_%04d.png" % [anim_name, int(round(t * 1000.0))]))
+				var hh := mini(img.get_height(), int(560.0 * 2.2 / maxf(Game.tuning.camera_ortho_size, 0.5)))
+				var ww := int(hh * 520.0 / 560.0)
+				var r := Rect2i(cx - ww / 2, cy - int(hh * 0.62), ww, hh).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+				if _arg("--review-full") != "":
+					r = Rect2i(Vector2i.ZERO, img.get_size())
+				img.get_region(r).save_png(dir.path_join("%s_%04d.png" % [anim_name, int(round(t * 1000.0))]))
 				t += step
 		ap.speed_scale = 1.0
 		ap.stop()
 		ap.active = false
 		vis.tree.active = true
+
+
+## F2 shots of the shield (--block-shots=<dir>): the monster's real swipe at a blocking
+## hero facing it (blocked at the shield) and turned away (the hand reaches the body).
+func _block_shots(hero: Hero, monster: Monster, dir: String) -> void:
+	Game.debug_draw = true
+	Game.debug_draw_changed.emit(true)
+	Game.tuning.camera_ortho_size = 3.6
+	Game.tuning.monster_windup_turn_deg = 0.0
+	monster.passive = true
+	for job in [["blocked", 0.0], ["hit_beside_shield", 100.0]]:
+		TimeManager.clear_all()
+		hero.hp = hero.max_hp
+		hero._iframes = 0.0
+		var rot := deg_to_rad(-45.0)  # the monster swipes toward screen-right
+		hero.global_position = Vector3(0.3, 0, -1.0).rotated(Vector3.UP, rot)
+		var face := (-hero.global_position).normalized().rotated(Vector3.UP, deg_to_rad(float(job[1])))
+		hero.facing_yaw = Hero.yaw_of(face)
+		hero.aim_override_on = true
+		hero.aim_override = hero.global_position + face * 2.0
+		hero.reset_physics_interpolation()
+		monster.global_position = Vector3.ZERO
+		monster.facing_yaw = rot
+		monster.rotation.y = rot
+		monster.reset_physics_interpolation()
+		Input.action_press(&"block")
+		hero._enter_block()
+		for w in 30:
+			await get_tree().physics_frame
+		monster._set_state(Monster.State.WINDUP)
+		var hits0 := monster.debug_hits.size()
+		var block0 := hero.debug_block_ms
+		for k in 3 * Engine.physics_ticks_per_second:
+			await get_tree().physics_frame
+			if monster.debug_hits.size() != hits0 or hero.debug_block_ms != block0:
+				break
+		for w in 2:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(dir.path_join("block_%s.png" % job[0]))
+		print("[shots] %s: hero %s, blocked %s" % [job[0], Hero.State.keys()[hero.state], hero.debug_block_ms != block0])
+		Input.action_release(&"block")
+		for w in 120:
+			await get_tree().physics_frame
+		monster._set_state(Monster.State.IDLE)
 
 
 ## Close-ups for the sword / stance review (--pose-shots=<dir>): calm with the sword on

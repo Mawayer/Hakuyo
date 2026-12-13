@@ -208,7 +208,7 @@ class Bar extends Control:
 
 
 ## Dash readiness: a capsule pip that empties when used and refills over the cooldown,
-## with a "SPACE  dash" caption. Flashes when it becomes ready again.
+## with a "SPACE  roll" caption. Flashes when it becomes ready again.
 class DashPip extends Control:
 	var cooldown := 0.0  # 1 = just used, 0 = ready
 	var _flash := 0.0
@@ -253,8 +253,8 @@ class DashPip extends Control:
 		if _flash > 0.0:
 			draw_rect(bar.grow(2), Color(1, 1, 1, 0.6 * _flash), false, 2.0)
 		var font := ThemeDB.fallback_font
-		draw_string_outline(font, Vector2(66, 19), "SPACE  dash", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.2, 0.1, 0.22))
-		draw_string(font, Vector2(66, 19), "SPACE  dash", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 1))
+		draw_string_outline(font, Vector2(66, 19), "SPACE  roll", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.2, 0.1, 0.22))
+		draw_string(font, Vector2(66, 19), "SPACE  roll", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 1))
 
 
 ## Portrait placeholder: a tiny drawn chibi face (silver hair, red scarf).

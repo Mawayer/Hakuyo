@@ -3,7 +3,10 @@ extends MeshInstance3D
 ##  - each character's hurt capsule (white = hero, violet = monster),
 ##  - the hero's blade every frame of the current / last swing (red lines, tip path),
 ##  - the monster's hand segment through its swipe (violet),
-##  - the live blade / hand (bright), and a yellow cross where each hit landed.
+##  - the live blade / hand (bright), and a yellow cross where each hit landed,
+##  - the shield as a disc with its face direction: cyan while blocking, faint grey otherwise.
+##    Blocked = the swipe touches the disc, or reaches the body through it (the shield is
+##    between the hand and the body's centre line). It flashes yellow where it stopped a hit.
 ## Only builds geometry while F2 is on.
 
 const RING := 12
@@ -54,6 +57,15 @@ func _process(_delta: float) -> void:
 			_line(b[0], b[1], Color(1, 1, 0.4))
 		for p in hero.debug_hits:
 			_cross(p, Color(1, 0.9, 0.2))
+		var sd := hero.visual.shield_disc()
+		if not sd.is_empty():
+			var flash := Time.get_ticks_msec() - hero.debug_block_ms < 350
+			var col := Color(1, 0.9, 0.2) if flash else (Color(0.3, 1, 1) if hero.state == Hero.State.BLOCK else Color(0.75, 0.75, 0.75, 0.35))
+			_ring(sd[0], sd[2], sd[1], col)
+			_ring(sd[0], float(sd[2]) * 0.5, sd[1], col)
+			_line(sd[0], sd[0] + (sd[1] as Vector3) * 0.25, col)
+			if flash:
+				_cross(hero.debug_block_at, Color(1, 0.9, 0.2))
 	_im.surface_end()
 
 

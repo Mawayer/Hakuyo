@@ -17,3 +17,5 @@ var shake := 0.0
 var kind := &"combo"
 ## Where the blade / hand touched the body (world), for sparks. ZERO = unknown.
 var contact := Vector3.ZERO
+## True when the attack touched the raised shield (it is blocked), not the body.
+var on_shield := false

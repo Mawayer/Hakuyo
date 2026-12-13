@@ -65,6 +65,11 @@ var _lunge_left := 0.0
 var _lunge_delay := 0.0
 ## Facing offset during a swing so its measured cut lines up with the aim (rad).
 var _aim_off := 0.0
+## Seconds into the shield's recoil after a blocked hit (-1 = none).
+var _recoil_t := -1.0
+## F2 view: where and when the shield last blocked.
+var debug_block_at := Vector3.ZERO
+var debug_block_ms := -100000
 var _move_vel := Vector3.ZERO
 var _knock := Vector3.ZERO
 var _buffer := &""
@@ -227,10 +232,9 @@ func hurt_capsule() -> Array:
 	return visual.hurt_capsule(global_position, RADIUS)
 
 
-## While blocking: the buckler as a sphere [centre, radius] that also catches hits
-## (a hit there counts as coming from the front). Empty when not blocking.
-func shield_sphere() -> Array:
-	return visual.shield_sphere() if state == State.BLOCK else []
+## The raised shield as a disc [centre, face direction, radius] while blocking, else [].
+func shield_disc() -> Array:
+	return visual.shield_disc() if state == State.BLOCK else []
 
 
 func _read_move_input() -> Vector3:
@@ -359,6 +363,7 @@ func _enter_block() -> void:
 	state = State.BLOCK
 	state_time = 0.0
 	combo_index = 0
+	_recoil_t = -1.0
 	visual.play(&"block", 1.0, -1.0, 0.08)
 
 
@@ -426,7 +431,7 @@ func _tick_block(delta: float) -> void:
 	if not _block_held():
 		_enter_move()
 		return
-	_hold_block_pose()
+	_hold_block_pose(delta)
 	if _try_dash():
 		return
 	if _try_attack():
@@ -607,15 +612,24 @@ func _spawn_slash(i: int) -> void:
 	Sfx.play(&"swing_heavy" if finisher else &"swing")
 
 
-## Block plays up to its "hold" frame, then holds that pose with a slight breathing sway.
-func _hold_block_pose() -> void:
+## Block plays up to its "hold" frame, then holds that pose with a slight breathing sway
+## (between hold and hold + sway). A blocked hit plays the clip's "recoil" part once.
+func _hold_block_pose(delta: float) -> void:
 	var c := visual.clip(&"block")
 	if not visual.has_anims() or not c.has("hold") or visual.current_clip() != &"block":
 		return
 	var hold: float = c.hold
+	if _recoil_t >= 0.0 and c.has("recoil"):
+		var r: Array = c.recoil
+		_recoil_t += delta
+		visual.set_speed(0.0)
+		if float(r[0]) + _recoil_t < float(r[1]):
+			visual.seek_action(float(r[0]) + _recoil_t)
+			return
+		_recoil_t = -1.0
 	if visual.current_time() >= hold - 0.001:
 		visual.set_speed(0.0)
-		visual.seek_action(hold + 0.025 * (0.5 + 0.5 * sin(state_time * 2.4)))
+		visual.seek_action(hold + float(c.get("sway", 0.025)) * (0.5 - 0.5 * cos(state_time * 2.4)))
 	else:
 		visual.set_speed(1.0)
 
@@ -630,18 +644,25 @@ func receive_hit(hit: HitInfo) -> StringName:
 	if is_invulnerable():
 		return &"evaded"
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
-	var facing_ok := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
-	if state == State.BLOCK and facing_ok:
+	# Only what touches the raised shield is blocked. (A model without a shield falls back
+	# to blocking hits from the front arc.)
+	var blocked := hit.on_shield
+	if visual.shield_disc().is_empty():
+		blocked = from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
+	if state == State.BLOCK and blocked:
 		_apply_damage(hit.damage * t.block_damage_mult)
 		_knock = -from_dir * t.block_knockback
 		Fx.shake(0.15)
-		var sh := visual.shield_sphere()
-		var at: Vector3 = sh[0] if not sh.is_empty() else global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
-		Fx.sparks(at + from_dir * 0.1, from_dir, Fx.COLOR_WHITE, 0.8)
+		var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
+		Fx.sparks(at, from_dir, Fx.COLOR_WHITE, 0.8)
 		Sfx.play(&"block")
+		debug_block_at = at
+		debug_block_ms = Time.get_ticks_msec()
 		# the shield recoils, then settles back into the held pose
 		var c := visual.clip(&"block")
-		if c.has("hold"):
+		if c.has("recoil"):
+			_recoil_t = 0.0
+		elif c.has("hold"):
 			visual.seek_action(maxf(float(c.hold) - 0.14, float(c.get("start", 0.0))))
 			visual.set_speed(1.0)
 		if hp <= 0.0:

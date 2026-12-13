@@ -45,6 +45,53 @@ static func seg_seg_dist(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3) -> 
 	return (cp[0] as Vector3).distance_to(cp[1])
 
 
+## Distance from a point to a flat disc (centre c, unit normal n, radius r).
+static func point_disc_dist(p: Vector3, c: Vector3, n: Vector3, r: float) -> float:
+	var d := p - c
+	var h := d.dot(n)
+	var radial := (d - n * h).length()
+	return Vector2(h, maxf(radial - r, 0.0)).length()
+
+
+## Closest distance from segment a-b to a flat disc; returns [distance, point on the segment].
+static func seg_disc(a: Vector3, b: Vector3, c: Vector3, n: Vector3, r: float) -> Array:
+	var ha := (a - c).dot(n)
+	var hb := (b - c).dot(n)
+	if ha * hb <= 0.0 and absf(ha - hb) > 1e-6:
+		# crosses the disc's plane: inside the rim = touching
+		var p := a.lerp(b, ha / (ha - hb))
+		if (p - c).length() <= r:
+			return [0.0, p]
+	var best := INF
+	var best_p := a
+	for i in 13:
+		var p := a.lerp(b, float(i) / 12.0)
+		var dd := point_disc_dist(p, c, n, r)
+		if dd < best:
+			best = dd
+			best_p = p
+	return [best, best_p]
+
+
+## Swept test against a flat disc (a shield), like sweep(). Returns the contact or null.
+static func sweep_disc(a0: Vector3, b0: Vector3, a1: Vector3, b1: Vector3, sr: float,
+		c: Vector3, n: Vector3, r: float, steps := 4) -> Variant:
+	var prev_b := b0
+	for i in steps + 1:
+		var u := float(i) / steps
+		var a := a0.lerp(a1, u)
+		var b := b0.lerp(b1, u)
+		var hit: Array = seg_disc(a, b, c, n, r)
+		if float(hit[0]) <= sr:
+			return hit[1]
+		if i > 0:
+			var tp: Array = seg_disc(prev_b, b, c, n, r)
+			if float(tp[0]) <= sr:
+				return tp[1]
+		prev_b = b
+	return null
+
+
 ## Swept capsule test. The attacking segment moves from (a0, b0) to (a1, b1) with radius r;
 ## the target is the capsule c0-c1 with radius cr. Checks `steps` in-between poses plus the
 ## path of each end, so nothing tunnels. Returns the contact point, or null when it misses.

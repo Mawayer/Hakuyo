@@ -43,12 +43,12 @@ extends Resource
 ## Animation choices (names of clips in hero.glb).
 @export var hero_idle_clip := "idle_calm"
 @export var hero_run_clip := "run"
-@export var hero_dash_clip := "dash_a"
+@export var hero_dash_clip := "roll"
 ## Idle while in the combat stance (after attacking, blocking or being attacked).
 @export var hero_combat_idle_clip := "idle_stance"
 @export var hero_unarmed_idle_clip := "idle_combat"
 ## Block clip (assets.cfg block_clips gives where it starts and the pose it holds).
-@export var hero_block_clip := "block5"
+@export var hero_block_clip := "shield_block"
 ## Seconds without attacking, blocking or being attacked before the hero relaxes and
 ## puts the sword back on its back.
 @export var combat_stance_time := 4.0
@@ -63,8 +63,8 @@ extends Resource
 ## The sword combo: three clip entries from the hero's clips table in assets.cfg
 ## (the Movement Lab lists every sword_* entry). Each entry gives start / impact / end
 ## times in clip seconds; the swing's timing comes from the clip at this playback speed.
-@export var sword_combo := PackedStringArray(["sw_tri1", "sw_tri2", "sw_overhead"])
-@export var attack_speed_sword := 1.1
+@export var sword_combo := PackedStringArray(["sw_cut1", "sw_cut2", "sw_cut3"])
+@export var attack_speed_sword := 1.0
 @export var attack_speed_unarmed := 1.0
 ## Sword hits (slower, so each one weighs more).
 @export var sword_damage := PackedFloat32Array([14.0, 16.0, 30.0])
@@ -73,8 +73,8 @@ extends Resource
 @export var sword_hitstop := PackedFloat32Array([0.06, 0.07, 0.11])
 @export var sword_shake := PackedFloat32Array([0.25, 0.3, 0.6])
 ## Forward step during each swing, timed to arrive with the impact.
-@export var sword_lunge_distance := PackedFloat32Array([0.35, 0.4, 0.6])
-@export var sword_lunge_time := PackedFloat32Array([0.14, 0.14, 0.18])
+@export var sword_lunge_distance := PackedFloat32Array([0.25, 0.3, 0.45])
+@export var sword_lunge_time := PackedFloat32Array([0.1, 0.1, 0.12])
 ## Unarmed (punch) hits.
 @export var combo_lunge_distance := PackedFloat32Array([0.45, 0.5, 0.85])
 @export var combo_lunge_time := PackedFloat32Array([0.10, 0.10, 0.14])
@@ -96,17 +96,17 @@ extends Resource
 @export_group("Block")
 ## Damage taken while blocking (0.2 = 20%).
 @export var block_damage_mult := 0.2
-## Blocks hits coming from within this frontal arc.
+## Placeholder model only (no shield): blocks hits from within this frontal arc. With the buckler, only what touches the shield is blocked.
 @export var block_arc_deg := 150.0
 @export var block_move_speed_mult := 0.35
 ## Push-back when blocking a hit (m/s).
 @export var block_knockback := 2.0
 @export_group("Dash (Space): the dodge")
-@export var dash_distance := 2.6
+@export var dash_distance := 1.5
 ## Time to cover dash_distance. Invulnerable for all of it.
-@export var dash_duration := 0.2
+@export var dash_duration := 0.32
 ## Short slow-down after the dash before you can move freely.
-@export var dash_recovery := 0.1
+@export var dash_recovery := 0.08
 @export var dash_cooldown := 0.45
 ## From this time (seconds into the dash) an attack can cut the dash short.
 @export var dash_attack_cancel := 0.14
