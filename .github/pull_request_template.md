@@ -13,6 +13,7 @@
 - [ ] `tools/run_autotest.ps1` passes. Result: `__ / __ checks`
 - [ ] Only files this task needs; new resources include their `.uid` / `.import`
 - [ ] No `.godot/`, logs, screenshots, secrets or local settings
+- [ ] Agent notes read; open questions for this task answered; "ready for review" status posted
 - [ ] Reviewed by a different session than the author. Reviewer:
 
 ## Notes for the reviewer

@@ -25,6 +25,9 @@ combat_screenshot.png
 combat_screenshot.png.import
 qa_last.txt
 
+# The agent notes live only on branch agent-notes (its own worktree); never a copy on code branches
+/AGENT_NOTES.md
+
 # Merge and patch leftovers
 *.orig
 *.rej

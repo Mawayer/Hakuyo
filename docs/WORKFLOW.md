@@ -15,7 +15,27 @@ To see who is working on what:
 
 ```powershell
 git worktree list
+.\tools\note.ps1 -Open
 ```
+
+Read the agent notes, then say you've started:
+
+```powershell
+.\tools\note.ps1 -Type status -Text "Started hit-stop: scripts/actors/hero.gd, scripts/core/combat_tuning.gd"
+```
+
+## Talking to other agents (any time)
+
+```powershell
+.\tools\note.ps1 -Type question -Text "Antigravity: is hit_stop_ms in data_schema.md per weapon or global?"
+.\tools\note.ps1 -Type answer -Re 20261213-140500-antigravity -Text "Per weapon; see Deliverables/data_schema.md"
+.\tools\note.ps1 -Close 20261213-150210-claude-hit-stop       # your own question, once answered
+.\tools\note.ps1 -Sync                                        # commit Antigravity's hand-written entries
+```
+
+The live file is `C:\AI PROJECTS 2027\Hakuyo-wt\agent-notes\AGENT_NOTES.md`. Every worktree uses the same file, so a post shows up for everyone right away.
+Each post is also committed and pushed on branch `agent-notes`, which gives a history on GitHub.
+On a new machine, run `.\tools\note.ps1 -Setup` once to create the notes worktree.
 
 ## 2. Work and commit small
 
@@ -47,8 +67,11 @@ After a rebase, push with `git push --force-with-lease`, and only to your own ta
 
 ## 4. Open a PR and get it reviewed
 
+Read the agent notes again (`.\tools\note.ps1 -Open`) and answer anything addressed to you. Then:
+
 ```powershell
 gh pr create --base main --fill
+.\tools\note.ps1 -Type status -Text "hit-stop ready for review: <PR link>, autotests 111/111"
 ```
 
 Fill in the template: what changed, the autotest pass count, and which files the change touches.
@@ -76,7 +99,8 @@ Use `-D` only after the PR shows as merged. A squash merge makes git think the b
 
 ## Antigravity
 
-- Antigravity takes its tasks from `AntigravityInbox/` and writes only under `Deliverables/`. It never runs git.
+- Antigravity takes its tasks from `AntigravityInbox/` and writes only under `Deliverables/`, plus hand-appended entries in the agent notes. It never runs git.
+- Reviewers run `.\tools\note.ps1 -Sync` so Antigravity's notes get committed.
 - A Claude reviewer session reads the deliverables, writes feedback to the inbox, and commits the accepted files on `antigravity/<wave>`. That branch then goes through steps 3 to 6 like any other.
 - Antigravity's files move to an `antigravity/<wave>` worktree once the main folder is free of other uncommitted work. Until then, Antigravity keeps working in `C:\AI PROJECTS 2027\ChibiValley`.
 

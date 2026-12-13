@@ -2,6 +2,7 @@
 
 ## Claude Code specifics
 
+- At the start of a task and before finishing, read `C:\AI PROJECTS 2027\Hakuyo-wt\agent-notes\AGENT_NOTES.md` (or run `tools\note.ps1 -Open`). Post with `tools\note.ps1`, never by editing the file by hand.
 - Start each code task in its own worktree (`tools/new_task.ps1`), never in `C:\AI PROJECTS 2027\ChibiValley` itself while another session is working there.
 - Before you open a PR, run `tools/run_autotest.ps1` and quote the result.
 - A review is done by a different session (for example `/code-review`) than the one that wrote the change.
