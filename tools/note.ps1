@@ -90,6 +90,15 @@ if ($Open) {
         $answers = @($all | Where-Object { $_ -eq "Re: $id" }).Count
         Write-Host "$h   ($answers repl$(if ($answers -eq 1) {'y'} else {'ies'}))"
     }
+    # Stray copies: an AGENT_NOTES.md at the top of any other worktree (e.g. written by a
+    # relative path). Code branches ignore it, so nobody else would ever see it.
+    $live = (Resolve-Path $notesFile).Path
+    foreach ($wt in ((git worktree list --porcelain) | Where-Object { $_ -like 'worktree *' })) {
+        $stray = Join-Path ($wt -replace '^worktree ', '') 'AGENT_NOTES.md'
+        if ((Test-Path $stray) -and (Resolve-Path $stray).Path -ne $live) {
+            Write-Warning "Stray notes file: $stray. Repost its entries with note.ps1 and tell the user; don't delete it."
+        }
+    }
     exit 0
 }
 

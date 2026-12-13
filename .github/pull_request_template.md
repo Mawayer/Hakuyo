@@ -14,7 +14,9 @@
 - [ ] Only files this task needs; new resources include their `.uid` / `.import`
 - [ ] No `.godot/`, logs, screenshots, secrets or local settings
 - [ ] Agent notes read; open questions for this task answered; "ready for review" status posted
-- [ ] Reviewed by a different session than the author. Reviewer:
+- [ ] Branch pushed; nothing for this task left uncommitted in the worktree
+- [ ] Reviewed by a different session than the author, verdict posted as a PR comment. Reviewer:
+- [ ] Merged by the user (agents don't merge)
 
 ## Notes for the reviewer
 

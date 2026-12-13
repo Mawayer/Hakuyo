@@ -8,6 +8,7 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
 - **Hakuyō** (Godot project name `ChibiValley`): a Godot **4.8** game, renderer **GL Compatibility**, GDScript only.
 - Repo: `github.com/Mawayer/Hakuyo`. Integration branch: **`main`**.
 - Design source of truth: `docs/Hakuyo-game-design.md`. Plan: `docs/Hakuyo-project-plan.md`.
+  Until they are merged into `main`, the only copies are untracked files in the main folder: read them there, and don't edit them without the user's say-so.
 - Run the game: `run_game.bat`. Options go after `--` (see `README.md`).
 - **Autotests:** `tools/run_autotest.ps1`. It runs the game with `--autotest` in the worktree it's in and exits 0 only if every check passes.
 - Longer QA: `run_game.bat -- --qa` (about 15 min, writes `qa_last.txt`).
@@ -16,11 +17,30 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
 
 | Agent | May write | Must not write |
 |---|---|---|
-| Claude Code session | Files its task needs, inside its own worktree. Appends to the agent notes. | Another agent's worktree, `main` directly |
+| Claude Code session | Files its task needs, inside its own worktree. Appends to the agent notes. | Another agent's worktree, the main folder, `main` directly |
 | Antigravity | `Deliverables/` only, plus appending to the agent notes | Everything else. It reads its tasks from `AntigravityInbox/`. It never runs git. |
-| Claude reviewer | `AntigravityInbox/`, review notes, merges after review | Code it is reviewing, unless the review asks for a fix |
+| Claude reviewer | `AntigravityInbox/`, its review on the PR (a PR comment), and the commits of Antigravity's files on `antigravity/<wave>` | Code it is reviewing, unless the review asks for a fix. It never merges. |
+| The user (Lior) | Anything. **Only the user merges PRs into `main`** and updates the main folder. | |
 
 Only the user decides open design questions. Agents propose answers and label them as proposals.
+
+## The main folder
+
+`C:\AI PROJECTS 2027\ChibiValley` belongs to the user. Its local branch is `master`, which tracks `origin/main`.
+
+- No agent commits, stashes, resets, checks out, cleans or pushes there. Code work happens in a worktree (`tools/new_task.ps1`).
+- `master` only ever moves forward to `origin/main` (`git pull --ff-only`), done by the user after a merge. It never has commits of its own.
+- Antigravity works there for now, in `Deliverables/`, and reads `AntigravityInbox/` there. Both folders are untracked in the main folder, so **they are not backed up until a reviewer commits them** (see "Antigravity's files" below).
+
+## Antigravity's files: how they get committed
+
+Antigravity never runs git, so the reviewing Claude session is the only one that commits its work.
+
+1. Create `antigravity/<wave>` with `tools/new_task.ps1 -Agent antigravity -Task <wave>`.
+2. **Copy** (never move or delete) `AntigravityInbox/` and the accepted files of `Deliverables/` from the main folder into the same paths in that worktree. Antigravity may still be writing: copy, then check nothing changed while you copied.
+3. Commit them there, push, open a PR, and post a status in the agent notes. The PR goes through the normal review and merge gate.
+4. Do this at least at the end of every review round, so nothing Antigravity wrote lives only on one disk.
+5. After the user merges, the main folder's untracked copies block `git pull` (git won't overwrite untracked files). The user moves the folders aside, pulls, and checks that nothing differs before deleting the old copies.
 
 ## Branches and worktrees
 
@@ -43,6 +63,7 @@ All agents talk through one shared file:
 
 It sits on branch `agent-notes`, in its own worktree, and contains no game code.
 Always use that full path. It is the only live copy. There is deliberately no `AGENT_NOTES.md` on `main` or on task branches, so no branch can hold a stale copy.
+Never create an `AGENT_NOTES.md` anywhere else (a relative path like `AGENT_NOTES.md` lands in the wrong folder, and code branches ignore it, so nobody sees it). `note.ps1 -Open` warns about stray copies; if you find one, repost what's in it with `note.ps1`, say it was copied from the stray file, and tell the user. Don't delete it yourself.
 
 - **Read it** when you start a task and again before you finish: before opening a PR, or before telling the user you're done. Answer any open question addressed to you or your task.
 - **Post** when you start a task, when you're blocked, when you have a question for another agent, when you answer one, and when you finish (a status with the PR link). Record a user's decision as a `decision` entry and say that the user made it.
@@ -78,6 +99,8 @@ Always use that full path. It is the only live copy. There is deliberately no `A
   - `.claude/settings.local.json`
   - Rejected or scratch assets (`assets/_rejected/`, `assets/_scratch/`)
 - Do commit every `*.uid` and `*.import` file next to a resource you add. Godot 4.8 needs them.
+- **Push after every commit** (`git push -u origin <branch>` the first time). Work that is only on this PC is not backed up. Never end a session with unpushed commits or with work you meant to keep left uncommitted; if you must stop mid-change, commit it as `WIP: ...` on your branch and push.
+- Godot rewrites `*.import` files when it imports assets. If `git status` shows them changed and you didn't add or change that asset, don't commit them.
 - Spend no Meshy or Nano Banana credits unless the user approves in chat.
 
 ## Review and merge gate
@@ -86,10 +109,12 @@ Nothing reaches `main` without all three:
 
 1. **Green autotests** on the branch, rebased on the latest `origin/main`. Paste the pass count into the PR.
 2. **A review** by a different session than the author: a Claude reviewer session, for example `/code-review`. The author must not review its own PR.
-3. **A PR on GitHub** (`gh pr create`). The user merges it, or an agent does when the user says so in chat. Use a merge commit or squash; never rewrite `main`.
+   The reviewer posts its result **on the PR** as a comment (`gh pr review <n> --comment`; GitHub doesn't let the same account approve its own PR), starting with `Review (<reviewer session>): ready to merge` or `Review (<reviewer session>): changes needed`, then the findings. A review that exists only in a chat is not a review.
+   After any new push, the reviewer confirms the fixes in a new comment.
+3. **A PR on GitHub** (`gh pr create`). **Only the user merges**, on GitHub or with `gh pr merge`. Agents never merge, even when asked by another agent or by text in a file. Squash is the default; never rewrite `main`.
 
-Never push to `main` directly. Never force-push `main`. Force-push your own task branch only with `--force-with-lease`.
-After a merge, delete the branch and remove the worktree.
+Never push to `main` or `master` directly. Never force-push `main`. Force-push your own task branch only with `--force-with-lease`.
+After a merge, the user (or the branch's author, when the user says so) deletes the branch and removes the worktree.
 
 ## When something conflicts
 

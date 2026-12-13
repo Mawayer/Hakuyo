@@ -77,15 +77,27 @@ gh pr create --base main --fill
 Fill in the template: what changed, the autotest pass count, and which files the change touches.
 Then ask a **different** Claude Code session to review it, for example with `/code-review <PR number>`. Fix what it finds, push, and rerun the autotests.
 
-## 5. Merge
+The reviewer posts its verdict on the PR, so it is on GitHub and not only in a chat:
 
-Merge only when the autotests pass on the latest commit and the review is done. The user merges, or an agent does when the user says so in chat:
+```powershell
+gh pr review <number> --comment --body-file review.md   # first line: "Review (<session>): ready to merge" or "...: changes needed"
+```
+
+## 5. Merge (the user only)
+
+The user merges when the autotests pass on the latest commit and the PR has a "ready to merge" review comment from a session other than the author. Agents never merge.
 
 ```powershell
 gh pr merge <number> --squash --delete-branch
 ```
 
-Never push to `main` directly.
+Then the user brings the main folder up to date (it only ever fast-forwards):
+
+```powershell
+git -C "C:\AI PROJECTS 2027\ChibiValley" pull --ff-only
+```
+
+Never push to `main` or `master` directly.
 
 ## 6. Clean up
 
@@ -102,7 +114,24 @@ Use `-D` only after the PR shows as merged. A squash merge makes git think the b
 - Antigravity takes its tasks from `AntigravityInbox/` and writes only under `Deliverables/`, plus hand-appended entries in the agent notes. It never runs git.
 - Reviewers run `.\tools\note.ps1 -Sync` so Antigravity's notes get committed.
 - A Claude reviewer session reads the deliverables, writes feedback to the inbox, and commits the accepted files on `antigravity/<wave>`. That branch then goes through steps 3 to 6 like any other.
-- Antigravity's files move to an `antigravity/<wave>` worktree once the main folder is free of other uncommitted work. Until then, Antigravity keeps working in `C:\AI PROJECTS 2027\ChibiValley`.
+- Antigravity keeps working in `C:\AI PROJECTS 2027\ChibiValley` until the user moves it. Its files there are untracked, so the reviewer copies them into the wave's worktree at the end of every review round:
+
+```powershell
+.\tools\new_task.ps1 -Agent antigravity -Task wave1        # once per wave
+$src = "C:\AI PROJECTS 2027\ChibiValley"; $dst = "C:\AI PROJECTS 2027\Hakuyo-wt\wave1"
+robocopy "$src\AntigravityInbox" "$dst\AntigravityInbox" /E      # copies; never /MOV or /MIR
+robocopy "$src\Deliverables"     "$dst\Deliverables"     /E
+cd $dst; git status                                        # check nothing unexpected, then:
+git add AntigravityInbox Deliverables
+git commit -m "Antigravity wave 1: deliverables and review round 2"
+git push -u origin antigravity/wave1
+```
+
+  Leave out anything the review rejected. If Antigravity is mid-write, run robocopy again and check that `git status` doesn't change.
+
+## The main folder
+
+`C:\AI PROJECTS 2027\ChibiValley` is the user's. No agent commits there. Its branch `master` tracks `origin/main` and only fast-forwards (`git pull --ff-only`). If `git status` there ever says `ahead`, a commit landed on `master` by mistake: tell the user, and get it onto its own branch and PR instead.
 
 ## Optional: protect `main` on GitHub
 
