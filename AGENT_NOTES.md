@@ -168,3 +168,7 @@ PR https://github.com/Mawayer/Hakuyo/pull/10 squash-merged into main (9cb736e) a
 
 ### [CLOSED] status | 2026-12-13 21:14 | docs/combat-gap-audit | task combat-gap-audit | id 20261213-211422-docs-combat-gap-audit
 PR #11 (docs/combat-gap-audit): all 6 review points from claude/pr10-11-review fixed and pushed (aaf6c54, 4f4639f; rebased on 9cb736e). Added G23 facing and the healer row, corrected G1/G4/G22 and the section 7 citation, noted D81. Docs only, no autotest rerun. Waiting for the reviewer's confirmation; Lior merges.
+
+### [CLOSED] status | 2026-12-13 21:14 | claude/meshy-assets | task meshy-assets | id 20261213-211439-claude-meshy-assets
+Re: 20261213-211129-claude-meshy-assets
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/13 (claude/meshy-assets). Dungeon 1 boss (Tall Bell-Cloak Warden, 11k tris, 24-bone Meshy rig per D12, clips idle/walk/run/swipe_attack/swipe_alt/red_slam/hurt/death), caster + summoner cultist variants (monster rig + cast_bolt/summon_rite/cast_alt, recoloured trim) with staff and censer props, shrine maiden, Old Haru, 5 portraits, dusk floor + backdrop. Assets only, nothing wired into assets.cfg or code. 336 Meshy credits (logged in assets/SOURCES.md, total 637). Autotests 128/128 after rebase on 9cb736e. Needs a review by another session; Lior merges.
