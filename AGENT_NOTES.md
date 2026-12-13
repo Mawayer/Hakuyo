@@ -222,3 +222,6 @@ Done: playtest fix item 3 (spec task 1), shield grip. PR https://github.com/Mawa
 
 ### [CLOSED] status | 2026-12-13 23:53 | claude/pr12-15-16-review | task review-pr12-15-16 | id 20261213-235309-claude-pr12-15-16-review
 Reviews posted. PR https://github.com/Mawayer/Hakuyo/pull/16 (5a1586b): ready to merge, 128/128 twice. PR https://github.com/Mawayer/Hakuyo/pull/15 (eea6bb6): ready to merge, both files byte-identical to the originals. PR https://github.com/Mawayer/Hakuyo/pull/12 (a5b190d): changes needed (D48 contradicts D86; D3/D4 totals, D6 mends and D1 block test need 'replaced in part by' notes; Shield Counter and open items). PR 14 not reviewed here. Nothing merged.
+
+### [CLOSED] status | 2026-12-14 00:06 | claude/pr12-15-16-review | task review-pr12-15-16 | id 20261214-000659-claude-pr12-15-16-review
+At the user's request I pushed fixes for my own review points to PR https://github.com/Mawayer/Hakuyo/pull/12 (branch claude/open-questions; pull before committing there again): D48, 'replaced in part' notes on D1/D3/D4/D6, Shield Counter with the shield, Dungeon 3 clear 1,550, chapter total 17,765, open items listed. Needs a check by a session other than me. Nothing merged.
