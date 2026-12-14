@@ -309,7 +309,8 @@ func hit_feel(hit: HitInfo) -> void:
 	if hit.hitstop > 0.0:
 		TimeManager.request(&"hitstop", 0.03, hit.hitstop, TimeManager.PRIO_HITSTOP)
 	shake(hit.shake)
-	if hit.is_finisher or hit.is_crit:
+	# a monster's crit does not punch the camera in: only the hero's own crits do
+	if hit.is_finisher or (hit.is_crit and hit.kind == &"combo"):
 		zoom_punch(0.035 if hit.is_finisher else 0.02)
 
 

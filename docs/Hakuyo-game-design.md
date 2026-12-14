@@ -170,7 +170,7 @@ Reach is how far the blade goes, not counting the lunge.
 
 **Decided, not built:** hit 3 is a wide sweep. The POC's overhead chop (27° arc, 0.68 m reach) is re-animated to about 170° and 1.80 m before packs are built (Phase 3).
 
-Critical hits happen 15% of the time for 1.6× damage and show as larger gold numbers. The POC's sword uses fixed damage of 14, 16 and 30 and must change to the multiples above.
+Critical hits happen 3% of the time for 1.25× damage, for the hero and for monsters; the hero's crits show as larger gold numbers. Physical Defense (1 for everyone, +4 while the Knight has the shield) is taken off each hit after the crit, and a hit never deals less than 1; a blocked hit then takes 20% of that, at least 0.5. The POC's sword uses fixed damage of 14, 16 and 30 and must change to the multiples above.
 
 ### Block
 
@@ -193,7 +193,7 @@ Critical hits happen 15% of the time for 1.6× damage and show as larger gold nu
 | Block gauge | 2× max HP | Refills 15% every 2 s after 1 s without a blocked hit |
 | Potions | HP only, 10 s shared cooldown | Small, medium and large heal 10, 25 and 50 HP; bought or dropped; shrines do not refill them; a stack holds 100 |
 
-The POC uses 100 HP and has no MP, and must change to the values above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (15%), Crit Damage (1.6×), Defense, Magic Defense and Regeneration Rate. Movement speed stays fixed.
+The POC uses 100 HP and has no MP, and must change to the values above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (3%), Crit Damage (1.25×), Defense (starts at 1), Magic Defense and Regeneration Rate. Movement speed stays fixed.
 
 ### Targeting
 

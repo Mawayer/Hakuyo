@@ -59,6 +59,7 @@ func _run() -> void:
 		_check(err < 0.15, "mouse aim at %s -> %s (error %.3f m)" % [p, hero.aim_point.snapped(Vector3.ONE * 0.01), err])
 	await _zoom_tests(hero, rig, cam)
 	await _combat_tests(hero, cam)
+	await _damage_tests(hero, cam)
 	await _sword_pose_tests(hero, cam)
 	await _move_tests(hero, cam)
 	await _hitbox_tests(hero, cam)
@@ -136,13 +137,88 @@ func _monster_hit(monster: Monster, hero: Hero, on_shield := false) -> HitInfo:
 	var h := HitInfo.new()
 	h.attacker = monster
 	h.source_pos = monster.global_position
-	h.damage = 10.0
+	h.raw_damage = 10.0
 	h.knockback = 3.0
 	h.knock_dir = CombatMath.flat(hero.global_position - monster.global_position).normalized()
 	h.stagger = 0.3
 	h.kind = &"monster"
 	h.on_shield = on_shield
 	return h
+
+
+## Crit, defense and the minimum-1 rule. Crit Rate is forced to 0 or 1: no dice.
+func _damage_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	if monster == null:
+		return
+	var t := Game.tuning
+
+	# --- the formula on its own
+	var d := CombatMath.resolve_damage(14.0, false, 1.25, 1.0, false, 0.2)
+	_check(is_equal_approx(d.final, 13.0), "14 damage against 1 DEF = 13 (%.2f)" % d.final)
+	d = CombatMath.resolve_damage(14.0, true, 1.25, 5.0, false, 0.2)
+	_check(is_equal_approx(d.final, 12.5), "crit first, then DEF: 14 x 1.25 - 5 = 12.5 (%.2f)" % d.final)
+	d = CombatMath.resolve_damage(3.0, false, 1.25, 8.0, false, 0.2)
+	_check(is_equal_approx(d.final, 1.0), "DEF above the damage still deals 1 (%.2f)" % d.final)
+	d = CombatMath.resolve_damage(5.0, false, 1.25, 5.0, false, 0.2)
+	_check(is_equal_approx(d.final, 1.0), "DEF equal to the damage still deals 1 (%.2f)" % d.final)
+	d = CombatMath.resolve_damage(14.0, false, 1.25, 5.0, true, 0.2)
+	_check(is_equal_approx(d.final, 1.8), "blocked: 20%% of the damage after DEF (%.2f)" % d.final)
+	d = CombatMath.resolve_damage(3.0, false, 1.25, 8.0, true, 0.2)
+	_check(is_equal_approx(d.final, 0.5), "a blocked floor hit still takes 0.5 (%.2f)" % d.final)
+
+	# --- the actors' own stats
+	_check(t.crit_chance == 0.03 and t.crit_multiplier == 1.25 and t.monster_crit_chance == 0.03 and t.monster_crit_multiplier == 1.25,
+			"tuning: Crit Rate 3%, Crit Damage 1.25x, hero and monster")
+	_check(hero.crit_rate == 0.03 and hero.crit_damage == 1.25 and monster.crit_rate == 0.03 and monster.crit_damage == 1.25,
+			"hero and monster load the crit stats")
+	_check(hero.defense == 1.0 and monster.defense == 1.0 and monster.effective_defense() == 1.0, "hero and monster start with 1 DEF")
+	t.attack_set = "sword"
+	_check(hero.effective_defense() == 5.0, "the shield adds 4 DEF (%.0f)" % hero.effective_defense())
+	t.attack_set = "unarmed"
+	_check(hero.effective_defense() == 1.0, "fists only: no shield, DEF 1 (%.0f)" % hero.effective_defense())
+	t.attack_set = "sword"
+	hero.apply_anim_choices()
+
+	# --- the hero hitting the monster, with and without a crit
+	for rate: float in [0.0, 1.0]:
+		await _place(hero, monster, cam)
+		hero.crit_rate = rate
+		var hp0 := monster.hp
+		hero._land_hit(monster, 0, monster.global_position)
+		var want := 14.0 * (1.25 if rate > 0.0 else 1.0) - 1.0
+		_check(is_equal_approx(hp0 - monster.hp, want) and hero.last_hit_dealt.is_crit == (rate > 0.0) and is_equal_approx(monster.last_hit_taken.final, want),
+				"hero sword hit at %.0f%% crit takes %.1f off the monster (%.2f)" % [rate * 100.0, want, hp0 - monster.hp])
+
+	# --- the monster hitting the hero through its real attack path
+	for case: Array in [["sword", 0.0, 9.0], ["sword", 1.0, 12.5], ["unarmed", 0.0, 13.0], ["unarmed", 1.0, 16.5]]:
+		t.attack_set = case[0]
+		hero.apply_anim_choices()
+		await _place(hero, monster, cam)
+		hero._iframes = 0.0
+		hero.hp = hero.max_hp
+		monster.crit_rate = case[1]
+		monster._try_hit_hero(Vector3.ZERO)
+		var lost := hero.max_hp - hero.hp
+		_check(is_equal_approx(lost, case[2]) and monster.last_hit_dealt.is_crit == (case[1] > 0.0) and is_equal_approx(hero.last_hit_taken.final, case[2]),
+				"monster hit, %s, %.0f%% crit: hero loses %.1f (%.2f)" % [case[0], case[1] * 100.0, case[2], lost])
+
+	# --- minimum 1 on a live hit
+	t.attack_set = "sword"
+	hero.apply_anim_choices()
+	await _place(hero, monster, cam)
+	monster.defense = 100.0
+	var hp1 := monster.hp
+	hero._land_hit(monster, 0, monster.global_position)
+	_check(is_equal_approx(hp1 - monster.hp, 1.0), "a monster with 100 DEF still loses 1 HP (%.2f)" % (hp1 - monster.hp))
+
+	hero.load_combat_stats()
+	monster.load_combat_stats()
+	hero._iframes = 0.0
+	hero.hp = hero.max_hp
+	monster.hp = monster.max_hp
+	TimeManager.clear_all()
+	await _seconds(0.6)
 
 
 func _combat_tests(hero: Hero, cam: Camera3D) -> void:
@@ -371,7 +447,8 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	await _seconds(0.3)
 	r = hero.receive_hit(_monster_hit(monster, hero, true))
 	var chip := hero.max_hp - hero.hp
-	_check(r == &"blocked" and absf(chip - 10.0 * t.block_damage_mult) < 0.01,
+	# 10 raw - 5 DEF (1 base + 4 shield), then 20% of that through the shield
+	_check(r == &"blocked" and absf(chip - 5.0 * t.block_damage_mult) < 0.01,
 			"hit on the raised shield = blocked, chip damage %.1f (%s)" % [chip, r])
 	_check(is_equal_approx(Engine.time_scale, 1.0), "plain block: no slow motion (%.2f)" % Engine.time_scale)
 	r = hero.receive_hit(_monster_hit(monster, hero, true))
@@ -397,7 +474,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	await _frames(2)
 	var hp_before := hero.hp
 	r = hero.receive_hit(_monster_hit(monster, hero))
-	_check(r == &"hit" and hero.hp <= hp_before - 9.0, "block does not cover the back (%s)" % r)
+	_check(r == &"hit" and is_equal_approx(hero.hp, hp_before - 5.0), "block does not cover the back (%s)" % r)
 	_check(hero.state == Hero.State.HURT, "unblocked hit = hurt state")
 	r = hero.receive_hit(_monster_hit(monster, hero))
 	_check(r == &"evaded", "i-frames after being hurt prevent stun-lock (%s)" % r)
@@ -414,7 +491,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	var kill := HitInfo.new()
 	kill.attacker = hero
 	kill.source_pos = hero.global_position
-	kill.damage = 9999.0
+	kill.raw_damage = 9999.0
 	kill.knock_dir = Vector3.FORWARD
 	monster.take_hit(kill)
 	_check(monster.state == Monster.State.DEAD and not monster.can_be_hit(), "monster dies and cannot be hit while dead")
