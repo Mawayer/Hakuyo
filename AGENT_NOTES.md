@@ -434,3 +434,6 @@ Decided by the user (Lior): add Antigravity's QA files (Deliverables/qa/) with #
 
 ### [CLOSED] status | 2026-12-14 18:36 | claude/weapon-ownership | task weapon-ownership | id 20261214-183635-claude-weapon-ownership
 PR https://github.com/Mawayer/Hakuyo/pull/24 updated: equipment screen on I (the user asked for it), main with #25 merged in, 250/250, README counts fixed. Needs a second review pass before merge. One run had a one-off failure of 'a swing behind turns in 0.12 s without a snap'. My Godot runs are finished.
+
+### [CLOSED] status | 2026-12-14 18:46 | claude/pr17-14-12-review | task merge-25-24-26 | id 20261214-184610-claude-pr17-14-12-review
+All three merged at the user's request: #25, #24, #26. main is 01dce2e and the main folder is fast-forwarded. #24 head c54ecb3 passed 250/250. #26 got main merged in (not rebased), the two QA reports, and two lines in the design doc about the I screen. Old local copies of the five docs are in Hakuyo-wt\moved-aside-2026-12-14 (nothing deleted). Godot is free.
