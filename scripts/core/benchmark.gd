@@ -63,8 +63,12 @@ func _physics_process(delta: float) -> void:
 	_release_next.clear()
 	if not _bind():
 		return
-	_hero.god_mode = true
+	_hero.god_mode = measure or not Game.crossing
 	if _hero.state == Hero.State.DEAD:
+		if Game.crossing:
+			print("[crossing] FAIL: hero fell")
+			get_tree().quit(1)
+			return
 		Game.restart()
 		return
 	_drive(delta)
@@ -85,6 +89,32 @@ func _drive(delta: float) -> void:
 	var dist := to.length()
 	var dir := to.normalized() if dist > 0.01 else _hero.forward()
 	_hero.aim_override = _monster.global_position
+	if Game.crossing:
+		var c = get_tree().current_scene
+		if c.stage == c.Stage.HOME:
+			_steer(Vector3.ZERO)
+			_hold(&"block", false)
+			if c.age>1.3:
+				if measure:
+					Game.restart()
+				elif "--trial-check" in OS.get_cmdline_user_args():
+					var ok: bool = c.returned == 3 and c.impacts>0 and c.bells>0 and c.dodges>0 and _hero.hp>0
+					print("[crossing] ", "PASS" if ok else "FAIL", " time ",c.elapsed," seconds")
+					get_tree().quit(0 if ok else 1)
+			return
+		if c.stage == c.Stage.LETTER:
+			_hold(&"block",false)
+			_steer(_hero.global_position.direction_to(c.seal))
+			return
+		if c.warning > 0 and c.warning < 0.43 and _hero.global_position.distance_to(c.seal)<1.68:
+			_hold(&"block",false)
+			_steer(-_hero.global_position.normalized() if _hero.global_position.length()>1.5 else dir)
+			if _hero.state != Hero.State.DASH: _tap(&"dash")
+			return
+		if _hero.crescent_cd <= 0 and _hero.mp >= Hero.CRESCENT_COST and dist>1.1 and dist<5.9 and _hero.state==Hero.State.MOVE and _monster.can_be_hit():
+			_hold(&"block",false)
+			_tap(&"crescent")
+			return
 	var alive := _monster.state != Monster.State.DEAD
 
 	# --- defend against the telegraphed attack (alternate block / dash through)
@@ -216,7 +246,7 @@ func _finish_phase() -> void:
 		Game.quality_name(), avg_fps, low_fps, worst * 1000.0, _count, _peak_draws, _peak_tris, get_viewport().scaling_3d_scale]
 	print("[bench] " + line)
 	_report.append(line)
-	if _phase == 0:
+	if _phase == 0 and not "--low-only" in OS.get_cmdline_user_args():
 		_start_phase(1)
 		_phase_time = -WARMUP * 0.5  # short settle after the quality switch (not measured)
 		_count = 0
@@ -226,7 +256,8 @@ func _finish_phase() -> void:
 		Time.get_datetime_string_from_system(), RenderingServer.get_video_adapter_name(),
 		DisplayServer.window_get_size(), PHASE]
 	var text := header + "\n".join(_report) + "\n"
-	var f := FileAccess.open(ProjectSettings.globalize_path("res://benchmark_last.txt"), FileAccess.WRITE)
+	var destination := OS.get_executable_path().get_base_dir().path_join("benchmark_last.txt") if OS.has_feature("template") else ProjectSettings.globalize_path("res://benchmark_last.txt")
+	var f := FileAccess.open(destination,FileAccess.WRITE)
 	if f:
 		f.store_string(text)
 		f.close()

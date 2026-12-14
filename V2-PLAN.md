@@ -19,3 +19,4 @@ Prove the revision at gameplay distance in one repeatable combat encounter befor
 
 ## Progress log
 - Plan recorded before work. Check the latest commits and working tree on resume. The most recent status below supersedes this entry.
+- First working encounter on codex/hakuyo-revision. Base 01dce2e passed 250 tests before revisions. Godot 4.8 imports the plate, score, rig and new 11-key Crescent clip. Initial automated hero reached HOME collecting 3 seals in 38.2 simulation seconds at fixed 60 FPS. First captures in build/ are local only. Next up: response after blocking, final pacing, tests and exported release. Check the latest status below.

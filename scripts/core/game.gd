@@ -22,6 +22,7 @@ var quality := Quality.MEDIUM
 var debug_draw := false
 ## True when launched for automated capture/benchmark: no focus-loss pause.
 var automated := false
+var crossing := true
 ## Stats edited in the arena panel (F3): slot -> {stat: value}. Memory only, so it lasts
 ## until the game closes, across restarts.
 var arena_stats := {}
@@ -47,6 +48,12 @@ var _perf_timer := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Keep the original lab and its tooling on the unmodified encounter.
+	for arg in OS.get_cmdline_user_args():
+		if arg in ["--classic","--lab","--autotest","--qa","--bake-moves","--measure-hits","--gait-check","--arena-stats"]:
+			crossing = false
+	if crossing:
+		quality = Quality.LOW
 	_load_tuning()
 	arena_gear.grant(Equipment.SWORD)
 	arena_gear.grant(Equipment.BUCKLER)
@@ -217,6 +224,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
+		return
+	if crossing and key.physical_keycode in [KEY_Q, KEY_F1, KEY_F3, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
 		return
 	match key.physical_keycode:
 		KEY_F1:

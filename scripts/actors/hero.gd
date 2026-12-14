@@ -22,10 +22,11 @@ extends CharacterBody3D
 
 signal hp_changed(hp: float, max_hp: float)
 signal combo_changed(count: int)
+signal crescent_released(origin: Vector3, direction: Vector3)
 signal dashed
 signal died
 
-enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK }
+enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT }
 
 const RADIUS := 0.3
 const CHEST_HEIGHT := 0.55
@@ -60,6 +61,14 @@ var aim_override_on := false
 var aim_override := Vector3.ZERO
 ## Movement Lab open: mouse buttons belong to the panel, not to the hero.
 var mouse_locked := false
+
+const MP_MAX := 30.0
+const CRESCENT_COST := 9.0
+const CRESCENT_CD := 3.0
+var mp := MP_MAX
+var crescent_cd := 0.0
+var _cast_direction := Vector3.FORWARD
+var _released := false
 
 var hp := 100.0
 var max_hp := 100.0
@@ -282,6 +291,9 @@ func apply_anim_choices() -> void:
 # ================================================================ main loop
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
+	if Game.crossing:
+		mp = minf(MP_MAX, mp + delta * 2.0)
+		crescent_cd = maxf(0.0, crescent_cd - delta)
 	_sync_weapons()
 	_update_aim()
 	move_input = _read_move_input()
@@ -306,6 +318,8 @@ func _physics_process(delta: float) -> void:
 			_tick_dash(delta)
 		State.HURT:
 			_tick_hurt(delta)
+		State.CRESCENT:
+			_tick_crescent(delta)
 		State.GUARD_BREAK:
 			_tick_guard_break(delta)
 		State.DEAD:
@@ -349,7 +363,7 @@ func _process(delta: float) -> void:
 
 ## Takes on a change of gear (a grant, equip, unequip) once no swing is running.
 func _sync_weapons() -> void:
-	if state == State.ATTACK or (_has_sword == Game.has_sword() and _has_shield == Game.has_shield()):
+	if state in [State.ATTACK, State.CRESCENT] or (_has_sword == Game.has_sword() and _has_shield == Game.has_shield()):
 		return
 	_has_sword = Game.has_sword()
 	_has_shield = Game.has_shield()
@@ -439,8 +453,12 @@ func _update_aim() -> void:
 
 func _poll_inputs(delta: float) -> void:
 	_buffer_age += delta
-	if Input.is_action_just_pressed("attack") and not _mouse_blocked():
+	var repeat := Game.crossing and Input.is_action_pressed("attack") and _buffer == &"" and not Input.is_action_pressed("block") and state in [State.MOVE,State.ATTACK]
+	if (Input.is_action_just_pressed("attack") or repeat) and not _mouse_blocked():
 		_buffer = &"attack"
+		_buffer_age = 0.0
+	if Game.crossing and Input.is_action_just_pressed("crescent") and not _mouse_blocked():
+		_buffer = &"crescent"
 		_buffer_age = 0.0
 	if Input.is_action_just_pressed("dash"):
 		_buffer = &"dash"
@@ -569,7 +587,39 @@ func _try_block() -> bool:
 	return false
 
 
+func _try_crescent() -> bool:
+	if _buffer != &"crescent" or crescent_cd > 0.0 or mp < CRESCENT_COST or not is_sword():
+		return false
+	_consume()
+	enter_combat()
+	state = State.CRESCENT
+	state_time = 0.0
+	_move_vel = Vector3.ZERO
+	_released = false
+	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 15.0, 6.0)
+	visual.play(&"crescent", 1.0, 0.0, 0.055)
+	return true
+
+
+func _tick_crescent(delta: float) -> void:
+	var pose := visual.clip(&"crescent")
+	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(ATTACK_TURN_DEG) * delta)
+	if not _released and state_time >= float(pose.impact):
+		_released = true
+		mp -= CRESCENT_COST
+		crescent_cd = CRESCENT_CD
+		crescent_released.emit(global_position, _cast_direction)
+	if (not _released or state_time > 0.36) and _try_dash():
+		return
+	if state_time > 0.44 and (_try_block() or _try_attack()):
+		return
+	if state_time >= float(pose.end) or (state_time > 0.51 and move_input != Vector3.ZERO):
+		_enter_move()
+
+
 func _try_attack() -> bool:
+	if _try_crescent():
+		return true
 	if _buffer != &"attack":
 		return false
 	_consume()
@@ -664,6 +714,8 @@ func _tick_attack(delta: float) -> Vector3:
 	if not active and _try_dash():
 		return lunge
 	if state_time >= times[1]:
+		if _try_crescent():
+			return lunge
 		if _buffer == &"attack":
 			_consume()
 			_start_attack(i + 1 if i < 2 else 0)
@@ -909,6 +961,7 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	debug_hits.append(contact)
 	if debug_hits.size() > 8:
 		debug_hits.remove_at(0)
+	mp = minf(MP_MAX, mp + 1.0)
 	combo_count += 1
 	_combo_timer = 1.6
 	combo_changed.emit(combo_count)

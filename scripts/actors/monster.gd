@@ -79,7 +79,7 @@ func _ready() -> void:
 	load_combat_stats()
 	Game.tuning_reloaded.connect(load_combat_stats)
 	telegraph.visible = false
-	_prewarm_frames = 3  # draw the telegraph (shader compile) under the floor for a few frames
+	_prewarm_frames = 0 if Game.crossing else 3  # draw the telegraph (shader compile) under the floor for a few frames
 	_apply_telegraph_shape()
 	Game.tuning_reloaded.connect(_apply_telegraph_shape)
 
@@ -516,7 +516,7 @@ func _tick_dead(_delta: float) -> void:
 		_dissolve = minf((state_time - start) / 0.9, 1.0)
 		visual.set_dissolve(_dissolve)
 		blob.set_instance_shader_parameter("opacity", 1.0 - _dissolve)
-	if state_time >= t.monster_respawn_delay:
+	if not Game.crossing and state_time >= t.monster_respawn_delay:
 		respawn()
 
 
