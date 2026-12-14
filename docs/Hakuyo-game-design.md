@@ -162,6 +162,7 @@ Combat is the core of the game. The hero fights with a 3-hit combo (fists first,
 | Q, E, R | The three equipped skills | Decided, not built (in the POC `Q` is a debug switch of the attack set) |
 | F | Interact: talk, pick up loot, climb at marked spots | Decided |
 | G | Drink an HP potion; remappable | Decided |
+| I | Equipment screen: weapon and shield slots; pauses the game | Built |
 | Esc | Pause; the game also pauses when the window loses focus | Built |
 | Enter or F5 | Restart after the hero dies | Built, replaced by shrine respawn |
 | F2 to F12 | Debug tools: F2 hitboxes, F3 arena stats panel (session-only stat edits), F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F10 cycle fists, sword, sword and buckler, F11 fullscreen, F12 screenshot | Built |
@@ -423,7 +424,7 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 | Minimap | Decided, not built | Small, with one quest marker, from a top-down render of each area (D72). No full map screen in chapter 1 (D71) |
 | Quest log | Decided, not built | Story steps and side requests |
 | Dialogue box | Decided, not built | Text, portraits and short blips; portraits for the Ward, Old Haru and Shiori. Lost words show blank (D99) |
-| Inventory, equipment and compare screen | Decided, not built | Tooltips, rarity frames, 10 stat slots plus the fashion layer |
+| Inventory, equipment and compare screen | Partly built | Built: an equipment screen (I) for the weapon and shield slots. Not built: tooltips, rarity frames, the rest of the 10 stat slots, the fashion layer |
 | Merchant screen | Decided, not built | Buy, sell junk, bag upgrades, Checkpoint Scrolls |
 | Settings menu | Decided, not built | See below |
 
