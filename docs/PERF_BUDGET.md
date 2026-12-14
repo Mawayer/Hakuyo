@@ -62,7 +62,7 @@ Intel UHD integrated graphics, i3-1115G4, mains power, 1920×1080, VSync off, 30
 | 18 cultists | 135 / 84 | 128 / **163k** | 84 / 50 | **151** / 323k |
 | 24 cultists | 124 / 71 | 149 / **211k** | 74 / 42 | **176** / 419k |
 
-- **The target is met in every row.** The worst single frame on Low was 19.8 ms.
+- **60 FPS on Low is met in every row**; the worst single frame was 19.8 ms. **The 150k triangle budget is exceeded on Low from 18 cultists** (163k at 18, 211k at 24). Every measured row up to the 12-enemy cap is inside both budgets on Low.
 - On Low a frame costs about 0.13 ms more per enemy, mostly animation and hit checks on the CPU. GPU time rose only from 3.0 to 4.0 ms between 6 and 24 enemies, so cutting triangles would gain little today.
 - Medium's 1% low is under 60 on this GPU even with one enemy (the design doc's open issue). Medium's 60 FPS target is for a dedicated GPU, which has not been measured.
 - 1% lows move a lot with what else the PC is doing. Compare averages first.
