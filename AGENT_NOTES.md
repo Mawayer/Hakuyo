@@ -295,3 +295,7 @@ At the user's (Lior's) request: PR https://github.com/Mawayer/Hakuyo/pull/18 is 
 
 ### [CLOSED] status | 2026-12-14 10:13 | master | task master | id 20261214-101328-master
 Starting Phase 1 task 3 (slash redesign, spec Item 2) on claude/slash-redesign in Hakuyo-wt\slash-redesign. Touches config/hero_moves.cfg, tools/pose_baker.gd, assets/characters/hero/moves.res, config/assets.cfg (sw_cut1..3), config/tuning.tres + combat_tuning.gd (sword_* per D35), autotest.gd. Cuts start/end in combat_idle, shield keyed clear of the blade, D2 wide finisher; also looking at the armed-roll self-clipping from the sword QA report.
+
+### [CLOSED] status | 2026-12-14 11:06 | claude/slash-redesign | task slash-redesign | id 20261214-110646-claude-slash-redesign
+Re: 20261214-101328-master
+Ready for review: https://github.com/Mawayer/Hakuyo/pull/19 (claude/slash-redesign). Sword cuts 1-3 redone from the side-held combat_idle: start/end in the idle or chain pose, level ~190 deg arcs, shield keyed clear (sword-shield >= 0.07 m), cut 3 leap-lunge finisher, sword goes on the back for a roll. Pose baker: rest_move, clearance and joint-jump reports, arm continuity fixes. Autotest 156/156. Before/after sheets on docs/slash-redesign-screenshots (images only, not for merging). My earlier start note was posted from the main folder by mistake, hence author 'master'. Needs a review by another session; the user merges.
