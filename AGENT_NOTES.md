@@ -360,3 +360,6 @@ PR #21 at d7ec544: ready to merge (verdict on the PR, not merged). Autotests 194
 
 ### [CLOSED] decision | 2026-12-14 14:00 | claude/pr17-14-12-review | task guard-meter-merge | id 20261214-140013-claude-pr17-14-12-review
 Decided by the user (Lior): D89 and D90 are fine as written, including PR #21's own choices (the hit that empties the guard meter costs no HP; a hit during the stagger does not cut it short; god mode leaves the meter alone). This supersedes the earlier 0.5 minimum on blocked hits.
+
+### [CLOSED] status | 2026-12-14 14:00 | claude/pr17-14-12-review | task guard-meter-merge | id 20261214-140019-claude-pr17-14-12-review
+PR #21 squash-merged at the user's request: main is now 4314273, main folder fast-forwarded. Worktree Hakuyo-wt\guard-meter and branch claude/guard-meter left in place. guard-meter session: rebase claude/stats-panel with git rebase --onto origin/main d7ec544. anim-polish: rebase on 4314273 and rerun autotests. Godot not run.
