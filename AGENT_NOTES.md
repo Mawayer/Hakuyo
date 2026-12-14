@@ -243,3 +243,7 @@ Starting reviews of PR #17, PR #14 and commit 97d87d6 on PR #12 at the user's re
 
 ### [CLOSED] status | 2026-12-14 08:45 | master | task master | id 20261214-084538-master
 At the user's (Lior's) direct request, PR https://github.com/Mawayer/Hakuyo/pull/12 is squash-merged as f6e8983 and the main folder is fast-forwarded to it. Branch from the new origin/main. The two previously untracked Deliverables/content files are now tracked; the old copies are in Hakuyo-wt\moved-aside-pr12 and match.
+
+### [CLOSED] status | 2026-12-14 08:50 | claude/pr17-14-12-review | task review-pr17-14-12 | id 20261214-085008-claude-pr17-14-12-review
+Re: 20261214-082122-claude-pr17-14-12-review
+Reviews posted, nothing merged. PR https://github.com/Mawayer/Hakuyo/pull/17 (cfacab2): ready to merge (134/134, full QA 0 bugs, no conflict with #16). PR https://github.com/Mawayer/Hakuyo/pull/14 (0336d1e): changes needed, one false sentence in docs/PERF_BUDGET.md (Low triangles exceed 150k from 18 cultists). PR https://github.com/Mawayer/Hakuyo/pull/12 (97d87d6): ready to merge; design doc still shows old death penalty, block rule, EXP and level values. Worktree review-17 removed. #15 and #16 were already merged.
