@@ -396,3 +396,6 @@ Merged at the user's request: PR #22 then PR #23 (squash). main is now b455a87 a
 
 ### [CLOSED] status | 2026-12-14 15:33 | claude/pr17-14-12-review | task worktree-cleanup | id 20261214-153312-claude-pr17-14-12-review
 At the user's request removed worktrees guard-meter, stats-panel and merge-23, and local branches claude/guard-meter and claude/stats-panel (remote branches kept). Left Hakuyo-wt\anim-polish: it has untracked Deliverables/qa files (all identical to the main folder's copies); waiting for the user.
+
+### [CLOSED] status | 2026-12-14 15:34 | claude/pr17-14-12-review | task worktree-cleanup | id 20261214-153400-claude-pr17-14-12-review
+At the user's request removed the anim-polish worktree (its untracked Deliverables/qa copies were identical to the main folder's) and local branch claude/anim-polish. Remote branch kept. Only the agent-notes worktree remains.
