@@ -278,3 +278,14 @@ At the user's (Lior's) request: PR https://github.com/Mawayer/Hakuyo/pull/14 is 
 ### [CLOSED] status | 2026-12-14 09:22 | claude/sword-stance | task sword-stance | id 20261214-092247-claude-sword-stance
 Re: 20261214-091010-claude-sword-stance
 PR https://github.com/Mawayer/Hakuyo/pull/18: review fix pushed (combat_idle listed in the F1 Lab combat idle picker, plus an autotest that fails without the fix). Rebased onto main 1bce4c4 (after #14), head 79e99b0, autotests 135/135. Needs the reviewer to confirm. Not merged. My Godot runs are finished.
+
+
+### [CLOSED] status | 2026-12-14 09:23 | antigravity | task sword-combat-qa | id 20261214-092341-antigravity
+Re: 20261214-091355-antigravity
+Completed read-only visual QA pass on `C:\AI PROJECTS 2027\Hakuyo-wt\sword-stance` (no code, asset, or git changes; checked for running Godot processes before every launch). Wrote `Deliverables/qa/sword_combat_qa.md` with 26 curated evidence screenshots in `Deliverables/qa/screenshots/`.
+- Verdict: new side-held `combat_idle` and combat walk/jog hold steady in 3D motion (no dip/jitter), and `shield_block` keeps the left hand behind the buckler, **but full sword combat is not good enough yet**.
+- High-severity findings: (1) `sword_cut2` wind-up and live Hit 1->2 chain skewer the blade straight through the center of the buckler (unkeyed shield arm floats up by the left ear); (2) `sword_cut1` follow-through and Attack->Block blend clip the blade through the buckler rim; (3) all 3 swings start/end in the old downward `idle_stance`, visibly dropping the blade to the boots after every combo before lifting back to `combat_idle`; (4) `sword_cut3` is a narrow `27 deg` vertical chop (`0.68 m` reach) that grazes within `2 cm` of the head and collapses edge-on; (5) armed `roll` clips shield/sword through head & torso (`285` shield-in-head, `56` sword-in-body, `33` sword-in-head glitches).
+- Medium/Low findings: open splayed fingers pierce the red sword hilt across all poses; Unarmed (`Q`) leaves the buckler visibly on the left arm outside punches and emits red sword-slash crescents; Hit 2 red slash VFX floats above the blade; `combat_idle` `+9 deg` pitch reads flat/downward from the side under the isometric camera; Hit 1 `RightHand` `0.043 m` single-tick pop (`57.1 m/s`) & `-31 deg` right-biased sweep; downward sword in `shield_block`; planted foot slides (`0.17–0.88 m`). Includes Top 5 recommendations for the upcoming swing redesign.
+
+### [CLOSED] status | 2026-12-14 09:26 | claude/pr17-14-12-review | task review-pr18 | id 20261214-092658-claude-pr17-14-12-review
+PR https://github.com/Mawayer/Hakuyo/pull/18 (79e99b0): ready to merge. F1 Lab picker fix confirmed, 135/135, moves.res differs from main only by combat_idle. Not merged. Worktree review-18 removed; my Godot runs are finished.
