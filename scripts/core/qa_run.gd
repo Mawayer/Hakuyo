@@ -1521,7 +1521,10 @@ func _scn_block_matrix() -> void:
 				_forget_motion()
 				_swipe_hits = 0
 				var results: Array[StringName] = []
-				var cb := func(r: StringName) -> void: results.append(r)
+				var at_hit := {}  # the angle to the monster when the game decided (it keeps lunging after)
+				var cb := func(r: StringName) -> void:
+					results.append(r)
+					at_hit["off"] = rad_to_deg(hero.forward().angle_to(CombatMath.flat(mon.global_position - hero.global_position).normalized()))
 				mon.attack_landed.connect(cb)
 				var first_disc := -1
 				var first_body := -1
@@ -1545,24 +1548,19 @@ func _scn_block_matrix() -> void:
 				_release(&"block")
 				TimeManager.clear_all()
 				var res := "hit" if results.has(&"hit") else ("blocked" if results.has(&"blocked") else "miss")
+				# what touched is from the hand's path; blocked or hit is from the block arc
+				var off: float = at_hit.get("off", 0.0)
 				var truth := "miss"
-				if first_disc >= 0 and (first_body < 0 or first_disc <= first_body):
-					truth = "blocked"
-				elif first_body >= 0:
-					truth = "hit"
+				if first_disc >= 0 or first_body >= 0:
+					truth = "blocked" if off <= t.block_arc_deg * 0.5 else "hit"
 				row += " %3d:%s" % [turn, res.left(1).to_upper() + ("" if res == truth else "!")]
 				if res != truth:
 					mismatches += 1
-					# the sweep tests between ticks too, so "truth" can miss a touch it found: only a real
-					# contradiction is a bug (blocked although the hand never came near the shield, or a
-					# body hit although the hand met the shield first)
-					var sev := "info"
-					if res == "blocked" and first_disc < 0:
-						sev = "bug"
-					elif res == "hit" and first_disc >= 0 and (first_body < 0 or first_disc < first_body - 1):
-						sev = "bug"
+					# the sweep tests between ticks too, so "truth" can miss a touch it found: only a
+					# blocked / hit result on the wrong side of the arc is a bug
+					var sev := "info" if res == "miss" or truth == "miss" else "bug"
 					_find(sev, "block", "swipe result differs from the hand's path (%s vs %s)" % [res, truth],
-							"dist %.2f side %+.0f turn %d: disc tick %d, body tick %d" % [dist, side, turn, first_disc, first_body])
+							"dist %.2f side %+.0f turn %d: %.0f deg off at the hit, disc tick %d, body tick %d" % [dist, side, turn, off, first_disc, first_body])
 			rows.append(row)
 			print("[qa] block %s" % row)
 	stats["block_matrix"] = rows

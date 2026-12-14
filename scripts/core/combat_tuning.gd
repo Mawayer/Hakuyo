@@ -96,8 +96,8 @@ extends Resource
 @export_group("Block")
 ## Damage taken while blocking (0.2 = 20%).
 @export var block_damage_mult := 0.2
-## Placeholder model only (no shield): blocks hits from within this frontal arc. With the buckler, only what touches the shield is blocked.
-@export var block_arc_deg := 150.0
+## Block stops hits coming from within this frontal arc (half on each side of the hero's facing).
+@export var block_arc_deg := 120.0
 ## Blocking means standing still: 0 = the hero can't walk with the shield up (only turn).
 @export var block_move_speed_mult := 0.0
 ## Push-back when blocking a hit (m/s). 0 = the feet stay planted; the shield recoil still plays.

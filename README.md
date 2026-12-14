@@ -52,7 +52,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | W A S D (or arrows) | Move, relative to the screen (W = up the screen) |
 | Mouse | Aim |
 | Left mouse | Attack: 3-hit sword combo (press again during a swing to chain; presses are buffered). The first attack draws the sword |
-| Right mouse (hold) | Shield block: the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Only what touches the shield is blocked**: 20% damage, the feet stay planted, and the shield recoils. A swipe that misses the shield and reaches the body is a full hit, even while blocking (turned sideways, from behind) |
+| Right mouse (hold) | Shield block: the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120° arc in front** (60° each side): a blocked hit does 20% damage, the feet stay planted, and the shield recoils. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). Remembered between runs. The camera follows the hero further when zoomed in |
 | Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll. It passes through the monster without pushing it; a roll that ends inside the monster eases the hero out (the monster stays put). Nothing cuts a roll short: an attack or block pressed during it starts as the roll ends (if pressed in its last 0.25 s). 0.45 s cooldown (the pip under the HP bar) |
 | Q | Switch the attack set: sword / unarmed (punches). Works when the hero is free (not mid-move) |
@@ -123,7 +123,7 @@ What you see hit is what hits:
 - **The sword** is a line from just above the hilt to the tip, taken from the real sword mesh (0.40 m), 0.05 m thick, following the hand. Each physics tick, the blade's move from last tick to this one is swept in 4 steps against every body capsule, plus the path of the tip between them, so a fast swing can't pass through a body between ticks.
 - **Punches** (unarmed set) use the right forearm-to-hand line, extended 0.08 m, 0.09 m thick.
 - **The monster's swipe** is its left forearm-to-mitten line (extended 0.12 m, 0.12 m thick), swept the same way against your body.
-- **The shield** (while blocking) is a flat disc, 0.19 m radius, at the buckler's centre, facing out of its face (`shield_radius` in `assets.cfg`). The swipe is tested against it first: if it touches the disc, or reaches the body *through* it (the shield sits between the hand and the body's centre line), it is blocked. Otherwise a body hit is a hit. F2 draws the disc with its facing: cyan while blocking, faint grey otherwise, yellow at the spot where it just stopped a hit.
+- **The shield** (while blocking) is a flat disc, 0.19 m radius, at the buckler's centre, facing out of its face (`shield_radius` in `assets.cfg`). The disc doesn't decide whether a hit is blocked (the frontal arc does, `block_arc_deg`); it only places the sparks on the shield's face. F2 draws the disc with its facing: cyan while blocking, faint grey otherwise, yellow at the spot where it just stopped a hit.
 - **When** the blade can hit comes from the animation itself: `--measure-hits` steps each attack clip, follows the blade tip and writes `hit_start` / `hit_end` into `assets.cfg`. That span runs from the reviewed impact frame back to where the cut starts and forward through the follow-through, while the tip moves at least 40% / 25% of its speed at impact. It ends at most 0.3 s after impact. The tool also writes the swing's reach, arc and height, which shape the slash trail and the monster's floor warning.
 - Animation runs on the physics tick (120 per second), so the pose the hit check reads is exactly the pose of that tick, at any frame rate.
 
@@ -144,7 +144,7 @@ The autotest proves it in the running game, for the three sword cuts and the thr
 - a body behind the hero is not;
 - a body on the side the swing never covers is not, even at a distance that would be hit in front.
 
-For the monster: an idle hero 0.12 m inside the hand's reach is hit, one 0.3 m past it is not, and a rolling hero is not. Against a blocking hero the same swipe is blocked when the hero faces it, but hits when the hero is turned 100° (shield on the far side) or has its back to it.
+For the monster: an idle hero 0.12 m inside the hand's reach is hit, one 0.3 m past it is not, and a rolling hero is not. Against a blocking hero the same swipe is blocked when the hero faces it or is turned 45° either way, but hits when the hero is turned 100° or has its back to it. Hits placed 1° inside and outside the arc's edges check the angle itself.
 
 ## Tuning
 
@@ -187,7 +187,7 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | `sword_lunge_distance` / `combo_lunge_distance` | 0.25, 0.3, 0.45 / 0.45, 0.5, 0.85 | Forward step per hit (m); it arrives together with the blow. |
 | `input_buffer_time` | 0.25 | How long a press is remembered. |
 | `aim_assist_deg` | 25 | Attack snaps up to this far toward an enemy in front. |
-| `block_damage_mult` / `block_arc_deg` | 0.2 / 150 | Chip damage on a blocked hit. The arc is only used by the placeholder model, which has no shield: with the buckler, only what touches it is blocked. |
+| `block_damage_mult` / `block_arc_deg` | 0.2 / 120 | Chip damage on a blocked hit, and the frontal arc a block covers (half on each side of the facing). |
 | `block_move_speed_mult` / `block_knockback` | 0.0 / 0.0 | Walk speed while blocking (0 = standing still); push-back on a blocked hit (0 = feet planted). |
 | `dash_distance` / `dash_duration` | 1.5 m / 0.32 s | Roll length and time (invulnerable for all of it). |
 | `dash_recovery` / `dash_cooldown` | 0.08 s / 0.45 s | Short slow-down after it; wait before the next dash. |
@@ -289,7 +289,7 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 12. Revision 3:
     - **Hand-made moves:** sword cuts and shield block built from key poses for the chibi body (`config/hero_moves.cfg`, `tools/pose_baker.gd`, `--bake-moves`) instead of retargeted Meshy clips; reviewed in close-ups from front, side, behind and the game camera.
     - **Faster attacks:** blows land 0.20 / 0.20 / 0.28 s after the click (were 0.32-0.50 s).
-    - **Shield:** held straight out in front of the chest; only a swipe that touches the shield disc is blocked (F2 draws it).
+    - **Shield:** held straight out in front of the chest; hits from the front 120° are blocked (F2 draws the shield disc, where the sparks land).
     - **Roll:** the dodge is a short 1.5 m roll in 0.32 s, untouchable throughout.
 
 ## Acceptance checklist
@@ -303,8 +303,8 @@ Checked automatically (`--autotest`, 123 checks, all passing at 1280x720 and 160
 - [x] Block raises the shield and holds that pose (within its breathing sway)
 - [x] Zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
-- [x] Plain block: a hit on the shield is blocked with chip damage and no slow motion; a hit that misses the shield still hurts; holding block stops the monster's real swipe
-- [x] Shield-only blocking with the real swipe: facing it = blocked; turned 100° (shield out of its path) = hit; back to it = hit
+- [x] Plain block: a hit from the front is blocked with chip damage and no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
+- [x] Arc blocking with the real swipe: facing it or turned 45° = blocked; turned 100° = hit; back to it = hit
 - [x] Only attack, dash and block exist: no skills on Q/E/R (`Q` is a debug switch of the attack set), no mana, no stunned state
 - [x] Top speed 3.0 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
 - [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a rolling hero; its floor warning matches the real reach
