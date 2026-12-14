@@ -1,0 +1,358 @@
+extends CanvasLayer
+## Arena stats panel (F3, combat arena only): live combat numbers for the hero and the
+## enemies, editable while you fight. Left column = hero, right column = perf + enemies.
+## Edits go to the actors' own session values (never to Game.tuning or a file). They are
+## kept in Game.arena_stats, so they last until the game closes: a restart or an F6
+## tuning reload puts them back. "Reset Defaults" goes back to config/tuning.tres.
+## Clicks on a panel belong to it; clicks elsewhere attack and block as usual.
+
+const WIDTH := 340.0
+## [stat, label, min, max, step, shown = value * scale, format]
+const HERO_ROWS := [
+	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
+	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
+	["attack", "Attack scale", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
+	["defense", "Defense", 0.0, 50.0, 1.0, 1.0, "%.0f"],
+	["shield_defense", "Shield DEF", 0.0, 30.0, 1.0, 1.0, "%.0f"],
+	["crit_rate", "Crit Rate", 0.0, 100.0, 1.0, 100.0, "%.0f%%"],
+	["crit_damage", "Crit Damage", 1.0, 3.0, 0.05, 1.0, "%.2fx"],
+	["guard_mult", "Guard meter", 0.25, 5.0, 0.25, 1.0, "%.2fx"],
+	["block_arc", "Block angle", 0.0, 180.0, 5.0, 1.0, "%.0f°"],
+	["move_speed", "Move speed", 1.0, 6.0, 0.1, 1.0, "%.1f"],
+]
+const ENEMY_ROWS := [
+	["hp", "HP", 0.0, 5000.0, 5.0, 1.0, "%.0f"],
+	["max_hp", "Max HP", 10.0, 5000.0, 10.0, 1.0, "%.0f"],
+	["attack", "Attack", 1.0, 100.0, 1.0, 1.0, "%.0f"],
+	["defense", "Defense", 0.0, 50.0, 1.0, 1.0, "%.0f"],
+	["crit_rate", "Crit Rate", 0.0, 100.0, 1.0, 100.0, "%.0f%%"],
+	["crit_damage", "Crit Damage", 1.0, 3.0, 0.05, 1.0, "%.2fx"],
+	["move_speed", "Move speed", 0.5, 5.0, 0.1, 1.0, "%.1f"],
+]
+
+var hero: Hero
+var apply_all: CheckBox
+var picker: OptionButton
+var hero_readout: Label
+var enemy_readout: Label
+var perf_label: Label
+var _left: PanelContainer
+var _right: PanelContainer
+var _header: PanelContainer
+var _passive_button: Button
+## "hero:stat" / "enemy:stat" -> {slider, value, minus, plus, row}
+var rows := {}
+var _refresh_t := 0.0
+
+
+func _ready() -> void:
+	layer = 25
+	add_to_group("arena_stats_panel")
+	hero = get_tree().get_first_node_in_group("hero") as Hero
+	_build()
+	visible = false
+	apply_overrides()
+	# the actors reload tuning first (they connected first); then the edits go back on
+	Game.tuning_reloaded.connect(apply_overrides, CONNECT_DEFERRED)
+	if Game.arena_stats_open or "--arena-stats" in OS.get_cmdline_user_args():
+		toggle()
+
+
+func _exit_tree() -> void:
+	Game.register_mouse_blocker(&"arena_stats", false)
+
+
+func toggle() -> void:
+	visible = not visible
+	Game.arena_stats_open = visible
+	if visible:
+		refresh()
+	else:
+		Game.register_mouse_blocker(&"arena_stats", false)
+
+
+func enemies() -> Array[Node]:
+	return get_tree().get_nodes_in_group("enemy")
+
+
+func _selected() -> Monster:
+	var list := enemies()
+	if list.is_empty():
+		return null
+	return list[clampi(picker.selected, 0, list.size() - 1)] as Monster
+
+
+# ================================================================ values
+func get_stat(side: String, stat: String) -> float:
+	if side == "hero":
+		return hero.get_arena_stat(stat)
+	var m := _selected()
+	return m.get_arena_stat(stat) if m else 0.0
+
+
+## Applies at once, and remembers it for the session (HP itself is only the current HP).
+func set_stat(side: String, stat: String, value: float) -> void:
+	if side == "hero":
+		hero.set_arena_stat(stat, value)
+		_remember("hero", stat, hero.get_arena_stat(stat))
+	else:
+		var list := enemies()
+		for i in list.size():
+			if not apply_all.button_pressed and list[i] != _selected():
+				continue
+			var m := list[i] as Monster
+			m.set_arena_stat(stat, value)
+			_remember("enemy%d" % i, stat, m.get_arena_stat(stat))
+	refresh()
+
+
+func _remember(slot: String, stat: String, value: float) -> void:
+	if stat == "hp":
+		return
+	if not Game.arena_stats.has(slot):
+		Game.arena_stats[slot] = {}
+	Game.arena_stats[slot][stat] = value
+
+
+## Puts the session's edits back on the actors (a new scene, or after a tuning reload).
+func apply_overrides() -> void:
+	_apply_slot(hero, "hero")
+	var list := enemies()
+	for i in list.size():
+		_apply_slot(list[i], "enemy%d" % i)
+
+
+func _apply_slot(actor: Node, slot: String) -> void:
+	var edits: Dictionary = Game.arena_stats.get(slot, {})
+	for stat: String in edits:
+		actor.set_arena_stat(stat, edits[stat])
+
+
+func reset_defaults() -> void:
+	Game.arena_stats.clear()
+	hero.reset_arena_stats()
+	for m: Node in enemies():
+		m.reset_arena_stats()
+	refresh()
+
+
+# ================================================================ readouts
+static func hit_text(h: Dictionary) -> String:
+	if h.is_empty():
+		return "none yet"
+	var out := "guard %.1f, HP 0" % h.guard if h.was_blocked else "HP %.1f" % h.final
+	return "raw %.1f, %.1f after DEF, %s | crit %s, blocked %s" % [h.raw, h.after_def, out,
+			"yes" if h.is_crit else "no", "yes" if h.was_blocked else "no"]
+
+
+func _hero_text() -> String:
+	var lines := PackedStringArray()
+	lines.append("HP %.1f / %.1f" % [hero.hp, hero.max_hp])
+	lines.append("Guard %.1f / %.1f%s" % [hero.guard_meter, hero.guard_max, "  (BROKEN)" if hero.guard_broken else ""])
+	var clip := String(hero.visual.current_clip())
+	var anim := "idle / run blend" if clip == "" else "%s %.2fs" % [clip, hero.visual.current_time()]
+	lines.append("%s | %s" % [Hero.State.keys()[hero.state], anim])
+	lines.append("Shield %s | blocking %s | arc %.0f°" % ["on" if hero.has_shield_equipped() else "off",
+			"yes" if hero.state == Hero.State.BLOCK else "no", hero.block_arc()])
+	var atk := hero.attack_damages()
+	lines.append("ATK %.0f / %.0f / %.0f (%s) | DEF %.0f (%.0f+%.0f)" % [atk[0], atk[1], atk[2],
+			"sword" if hero.is_sword() else "fists", hero.effective_defense(), hero.defense,
+			hero.effective_defense() - hero.defense])
+	lines.append("Taken: " + hit_text(hero.last_hit_taken))
+	lines.append("Dealt: " + hit_text(hero.last_hit_dealt))
+	return "\n".join(lines)
+
+
+func _enemy_text(m: Monster) -> String:
+	if m == null:
+		return "no enemy"
+	var lines := PackedStringArray()
+	lines.append("HP %.1f / %.1f" % [m.hp, m.max_hp])
+	lines.append("%s | %s %.2fs" % [Monster.State.keys()[m.state], m.visual.current_clip(), m.visual.current_time()])
+	lines.append("Block: none")
+	lines.append("Taken: " + hit_text(m.last_hit_taken))
+	lines.append("Dealt: " + hit_text(m.last_hit_dealt))
+	return "\n".join(lines)
+
+
+func refresh() -> void:
+	if hero == null:
+		return
+	var list := enemies()
+	if picker.item_count != list.size():
+		picker.clear()
+		for i in list.size():
+			picker.add_item("Enemy %d: Hooded Cultist" % (i + 1))
+	var m := _selected()
+	hero_readout.text = _hero_text()
+	enemy_readout.text = _enemy_text(m)
+	if m:
+		_passive_button.text = "Passive: %s" % ("on" if m.passive else "off")
+	for key: String in rows:
+		var side := key.get_slice(":", 0)
+		if side == "enemy" and m == null:
+			continue
+		var r: Dictionary = rows[key]
+		var shown: float = get_stat(side, r.row[0]) * r.row[5]
+		(r.slider as HSlider).set_value_no_signal(shown)
+		(r.value as Label).text = r.row[6] % shown
+	var fps := Performance.get_monitor(Performance.TIME_FPS)
+	perf_label.text = "%d FPS (%.1f ms) | %s %.2f\nDraws %d | Tris %.1fk" % [fps, 1000.0 / maxf(fps, 1.0),
+			Game.quality_name(), get_viewport().scaling_3d_scale,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0]
+
+
+func _process(delta: float) -> void:
+	if not visible or hero == null:
+		return
+	# the Movement Lab (F1) covers the right side
+	var lab := get_tree().get_first_node_in_group("movement_lab")
+	_right.visible = lab == null or not lab.visible
+	Game.register_mouse_blocker(&"arena_stats", mouse_on_panels())
+	_refresh_t -= delta / maxf(Engine.time_scale, 0.001)
+	if _refresh_t <= 0.0:
+		_refresh_t = 0.1
+		refresh()
+
+
+func mouse_on_panels() -> bool:
+	if not visible:
+		return false
+	if picker.get_popup().visible:
+		return true
+	var at := _left.get_viewport().get_mouse_position()
+	for p: PanelContainer in [_left, _right, _header]:
+		if p.visible and p.get_global_rect().has_point(at):
+			return true
+	return false
+
+
+# ================================================================ layout
+func _build() -> void:
+	var left := _column(Vector2(16, 148), 880.0, "HERO")
+	_left = left[0]
+	var box: VBoxContainer = left[1]
+	hero_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
+	box.add_child(hero_readout)
+	box.add_child(HSeparator.new())
+	for row in HERO_ROWS:
+		box.add_child(_stat_row("hero", row))
+	var foot := HBoxContainer.new()
+	foot.add_child(_button("Full HP", func() -> void: set_stat("hero", "hp", hero.max_hp)))
+	foot.add_child(_button("Reset Defaults", reset_defaults))
+	box.add_child(foot)
+
+	_header = _frame(Vector2(1920 - 356, 16), Vector2(WIDTH, 68))
+	perf_label = _label("", 14, Color(1, 1, 1))
+	_header.add_child(perf_label)
+
+	var right := _column(Vector2(1920 - 356, 92), 936.0, "ENEMY")
+	_right = right[0]
+	box = right[1]
+	picker = OptionButton.new()
+	picker.focus_mode = Control.FOCUS_NONE
+	picker.item_selected.connect(func(_i: int) -> void: refresh())
+	box.add_child(picker)
+	apply_all = CheckBox.new()
+	apply_all.text = "Apply edits to all"
+	apply_all.focus_mode = Control.FOCUS_NONE
+	apply_all.add_theme_font_size_override("font_size", 14)
+	box.add_child(apply_all)
+	enemy_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
+	box.add_child(enemy_readout)
+	box.add_child(HSeparator.new())
+	for row in ENEMY_ROWS:
+		box.add_child(_stat_row("enemy", row))
+	var buttons := HBoxContainer.new()
+	buttons.add_child(_button("Respawn", func() -> void:
+		var m := _selected()
+		if m:
+			m.respawn()))
+	_passive_button = _button("Passive: off", func() -> void:
+		var m := _selected()
+		if m:
+			m.passive = not m.passive
+			refresh())
+	buttons.add_child(_passive_button)
+	box.add_child(buttons)
+
+
+func _frame(pos: Vector2, size: Vector2) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.position = pos
+	p.size = size
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.05, 0.12, 0.86)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(12)
+	sb.border_color = Color(0.75, 0.65, 0.9, 0.45)
+	sb.set_border_width_all(1)
+	p.add_theme_stylebox_override("panel", sb)
+	add_child(p)
+	return p
+
+
+## A scrolling panel with a title; returns [panel, box for the rows].
+func _column(pos: Vector2, height: float, title: String) -> Array:
+	var p := _frame(pos, Vector2(WIDTH, height))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(scroll)
+	var box := VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 4)
+	scroll.add_child(box)
+	box.add_child(_label(title, 18, Color(1, 0.9, 0.95)))
+	return [p, box]
+
+
+func _label(text: String, size: int, col: Color, wrap := false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(WIDTH - 40.0, 0)
+	return l
+
+
+func _stat_row(side: String, row: Array) -> Control:
+	var h := HBoxContainer.new()
+	var name_l := _label(row[1], 14, Color(0.95, 0.92, 1.0))
+	name_l.custom_minimum_size = Vector2(92, 0)
+	h.add_child(name_l)
+	var nudge := func(dir: float) -> void:
+		var shown: float = get_stat(side, row[0]) * row[5]
+		set_stat(side, row[0], clampf(snappedf(shown + dir * row[4], 0.001), row[2], row[3]) / row[5])
+	var minus := _button("-", nudge.bind(-1.0), 24.0)
+	h.add_child(minus)
+	var s := HSlider.new()
+	s.min_value = row[2]
+	s.max_value = row[3]
+	s.step = row[4]
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.focus_mode = Control.FOCUS_NONE  # arrow keys keep moving the hero
+	s.scrollable = false  # the wheel scrolls the column, it doesn't change stats
+	s.value_changed.connect(func(v: float) -> void: set_stat(side, row[0], v / row[5]))
+	h.add_child(s)
+	var plus := _button("+", nudge.bind(1.0), 24.0)
+	h.add_child(plus)
+	var v_l := _label("", 14, Color(1, 1, 0.8))
+	v_l.custom_minimum_size = Vector2(48, 0)
+	v_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	h.add_child(v_l)
+	rows["%s:%s" % [side, row[0]]] = {"slider": s, "value": v_l, "minus": minus, "plus": plus, "row": row}
+	return h
+
+
+func _button(text: String, cb: Callable, width := 0.0) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 14)
+	b.custom_minimum_size = Vector2(width, 24)
+	b.pressed.connect(cb)
+	return b

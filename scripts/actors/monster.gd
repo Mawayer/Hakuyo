@@ -37,6 +37,9 @@ var crit_damage := 1.25
 ## HitInfo.snapshot() of the last hit this monster took and dealt ({} before the first).
 var last_hit_taken := {}
 var last_hit_dealt := {}
+## Session-only edits from the arena stats panel (F3); -1 = follow tuning. Never saved.
+var attack_damage_override := -1.0
+var move_speed_override := -1.0
 ## F7 toggles: a passive monster never attacks (still notices and turns).
 var passive := false
 
@@ -90,6 +93,63 @@ func load_combat_stats() -> void:
 
 func effective_defense() -> float:
 	return defense
+
+
+func attack_damage() -> float:
+	return attack_damage_override if attack_damage_override >= 0.0 else Game.tuning.monster_damage
+
+
+func move_speed() -> float:
+	return move_speed_override if move_speed_override >= 0.0 else Game.tuning.monster_move_speed
+
+
+## The stats the arena panel can read and change.
+func get_arena_stat(stat: String) -> float:
+	match stat:
+		"hp": return hp
+		"max_hp": return max_hp
+		"attack": return attack_damage()
+		"defense": return defense
+		"crit_rate": return crit_rate
+		"crit_damage": return crit_damage
+		"move_speed": return move_speed()
+	push_error("[Monster] unknown stat %s" % stat)
+	return 0.0
+
+
+func set_arena_stat(stat: String, value: float) -> void:
+	match stat:
+		"hp":
+			if state != State.DEAD:
+				hp = clampf(value, 1.0, max_hp)  # the panel never kills
+				hp_changed.emit(hp, max_hp)
+		"max_hp": _set_max_hp(value)
+		"attack": attack_damage_override = maxf(value, 0.0)
+		"defense": defense = maxf(value, 0.0)
+		"crit_rate": crit_rate = clampf(value, 0.0, 1.0)
+		"crit_damage": crit_damage = maxf(value, 1.0)
+		"move_speed": move_speed_override = maxf(value, 0.0)
+		_: push_error("[Monster] unknown stat %s" % stat)
+
+
+## A full monster stays full; otherwise HP is only capped.
+func _set_max_hp(value: float) -> void:
+	var full := hp >= max_hp
+	max_hp = maxf(value, 1.0)
+	if state != State.DEAD:
+		hp = max_hp if full else minf(hp, max_hp)
+	hp_changed.emit(hp, max_hp)
+
+
+## Back to tuning.tres, with full HP.
+func reset_arena_stats() -> void:
+	attack_damage_override = -1.0
+	move_speed_override = -1.0
+	load_combat_stats()
+	_set_max_hp(Game.tuning.monster_max_hp)
+	if state != State.DEAD:
+		hp = max_hp
+		hp_changed.emit(hp, max_hp)
 
 
 func hit_radius() -> float:
@@ -280,7 +340,7 @@ func _tick_chase(delta: float) -> void:
 	_face_hero(delta, t.monster_turn_speed_deg)
 	var want := Vector3.ZERO
 	if dist > attack_range() * 0.8:
-		want = to / maxf(dist, 0.001) * t.monster_move_speed
+		want = to / maxf(dist, 0.001) * move_speed()
 	_move_vel = _move_vel.move_toward(want, t.acceleration * 0.5 * delta)
 	if visual.has_anims():
 		_locomote()
@@ -397,7 +457,7 @@ func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
 	hit.attacker = self
 	hit.source_pos = global_position
 	hit.kind = &"monster"
-	hit.raw_damage = t.monster_damage
+	hit.raw_damage = attack_damage()
 	hit.is_crit = randf() < crit_rate
 	hit.crit_multiplier = crit_damage
 	hit.knock_dir = CombatMath.flat(h.global_position - global_position).normalized()

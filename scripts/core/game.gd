@@ -21,6 +21,11 @@ var quality := Quality.MEDIUM
 var debug_draw := false
 ## True when launched for automated capture/benchmark: no focus-loss pause.
 var automated := false
+## Stats edited in the arena panel (F3): slot -> {stat: value}. Memory only, so it lasts
+## until the game closes, across restarts.
+var arena_stats := {}
+var arena_stats_open := false
+var _mouse_blockers := {}
 
 var outline_material: ShaderMaterial
 var _toon_materials: Array[WeakRef] = []
@@ -138,6 +143,18 @@ func quality_name() -> String:
 
 
 # ---------------------------------------------------------------- input
+## A UI panel under the mouse claims the mouse buttons, so clicking it doesn't attack.
+func register_mouse_blocker(id: StringName, blocked: bool) -> void:
+	if blocked:
+		_mouse_blockers[id] = true
+	else:
+		_mouse_blockers.erase(id)
+
+
+func is_mouse_locked() -> bool:
+	return not _mouse_blockers.is_empty()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		toggle_pause()
@@ -160,7 +177,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_draw = not debug_draw
 			debug_draw_changed.emit(debug_draw)
 		KEY_F3:
-			_perf_label.visible = not _perf_label.visible
+			# the combat arena has the stats panel (with its own perf lines); elsewhere perf only
+			var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+			if panel:
+				_perf_label.visible = false
+				panel.toggle()
+			else:
+				_perf_label.visible = not _perf_label.visible
 		KEY_F4:
 			set_quality(Quality.MEDIUM if quality == Quality.LOW else Quality.LOW)
 		KEY_F6:
