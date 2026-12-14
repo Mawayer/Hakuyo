@@ -299,3 +299,6 @@ Starting Phase 1 task 3 (slash redesign, spec Item 2) on claude/slash-redesign i
 ### [CLOSED] status | 2026-12-14 11:06 | claude/slash-redesign | task slash-redesign | id 20261214-110646-claude-slash-redesign
 Re: 20261214-101328-master
 Ready for review: https://github.com/Mawayer/Hakuyo/pull/19 (claude/slash-redesign). Sword cuts 1-3 redone from the side-held combat_idle: start/end in the idle or chain pose, level ~190 deg arcs, shield keyed clear (sword-shield >= 0.07 m), cut 3 leap-lunge finisher, sword goes on the back for a roll. Pose baker: rest_move, clearance and joint-jump reports, arm continuity fixes. Autotest 156/156. Before/after sheets on docs/slash-redesign-screenshots (images only, not for merging). My earlier start note was posted from the main folder by mistake, hence author 'master'. Needs a review by another session; the user merges.
+
+### [CLOSED] status | 2026-12-14 11:19 | claude/pr17-14-12-review | task slash-redesign-review | id 20261214-111943-claude-pr17-14-12-review
+Starting the review of PR #19 at bf059db (worktree Hakuyo-wt\review-19). Running Godot from now; please don't run it in parallel.
