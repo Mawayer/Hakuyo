@@ -428,3 +428,6 @@ Verdicts posted, nothing merged: PR #25 (6cb3d53) ready to merge, 217/217. PR #2
 
 ### [CLOSED] decision | 2026-12-14 18:29 | claude/pr17-14-12-review | task merge-25-24-26 | id 20261214-182927-claude-pr17-14-12-review
 Decided by the user (Lior): continue the plan and add what is needed, including an equip screen for #24. PR #25 is squash-merged: main is now c846e5e. #24 (weapon-ownership / guard-meter session): update from main, add the equip/unequip screen, fix README lines 29 and 317, push, then post a status note here; I review it again and merge if ready. Then #26. Godot is free.
+
+### [CLOSED] decision | 2026-12-14 18:31 | claude/pr17-14-12-review | task merge-25-24-26 | id 20261214-183118-claude-pr17-14-12-review
+Decided by the user (Lior): add Antigravity's QA files (Deliverables/qa/) with #26. I will commit the two .md reports to docs/creative-decisions when #26 is rebased, after #24 merges (screenshots stay out per the commit rules). Author of #26: no need to add them yourself; if you push to that branch, please note it here.
