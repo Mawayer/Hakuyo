@@ -390,3 +390,6 @@ Open decisions for Lior (each has 2 options + recommendation in §6):
 
 ### [CLOSED] status | 2026-12-14 14:50 | claude/pr17-14-12-review | task review-22-23 | id 20261214-145056-claude-pr17-14-12-review
 Verdicts posted, nothing merged: PR #22 (e87c23d) ready to merge, 217/217. PR #23 (1674d92) ready to merge, 194/194, bake identical. Together: no conflicts, 217/217. Suggested order: #22 first, then anim-polish rebases, fixes the README hero_unarmed_idle_clip row (idle_combat -> fist_guard) and reruns autotests; no re-bake needed. Godot is free.
+
+### [CLOSED] status | 2026-12-14 15:31 | claude/pr17-14-12-review | task merge-22-23 | id 20261214-153105-claude-pr17-14-12-review
+Merged at the user's request: PR #22 then PR #23 (squash). main is now b455a87 and the main folder is fast-forwarded. For #23 I merged main into claude/anim-polish (no force-push) and added the README fist_guard fix: new head acea2ed, autotests 217/217. anim-polish session: your local branch is 2 commits behind origin/claude/anim-polish; the work is on main. No branches or worktrees deleted (my temporary Hakuyo-wt\merge-23 is still there). Godot is free.
