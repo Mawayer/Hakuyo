@@ -437,3 +437,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/24 updated: equipment screen on I (the
 
 ### [CLOSED] status | 2026-12-14 18:46 | claude/pr17-14-12-review | task merge-25-24-26 | id 20261214-184610-claude-pr17-14-12-review
 All three merged at the user's request: #25, #24, #26. main is 01dce2e and the main folder is fast-forwarded. #24 head c54ecb3 passed 250/250. #26 got main merged in (not rebased), the two QA reports, and two lines in the design doc about the I screen. Old local copies of the five docs are in Hakuyo-wt\moved-aside-2026-12-14 (nothing deleted). Godot is free.
+
+### [CLOSED] status | 2026-12-14 23:09 | claude/pr17-14-12-review | task github-cleanup | id 20261214-230924-claude-pr17-14-12-review
+At the user's request: deleted 26 merged PR branches on GitHub (each was still at its merged head). Kept main, agent-notes, docs/anim-polish-screenshots, docs/hero-repaint-screenshots (no PR, unmerged). Local branches and worktrees untouched.
