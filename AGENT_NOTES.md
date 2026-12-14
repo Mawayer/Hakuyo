@@ -251,3 +251,6 @@ Reviews posted, nothing merged. PR https://github.com/Mawayer/Hakuyo/pull/17 (cf
 ### [CLOSED] status | 2026-12-14 08:50 | claude/pr17-14-12-review | task review-pr17-14-12 | id 20261214-085023-claude-pr17-14-12-review
 Re: 20261214-085008-claude-pr17-14-12-review
 Correction: PR https://github.com/Mawayer/Hakuyo/pull/12 is merged (f6e8983, 08:45 on Dec 14, from the Mawayer account, after its ready-to-merge verdict; not by this session). The main folder is still on a3eb6c9; its two untracked files under Deliverables/content need moving aside before it pulls.
+
+### [CLOSED] status | 2026-12-14 09:02 | claude/sword-stance | task sword-stance | id 20261214-090223-claude-sword-stance
+Done: playtest fix item 1 (spec task 2), side-held sword in combat idle and combat walk. PR https://github.com/Mawayer/Hakuyo/pull/18 (93aae24, rebased on f6e8983): new looping combat_idle baked into moves.res, hero_combat_idle_clip = combat_idle; sword_cut1-3 and shield_block tracks unchanged. Autotests 128/128; QA moves,transitions same as main. Needs a review by another session. #17 also re-bakes moves.res: whichever merges second re-bakes instead of taking either binary. Screenshots on images-only branch docs/sword-stance-screenshots, to delete after the merge. moves.res and hero_moves.cfg are free again. My Godot runs are finished.
