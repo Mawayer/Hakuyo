@@ -59,6 +59,7 @@ func _run() -> void:
 		_check(err < 0.15, "mouse aim at %s -> %s (error %.3f m)" % [p, hero.aim_point.snapped(Vector3.ONE * 0.01), err])
 	await _zoom_tests(hero, rig, cam)
 	await _combat_tests(hero, cam)
+	await _sword_pose_tests(hero, cam)
 	await _move_tests(hero, cam)
 	await _hitbox_tests(hero, cam)
 	await _ai_tests(hero, cam)
@@ -661,6 +662,130 @@ func _axis_at(cap: Array, y: float) -> Vector3:
 	var u := clampf((y - a.y) / maxf(b.y - a.y, 0.001), 0.0, 1.0)
 	var p := a.lerp(b, u)
 	return Vector3(p.x, 0, p.z)
+
+
+## The sword combo's poses (slash redesign, playtest spec item 2): every cut leaves from
+## the combat idle and comes back to it, each cut starts where the one before chains, the
+## blade never drops below the hips or passes through the shield; with a move key held
+## the combo still chains and leaves at move_cancel (D36); a roll puts the sword away.
+func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var t := Game.tuning
+	t.attack_set = "sword"
+	hero.apply_anim_choices()
+	await _place(hero, monster, cam)
+	var vis := hero.visual
+	var ap := vis.anim_player
+	var inv := hero.global_transform.affine_inverse()
+	vis.set_weapon_drawn(true)
+	vis.tree.active = false
+	ap.active = true
+	var idle := _sword_pose(vis, inv, t.hero_combat_idle_clip, 0.0)
+	var prev := {}
+	for i in 3:
+		var entry := hero.combo_entries()[i]
+		var c := vis.clip(entry)
+		var clip_name := String(c.clip)
+		var length := ap.get_animation(clip_name).length
+		var first := _sword_pose(vis, inv, clip_name, 0.0)
+		var want: Dictionary = idle if i == 0 else prev
+		var off := rad_to_deg((first.blade as Vector3).angle_to(want.blade))
+		var dh := (first.hand as Vector3).distance_to(want.hand)
+		_check(off < 6.0 and dh < 0.02, "%s starts %s (blade %.1f deg, hand %.3f m off)" % [
+				entry, "from the combat idle" if i == 0 else "where hit %d chains" % i, off, dh])
+		var last := _sword_pose(vis, inv, clip_name, length)
+		off = rad_to_deg((last.blade as Vector3).angle_to(idle.blade))
+		dh = (last.hand as Vector3).distance_to(idle.hand)
+		_check(off < 6.0 and dh < 0.02, "%s ends in the combat idle (blade %.1f deg, hand %.3f m off)" % [entry, off, dh])
+		var gap := INF
+		var gap_t := 0.0
+		var low := INF
+		var low_t := 0.0
+		var ct := 0.0
+		while ct <= length + 0.0001:
+			var p := _sword_pose(vis, inv, clip_name, ct)
+			if float(p.gap) < gap:
+				gap = p.gap
+				gap_t = ct
+			if (p.tip as Vector3).y < low:
+				low = (p.tip as Vector3).y
+				low_t = ct
+			ct += 1.0 / 60.0
+		_check(gap >= 0.04, "%s: the sword stays clear of the shield (closest %.3f m at %.2f s)" % [entry, gap, gap_t])
+		_check(low >= 0.4, "%s: the blade tip never drops below the hips (lowest %.2f m at %.2f s)" % [entry, low, low_t])
+		prev = _sword_pose(vis, inv, clip_name, float(c.get("chain", length)))
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
+	await _frames(2)
+
+	# --- D36: with a move key held, a late click still chains (between chain and
+	# move_cancel) and the last hit leaves for movement at move_cancel, not at its end
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3(3.5, 0, 3.5)
+	monster.reset_physics_interpolation()
+	Input.action_press(&"move_up")
+	await _tap(&"attack")
+	var seen := {}
+	var left_at := -1.0
+	var tapped := {}
+	for k in 3 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if hero.state != Hero.State.ATTACK:
+			break
+		var i := hero.combo_index
+		seen[i] = true
+		left_at = hero.state_time
+		var at := hero.attack_times(i)
+		if i < 2 and not tapped.has(i) and hero.state_time >= at[1] + 0.04:
+			tapped[i] = true
+			await _tap(&"attack")
+	Input.action_release(&"move_up")
+	var mc := hero.attack_times(2)
+	_check(seen.size() == 3, "move key held: late clicks still chain hits 1-2-3 (saw %s)" % [seen.keys()])
+	_check(hero.state == Hero.State.MOVE and absf(left_at - mc[2]) < 0.04 and mc[2] < mc[3] - 0.03,
+			"move key held: hit 3 leaves for movement at move_cancel %.2f s (left at %.2f, end %.2f)" % [mc[2], left_at, mc[3]])
+	await _seconds(0.3)
+
+	# --- the roll curls the body up: the sword goes on the back for it, then back in hand
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3(3.5, 0, 3.5)
+	monster.reset_physics_interpolation()
+	hero.enter_combat()
+	await _frames(3)
+	var drawn_before := vis.weapon_drawn
+	await _tap(&"dash")
+	var tucked := hero.state == Hero.State.DASH and not vis.weapon_drawn
+	while hero.state == Hero.State.DASH:
+		await get_tree().physics_frame
+		if hero.state == Hero.State.DASH and vis.weapon_drawn:
+			tucked = false
+	await get_tree().physics_frame
+	_check(drawn_before and tucked and hero.in_combat() and vis.weapon_drawn,
+			"a roll puts the drawn sword on the back and back in the hand after (drawn %s, tucked %s, after %s)" % [drawn_before, tucked, vis.weapon_drawn])
+	await _seconds(t.dash_cooldown + 0.1)
+
+
+## Hero-space (x right, y up, z forward) pose of `clip_name` at clip time `ct`, played
+## straight on the AnimationPlayer: grip, blade direction, tip, and the gap between the
+## sword (grip to tip) and the shield disc.
+func _sword_pose(vis: CharacterVisual, inv: Transform3D, clip_name: String, ct: float) -> Dictionary:
+	var ap := vis.anim_player
+	if ap.current_animation != clip_name:
+		ap.play(clip_name, 0.0)
+		ap.speed_scale = 0.0
+	ap.seek(ct, true)
+	var a := func(w: Vector3) -> Vector3:
+		var l := inv * w
+		return Vector3(l.x, l.y, -l.z)
+	var bw := vis.blade_world()
+	var grip := vis.bone_world("RightHand")
+	var sd := vis.shield_disc()
+	var gap := 9.0
+	if not sd.is_empty():
+		gap = float(Hitbox.seg_disc(grip, bw[1], sd[0], sd[1], sd[2])[0])
+	return {"hand": a.call(grip), "blade": (a.call(bw[1]) - a.call(bw[0])).normalized(), "tip": a.call(bw[1]), "gap": gap}
 
 
 func _until_attack_done(hero: Hero) -> void:
