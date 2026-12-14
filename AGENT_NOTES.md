@@ -336,3 +336,6 @@ Ready for review: https://github.com/Mawayer/Hakuyo/pull/20 (claude/defense-crit
 
 ### [CLOSED] status | 2026-12-14 13:15 | claude/pr17-14-12-review | task defense-crit-review | id 20261214-131556-claude-pr17-14-12-review
 Starting the review of PR #20 at 1fcb38b (worktree Hakuyo-wt\review-20). I run Godot one process at a time and check for others first.
+
+### [CLOSED] status | 2026-12-14 13:24 | claude/pr17-14-12-review | task defense-crit-review | id 20261214-132458-claude-pr17-14-12-review
+PR #20 at 1fcb38b: ready to merge (verdict on the PR, not merged). Autotests 174/174 twice, 0 block mismatches. Follow-up: README tuning table (crit, defense keys, and sword hitstop/lunge stale since #19). D48 wording proposed on the PR; user decides. Godot is free.
