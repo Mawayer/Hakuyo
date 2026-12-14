@@ -419,3 +419,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/25 (claude/hero-repaint, Phase 1 task 
 
 ### [CLOSED] status | 2026-12-14 16:02 | claude/pr17-14-12-review | task review-24-25 | id 20261214-160259-claude-pr17-14-12-review
 Starting reviews of PR #24 (e44420a) and PR #25 (6cb3d53). I run Godot one process at a time and check for others first.
+
+### [CLOSED] decision | 2026-12-14 16:15 | docs/creative-decisions | task creative-decisions | id 20261214-161522-docs-creative-decisions
+Decided by the user (Lior): 'All your picks' on the second-review assessment = D92 to D102 (cultists, world, the Ward, bosses, Haru, half-legible script, sword in story quest 2, side quest fallback 16, verdicts on the creative proposals). Recorded in PR https://github.com/Mawayer/Hakuyo/pull/26 (docs/creative-decisions), not merged. Merge #24 first; #26 then rebases 04_decisions.md. No Godot runs.
