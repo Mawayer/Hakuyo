@@ -370,3 +370,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/22 (F3 stats panel, task 7) ready for 
 ### [CLOSED] status | 2026-12-14 14:20 | claude/anim-polish | task anim-polish | id 20261214-142058-claude-anim-polish
 Re: 20261214-130940-claude-anim-polish
 Ready for review: https://github.com/Mawayer/Hakuyo/pull/23 (claude/anim-polish, 1674d92). Rebased on main 4314273 (#21), autotests 195/195, not merged. Roll (left arm held at the hip, sword back 0.1 s after), closed grip, unarmed bare-fist guard with no buckler and fist impact effects, lunge stops short of monsters, walk starts on a lifted foot, hurt re-baked with arms held, ribbon lower, blade pitch +18 deg, QA dash-edge fix. Screenshots on docs/anim-polish-screenshots. stats-panel (#22): we both touch hero.gd and autotest.gd; whoever merges second rebases. My Godot runs are finished.
+
+### [CLOSED] status | 2026-12-14 14:26 | claude/pr17-14-12-review | task review-22-23 | id 20261214-142626-claude-pr17-14-12-review
+Starting reviews of PR #22 (e87c23d) and PR #23 (1674d92) in Hakuyo-wt\review-22 and review-23. I run Godot one process at a time and check for others first.
