@@ -693,10 +693,20 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 		var dh := (first.hand as Vector3).distance_to(want.hand)
 		_check(off < 6.0 and dh < 0.02, "%s starts %s (blade %.1f deg, hand %.3f m off)" % [
 				entry, "from the combat idle" if i == 0 else "where hit %d chains" % i, off, dh])
+		# ...and so do the arms and the shield: a two-edged blade looks the same held either
+		# way round, so the checks above missed a hand or forearm half a turn off at a join
+		var arm := _arm_off(first, want)
+		var ds := (first.shield as Vector3).distance_to(want.shield)
+		_check(arm[0] < 5.0 and ds < 0.02, "%s starts with the arms and shield %s (%s %.1f deg, shield %.3f m off)" % [
+				entry, "of the combat idle" if i == 0 else "where hit %d chains" % i, arm[1], arm[0], ds])
 		var last := _sword_pose(vis, inv, clip_name, length)
 		off = rad_to_deg((last.blade as Vector3).angle_to(idle.blade))
 		dh = (last.hand as Vector3).distance_to(idle.hand)
 		_check(off < 6.0 and dh < 0.02, "%s ends in the combat idle (blade %.1f deg, hand %.3f m off)" % [entry, off, dh])
+		arm = _arm_off(last, idle)
+		ds = (last.shield as Vector3).distance_to(idle.shield)
+		_check(arm[0] < 5.0 and ds < 0.02, "%s ends with the arms and shield of the combat idle (%s %.1f deg, shield %.3f m off)" % [
+				entry, arm[1], arm[0], ds])
 		var gap := INF
 		var gap_t := 0.0
 		var low := INF
@@ -783,9 +793,28 @@ func _sword_pose(vis: CharacterVisual, inv: Transform3D, clip_name: String, ct: 
 	var grip := vis.bone_world("RightHand")
 	var sd := vis.shield_disc()
 	var gap := 9.0
+	var shield := Vector3.ZERO
 	if not sd.is_empty():
 		gap = float(Hitbox.seg_disc(grip, bw[1], sd[0], sd[1], sd[2])[0])
-	return {"hand": a.call(grip), "blade": (a.call(bw[1]) - a.call(bw[0])).normalized(), "tip": a.call(bw[1]), "gap": gap}
+		shield = a.call(sd[0])
+	var arms := {}
+	for n in ARM_BONES:
+		arms[n] = vis.skeleton.get_bone_pose_rotation(vis.skeleton.find_bone(n))
+	return {"hand": a.call(grip), "blade": (a.call(bw[1]) - a.call(bw[0])).normalized(), "tip": a.call(bw[1]), "gap": gap,
+			"shield": shield, "arms": arms}
+
+
+const ARM_BONES := ["RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"]
+
+
+## The arm bone that turns most between two poses of _sword_pose: [degrees, bone name].
+func _arm_off(p: Dictionary, q: Dictionary) -> Array:
+	var worst := [0.0, "arms"]
+	for n: String in ARM_BONES:
+		var d := rad_to_deg((p.arms[n] as Quaternion).angle_to(q.arms[n]))
+		if d > float(worst[0]):
+			worst = [d, n]
+	return worst
 
 
 func _until_attack_done(hero: Hero) -> void:
