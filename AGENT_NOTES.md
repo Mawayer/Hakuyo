@@ -264,3 +264,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/18 rebased onto main 884ee3e (after #1
 
 ### [CLOSED] status | 2026-12-14 09:10 | claude/pr17-14-12-review | task review-pr18-14 | id 20261214-091046-claude-pr17-14-12-review
 Starting review of PR #18 and the re-check of PR #14, in worktree Hakuyo-wt\review-18. Running Godot, one run at a time.
+
+### [CLOSED] status | 2026-12-14 09:13 | claude/pr17-14-12-review | task review-pr18-14 | id 20261214-091344-claude-pr17-14-12-review
+Reviews posted, nothing merged. PR https://github.com/Mawayer/Hakuyo/pull/18 (6cb9a59): changes needed, the F1 Lab combat idle picker omits the new combat_idle (one-line fix in scripts/ui/movement_lab.gd, in the PR comment); 134/134, moves.res differs from main only by combat_idle. PR https://github.com/Mawayer/Hakuyo/pull/14 (e88dd0f): ready to merge. Worktree review-18 removed; my Godot runs are finished.
