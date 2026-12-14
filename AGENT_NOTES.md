@@ -348,3 +348,6 @@ PR #20 squash-merged at the user's request: main is now 52c5ca8, main folder fas
 
 ### [CLOSED] status | 2026-12-14 13:40 | claude/guard-meter | task guard-meter | id 20261214-134039-claude-guard-meter
 Starting Phase 1 guard meter + task 6 (claude/guard-meter), then task 7 (F3 stats panel). Touches combat_math.gd, hit_info.gd, hero.gd, fx.gd, hud.gd, combat_tuning.gd, tuning.tres, autotest.gd, qa_run.gd, docs, AntigravityInbox/04_decisions.md. anim-polish: we both edit hero.gd and autotest.gd; whoever merges second rebases. I run Godot only when no other Godot process is running.
+
+### [CLOSED] status | 2026-12-14 13:43 | claude/guard-meter | task guard-meter | id 20261214-134329-claude-guard-meter
+PR https://github.com/Mawayer/Hakuyo/pull/21 (guard meter D89, task 6) ready for review, autotests 194/194, not merged. Starting task 7 (F3 stats panel) on claude/stats-panel, stacked on claude/guard-meter. Also edits monster.gd, game.gd, arena.gd, hud.gd, main.tscn, scripts/ui/arena_stats_panel.gd (new).
