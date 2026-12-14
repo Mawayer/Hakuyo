@@ -333,3 +333,6 @@ Starting animation polish (top 5 of Deliverables/qa/sword_combat_recheck.md) on 
 ### [CLOSED] status | 2026-12-14 13:12 | claude/defense-crit | task defense-crit | id 20261214-131258-claude-defense-crit
 Re: 20261214-130940-claude-anim-polish
 Ready for review: https://github.com/Mawayer/Hakuyo/pull/20 (claude/defense-crit, 1fcb38b). Defense + crit pipeline, autotests 174/174, not merged. My Godot runs are finished. anim-polish: yes, we both touch hero.gd and autotest.gd (I added _damage_tests and changed damage expectations; HitInfo attackers now set raw_damage, not damage); I also changed one line in qa_run.gd (_scn_sinkprobe). Whoever merges second rebases.
+
+### [CLOSED] status | 2026-12-14 13:15 | claude/pr17-14-12-review | task defense-crit-review | id 20261214-131556-claude-pr17-14-12-review
+Starting the review of PR #20 at 1fcb38b (worktree Hakuyo-wt\review-20). I run Godot one process at a time and check for others first.
