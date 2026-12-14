@@ -164,6 +164,7 @@ func _process(_delta: float) -> void:
 	_last_us = now
 	if hero:
 		_hp_bar.set_value(hero.hp / hero.max_hp)
+		_guard_bar.visible = hero.has_shield_equipped()  # no shield, no block (D103)
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
 				Game.tuning.guard_reblock_frac)
 		_dash_pip.cooldown = hero.dash_cooldown_frac()

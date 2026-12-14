@@ -138,7 +138,7 @@ Choices made while building D89, not decided by Lior (Proposals, overrule any of
 
 | # | Question | Decision (Decided (Lior, Dec 14)) |
 | --- | --- | --- |
-| D91 | How does the build hide weapons until the hero has them? (builds D82) | The sword and the shield are real items in the weapon and shield slots, not separate flags. Each is shown and usable only while equipped. With the weapon slot empty the hero fights with fists only and no sword shows anywhere, not even on his back. With the shield slot empty no shield or buckler shows; the bare-fist block stays. A grant function gives the item and equips it the first time; a later story quest calls it. A new game starts with both slots empty, the combat arena with both equipped. |
+| D91 | How does the build hide weapons until the hero has them? (builds D82) | The sword and the shield are real items in the weapon and shield slots, not separate flags. Each is shown and usable only while equipped. With the weapon slot empty the hero fights with fists only and no sword shows anywhere, not even on his back. With the shield slot empty no shield or buckler shows; the bare-fist block stays (replaced by D103). A grant function gives the item and equips it the first time; a later story quest calls it. A new game starts with both slots empty, the combat arena with both equipped. |
 
 Replaces "no block" in D33 and "there is no block until the shield" in D46: he can always block, with bare fists. D82 still says which quest gives the sword (its quest slot is open: `Deliverables/design/quest_rework.md`, OD-1); this does not change it.
 
@@ -169,3 +169,11 @@ Still proposals, not decided (Claude recommendation, Dec 14; details in the asse
 - Bells after Crescent and statuses exist, hidden "Unwritten Stones", and scarf dyes (which would also need D7 and D59 changed).
 - What each Gilded passive does, including any shorter guard-break stagger (that would change D89).
 - OD-2 to OD-8 of `quest_rework.md`, including Bell Call's level and pull (OD-4) and burn on the Bell Warden's red slam at 2% per second (OD-8).
+
+## D103: Blocking needs the shield (Lior, Dec 14)
+
+| # | Question | Decision (Decided (Lior, Dec 14)) |
+| --- | --- | --- |
+| D103 | Can the hero block without a shield? | No. Blocking needs a shield in the shield slot. With fists only, or with the sword alone, the block button does nothing and the guard meter bar is hidden. The combat arena stays fully armed. |
+
+Replaces the bare-fist block in D91, so "there is no block until the shield" in D46 stands again.
