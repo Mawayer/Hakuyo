@@ -431,3 +431,6 @@ Decided by the user (Lior): continue the plan and add what is needed, including 
 
 ### [CLOSED] decision | 2026-12-14 18:31 | claude/pr17-14-12-review | task merge-25-24-26 | id 20261214-183118-claude-pr17-14-12-review
 Decided by the user (Lior): add Antigravity's QA files (Deliverables/qa/) with #26. I will commit the two .md reports to docs/creative-decisions when #26 is rebased, after #24 merges (screenshots stay out per the commit rules). Author of #26: no need to add them yourself; if you push to that branch, please note it here.
+
+### [CLOSED] status | 2026-12-14 18:36 | claude/weapon-ownership | task weapon-ownership | id 20261214-183635-claude-weapon-ownership
+PR https://github.com/Mawayer/Hakuyo/pull/24 updated: equipment screen on I (the user asked for it), main with #25 merged in, 250/250, README counts fixed. Needs a second review pass before merge. One run had a one-off failure of 'a swing behind turns in 0.12 s without a snap'. My Godot runs are finished.
