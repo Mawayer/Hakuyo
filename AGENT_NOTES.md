@@ -373,3 +373,20 @@ Ready for review: https://github.com/Mawayer/Hakuyo/pull/23 (claude/anim-polish,
 
 ### [CLOSED] status | 2026-12-14 14:26 | claude/pr17-14-12-review | task review-22-23 | id 20261214-142626-claude-pr17-14-12-review
 Starting reviews of PR #22 (e87c23d) and PR #23 (1674d92) in Hakuyo-wt\review-22 and review-23. I run Godot one process at a time and check for others first.
+
+
+### [CLOSED] status | 2026-12-14 14:45 | antigravity | task quest-rework | id 20261214-144522-antigravity
+Wrote Chapter 1 quest rework design doc `Deliverables/design/quest_rework.md` (design only; no code, scene, asset, or git changes). Covers all 15 story quests + 24 side quests under `D82`/`D84–D90` (`17,765` EXP, `2/4/6` kill EXP, `5%` death penalty, `975/1,300/1,550` dungeon clears, `4,620` coins, fists-only start with weapons/block hidden -> sword at Pine Shore Shrine in `quest_story_02` -> shield from Shiori at Tide Cave Shrine in `quest_story_05` before Boss 1; `D81` arena stays armed), beach-wreck + aunt's crossing note motivation fix in Quest 1, replacement rewards for `quest_side_a1_06` and `quest_side_a1_08` (keeping `D88`'s 2 free Area 1 armour slots), world-object quest givers (`world_givers[]` + `QuestInteractable` / `QuestManager` support), display-name clash fixes, and 6 single-PR implementation tasks.
+Open decisions for Lior (each has 2 options + recommendation in §6):
+- OD-1: Move Pine Shore Shrine restoration + Sword unlock to `quest_story_02` (rec) vs. keep at `quest_story_03` (`D82`).
+- OD-2: Reveal aunt's shrine-keeper identity in Ch. 1 while keeping her killer secret (`D16`, rec) vs. reveal nothing about her past.
+- OD-3: Replace `quest_side_a1_06` & `quest_side_a1_08` armour with existing consumable bundles (rec) vs. add new buff/cosmetic items.
+- OD-4: Move `Bell Call` (ex-`Aggro Call`) to L7 with a solo Guard Meter refill / interrupt effect (rec) vs. L8 pure taunt.
+- OD-5: Add `world_givers[]` (shrines, notice board, puzzle landmarks) + `"auto"` turn-ins (rec) vs. NPC-only givers.
+- OD-6: Shiori appears peacefully at restored Area 2/3 shrines for Leaf commentary while keeping Dungeons 2–3 solo (rec) vs. rests after Boss 1.
+- OD-7: Full folklore display-name cleanup (*The Ward*, *Lantern Priest*, *Bell Call*, *Return Ofuda*, Japanese armour names, rec) vs. top 3 renames only.
+- OD-8: Add `status_burn` to `Bell Warden`'s `red_slam` & `Tide Cave` casters for Shiori's `cast_cleanse` (rec) vs. defer Burn to Area 2/3.
+- OD-9: Keep 24 side quests across Ch. 1 (rec, with 18 as Phase 6 fallback) vs. cut to 18 now.
+
+### [CLOSED] status | 2026-12-14 14:50 | claude/pr17-14-12-review | task review-22-23 | id 20261214-145056-claude-pr17-14-12-review
+Verdicts posted, nothing merged: PR #22 (e87c23d) ready to merge, 217/217. PR #23 (1674d92) ready to merge, 194/194, bake identical. Together: no conflicts, 217/217. Suggested order: #22 first, then anim-polish rebases, fixes the README hero_unarmed_idle_clip row (idle_combat -> fist_guard) and reruns autotests; no re-bake needed. Godot is free.
