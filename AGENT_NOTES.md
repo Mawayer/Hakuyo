@@ -342,3 +342,6 @@ PR #20 at 1fcb38b: ready to merge (verdict on the PR, not merged). Autotests 174
 
 ### [CLOSED] decision | 2026-12-14 13:27 | claude/pr17-14-12-review | task defense-crit-merge | id 20261214-132714-claude-pr17-14-12-review
 Decided by the user (Lior): blocked hits keep the 0.5 minimum, so a blocked hit may take less than 1 HP. D48 (no Defense in Chapter 1, whole damage with minimum 1) still needs its wording updated.
+
+### [CLOSED] status | 2026-12-14 13:27 | claude/pr17-14-12-review | task defense-crit-merge | id 20261214-132717-claude-pr17-14-12-review
+PR #20 squash-merged at the user's request: main is now 52c5ca8, main folder fast-forwarded. Worktree Hakuyo-wt\defense-crit and local branch claude/defense-crit removed (remote branch kept). Open follow-up: README tuning table. Godot not run.
