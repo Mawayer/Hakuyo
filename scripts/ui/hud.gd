@@ -5,12 +5,15 @@ extends CanvasLayer
 
 const HP_COLOR := Color(0.9, 0.22, 0.3)
 const MON_COLOR := Color(0.62, 0.26, 0.95)
+const GUARD_COLOR := Color(0.55, 0.75, 0.98)
+const GUARD_BROKEN_COLOR := Color(0.85, 0.6, 0.3)
 
 var _note: Label
 var _note_t := 0.0
 var hero: Hero
 var monster: Monster
 var _hp_bar: Bar
+var _guard_bar: GuardBar
 var _mon_bar: Bar
 var _mon_panel: Control
 var _dash_pip: DashPip
@@ -23,6 +26,7 @@ var _last_us := 0
 
 func _ready() -> void:
 	layer = 10
+	add_to_group("hud")
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -38,9 +42,14 @@ func _ready() -> void:
 	_hp_bar.size = Vector2(360, 26)
 	_hp_bar.fill = HP_COLOR
 	root.add_child(_hp_bar)
-	# dash pip under the HP bar: fills back up as the dash recharges
+	# guard meter: a thin bar right under the HP bar
+	_guard_bar = GuardBar.new()
+	_guard_bar.position = Vector2(146, 72)
+	_guard_bar.size = Vector2(360, 7)
+	root.add_child(_guard_bar)
+	# dash pip under the bars: fills back up as the dash recharges
 	_dash_pip = DashPip.new()
-	_dash_pip.position = Vector2(146, 76)
+	_dash_pip.position = Vector2(146, 84)
 	_dash_pip.size = Vector2(150, 34)
 	root.add_child(_dash_pip)
 
@@ -147,6 +156,8 @@ func _process(_delta: float) -> void:
 	_last_us = now
 	if hero:
 		_hp_bar.set_value(hero.hp / hero.max_hp)
+		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
+				Game.tuning.guard_reblock_frac)
 		_dash_pip.cooldown = hero.dash_cooldown_frac()
 		var dead := hero.state == Hero.State.DEAD
 		if dead:
@@ -227,6 +238,34 @@ class Bar extends Control:
 			sb.set_corner_radius_all(int(rad))
 			_sb[key] = sb
 		draw_style_box(sb, r)
+
+
+## Guard meter: how much the shield can still take. After a break it turns amber, with a
+## notch where blocking comes back.
+class GuardBar extends Control:
+	var value := 1.0
+	var broken := false
+	var mark := 0.3
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_state(v: float, is_broken: bool, reblock_at: float) -> void:
+		v = clampf(v, 0.0, 1.0)
+		if v != value or is_broken != broken or reblock_at != mark:
+			value = v
+			broken = is_broken
+			mark = reblock_at
+			queue_redraw()
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r.grow(2), Color(0.12, 0.07, 0.14, 0.85))
+		draw_rect(r, Color(0.24, 0.17, 0.27))
+		if value > 0.001:
+			draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * value, size.y)), GUARD_BROKEN_COLOR if broken else GUARD_COLOR)
+		if broken:
+			draw_rect(Rect2(Vector2(size.x * clampf(mark, 0.0, 1.0) - 1.0, -1), Vector2(2, size.y + 2)), Color(1, 0.95, 0.85))
 
 
 ## Dash readiness: a capsule pip that empties when used and refills over the cooldown,

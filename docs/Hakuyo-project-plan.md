@@ -43,7 +43,7 @@ Each row is one change the POC needs to match the game design doc. Phases are de
 | 2 | Move skills, monsters, EXP, drops, prices and levels into data tables; keep one global EXP multiplier | MMO-ready rules, Progression | 1 |
 | 3 | Give every hero, monster, item and skill a stable ID and serializable state | MMO-ready rules | 1 |
 | 4 | Done: remove perfect block, its slow motion and the counter from the hero code, tuning and autotest | Block | 1 |
-| 5 | Add the block gauge (2× max HP, refills 15% every 2 s after 1 s without a blocked hit; empty means no blocking, no stun) and its HUD bar | Block | 1 |
+| 5 | Add the guard meter and its HUD bar (design doc, Block; decision D89). Built | Block | 1 |
 | 6 | Rescale to level 1 values: 50 HP, 30 MP, MP regen 2 per second plus 1 per hit, damage as a multiple of the weapon hit (1×, 1.2×, 2.4×; hit 3 to 7) | Hero and combat | 1 |
 | 7 | Retune the cultist to tier A: 25 to 35 HP, swipe 3 to 5, respawn about 60 s after its pack is cleared | Monsters | 1 |
 | 8 | Update the 49 autotest checks for the changes above and keep them passing | Working rules | 1 |
@@ -83,7 +83,7 @@ The POC already separates feel numbers (`config/tuning.tres`) from art slots (`c
 
 | File | Holds |
 | --- | --- |
-| `config/tuning.tres` | Feel values: hit stop, shake, dodge distance and timing, aim assist angle, block gauge refill |
+| `config/tuning.tres` | Feel values: hit stop, shake, dodge distance and timing, aim assist angle, guard meter size and refill |
 | `data/levels` | EXP to next level, HP, MP and weapon hit by level (the level 10 model) |
 | `data/skills` | The 7 skills: unlock level, damage multiple, MP cost, cooldown, status effect |
 | `data/monsters` | Tier, level, HP, swipe damage, EXP, coins, drop table, AI type, respawn time |
@@ -105,7 +105,7 @@ Phase 0 is built. Each later phase starts only when the gate of the one before p
 | Phase | Name | Scope | Gate |
 | --- | --- | --- | --- |
 | 0 | Combat POC | Hero vs one monster, flat arena. Built; hand checks still open | 5-minute hand session, feel and telegraphs signed off |
-| 1 | Foundation | Commands, data tables, IDs, block gauge, level 1 numbers | Autotest passes, feel unchanged |
+| 1 | Foundation | Commands, data tables, IDs, guard meter, level 1 numbers | Autotest passes, feel unchanged |
 | 2 | Dark look | Dusk palette, painted floor and backdrop, red and violet effects | Matches the dark target, Low still holds 60 FPS |
 | 3 | Combat depth | Packs, caster, summoner, 7 skills, status effects, potions, boss test | 6 enemies fun and smooth on Low and Medium |
 | 4 | Systems | Levels, EXP, shrines, autosave, loot, coins, merchant, inventory, screens | Fight, loot, level, save, reload, same state |
@@ -146,7 +146,7 @@ Tick items as they land. Confirm every Meshy spend with the user first (about 47
 - [ ] Healer spirit (shrine maiden) model, with a glow effect
 - [ ] Old Haru model and portrait; portraits for other speakers
 - [ ] Hub, area and dungeon environment art, shrines and torii
-- [ ] UI art: HUD bars, block gauge, icons for items, skills and status effects
+- [ ] UI art: HUD bars, guard meter, icons for items, skills and status effects
 - [ ] Item icons for 10 gear slots and 5 rarity tiers
 - [ ] Fashion pieces (outfit, hat, cape, shoes, weapon skin), later
 - [ ] Title and logo for Hakuyō, after a name and trademark check

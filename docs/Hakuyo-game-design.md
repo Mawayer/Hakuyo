@@ -134,7 +134,7 @@ Names for areas 2 and 3 and for the dungeons are open. The areas link on foot; e
 
 ## Hero and combat
 
-Combat is the core of the game. The hero fights with a 3-hit combo, a gauge-only block, a dodge roll and skills on Q, E and R. Every value below is a default in the tuning data and can be changed; the POC reloads it live with F6.
+Combat is the core of the game. The hero fights with a 3-hit combo, a block backed by a guard meter, a dodge roll and skills on Q, E and R. Every value below is a default in the tuning data and can be changed; the POC reloads it live with F6.
 
 ### Controls
 
@@ -170,13 +170,15 @@ Reach is how far the blade goes, not counting the lunge.
 
 **Decided, not built:** hit 3 is a wide sweep. The POC's overhead chop (27° arc, 0.68 m reach) is re-animated to about 170° and 1.80 m before packs are built (Phase 3).
 
-Critical hits happen 3% of the time for 1.25× damage, for the hero and for monsters; the hero's crits show as larger gold numbers. Physical Defense (1 for everyone, +4 while the Knight has the shield) is taken off each hit after the crit, and a hit never deals less than 1; a blocked hit then takes 20% of that, at least 0.5. The POC's sword uses fixed damage of 14, 16 and 30 and must change to the multiples above.
+Critical hits happen 3% of the time for 1.25× damage, for the hero and for monsters; the hero's crits show as larger gold numbers, and a monster's crit on the hero shows in amber. Physical Defense (1 for everyone, +4 while the Knight has the shield) is taken off each hit after the crit, and a hit never deals less than 1; a blocked hit takes that whole amount from the guard meter instead of HP. The POC's sword uses fixed damage of 14, 16 and 30 and must change to the multiples above.
 
 ### Block
 
-- **Decided:** gauge only. The right mouse button raises the buckler, and it blocks what touches the shield disc, while the block gauge lasts.
-- Each blocked hit drains the gauge and deals 20% chip damage (a POC value to retune). **Decided, built:** the hero stands still while blocking and is not knocked back.
-- The gauge equals 2× max HP and refills 15% every 2 s, starting 1 s after the last blocked hit. An empty gauge stops blocking until it refills; there is no stun.
+- **Decided, built:** the right mouse button raises the buckler, and it covers a 120° arc in front (60° on each side). The hero stands still while blocking and is not knocked back.
+- **Decided, built:** the guard meter. A blocked hit takes its full damage (after crit and Defense) from the meter, and HP takes nothing. The meter equals max HP (a tuning multiplier, 1.0 now, lets shield tiers raise it later). It starts refilling 2 s after the hero stops blocking and is full about 4 s later.
+- **Decided, built:** emptying the meter breaks the guard: a 0.5 s stagger in which the hero cannot act, and no blocking again until the meter is back to 30%. While the meter is empty, hits go to HP.
+- **Decided:** the boss's red ground slam cannot be blocked; it goes through a raised shield and has to be dodged.
+- A blocked hit pops a small "Blocked"; a broken guard pops "Guard Break!".
 - **Decided, built:** there is no perfect block, slow motion or block counter.
 - Shield Counter is a skill, not a block bonus: it can be used within 1.5 s after any successful block.
 
@@ -190,7 +192,7 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 | --- | --- | --- |
 | HP | 50 | Grows 8 per level to 122 at level 10; gear adds more |
 | MP | 30 | Grows 3 per level to 57 at level 10; regenerates 2 per second and gains 1 per landed hit |
-| Block gauge | 2× max HP | Refills 15% every 2 s after 1 s without a blocked hit |
+| Guard meter | 1× max HP | Refills fully in 4 s, starting 2 s after the block is lowered |
 | Potions | HP only, 10 s shared cooldown | Small, medium and large heal 10, 25 and 50 HP; bought or dropped; shrines do not refill them; a stack holds 100 |
 
 The POC uses 100 HP and has no MP, and must change to the values above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (3%), Crit Damage (1.25×), Defense (starts at 1), Magic Defense and Regeneration Rate. Movement speed stays fixed.
@@ -374,7 +376,7 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 
 ### Crafting: Kintsugi mending
 
-**Decided:** Kintsugi mending is the only crafting, with no gathering, no recipes and no materials system. At a shrine, worn gear is mended with coins, up to 3 times per item. Each mend adds one random affix and costs 25%, 50% and then 100% of the item's buy price; any mended item becomes Gilded. The affix pool is +2 max HP, +1 weapon hit high, +3% crit rate, +2 HP per potion and +10% block gauge refill.
+**Decided:** Kintsugi mending is the only crafting, with no gathering, no recipes and no materials system. At a shrine, worn gear is mended with coins, up to 3 times per item. Each mend adds one random affix and costs 25%, 50% and then 100% of the item's buy price; any mended item becomes Gilded. The affix pool is +2 max HP, +1 weapon hit high, +3% crit rate, +2 HP per potion and +10% guard meter refill.
 
 ## Quests, UI and settings
 
@@ -391,7 +393,7 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 | --- | --- | --- |
 | HP bar, portrait, dodge pip, combo counter | Built | Drawn from code |
 | MP bar and Q, E and R icons with cooldowns | Decided, not built | Removed from the POC with the skills |
-| Block gauge bar | Decided, not built | Sits beside the HP bar |
+| Guard meter bar | Built | A thin bar under the HP bar; amber with a 30% mark while broken |
 | Potion cooldown timer and status icons (slow, stun, burn) | Decided, not built | One timer, three icons |
 | Minimap | Decided, not built | Small, with one quest marker; needs a top-down render of each area |
 | Quest log | Decided, not built | Story steps and side requests |

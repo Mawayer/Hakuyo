@@ -26,7 +26,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 123 automatic checks (movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, shield-only blocking, jog speed and leg animation, Movement Lab, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 194 automatic checks (movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--measure-hits` | Re-measures the attack clips (hit windows, reach, arc, the monster's hand path with its lunge) and writes them into `config/assets.cfg`. Run it after changing an attack clip, its `impact` time or the lunge. |
 | `--measure-hits --measure-shots=<dir>` | Also saves F2-view frames through every swing (sword cuts with the sword in hand, punches, the monster swipe). |
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
@@ -52,7 +52,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | W A S D (or arrows) | Move, relative to the screen (W = up the screen) |
 | Mouse | Aim |
 | Left mouse | Attack: 3-hit sword combo (press again during a swing to chain; presses are buffered). The first attack draws the sword |
-| Right mouse (hold) | Shield block: the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120° arc in front** (60° each side): a blocked hit does 20% damage, the feet stay planted, and the shield recoils. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |
+| Right mouse (hold) | Shield block: the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP), the feet stay planted, and the shield recoils. The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). Remembered between runs. The camera follows the hero further when zoomed in |
 | Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll. It passes through the monster without pushing it; a roll that ends inside the monster eases the hero out (the monster stays put). Nothing cuts a roll short: an attack or block pressed during it starts as the roll ends (if pressed in its last 0.25 s). 0.45 s cooldown (the pip under the HP bar) |
 | Q | Switch the attack set: sword / unarmed (punches). Works when the hero is free (not mid-move) |
@@ -180,20 +180,26 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | `sword_combo` | sw_cut1, sw_cut2, sw_cut3 | The three sword hits (entries in `assets.cfg`). |
 | `attack_speed_sword` / `attack_speed_unarmed` | 1.0 / 1.0 | Clip playback speed per set (higher = faster swings). |
 | `sword_damage` / `combo_damage` | 14, 16, 30 / 10, 12, 24 | Damage per hit. |
-| `sword_knockback` / `combo_knockback` | 3, 3.5, 8 / 2.5, 3, 7.5 | Push on the target (m/s). |
+| `sword_knockback` / `combo_knockback` | 2.5, 3, 7.5 / 2.5, 3, 7.5 | Push on the target (m/s). |
 | `sword_stagger` / `combo_stagger` | 0.32, 0.34, 0.7 / 0.28, 0.28, 0.6 | How long the target staggers. |
-| `sword_hitstop` / `combo_hitstop` | 0.06, 0.07, 0.11 / 0.05, 0.06, 0.09 | Freeze frame on hit (s). |
+| `sword_hitstop` / `combo_hitstop` | 0.05, 0.06, 0.09 / 0.05, 0.06, 0.09 | Freeze frame on hit (s). |
 | `sword_shake` / `combo_shake` | 0.25, 0.3, 0.6 / 0.22, 0.26, 0.55 | Camera shake per hit (0-1), times `shake_scale`. |
-| `sword_lunge_distance` / `combo_lunge_distance` | 0.25, 0.3, 0.45 / 0.45, 0.5, 0.85 | Forward step per hit (m); it arrives together with the blow. |
+| `sword_lunge_distance` / `combo_lunge_distance` | 0.25, 0.3, 0.85 / 0.45, 0.5, 0.85 | Forward step per hit (m); it arrives together with the blow. |
 | `input_buffer_time` | 0.25 | How long a press is remembered. |
 | `aim_assist_deg` | 25 | Attack snaps up to this far toward an enemy in front. |
-| `block_damage_mult` / `block_arc_deg` | 0.2 / 120 | Chip damage on a blocked hit, and the frontal arc a block covers (half on each side of the facing). |
+| `block_arc_deg` | 120 | The frontal arc a block covers (half on each side of the facing). |
+| `guard_meter_mult` | 1.0 | Guard meter size as a multiple of max HP. |
+| `guard_refill_delay` / `guard_refill_time` | 2.0 s / 4.0 s | Wait after lowering the shield; time from empty to full. |
+| `guard_break_stagger` / `guard_reblock_frac` | 0.5 s / 0.3 | Stagger when the meter empties; how full it must be to block again. |
 | `block_move_speed_mult` / `block_knockback` | 0.0 / 0.0 | Walk speed while blocking (0 = standing still); push-back on a blocked hit (0 = feet planted). |
 | `dash_distance` / `dash_duration` | 1.5 m / 0.32 s | Roll length and time (invulnerable for all of it). |
 | `dash_recovery` / `dash_cooldown` | 0.08 s / 0.45 s | Short slow-down after it; wait before the next dash. |
 | `hero_hurt_iframes` | 0.8 | Invulnerable after being hit (no stun-lock). |
 | `monster_stagger_immunity` | 0.6 | Monster cannot be re-staggered this soon (finishers still stagger). |
-| `crit_chance` / `crit_multiplier` | 0.15 / 1.6 | Crits show as bigger gold numbers with "!". |
+| `crit_chance` / `crit_multiplier` | 0.03 / 1.25 | The hero's Crit Rate and Crit Damage. Crits show as bigger gold numbers with "!". |
+| `monster_crit_chance` / `monster_crit_multiplier` | 0.03 / 1.25 | The same for monsters; their crits on the hero show in amber. |
+| `hero_base_defense` / `monster_base_defense` | 1 / 1 | Physical Defense, taken off every hit after the crit (a hit deals at least 1). |
+| `hero_shield_defense_bonus` | 4 | Added while the shield is equipped (the sword set), raised or not. |
 | `shake_scale` / `flash_scale` | 1.0 / 1.0 | Global multipliers for shake and white flash. |
 | `shake_max_offset` / `shake_decay` | 0.32 / 2.6 | Strongest shake (m) and how fast it settles. |
 
@@ -294,7 +300,7 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 
 ## Acceptance checklist
 
-Checked automatically (`--autotest`, 123 checks, all passing at 1280x720 and 1600x900) or by the benchmark:
+Checked automatically (`--autotest`, 194 checks, all passing) or by the benchmark:
 
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets
@@ -303,7 +309,7 @@ Checked automatically (`--autotest`, 123 checks, all passing at 1280x720 and 160
 - [x] Block raises the shield and holds that pose (within its breathing sway)
 - [x] Zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
-- [x] Plain block: a hit from the front is blocked with chip damage and no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
+- [x] Plain block: a hit from the front is blocked (it comes off the guard meter, not HP) with no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
 - [x] Arc blocking with the real swipe: facing it or turned 45° = blocked; turned 100° = hit; back to it = hit
 - [x] Only attack, dash and block exist: no skills on Q/E/R (`Q` is a debug switch of the attack set), no mana, no stunned state
 - [x] Top speed 3.0 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
