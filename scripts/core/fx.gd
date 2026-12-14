@@ -14,13 +14,16 @@ const SLASH_SEGMENTS := 28
 const RING_POOL := 8
 const SPARK_POOL := 6
 const SPARKS_PER_BURST := 24
-const NUMBER_POOL := 14
+const NUMBER_POOL := 20
 
 const COLOR_RED := Color(0.96, 0.16, 0.26, 1.0)
 const COLOR_VIOLET := Color(0.62, 0.26, 1.0, 1.0)
 const COLOR_FINISHER := Color(1.0, 0.22, 0.45, 1.0)
 const COLOR_GOLD := Color(1.0, 0.82, 0.35, 1.0)
 const COLOR_WHITE := Color(1.0, 0.96, 0.98, 1.0)
+const COLOR_HURT := Color(1.0, 0.45, 0.5, 1.0)  ## damage numbers on the hero
+const COLOR_ENEMY_CRIT := Color(1.0, 0.58, 0.3, 1.0)  ## an enemy's crit on the hero
+const COLOR_BLOCKED := Color(0.78, 0.88, 0.98, 1.0)
 
 var _slash_mat: ShaderMaterial
 var _slashes: Array[MeshInstance3D] = []
@@ -44,6 +47,8 @@ var _num_t: Array[float] = []
 var _num_life: Array[float] = []
 var _num_base: Array[Vector3] = []
 var _num_scale: Array[float] = []
+var _num_pop: Array[float] = []
+var _num_rise: Array[float] = []
 var _num_next := 0
 var _last_us := 0
 
@@ -139,6 +144,8 @@ func _ready() -> void:
 		_num_life.append(0.0)
 		_num_base.append(Vector3.ZERO)
 		_num_scale.append(1.0)
+		_num_pop.append(0.6)
+		_num_rise.append(0.55)
 
 
 func _process(delta: float) -> void:
@@ -176,9 +183,9 @@ func _process(delta: float) -> void:
 		if u >= 1.0:
 			l.visible = false
 			continue
-		var pop := 1.0 + 0.6 * (1.0 - smoothstep(0.0, 0.18, u))
+		var pop := 1.0 + _num_pop[i] * (1.0 - smoothstep(0.0, 0.18, u))
 		l.scale = Vector3.ONE * _num_scale[i] * pop
-		l.global_position = _num_base[i] + Vector3(0, 0.55 * ease(u, 0.4), 0)
+		l.global_position = _num_base[i] + Vector3(0, _num_rise[i] * ease(u, 0.4), 0)
 		l.modulate.a = 1.0 - smoothstep(0.65, 1.0, u)
 		l.outline_modulate.a = l.modulate.a
 
@@ -283,21 +290,35 @@ func spawn_puff(pos: Vector3) -> void:
 # ================================================================ numbers / text
 func number(pos: Vector3, amount: float, crit := false, color := COLOR_WHITE) -> void:
 	var txt := str(int(round(amount)))
-	if crit:
-		txt += "!"
-	text(pos, txt, COLOR_GOLD if crit else color, 1.5 if crit else 1.0, 0.85 if crit else 0.7)
+	if not crit:
+		text(pos, txt, color, 1.0, 0.7)
+		return
+	# gold unless the caller gave the crit its own colour (an enemy's crit on the hero)
+	text(pos, txt + "!", COLOR_GOLD if color == COLOR_WHITE else color, 1.2, 0.8, 0.35)
 
 
-func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8) -> void:
+## The quiet confirmation of a blocked hit: smaller, shorter and calmer than a number.
+func blocked(pos: Vector3) -> void:
+	text(pos, "Blocked", COLOR_BLOCKED, 0.68, 0.55, 0.15, 0.35, 0.06)
+
+
+func guard_break(pos: Vector3) -> void:
+	text(pos, "Guard Break!", COLOR_GOLD, 1.15, 1.0, 0.5, 0.35, 0.0)
+
+
+func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8,
+		pop := 0.6, rise := 0.55, jitter := 0.15) -> void:
 	var i := _num_next
 	_num_next = (_num_next + 1) % NUMBER_POOL
 	var l := _numbers[i]
 	l.text = txt
 	l.modulate = color
 	l.outline_modulate.a = 1.0
-	_num_base[i] = pos + Vector3(randf_range(-0.15, 0.15), 0.0, randf_range(-0.15, 0.15))
+	_num_base[i] = pos + Vector3(randf_range(-jitter, jitter), 0.0, randf_range(-jitter, jitter))
 	l.global_position = _num_base[i]
 	_num_scale[i] = size
+	_num_pop[i] = pop
+	_num_rise[i] = rise
 	_num_t[i] = 0.0
 	_num_life[i] = life
 	l.visible = true
@@ -311,7 +332,7 @@ func hit_feel(hit: HitInfo) -> void:
 	shake(hit.shake)
 	# a monster's crit does not punch the camera in: only the hero's own crits do
 	if hit.is_finisher or (hit.is_crit and hit.kind == &"combo"):
-		zoom_punch(0.035 if hit.is_finisher else 0.02)
+		zoom_punch(0.035 if hit.is_finisher else 0.015)
 
 
 ## Visuals for a hero hit landing on an enemy.

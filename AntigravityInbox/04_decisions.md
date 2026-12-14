@@ -14,7 +14,7 @@ D1 to D10: the user approved the recommendations in section 8 of `03_wave1_revie
 | D8 | Q18: names and the Dungeon 1 reward | Use stable placeholder IDs now (`area_hub`, `area_1`…`area_3`, `dungeon_1`…`dungeon_3`, `npc_old_haru`, `npc_shrine_maiden`, `shrine_hub`, `shrine_area_1`…`3`, `shrine_dungeon_1`…`3`) and add display names later. One shrine in the hub, one in each area and one inside each dungeon. The Dungeon 1 clear reward is the first readable Leaf (`item_leaf_01`), not stats. Display names and lore stay Open. |
 | D9 | Q5: skill radii and Shield Counter | Whirlwind spin radius 2.0 m; Ground slam radius 2.8 m; Shield Counter 0.45 s, hits a 90° cone with 1.6 m reach; Crescent wave 1.2 m wide at 14 m/s over 6 m; Dash hit path 1.0 m wide; Burst 0.35 s wind-up, 9 m/s knockback, 2.6 m radius. |
 | D10 | Data file format | JSON for every `data/` table; `config/tuning.tres` for feel values only; `config/assets.cfg` unchanged. The loader casts integer fields; the export filter includes `data/*.json`; each file carries a `_provenance` object. |
-| D11 | Block gauge refill and re-use (question 1 of `07_wave2_review.md`) | The first 15% refill arrives 3 s after the last blocked hit (1 s delay, then the first 2 s tick). An emptied gauge can block again at 15%; it doesn't need to be full. |
+| D11 | Block gauge refill and re-use (question 1 of `07_wave2_review.md`) | The first 15% refill arrives 3 s after the last blocked hit (1 s delay, then the first 2 s tick). An emptied gauge can block again at 15%; it doesn't need to be full. **Replaced by D89.** |
 | D12 | Dungeon 1 boss rig (question 2 of `07_wave2_review.md`) | A new boss mesh on a new Meshy rig with the same skeleton counts as part of the design doc's "one shared rig family". |
 | D13 | Dungeon 1 boss look (question 3 of `07_wave2_review.md`) | Tall Bell-Cloak Warden (option A). Only the brief is needed now; the model is made later. |
 
@@ -54,13 +54,13 @@ Lior asked Claude on Dec 13 to settle every open question with a recommendation 
 | D39 | Effective melee attack range, 1.2 m or 1.5 m (audit G17) | Data says attack_range_m 1.2 for the melee cultist, noted as capped by the measured swipe reach; the code cap stays. |
 | D40 | Does a blocked swipe push the monster back? (audit G22) | Yes, keep 2.0 m/s and move it to tuning.tres as monster_blocked_knockback. |
 | D41 | Death motes and hit 3 length (audit G14, G6) | Add violet motes in the dark look pass (Plan row 9). Update hit 3's length from the measured clip after the D2 re-bake. |
-| D42 | Block gauge drain (Q4) | A blocked hit drains its full raw damage (multiplier 1.0), then deals 20% chip. |
-| D43 | Block gauge when max HP changes | Keep the fill ratio; an empty gauge stays empty. |
-| D44 | Block gauge on respawn | Full on shrine respawn and fresh spawn. |
-| D45 | Held block button after the gauge empties | Holding RMB raises the block again at the first refill tick; the empty shake fires only on a new press. |
-| D46 | Block gauge HUD, colours, FX and SFX | Adopt section 4 of block_gauge_spec.md. The gauge bar stays hidden, and there is no block, until the Knight has the shield (D82). |
+| D42 | Block gauge drain (Q4) | A blocked hit drains its full raw damage (multiplier 1.0), then deals 20% chip. **Replaced by D89.** |
+| D43 | Block gauge when max HP changes | Keep the fill ratio; an empty gauge stays empty. **Carried over to the guard meter (D89).** |
+| D44 | Block gauge on respawn | Full on shrine respawn and fresh spawn. **Carried over to the guard meter (D89).** |
+| D45 | Held block button after the gauge empties | Holding RMB raises the block again at the first refill tick; the empty shake fires only on a new press. **Replaced by D89:** the held button raises the block when the meter is back to 30%. |
+| D46 | Block gauge HUD, colours, FX and SFX | Adopt section 4 of block_gauge_spec.md. The gauge bar stays hidden, and there is no block, until the Knight has the shield (D82). **Replaced in part by D89:** the bar is a thin one under the HP bar. |
 | D47 | Command layer design (ActorCommand, Task 5) | Adopt it as the Phase 1 design, fixing the two wording slips noted in 07 when the code is written. |
-| D48 | Damage roll and Chapter 1 stat formula (Q6) | Uniform whole number between the rounded low and high weapon hit, then combo or skill multiplier, then crit, rounded, minimum 1. No Defense in Chapter 1. |
+| D48 | Damage roll and Chapter 1 stat formula (Q6) | Uniform whole number between the rounded low and high weapon hit, then combo or skill multiplier, then crit, rounded, minimum 1. No Defense in Chapter 1. **Replaced in part by D90:** Defense applies. |
 | D49 | Weapon tier bonus reading (Q21) | Flat bonus to low / high: +1/+2, +2/+4, +3/+6. |
 | D50 | Caster, summoner, minion and elite stats (Q8) | Adopt the draft values in data_draft/monsters.json: caster 80% of melee HP with a violet bolt (7 m, 8 m/s, 0.9 s wind-up, 2.5 s cooldown); summoner 8 s cast, 2 alive, 4 per life; minions 40% HP, damage 2-3 / 3-5 / 5-7, no EXP, coins or drops. |
 | D51 | Monster HP and damage ranges (Q9) | Random whole numbers: HP once per spawn, damage per hit. |
@@ -122,3 +122,14 @@ D84 to D88: Lior approved these by telling the team to carry out the plan that l
 | D88 | Area 1 free armour and coin pickup (fresh-eyes review 7.2) | Area 1 quests give free armour for 2 slots instead of 4, so Haru's shop matters. Coins are collected by walking over them. |
 
 Which armour stays free under D88 is my recommendation: the ring and boots. The helmet and chest are bought from Haru, and replacement rewards for quest_side_a1_06 and quest_side_a1_08 are still open.
+
+## D89 and D90: Decided (Lior, Dec 14)
+
+Label these `Decided (Lior, Dec 14)`. They win over every earlier decision and over the design doc where they differ.
+
+| # | Question | Decision (Decided (Lior, Dec 14)) |
+| --- | --- | --- |
+| D89 | How does blocking work? (replaces the block gauge and the 20% chip) | **Guard meter.** While blocking, the hero has a guard meter equal to max HP (100 HP gives a 100 meter); its size is a tunable multiplier, 1.0 now, so shield tiers can raise it later. A blocked hit takes its full damage (after crit and Defense) from the meter and HP takes 0. Once the meter is empty, hits go to HP as normal. The meter starts refilling 2 s after the hero stops blocking and refills fully in about 4 s. When the meter breaks, the hero staggers for 0.5 s and cannot act, and block cannot be raised again until the meter is back to 30%. It shows as a thin bar under the HP bar. The boss's red slam cannot be blocked: it goes through the block, so it has to be dodged. Replaces D11, D42 and D45 and the block gauge parts of D1 and D46; D43 (keep the fill ratio when max HP changes) and D44 (full on respawn) apply to the meter. It also replaces the 0.5 minimum on a blocked hit (decided Dec 14 on PR #20), since a blocked hit no longer costs HP. |
+| D90 | Does Defense apply in Chapter 1? (updates D48) | **Physical Defense applies:** after crit, subtract the target's Defense, minimum 1; a blocked hit then takes that whole amount from the guard meter (D89) instead of HP. Base Defense 1; the shield adds 4 to it. Replaces "No Defense in Chapter 1" in D48. |
+
+Choices made while building D89, not decided by Lior (Proposals, overrule any of them): the hit that empties the meter costs no HP, whatever is left over; a hit during the 0.5 s stagger damages HP but does not cut the stagger short; D6's "+10% block gauge refill" affix becomes +10% guard meter refill. Shield-tier meter sizes and D48's "whole number" wording for crit damage (12.5 is possible today) are still open.

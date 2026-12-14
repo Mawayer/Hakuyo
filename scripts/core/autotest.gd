@@ -60,6 +60,7 @@ func _run() -> void:
 	await _zoom_tests(hero, rig, cam)
 	await _combat_tests(hero, cam)
 	await _damage_tests(hero, cam)
+	await _guard_tests(hero, cam)
 	await _sword_pose_tests(hero, cam)
 	await _move_tests(hero, cam)
 	await _hitbox_tests(hero, cam)
@@ -108,6 +109,8 @@ func _place(hero: Hero, monster: Monster, cam: Camera3D) -> void:
 	hero.global_position = Vector3(0, 0, 1)
 	hero.velocity = Vector3.ZERO
 	hero.facing_yaw = 0.0  # facing -Z, toward the monster
+	hero.guard_meter = hero.guard_max
+	hero.guard_broken = false
 	hero._enter_move()
 	hero.reset_physics_interpolation()
 	if monster.state == Monster.State.DEAD:
@@ -154,18 +157,19 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 	var t := Game.tuning
 
 	# --- the formula on its own
-	var d := CombatMath.resolve_damage(14.0, false, 1.25, 1.0, false, 0.2)
-	_check(is_equal_approx(d.final, 13.0), "14 damage against 1 DEF = 13 (%.2f)" % d.final)
-	d = CombatMath.resolve_damage(14.0, true, 1.25, 5.0, false, 0.2)
-	_check(is_equal_approx(d.final, 12.5), "crit first, then DEF: 14 x 1.25 - 5 = 12.5 (%.2f)" % d.final)
-	d = CombatMath.resolve_damage(3.0, false, 1.25, 8.0, false, 0.2)
-	_check(is_equal_approx(d.final, 1.0), "DEF above the damage still deals 1 (%.2f)" % d.final)
-	d = CombatMath.resolve_damage(5.0, false, 1.25, 5.0, false, 0.2)
-	_check(is_equal_approx(d.final, 1.0), "DEF equal to the damage still deals 1 (%.2f)" % d.final)
-	d = CombatMath.resolve_damage(14.0, false, 1.25, 5.0, true, 0.2)
-	_check(is_equal_approx(d.final, 1.8), "blocked: 20%% of the damage after DEF (%.2f)" % d.final)
-	d = CombatMath.resolve_damage(3.0, false, 1.25, 8.0, true, 0.2)
-	_check(is_equal_approx(d.final, 0.5), "a blocked floor hit still takes 0.5 (%.2f)" % d.final)
+	var d := CombatMath.resolve_damage(14.0, false, 1.25, 1.0)
+	_check(is_equal_approx(d.after_def, 13.0), "14 damage against 1 DEF = 13 (%.2f)" % d.after_def)
+	d = CombatMath.resolve_damage(14.0, true, 1.25, 5.0)
+	_check(is_equal_approx(d.after_def, 12.5), "crit first, then DEF: 14 x 1.25 - 5 = 12.5 (%.2f)" % d.after_def)
+	d = CombatMath.resolve_damage(3.0, false, 1.25, 8.0)
+	_check(is_equal_approx(d.after_def, 1.0), "DEF above the damage still deals 1 (%.2f)" % d.after_def)
+	d = CombatMath.resolve_damage(5.0, false, 1.25, 5.0)
+	_check(is_equal_approx(d.after_def, 1.0), "DEF equal to the damage still deals 1 (%.2f)" % d.after_def)
+	var bh := HitInfo.new()
+	bh.raw_damage = 14.0
+	bh.resolve(5.0, true)
+	_check(bh.damage == 0.0 and is_equal_approx(bh.guard_damage, 9.0) and bh.was_blocked,
+			"a blocked hit: 0 to HP, the full 9 after DEF to the guard meter (%.2f / %.2f)" % [bh.damage, bh.guard_damage])
 
 	# --- the actors' own stats
 	_check(t.crit_chance == 0.03 and t.crit_multiplier == 1.25 and t.monster_crit_chance == 0.03 and t.monster_crit_multiplier == 1.25,
@@ -219,6 +223,191 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 	monster.hp = monster.max_hp
 	TimeManager.clear_all()
 	await _seconds(0.6)
+
+
+## The guard meter: drain, break, stagger, refill delay, the re-block threshold, and hits
+## that go through the shield. Times are counted in physics ticks.
+func _guard_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	if monster == null:
+		return
+	var t := Game.tuning
+	var tps := float(Engine.physics_ticks_per_second)
+	t.attack_set = "sword"
+	hero.apply_anim_choices()
+	hero.load_combat_stats()
+	monster.load_combat_stats()
+	monster.crit_rate = 0.0
+
+	_check(t.guard_meter_mult == 1.0 and t.guard_refill_delay == 2.0 and t.guard_refill_time == 4.0
+			and t.guard_break_stagger == 0.5 and t.guard_reblock_frac == 0.3,
+			"tuning: guard meter 1.0x max HP, refill after 2 s in 4 s, 0.5 s stagger, block again at 30%")
+	await _place(hero, monster, cam)
+	_check(hero.guard_max == hero.max_hp and hero.guard_meter == hero.guard_max,
+			"the guard meter starts full and equals max HP (%.0f / %.0f)" % [hero.guard_meter, hero.guard_max])
+	hero.guard_meter = 50.0
+	t.guard_meter_mult = 1.5
+	hero.load_combat_stats()
+	_check(is_equal_approx(hero.guard_max, 150.0) and is_equal_approx(hero.guard_meter, 75.0),
+			"a 1.5x meter is 150 and stays half full (%.0f / %.0f)" % [hero.guard_meter, hero.guard_max])
+	t.guard_meter_mult = 1.0
+	hero.load_combat_stats()
+
+	# --- drain: the damage after crit and DEF, HP untouched, the quiet popup
+	await _place(hero, monster, cam)
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	Input.action_press(&"block")
+	await _frames(3)
+	var hud := get_tree().get_first_node_in_group("hud")
+	monster._try_hit_hero(Vector3.ZERO)
+	_check(monster.last_hit_dealt.guard == 9.0 and monster.last_hit_dealt.final == 0.0 and hero.hp == hero.max_hp
+			and is_equal_approx(hero.guard_meter, hero.guard_max - 9.0),
+			"a blocked swipe: 14 - 5 DEF = 9 off the meter, HP 0 (meter %.1f, hp %.1f)" % [hero.guard_meter, hero.hp])
+	_check(_popup("Blocked") != null, "a blocked hit pops \"Blocked\"")
+	await _frames(3)
+	_check(hud != null and is_equal_approx(hud._guard_bar.value, hero.guard_meter / hero.guard_max),
+			"the HUD guard bar follows the meter")
+	var before := hero.guard_meter
+	monster.crit_rate = 1.0
+	monster._try_hit_hero(Vector3.ZERO)
+	_check(is_equal_approx(before - hero.guard_meter, 12.5) and hero.hp == hero.max_hp,
+			"a blocked crit drains 14 x 1.25 - 5 = 12.5 (%.2f)" % (before - hero.guard_meter))
+	monster.crit_rate = 0.0
+
+	# --- no refill while the shield is up, however long
+	var held := hero.guard_meter
+	await _ticks(int(2.5 * tps))
+	_check(is_equal_approx(hero.guard_meter, held), "the meter doesn't refill while blocking (%.1f)" % hero.guard_meter)
+
+	# --- unblockable (the red slam): through the raised shield, the meter is not touched
+	hero._iframes = 0.0
+	var slam := _monster_hit(monster, hero, true)
+	slam.kind = &"red_slam"
+	slam.unblockable = true
+	var r := hero.receive_hit(slam)
+	_check(r == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0) and hero.guard_meter == held
+			and hero.state == Hero.State.HURT,
+			"the red slam goes through the block: HP %.0f, meter %.1f (%s)" % [hero.hp, hero.guard_meter, r])
+	Input.action_release(&"block")
+
+	# --- break: the hit that empties the meter costs no HP, and staggers
+	await _place(hero, monster, cam)
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	Input.action_press(&"block")
+	await _frames(3)
+	hero.guard_meter = 5.0
+	r = hero.receive_hit(_monster_hit(monster, hero, true))  # 5 after DEF: exactly empties it
+	_check(r == &"blocked" and hero.guard_meter == 0.0 and hero.guard_broken and hero.hp == hero.max_hp
+			and hero.state == Hero.State.GUARD_BREAK,
+			"emptying the meter breaks the guard, HP untouched (%s, %s)" % [r, Hero.State.keys()[hero.state]])
+	_check(_popup("Guard Break!") != null, "a broken guard pops \"Guard Break!\"")
+	TimeManager.clear_all()
+
+	# --- during the stagger: nothing works, a hit goes to HP and doesn't cut it short
+	var ticks := 0
+	var acted := false
+	var hurt_done := false
+	var at := hero.global_position
+	Input.action_press(&"move_right")
+	while hero.state == Hero.State.GUARD_BREAK and ticks < int(2.0 * tps):
+		if ticks == 5 or ticks == 30:
+			Input.action_press(&"attack")
+			Input.action_press(&"dash")
+		if ticks == 8 or ticks == 33:
+			Input.action_release(&"attack")
+			Input.action_release(&"dash")
+		if ticks == 10:
+			hero._iframes = 0.0
+			var during := hero.receive_hit(_monster_hit(monster, hero))
+			hurt_done = during == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0)
+			TimeManager.clear_all()
+		if ticks < int(0.4 * tps) and hero.state != Hero.State.GUARD_BREAK:
+			acted = true
+		if ticks == int(0.4 * tps):
+			_check(CombatMath.flat(hero.global_position - at).length() < 0.35,
+					"staggered: a held move key doesn't walk the hero (knockback only)")
+		await get_tree().physics_frame
+		ticks += 1
+	Input.action_release(&"move_right")
+	_check(hurt_done, "a hit during the stagger goes to HP (hp %.0f)" % hero.hp)
+	_check(not acted and absf(ticks / tps - t.guard_break_stagger) < 0.05,
+			"the stagger lasts 0.5 s: no attack, roll or early end (%.3f s)" % (ticks / tps))
+
+	# --- refill: nothing for 2 s, then up; block comes back at 30% with the button still held
+	while hero.guard_meter <= 0.0 and ticks < int(4.0 * tps):
+		_check_once(hero.state != Hero.State.BLOCK, "a broken guard can't block with the button held")
+		await get_tree().physics_frame
+		ticks += 1
+	_check(absf(ticks / tps - t.guard_refill_delay) < 0.05, "the refill starts 2 s after the block ends (%.3f s)" % (ticks / tps))
+	var raised_early := false
+	while hero.state != Hero.State.BLOCK and ticks < int(8.0 * tps):
+		await get_tree().physics_frame
+		ticks += 1
+		if hero.state == Hero.State.BLOCK and hero.guard_meter < hero.guard_max * t.guard_reblock_frac - 0.5:
+			raised_early = true
+	_check(not raised_early and hero.state == Hero.State.BLOCK and not hero.guard_broken
+			and absf(ticks / tps - (t.guard_refill_delay + t.guard_reblock_frac * t.guard_refill_time)) < 0.08,
+			"block is allowed again at 30%% of the meter (%.3f s, meter %.1f)" % [ticks / tps, hero.guard_meter])
+	Input.action_release(&"block")
+
+	# --- the refill from empty: 2 s delay, then 4 s to full
+	await _place(hero, monster, cam)
+	hero._enter_block()
+	hero.guard_meter = 0.0
+	hero._enter_move()
+	hero._guard_rest = 0.0
+	ticks = 0
+	while hero.guard_meter < hero.guard_max and ticks < int(9.0 * tps):
+		await get_tree().physics_frame
+		ticks += 1
+	_check(absf(ticks / tps - (t.guard_refill_delay + t.guard_refill_time)) < 0.08,
+			"empty to full takes 2 s + 4 s (%.3f s)" % (ticks / tps))
+
+	# --- an empty meter: the hit goes to HP
+	hero._iframes = 0.0
+	hero.hp = hero.max_hp
+	hero._enter_block()
+	hero.guard_meter = 0.0
+	r = hero.receive_hit(_monster_hit(monster, hero, true))
+	_check(r == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0), "with the meter empty a hit goes to HP (%s, %.0f)" % [r, hero.hp])
+
+	# --- a monster's crit on the hero has its own colour; the hero's stays gold
+	await _place(hero, monster, cam)
+	hero._iframes = 0.0
+	hero.hp = hero.max_hp
+	monster.crit_rate = 1.0
+	monster._try_hit_hero(Vector3.ZERO)
+	var lbl := _popup("13!")  # 14 x 1.25 - 5 = 12.5
+	_check(lbl != null and Color(lbl.modulate, 1.0).is_equal_approx(Fx.COLOR_ENEMY_CRIT),
+			"a monster's crit on the hero shows amber with \"!\"")
+	hero.crit_rate = 1.0
+	hero._land_hit(monster, 0, monster.global_position)
+	lbl = _popup("17!")  # 14 x 1.25 - 1 = 16.5
+	_check(lbl != null and Color(lbl.modulate, 1.0).is_equal_approx(Fx.COLOR_GOLD), "the hero's crit stays gold")
+
+	hero.load_combat_stats()
+	monster.load_combat_stats()
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	monster.hp = monster.max_hp
+	TimeManager.clear_all()
+	await _seconds(1.2)
+
+
+## The newest visible floating text reading `txt`, or null.
+func _popup(txt: String) -> Label3D:
+	for i in Fx.NUMBER_POOL:
+		var l: Label3D = Fx._numbers[(Fx._num_next - 1 - i + Fx.NUMBER_POOL) % Fx.NUMBER_POOL]
+		if l.visible and l.text == txt:
+			return l
+	return null
+
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
 
 
 func _combat_tests(hero: Hero, cam: Camera3D) -> void:
@@ -427,7 +616,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 		monster.set_physics_process(true)
 		_check(worst_jump < 0.05, "monster idle -> walk blends (hand moves at most %.3f m a tick)" % worst_jump)
 
-	# --- plain block: chip damage from the front, nothing from behind
+	# --- plain block: the guard meter takes the hit from the front, nothing from behind
 	await _place(hero, monster, cam)
 	hero._iframes = 0.0
 	hero.hp = hero.max_hp
@@ -446,10 +635,10 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	Input.warp_mouse(get_viewport().get_screen_transform() * cam.unproject_position(monster.global_position))
 	await _seconds(0.3)
 	r = hero.receive_hit(_monster_hit(monster, hero, true))
-	var chip := hero.max_hp - hero.hp
-	# 10 raw - 5 DEF (1 base + 4 shield), then 20% of that through the shield
-	_check(r == &"blocked" and absf(chip - 5.0 * t.block_damage_mult) < 0.01,
-			"hit on the raised shield = blocked, chip damage %.1f (%s)" % [chip, r])
+	var drained := hero.guard_max - hero.guard_meter
+	# 10 raw - 5 DEF (1 base + 4 shield), all of it off the guard meter
+	_check(r == &"blocked" and hero.hp == hero.max_hp and is_equal_approx(drained, 5.0),
+			"hit on the raised shield = blocked: HP untouched, %.1f off the guard meter (%s)" % [drained, r])
 	_check(is_equal_approx(Engine.time_scale, 1.0), "plain block: no slow motion (%.2f)" % Engine.time_scale)
 	r = hero.receive_hit(_monster_hit(monster, hero, true))
 	_check(r == &"blocked", "block holds against a second hit (%s)" % r)

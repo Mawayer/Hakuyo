@@ -6,10 +6,14 @@ var attacker: Node3D
 var source_pos := Vector3.ZERO
 ## The attacker's damage, before crit, defense and block. Attackers set this.
 var raw_damage := 0.0
-## After crit and defense, before the block chip.
+## After crit and defense: what the hit is worth, to HP or to the guard meter.
 var after_defense_damage := 0.0
-## HP the target actually loses. Set by resolve(), never by the attacker.
+## HP the target actually loses (0 when blocked). Set by resolve(), never by the attacker.
 var damage := 0.0
+## What a blocked hit takes off the target's guard meter.
+var guard_damage := 0.0
+## Goes through a raised shield (the boss's red slam): it has to be dodged.
+var unblockable := false
 var is_crit := false
 ## The attacker's Crit Damage, applied when is_crit.
 var crit_multiplier := 1.0
@@ -29,15 +33,17 @@ var contact := Vector3.ZERO
 var on_shield := false
 
 
-## Called by the target: fills after_defense_damage, damage and was_blocked from raw_damage.
-func resolve(target_def: float, blocked := false, block_chip_mult := 1.0) -> void:
-	var r := CombatMath.resolve_damage(raw_damage, is_crit, crit_multiplier, target_def, blocked, block_chip_mult)
+## Called by the target: fills after_defense_damage, damage, guard_damage and was_blocked
+## from raw_damage.
+func resolve(target_def: float, blocked := false) -> void:
+	var r := CombatMath.resolve_damage(raw_damage, is_crit, crit_multiplier, target_def)
 	after_defense_damage = r.after_def
-	damage = r.final
+	damage = 0.0 if blocked else after_defense_damage
+	guard_damage = after_defense_damage if blocked else 0.0
 	was_blocked = blocked
 
 
 ## The numbers of a resolved hit, kept as an actor's last hit taken / dealt.
 func snapshot() -> Dictionary:
 	return {"raw": raw_damage, "after_def": after_defense_damage, "final": damage,
-			"is_crit": is_crit, "was_blocked": was_blocked}
+			"guard": guard_damage, "is_crit": is_crit, "was_blocked": was_blocked}

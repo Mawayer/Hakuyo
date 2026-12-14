@@ -4,9 +4,13 @@ extends CharacterBody3D
 ## actor's -Z is "forward". The Visual child holds the model (CharacterVisual).
 ##
 ## Moves: 3-hit combo (LMB), dash (Space, the dodge), shield block (hold RMB).
-## States: MOVE, ATTACK, BLOCK, DASH, HURT, DEAD. Feel values come from Game.tuning;
+## States: MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK. Feel values come from Game.tuning;
 ## attack timing comes from the clip entries in assets.cfg (start / impact / end).
 ## Cancel priority: Dash > Block > Attack (see README "What cancels what").
+##
+## Guard meter: a blocked hit comes off the meter, not HP. It refills a while after the
+## hero stops blocking. Emptying it staggers the hero, and the shield stays down until
+## the meter is back to guard_reblock_frac.
 ##
 ## Combat stance: attacking, blocking or being attacked starts it (combat_stance_time).
 ## While it runs the sword is in the hand and the idle is the combat idle; when it runs
@@ -21,7 +25,7 @@ signal combo_changed(count: int)
 signal dashed
 signal died
 
-enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD }
+enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK }
 
 const RADIUS := 0.3
 const CHEST_HEIGHT := 0.55
@@ -56,6 +60,13 @@ var defense := 1.0
 var shield_defense_bonus := 4.0
 var crit_rate := 0.03
 var crit_damage := 1.25
+## Guard meter size as a multiple of max HP.
+var guard_mult := 1.0
+var guard_max := 100.0
+var guard_meter := 100.0
+## The meter emptied and isn't back to guard_reblock_frac yet: no blocking.
+var guard_broken := false
+var _guard_rest := 0.0  ## seconds since the hero last blocked
 ## HitInfo.snapshot() of the last hit this hero took and dealt ({} before the first).
 var last_hit_taken := {}
 var last_hit_dealt := {}
@@ -145,6 +156,15 @@ func load_combat_stats() -> void:
 	shield_defense_bonus = t.hero_shield_defense_bonus
 	crit_rate = t.crit_chance
 	crit_damage = t.crit_multiplier
+	guard_mult = t.guard_meter_mult
+	refresh_guard_max()
+
+
+## Applies max HP x guard_mult to the meter's size, keeping how full it is (D43).
+func refresh_guard_max() -> void:
+	var frac := clampf(guard_meter / guard_max, 0.0, 1.0) if guard_max > 0.0 else 1.0
+	guard_max = maxf(max_hp * guard_mult, 0.0)
+	guard_meter = guard_max * frac
 
 
 ## Applies the idle / run / dash clips chosen in tuning (the Movement Lab changes them live).
@@ -189,8 +209,11 @@ func _physics_process(delta: float) -> void:
 			_tick_dash(delta)
 		State.HURT:
 			_tick_hurt(delta)
+		State.GUARD_BREAK:
+			_tick_guard_break(delta)
 		State.DEAD:
 			_move_vel = _move_vel.move_toward(Vector3.ZERO, t.deceleration * delta)
+	_tick_guard(delta)
 	# a punch is fists only: the shield is put away for it and back as soon as it ends
 	# (a punch chained into a block raises the shield on that same tick)
 	visual.set_shield_shown(not is_punching())
@@ -400,7 +423,7 @@ func _try_dash() -> bool:
 
 
 func _try_block() -> bool:
-	if _block_held():
+	if _block_held() and not guard_broken:
 		_enter_block()
 		return true
 	return false
@@ -551,6 +574,42 @@ func _tick_hurt(delta: float) -> void:
 		return
 	if state_time >= _hurt_time:
 		_enter_move()
+
+
+func _tick_guard_break(delta: float) -> void:
+	_move_vel = _move_vel.move_toward(Vector3.ZERO, Game.tuning.deceleration * delta)
+	if state_time >= Game.tuning.guard_break_stagger:
+		_enter_move()
+
+
+## The meter refills only while the shield is down, after guard_refill_delay.
+func _tick_guard(delta: float) -> void:
+	var t := Game.tuning
+	if state == State.BLOCK:
+		_guard_rest = 0.0
+		return
+	_guard_rest += delta
+	if _guard_rest >= t.guard_refill_delay and guard_meter < guard_max:
+		guard_meter = minf(guard_meter + guard_max / maxf(t.guard_refill_time, 0.01) * delta, guard_max)
+	if guard_broken and guard_meter >= guard_max * t.guard_reblock_frac:
+		guard_broken = false
+
+
+func _break_guard(from_dir: Vector3) -> void:
+	var t := Game.tuning
+	guard_meter = 0.0
+	guard_broken = true
+	state = State.GUARD_BREAK
+	state_time = 0.0
+	combo_index = 0
+	_recoil_t = -1.0
+	_move_vel = Vector3.ZERO
+	visual.play(&"hurt", visual.speed_to_fit(&"hurt", maxf(t.guard_break_stagger, 0.15)), -1.0, 0.04)
+	Fx.guard_break(global_position + Vector3(0, 1.5, 0))
+	Fx.sparks(global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35, from_dir, Fx.COLOR_GOLD, 1.8)
+	Fx.ring(global_position, 1.3, Fx.COLOR_GOLD, 0.35)
+	Fx.shake(0.4)
+	Sfx.play(&"hurt")
 
 
 # ================================================================ offence
@@ -749,31 +808,12 @@ func receive_hit(hit: HitInfo) -> StringName:
 		return &"evaded"
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
 	# Block covers a fixed frontal arc. The shield disc only places the sparks.
-	var blocked := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
-	var guarded := state == State.BLOCK and blocked
-	hit.resolve(effective_defense(), guarded, t.block_damage_mult)
+	var in_block_arc := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
+	var guarded := state == State.BLOCK and in_block_arc and guard_meter > 0.0 and not hit.unblockable
+	hit.resolve(effective_defense(), guarded)
 	last_hit_taken = hit.snapshot()
 	if guarded:
-		_apply_damage(hit.damage)
-		_knock = -from_dir * t.block_knockback
-		Fx.shake(0.15)
-		var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
-		var disc := visual.shield_disc()
-		if not hit.on_shield and not disc.is_empty():
-			at = disc[0]  # the hand reached past the shield: spark on its face, not on the body
-		Fx.sparks(at, from_dir, Fx.COLOR_WHITE, 0.8)
-		Sfx.play(&"block")
-		debug_block_at = at
-		debug_block_ms = Time.get_ticks_msec()
-		# the shield recoils, then settles back into the held pose
-		var c := visual.clip(&"block")
-		if c.has("recoil"):
-			_recoil_t = 0.0
-		elif c.has("hold"):
-			visual.seek_action(maxf(float(c.hold) - 0.14, float(c.get("start", 0.0))))
-			visual.set_speed(1.0)
-		if hp <= 0.0:
-			_die()
+		_block_hit(hit, from_dir)
 		return &"blocked"
 	_apply_damage(hit.damage)
 	_knock = hit.knock_dir * hit.knockback
@@ -783,18 +823,52 @@ func receive_hit(hit: HitInfo) -> StringName:
 	Fx.sparks(at, hit.knock_dir, Fx.COLOR_VIOLET.lerp(Fx.COLOR_WHITE, 0.3), 1.2)
 	Fx.ring(global_position, 0.9, Fx.COLOR_VIOLET, 0.3)
 	if not god_mode:
-		Fx.number(global_position + Vector3(0, 1.3, 0), hit.damage, false, Color(1.0, 0.45, 0.5))
+		Fx.number(global_position + Vector3(0, 1.3, 0), hit.damage, hit.is_crit,
+				Fx.COLOR_ENEMY_CRIT if hit.is_crit else Fx.COLOR_HURT)
 	Sfx.play(&"hurt")
 	if hp <= 0.0:
 		_die()
-	else:
+		return &"hit"
+	_iframes = t.hero_hurt_iframes
+	# a guard-break stagger runs its full length: a hit during it doesn't turn it into a
+	# hurt, which could be rolled out of early
+	if state != State.GUARD_BREAK:
 		_hurt_time = maxf(t.hero_hurt_duration, hit.stagger)
 		state = State.HURT
 		state_time = 0.0
 		combo_index = 0
-		_iframes = t.hero_hurt_iframes
 		visual.play(&"hurt", visual.speed_to_fit(&"hurt", _hurt_time), -1.0, 0.04)
 	return &"hit"
+
+
+## A hit on the raised shield: all of it comes off the guard meter, none off HP (the hit
+## that empties the meter included).
+func _block_hit(hit: HitInfo, from_dir: Vector3) -> void:
+	var t := Game.tuning
+	if not god_mode:
+		guard_meter = maxf(guard_meter - hit.guard_damage, 0.0)
+	_guard_rest = 0.0
+	_knock = -from_dir * t.block_knockback
+	Fx.shake(0.15)
+	var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
+	var disc := visual.shield_disc()
+	if not hit.on_shield and not disc.is_empty():
+		at = disc[0]  # the hand reached past the shield: spark on its face, not on the body
+	Fx.sparks(at, from_dir, Fx.COLOR_WHITE, 0.8)
+	Sfx.play(&"block")
+	debug_block_at = at
+	debug_block_ms = Time.get_ticks_msec()
+	if guard_meter <= 0.001:
+		_break_guard(from_dir)
+		return
+	Fx.blocked(global_position + Vector3(0, 1.38, 0))
+	# the shield recoils, then settles back into the held pose
+	var c := visual.clip(&"block")
+	if c.has("recoil"):
+		_recoil_t = 0.0
+	elif c.has("hold"):
+		visual.seek_action(maxf(float(c.hold) - 0.14, float(c.get("start", 0.0))))
+		visual.set_speed(1.0)
 
 
 func _apply_damage(amount: float) -> void:
@@ -871,6 +945,8 @@ func _update_placeholder_pose() -> void:
 			scl = Vector3(1.0, 0.9, 1.0)
 		State.HURT:
 			rot.x = 0.35 * (1.0 - clampf(state_time / maxf(_hurt_time, 0.01), 0.0, 1.0))
+		State.GUARD_BREAK:
+			rot.x = 0.45 * (1.0 - clampf(state_time / maxf(t.guard_break_stagger, 0.01), 0.0, 1.0))
 		State.DEAD:
 			rot.x = lerpf(rot.x, PI * 0.5, clampf(state_time * 3.0, 0.0, 1.0))
 	visual.rotation = rot

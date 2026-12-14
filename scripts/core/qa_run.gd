@@ -212,6 +212,8 @@ func _reset(hp_pos := Vector3(0, 0, 1), monster_far := true) -> void:
 	_mute = 1000
 	hero.god_mode = true
 	hero.hp = hero.max_hp
+	hero.guard_meter = hero.guard_max
+	hero.guard_broken = false
 	hero._iframes = 0.0
 	hero._dash_cd = 0.0
 	hero._knock = Vector3.ZERO
@@ -384,6 +386,9 @@ func _mon_invariants() -> void:
 		Hero.State.HURT:
 			if hero.state_time > hero._hurt_time + 0.1:
 				_find("bug", "hero", "stuck in HURT", _hctx())
+		Hero.State.GUARD_BREAK:
+			if hero.state_time > t.guard_break_stagger + 0.1:
+				_find("bug", "hero", "stuck in GUARD_BREAK", _hctx())
 		Hero.State.DASH:
 			if hero.state_time > t.dash_duration + t.dash_recovery + 0.1:
 				_find("bug", "hero", "stuck in DASH", _hctx())
@@ -1982,6 +1987,7 @@ func _scn_death() -> void:
 			"block":
 				_press(&"block")
 				await _secs(0.25)
+				hero.guard_meter = 0.0  # or the meter takes the hit and no HP is lost
 			"walk":
 				_press(&"move_right")
 				await _secs(0.3)

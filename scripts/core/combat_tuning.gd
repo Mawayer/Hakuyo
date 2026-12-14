@@ -107,14 +107,26 @@ extends Resource
 @export var monster_base_defense := 1.0
 
 @export_group("Block")
-## Damage taken while blocking (0.2 = 20%).
-@export var block_damage_mult := 0.2
 ## Block stops hits coming from within this frontal arc (half on each side of the hero's facing).
 @export var block_arc_deg := 120.0
 ## Blocking means standing still: 0 = the hero can't walk with the shield up (only turn).
 @export var block_move_speed_mult := 0.0
 ## Push-back when blocking a hit (m/s). 0 = the feet stay planted; the shield recoil still plays.
 @export var block_knockback := 0.0
+
+@export_group("Guard meter")
+## A blocked hit comes off this meter instead of HP. Its size is max HP times this
+## (shield tiers can raise it).
+@export var guard_meter_mult := 1.0
+## The meter starts refilling this long after the hero stops blocking...
+@export var guard_refill_delay := 2.0
+## ...and takes this long to go from empty to full.
+@export var guard_refill_time := 4.0
+## Breaking the meter staggers the hero: no moving, attacking, rolling or blocking.
+@export var guard_break_stagger := 0.5
+## After a break the shield can be raised again once the meter is back to this fraction.
+@export var guard_reblock_frac := 0.3
+
 @export_group("Dash (Space): the dodge")
 @export var dash_distance := 1.5
 ## Time to cover dash_distance. Invulnerable for all of it, and nothing cuts it short:
