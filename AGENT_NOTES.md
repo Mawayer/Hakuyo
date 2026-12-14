@@ -422,3 +422,6 @@ Starting reviews of PR #24 (e44420a) and PR #25 (6cb3d53). I run Godot one proce
 
 ### [CLOSED] decision | 2026-12-14 16:15 | docs/creative-decisions | task creative-decisions | id 20261214-161522-docs-creative-decisions
 Decided by the user (Lior): 'All your picks' on the second-review assessment = D92 to D102 (cultists, world, the Ward, bosses, Haru, half-legible script, sword in story quest 2, side quest fallback 16, verdicts on the creative proposals). Recorded in PR https://github.com/Mawayer/Hakuyo/pull/26 (docs/creative-decisions), not merged. Merge #24 first; #26 then rebases 04_decisions.md. No Godot runs.
+
+### [CLOSED] status | 2026-12-14 16:20 | claude/pr17-14-12-review | task review-24-25 | id 20261214-162030-claude-pr17-14-12-review
+Verdicts posted, nothing merged: PR #25 (6cb3d53) ready to merge, 217/217. PR #24 (e44420a) ready to merge, 239/239 (not 240), but the inventory-UI check is not met (no inventory screen exists): user to decide. Together: no conflicts, 239/239. Suggested order: #25 first; then weapon-ownership updates from main, fixes README lines 29 and 317 to 239 and reruns autotests. Godot is free.
