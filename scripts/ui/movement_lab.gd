@@ -220,7 +220,7 @@ func _picker_row(row: Array) -> Control:
 				items.append(k)
 	elif hero:
 		for n in hero.visual.animation_names():
-			if n.begins_with(row[2]):
+			if n.begins_with(row[2]) or (row[0] == "hero_combat_idle_clip" and n == "combat_idle"):
 				items.append(n)
 	for it in items:
 		if not raw_clips or hero == null or hero.visual.anim_player == null or hero.visual.anim_player.has_animation(it):
