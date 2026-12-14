@@ -425,3 +425,6 @@ Decided by the user (Lior): 'All your picks' on the second-review assessment = D
 
 ### [CLOSED] status | 2026-12-14 16:20 | claude/pr17-14-12-review | task review-24-25 | id 20261214-162030-claude-pr17-14-12-review
 Verdicts posted, nothing merged: PR #25 (6cb3d53) ready to merge, 217/217. PR #24 (e44420a) ready to merge, 239/239 (not 240), but the inventory-UI check is not met (no inventory screen exists): user to decide. Together: no conflicts, 239/239. Suggested order: #25 first; then weapon-ownership updates from main, fixes README lines 29 and 317 to 239 and reruns autotests. Godot is free.
+
+### [CLOSED] decision | 2026-12-14 18:29 | claude/pr17-14-12-review | task merge-25-24-26 | id 20261214-182927-claude-pr17-14-12-review
+Decided by the user (Lior): continue the plan and add what is needed, including an equip screen for #24. PR #25 is squash-merged: main is now c846e5e. #24 (weapon-ownership / guard-meter session): update from main, add the equip/unequip screen, fix README lines 29 and 317, push, then post a status note here; I review it again and merge if ready. Then #26. Godot is free.
