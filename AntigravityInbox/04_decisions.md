@@ -145,3 +145,27 @@ Replaces "no block" in D33 and "there is no block until the shield" in D46: he c
 Choices made while building D91, not decided by Lior (Proposals, overrule any of them): only the two slots and their equip, unequip and grant calls are built, with no inventory or bags screen, because none exists yet (plan row 18); the arena has its own gear, so testing there gives the story hero nothing; F10 cycles fists, sword, sword and buckler; a buckler equipped without a sword is shown and counts, and is put away during a punch; the Q "unarmed" debug set leaves the shield off as before; the guard meter and its bar are there with bare fists too.
 
 Lior (Dec 14), asked about the missing screen: "Just continue the plan and add whats needed like the equip screen". Built: the equipment screen on I (`scripts/ui/inventory_screen.gd`) for these two slots. The bare-fist block is unchanged.
+
+## D92 to D102: Decided (Lior, Dec 14)
+
+Lior answered "All your picks" to the questions and verdicts from the second review (`Deliverables/design/creative_review_assessment.md`). Label these `Decided (Lior, Dec 14)`. They win over earlier decisions where they differ. D91 (weapons and shields as equipped items) comes with PR #24.
+
+| # | Question | Decision (Decided (Lior, Dec 14)) |
+| --- | --- | --- |
+| D92 | Who are the masked cultists? | Islanders who gave up their names to hide and emptied out. A small named inner circle keeps its own names by stealing others', and it killed the aunt (refines D16). |
+| D93 | How much of that truth does Chapter 1 show? | Hints only: a white leaf rising when a cultist dies, rare whispers after the first Leaf, and one line from Old Haru late in Area 3. The plain reveal is in Chapter 2. |
+| D94 | What is beyond the island? | A wider, fading world: other islands, and the aunt's house across the water. "The island turns out to be Japan, the only place left" is dropped. |
+| D95 | What is the hero called? | "The Ward", still named by the player. Replaces "Knight" and "Human faction". |
+| D96 | The bosses' tall 1:5 proportions next to the chibi cast | Deliberate horror: the meshes stay, and Shiori says the hunger "stretched" them. |
+| D97 | Who was the Bell Warden? | The Tide Cave keeper who served beside Shiori. She watches the fight and says one line after it. |
+| D98 | Old Haru's arc | His ledger is how he keeps his own name. His dry jokes thin out and turn sad by Area 3. |
+| D99 | The half-legible script | The game's signature: forgotten words in names, plaques, boss bars and Haru's speech, written back as Leaves are read. Never blank anything the player has to act on. |
+| D100 | Which quest gives the sword? | Story quest 2, at Pine Shore Shrine. Replaces "third story quest, about 30 minutes in" in D82 (about 22 minutes, per the quest rework). |
+| D101 | Side quest fallback (D30) | 24 side quests stay. If content cost forces a cut, cut to 16, not 18. |
+| D102 | The second review's creative proposals (`fresh_eyes_review.md` section 8) | **Adopt:** the half-legible script (D99), the cultists as forgotten islanders (D92), Gilded passives on the third mend only, a boss that takes the sword away, the ledger look for the quest log and archive, and a hub that warms as shrines are restored. **Later:** braziers as Boss 2's set piece, and Gold Seam (a block already costs no HP and Shield Counter rewards it). **Reject:** faster running with the sword sheathed, and water that widens area attacks. |
+
+Still proposals, not decided (Claude recommendation, Dec 14; details in the assessment):
+- Section 8 proposal 6 (summoner tether that chain-pops its minions, ambush crit on a cultist that hasn't noticed the hero, a slow orb to bat back, the three boss set pieces) was not in the list Lior answered.
+- Bells after Crescent and statuses exist, hidden "Unwritten Stones", and scarf dyes (which would also need D7 and D59 changed).
+- What each Gilded passive does, including any shorter guard-break stagger (that would change D89).
+- OD-2 to OD-8 of `quest_rework.md`, including Bell Call's level and pull (OD-4) and burn on the Bell Warden's red slam at 2% per second (OD-8).
