@@ -173,7 +173,7 @@ Current movement and camera values:
 | `camera_follow_max_offset` | 1.1 | How far the camera drifts from the arena centre at the widest zoom (the whole floor stays visible). Zoomed in, it grows up to `arena_half_extent`. |
 | `camera_zoom_min_size` / `camera_zoom_step` | 4.0 / 0.12 | Closest zoom (view height in m) and how much one wheel step zooms. |
 | `combat_stance_time` | 4.0 | Seconds of combat stance after the last attack, block or hit. |
-| `hero_combat_idle_clip` / `hero_unarmed_idle_clip` | combat_idle / idle_combat | The idle while in the combat stance, with the sword / unarmed. |
+| `hero_combat_idle_clip` / `hero_unarmed_idle_clip` | combat_idle / fist_guard | The idle while in the combat stance, with the sword / unarmed. |
 | `move_speed` | 3.0 | Top speed (m/s): a jog. |
 | `jog_blend` | 0.6 | Legs at top speed: 0 = walk clip, 1 = run clip, between = a jog. |
 | `loco_anim_rate` | 1.0 | Leg speed multiplier (1 = feet matched to the ground speed). |

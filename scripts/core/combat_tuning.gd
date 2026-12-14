@@ -48,7 +48,8 @@ extends Resource
 ## are also the upper body of the combat walk. "combat_idle" is baked from
 ## config/hero_moves.cfg (sword held out to the side); "idle_stance" is the old Meshy clip.
 @export var hero_combat_idle_clip := "combat_idle"
-@export var hero_unarmed_idle_clip := "idle_combat"
+## The unarmed set's combat idle: "fist_guard" (baked, both fists up, no buckler).
+@export var hero_unarmed_idle_clip := "fist_guard"
 ## Block clip (assets.cfg block_clips gives where it starts and the pose it holds).
 @export var hero_block_clip := "shield_block"
 ## Seconds without attacking, blocking or being attacked before the hero relaxes and

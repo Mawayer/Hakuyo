@@ -73,6 +73,10 @@ func _run() -> void:
 		await _pose_shots(hero, monster, _arg("--pose-shots="))
 		get_tree().quit(0)
 		return
+	if _arg("--hand-shots=") != "":
+		await _hand_shots(hero, monster, _arg("--hand-shots="))
+		get_tree().quit(0)
+		return
 	if _arg("--review-clips=") != "":
 		await _review_clips(hero, monster, _arg("--review-clips="), _arg("--review-dir="))
 		get_tree().quit(0)
@@ -352,12 +356,19 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 			["combat_front", -135.0, true, &""], ["combat_side", -45.0, true, &""], ["combat_back", 45.0, true, &""],
 			["block_front", -135.0, true, &"block"], ["block_side", -45.0, true, &"block"],
 			["walk_front", -135.0, false, &"walk"], ["combat_walk_front", -135.0, true, &"walk"],
-			["combat_walk_side", -45.0, true, &"walk"], ["combat_walk_back", 45.0, true, &"walk"]]
+			["combat_walk_side", -45.0, true, &"walk"], ["combat_walk_back", 45.0, true, &"walk"],
+			["guard_front", -135.0, false, &""], ["guard_side", -45.0, false, &""], ["guard_back", 45.0, false, &""],
+			["guard_walk_front", -135.0, false, &"walk"]]
 	for j in jobs:
+		# guard_*: the unarmed set (bare fists, no buckler)
+		var unarmed := String(j[0]).begins_with("guard")
+		Game.tuning.attack_set = "unarmed" if unarmed else "sword"
+		hero.apply_anim_choices()
 		hero.facing_yaw = deg_to_rad(float(j[1]))
 		hero.rotation.y = hero.facing_yaw
 		vis.set_weapon_drawn(j[2])
-		vis.set_combat_idle(j[2], true)
+		vis.set_shield_shown(not unarmed)
+		vis.set_combat_idle(j[2] or unarmed, true)
 		if j[3] == &"":
 			vis.locomote(0.0, 1.0, 0.0)
 		elif j[3] == &"walk":  # mid-stride: the walk blend point, legs at normal speed
@@ -376,6 +387,73 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 		var cx := img.get_width() / 2
 		var cy := img.get_height() / 2 - 40
 		img.get_region(Rect2i(cx - 300, cy - 380, 600, 640)).save_png(dir.path_join("pose_%s.png" % j[0]))
+	Game.tuning.attack_set = "sword"
+
+
+## Close-ups of the hands (--hand-shots=<dir>): the sword grip and the left hand in the
+## combat idle, the held block, a cut and the unarmed guard, each from four sides, with
+## their own camera aimed at the right hand (--hand-zoom= metres across, default 0.45).
+func _hand_shots(hero: Hero, monster: Monster, dir: String) -> void:
+	monster.global_position = Vector3(30, 0, 30)
+	monster.set_physics_process(false)
+	monster.visible = false
+	hero.set_physics_process(false)
+	hero.set_process(false)
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	var vis := hero.visual
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = float(_arg("--hand-zoom=")) if _arg("--hand-zoom=") != "" else 0.45
+	cam.near = 0.01
+	cam.far = 10.0
+	add_child(cam)
+	cam.make_current()
+	var t := Game.tuning
+	var jobs := [["combat_idle", &"", 0.0, "RightHand", "sword"], ["block", &"block", 0.12, "RightHand", "sword"],
+			["cut1", &"sw_cut1", 0.2, "RightHand", "sword"], ["guard_right", &"", 0.0, "RightHand", "unarmed"],
+			["guard_left", &"", 0.0, "LeftHand", "unarmed"], ["shield_hand", &"", 0.0, "LeftHand", "sword"]]
+	for j in jobs:
+		t.attack_set = j[4]
+		hero.apply_anim_choices()
+		var sword: bool = j[4] == "sword"
+		vis.set_weapon_drawn(sword)
+		vis.set_shield_shown(sword)
+		vis.set_combat_idle(true, true)
+		if j[1] == &"":
+			vis.locomote(0.0, 0.0, 0.0)
+		else:
+			vis.play(j[1], 1.0, -1.0, 0.0)
+		for w in 4:
+			await get_tree().physics_frame
+		if j[1] != &"":
+			vis.set_speed(0.0)
+			vis.seek_action(float(j[2]))
+		for w in 3:
+			await get_tree().physics_frame
+		# aim at the middle of the closed hand (the sword's grip): 5.5 cm along the hand
+		# bone and 3 cm to the palm side; views along the hand bone's own axes
+		var hx := vis.skeleton.global_transform * vis.skeleton.get_bone_global_pose(vis.skeleton.find_bone(j[3]))
+		var hb := hx.basis.orthonormalized()
+		var palm := -1.0 if j[3] == "RightHand" else 1.0
+		var at := hx * (Vector3(0.03 * palm, 0.055, 0.0) / hx.basis.get_scale().x)
+		for side in [["back", hb.x * -palm, hb.y], ["palm", hb.x * palm, hb.y], ["tips", hb.y, hb.x],
+				["thumb", hb.z, hb.y], ["pinky", -hb.z, hb.y], ["game", Vector3(0.6, 1.0, 0.6), Vector3.UP]]:
+			cam.global_position = at + (side[1] as Vector3).normalized() * 0.3
+			var up: Vector3 = side[2]
+			if absf(up.normalized().dot((side[1] as Vector3).normalized())) > 0.95:
+				up = Vector3.FORWARD
+			cam.look_at(at, up)
+			for w in 2:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			var hh := img.get_height()
+			img.get_region(Rect2i((img.get_width() - hh) / 2, 0, hh, hh)).save_png(dir.path_join("hand_%s_%s.png" % [j[0], side[0]]))
+		print("[hand] %s done" % j[0])
+	t.attack_set = "sword"
+	cam.queue_free()
 
 
 ## Close-ups of the hero standing in each idle clip (for comparing idles).

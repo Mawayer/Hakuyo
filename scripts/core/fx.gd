@@ -229,8 +229,8 @@ func ring(pos: Vector3, size: float, color: Color, life := 0.35) -> void:
 	var i := _ring_next
 	_ring_next = (_ring_next + 1) % RING_POOL
 	var r := _rings[i]
-	r.global_position = Vector3(pos.x, 0.04, pos.z)
-	r.scale = Vector3(size, 1.0, size)
+	# set whole (a fist impact turns its ring to face the camera)
+	r.global_transform = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)), Vector3(pos.x, 0.04, pos.z))
 	r.set_instance_shader_parameter("tint", color)
 	r.set_instance_shader_parameter("progress", 0.0)
 	_ring_t[i] = 0.0
@@ -252,6 +252,34 @@ func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0) -> void:
 	p.initial_velocity_max = 6.0 * strength
 	p.color = color
 	p.restart()
+
+
+## Bare-fist impact at the contact: a shock ring facing the camera and a short spray of
+## sparks along the blow (the punches draw no slash crescent: they are fists).
+func fist_impact(pos: Vector3, dir: Vector3, big := false) -> void:
+	var to_cam := Vector3(0.6, 0.75, 0.6).normalized()
+	var rig := _camera_rig()
+	if rig and rig.camera:
+		to_cam = (rig.camera.global_basis.z as Vector3).normalized()
+	var side := to_cam.cross(Vector3.UP)
+	if side.length() < 0.01:
+		side = Vector3.RIGHT
+	side = side.normalized()
+	var b := Basis(side, to_cam, side.cross(to_cam).normalized())
+	var size := 0.5 if big else 0.36
+	var i := _ring_next
+	_ring_next = (_ring_next + 1) % RING_POOL
+	var r := _rings[i]
+	# a little toward the camera, so the body it hit doesn't hide half of it
+	r.global_transform = Transform3D(b.scaled(Vector3(size, 1.0, size)), pos + to_cam * 0.12)
+	var tint := COLOR_WHITE.lerp(COLOR_GOLD, 0.35 if big else 0.15)
+	tint.a = 0.75 if big else 0.6  # additive: a full-strength ring hid the fighters
+	r.set_instance_shader_parameter("tint", tint)
+	r.set_instance_shader_parameter("progress", 0.0)
+	_ring_t[i] = 0.0
+	_ring_life[i] = 0.22 if big else 0.16
+	r.visible = true
+	sparks(pos, dir, COLOR_WHITE.lerp(COLOR_GOLD, 0.3), 1.1 if big else 0.7)
 
 
 ## Dash: a speed streak along the path and a dust kick at the start.
@@ -362,6 +390,7 @@ func prewarm(at: Vector3) -> void:
 	slash(hidden, Vector3.FORWARD, 1.5, 130.0, 0.4, COLOR_RED, 0.05)
 	ring(hidden, 1.0, COLOR_RED, 0.05)
 	sparks(hidden, Vector3.FORWARD, COLOR_RED)
+	fist_impact(hidden, Vector3.FORWARD)
 	text(hidden, "0", COLOR_WHITE, 1.0, 0.05)
 	streak(hidden, Vector3.FORWARD, 2.6, 0.32, COLOR_WHITE, 0.05)
 

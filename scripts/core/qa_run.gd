@@ -467,7 +467,9 @@ func _mon_invariants() -> void:
 		var in_hand := v.weapon_prop.get_parent() == v.weapon_holder
 		if in_hand != v.weapon_drawn:
 			_find("bug", "hero", "sword parent disagrees with weapon_drawn", _hctx())
-		if hero.is_sword() and (hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK) and not in_hand:
+		# (just out of a roll the sword comes back a moment later: hero.ROLL_REDRAW_DELAY)
+		if hero.is_sword() and (hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK) and not in_hand \
+				and not hero.sword_redraw_pending():
 			_find("bug", "hero", "attacking / blocking with the sword on the back", _hctx())
 		if not hero.is_sword() and in_hand:
 			_find("bug", "hero", "unarmed set with the sword in the hand", _hctx())
@@ -1359,6 +1361,8 @@ func _scn_inputs() -> void:
 					continue
 				var pressed_at := hero.state_time
 				var expect_t := -1.0  # attack-state time when the input should take effect (-1 = never)
+				var alt_t := -1.0  # a second time that is also right (a press on a window's edge)
+				var edge_drop := false  # on a window's edge, the press may also rightly be dropped
 				var expect_state := Hero.State.ATTACK
 				match inp:
 					"attack":
@@ -1370,6 +1374,15 @@ func _scn_inputs() -> void:
 						var read_at := pressed_at + tick  # the hero reads the press on its next tick
 						var when2 := read_at if (read_at < a_start - tick * 0.5 or read_at > a_end) else a_end + tick
 						expect_t = when2 if when2 - pressed_at <= t.input_buffer_time else -1.0
+						# read within two ticks of the window opening: the hero's clip time and
+						# this state time can round to either side of it, so a dash right away and
+						# a dash after the window are both right
+						if absf(read_at - a_start) <= 2.0 * tick:
+							var late := a_end + tick
+							var now := read_at
+							expect_t = now
+							alt_t = late if late - pressed_at <= t.input_buffer_time else -1.0
+							edge_drop = alt_t < 0.0  # after the window it is too old: dropped
 					"block":
 						expect_state = Hero.State.BLOCK
 						expect_t = maxf(pressed_at, times[1])
@@ -1392,6 +1405,10 @@ func _scn_inputs() -> void:
 				_release(&"block")
 				trials += 1
 				var desc := "hit %d, %s pressed at %.2f s (window %.2f-%.2f, chain %.2f, end %.2f)" % [i + 1, inp, pressed_at, a_start, a_end, times[1], times[3]]
+				if alt_t >= 0.0 and got == expect_state and absf(got_t - alt_t) <= 3.0 * tick:
+					expect_t = alt_t
+				if edge_drop and got != expect_state:
+					expect_t = -1.0
 				if expect_t < 0.0:
 					if got == expect_state and got_t < times[3] - tick:
 						illegal += 1
