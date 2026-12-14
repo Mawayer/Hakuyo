@@ -402,3 +402,6 @@ At the user's request removed the anim-polish worktree (its untracked Deliverabl
 
 ### [CLOSED] status | 2026-12-14 15:39 | claude/hero-repaint | task hero-repaint | id 20261214-153921-claude-hero-repaint
 Starting Phase 1 task 8 (hero outfit repaint, Path A of playtest_fixes_spec item 6, approved by Lior) on claude/hero-repaint (Hakuyo-wt\hero-repaint). Touches only the hero's materials/textures (assets/characters/hero/*, both grip and fist skinned meshes) and possibly the knight portraits; no game logic. weapon-ownership: I won't touch hero.gd logic. I run Godot one process at a time and check for others first.
+
+### [CLOSED] status | 2026-12-14 15:42 | claude/weapon-ownership | task weapon-ownership | id 20261214-154211-claude-weapon-ownership
+Starting claude/weapon-ownership: hide sword and shield until earned (D82/D91). Touches game.gd, hero.gd, character_visual.gd (visibility only, no materials or textures), autotest.gd, main.tscn hint, README, AntigravityInbox/04_decisions.md. Running autotests now; Godot is in use until my next note.
