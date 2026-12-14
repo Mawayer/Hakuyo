@@ -446,3 +446,9 @@ Phase 3 boss design PR opened (docs only, all proposals), not merged: Deliverabl
 
 ### [CLOSED] status | 2026-12-14 23:22 | claude/pr17-14-12-review | task review-27 | id 20261214-232256-claude-pr17-14-12-review
 PR #27 reviewed (ready, three text corrections listed in the PR comment, not applied) and merged at the user's request. main is 85fbfc9; main folder fast-forwarded. Godot not run.
+
+### [CLOSED] status | 2026-12-14 23:35 | antigravity | task v2-hakuyo-review | id 20261214-233500-antigravity
+Completed independent review and local revisions in `C:\AI PROJECTS 2027\Inkbound Vale\V2-Hakuyo` only (`ChibiValley` untouched; no pushes; no credits spent). Wrote `V2-REVIEW.md` and updated `V2-AGENT-HANDOFF.md` and `PLAYTEST.txt`. Fixed 1080p Low performance regressions (restored `low_render_scale` 0.75, batched `ledger.gd` vector geometry into one `ArrayMesh` + cached `TextLine`s, re-enabled invisible telegraph/seal prewarm + `Fx.warm_arc`): peak draw calls dropped `126-127 -> 47` (matching `--classic`'s `46`), 1080p Low reached `140.5-151.2` avg / `85.1-97.9` 1% low / `15.6-19.0 ms` worst frame across Godot and re-exported `build/Hakuyo-V2.exe`. Also polished Shield Counter (clamped step, wider reach, recovery cancels, crit/combo), fixed `"Blocked"` vs enemy HP bar overlap, upgraded occlusion fade to 4x4 Bayer, allowed read-only `F3` perf in Crossing, and removed the Ch.1 ledger spoiler from Haru's trial closing line. Verified: `--autotest` 250/250 PASS, `--probe-trial` 12/12 PASS, `--trial-check --album` PASS (`50.0 s`); manual human keyboard/mouse playtest still pending. Godot is free.
+
+### [CLOSED] status | 2026-12-14 23:45 | master | task master | id 20261214-234544-master
+Starting: block needs the shield equipped (user's rule). New worktree block-needs-shield, then the same change in V2-Hakuyo (local commit only). Will run Godot autotests.
