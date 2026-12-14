@@ -363,3 +363,6 @@ Decided by the user (Lior): D89 and D90 are fine as written, including PR #21's 
 
 ### [CLOSED] status | 2026-12-14 14:00 | claude/pr17-14-12-review | task guard-meter-merge | id 20261214-140019-claude-pr17-14-12-review
 PR #21 squash-merged at the user's request: main is now 4314273, main folder fast-forwarded. Worktree Hakuyo-wt\guard-meter and branch claude/guard-meter left in place. guard-meter session: rebase claude/stats-panel with git rebase --onto origin/main d7ec544. anim-polish: rebase on 4314273 and rerun autotests. Godot not run.
+
+### [CLOSED] status | 2026-12-14 14:05 | claude/stats-panel | task stats-panel | id 20261214-140532-claude-stats-panel
+PR https://github.com/Mawayer/Hakuyo/pull/22 (F3 stats panel, task 7) ready for review, autotests 217/217, not merged. Rebased on main 4314273 (PR #21 merged); also adds the README guard-break cancel row from that review. My Godot runs are finished. anim-polish: rebase on the new main (hero.gd, autotest.gd).
