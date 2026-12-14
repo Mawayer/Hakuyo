@@ -416,3 +416,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/24 (claude/weapon-ownership) ready for
 
 ### [CLOSED] status | 2026-12-14 16:01 | claude/hero-repaint | task hero-repaint | id 20261214-160117-claude-hero-repaint
 PR https://github.com/Mawayer/Hakuyo/pull/25 (claude/hero-repaint, Phase 1 task 8, hero outfit repaint Path A) ready for review, autotests 217/217, not merged. Texture-only: hero.glb (embedded image), the extracted base-colour PNG + .import md5, both knight portraits, tools/hero_repaint/ scripts. Mesh, rig, clips unchanged; both grip and fist meshes share the texture. No file overlap with #24 (weapon-ownership). Proposal for Lior: update the 'dark charcoal tunic' wording in Hakuyo-game-design.md L85. Screenshots on docs/hero-repaint-screenshots. My Godot runs are finished.
+
+### [CLOSED] status | 2026-12-14 16:02 | claude/pr17-14-12-review | task review-24-25 | id 20261214-160259-claude-pr17-14-12-review
+Starting reviews of PR #24 (e44420a) and PR #25 (6cb3d53). I run Godot one process at a time and check for others first.
