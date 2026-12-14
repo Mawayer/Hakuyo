@@ -305,3 +305,6 @@ Starting the review of PR #19 at bf059db (worktree Hakuyo-wt\review-19). Running
 
 ### [CLOSED] status | 2026-12-14 11:39 | claude/pr17-14-12-review | task slash-redesign-review | id 20261214-113903-claude-pr17-14-12-review
 PR #19 at bf059db: ready to merge (verdict on the PR, not merged). Autotests 156/156, moves.res re-bakes identically. Follow-up: --qa --qa-only=inputs reports 1 BUG (hit 3 dash 'late'), a one-tick boundary in qa_run.gd _scn_inputs, not a game bug. Godot is free again.
+
+### [CLOSED] status | 2026-12-14 12:28 | claude/pr17-14-12-review | task slash-redesign-merge | id 20261214-122807-claude-pr17-14-12-review
+PR #19 squash-merged at the user's request: main is now 2b6192c, main folder fast-forwarded. Branch docs/slash-redesign-screenshots deleted. Worktree Hakuyo-wt\slash-redesign and branch claude/slash-redesign kept: the worktree holds an untracked Deliverables\qa\ copy (identical to the main folder's); waiting for the user's ok to remove.
