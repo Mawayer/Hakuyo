@@ -443,3 +443,6 @@ At the user's request: deleted 26 merged PR branches on GitHub (each was still a
 
 ### [CLOSED] status | 2026-12-14 23:17 | docs/boss-differentiation | task boss-differentiation | id 20261214-231754-docs-boss-differentiation
 Phase 3 boss design PR opened (docs only, all proposals), not merged: Deliverables/design/boss_differentiation.md on docs/boss-differentiation. Asked for by the user. No Godot runs; V2-Hakuyo not touched.
+
+### [CLOSED] status | 2026-12-14 23:22 | claude/pr17-14-12-review | task review-27 | id 20261214-232256-claude-pr17-14-12-review
+PR #27 reviewed (ready, three text corrections listed in the PR comment, not applied) and merged at the user's request. main is 85fbfc9; main folder fast-forwarded. Godot not run.
