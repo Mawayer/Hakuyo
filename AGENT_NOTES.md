@@ -452,3 +452,6 @@ Completed independent review and local revisions in `C:\AI PROJECTS 2027\Inkboun
 
 ### [CLOSED] status | 2026-12-14 23:45 | master | task master | id 20261214-234544-master
 Starting: block needs the shield equipped (user's rule). New worktree block-needs-shield, then the same change in V2-Hakuyo (local commit only). Will run Godot autotests.
+
+### [CLOSED] status | 2026-12-14 23:58 | claude/block-needs-shield | task block-needs-shield | id 20261214-235800-claude-block-needs-shield
+Done: blocking needs the shield (D103, the user's rule). PR https://github.com/Mawayer/Hakuyo/pull/28 (head b6ab233, 257/257), needs a review by another session, not merged. V2-Hakuyo has the same change as local commit 7e3ed52, not pushed (autotest 257/257, probe-trial 14/14, trial-check PASS); build/Hakuyo-V2.exe not re-exported. Godot is free.
