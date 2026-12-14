@@ -449,7 +449,8 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 		_check(monster.hp < hp0, "%s: combo damaged the monster standing in front (hp %.0f -> %.0f)" % [set_name, hp0, monster.hp])
 		_check(drawn_ok, "%s: sword %s while attacking" % [set_name, "in the hand" if set_name == "sword" else "stays on the back"])
 		_check(shield_ok, "%s: shield %s while attacking" % [set_name, "stays on the arm" if set_name == "sword" else "hidden (fists only)"])
-		_check(hero.visual.shield_shown, "%s: shield shown again once the attacks end" % set_name)
+		_check(hero.visual.shield_shown == (set_name == "sword"), "%s: shield %s once the attacks end" % [
+				set_name, "shown again" if set_name == "sword" else "still hidden (bare fists, no buckler unarmed)"])
 		await _seconds(0.3)
 		_check(is_equal_approx(Engine.time_scale, 1.0), "time scale restored after hit stop (%.2f)" % Engine.time_scale)
 	t.attack_set = "sword"
@@ -462,7 +463,8 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	t.attack_set = "unarmed"
 	var pt := hero.attack_times(0)
 	_check(pt[0] < 0.15, "punches stay quick (impact %.2f s)" % pt[0])
-	# a punch held into a block: the shield comes back up for the block
+	# a punch held into a block: unarmed has no buckler, the block is a bare-fist guard
+	# (it still guards its frontal arc)
 	hero.apply_anim_choices()
 	await _place(hero, monster, cam)
 	await _tap(&"attack")
@@ -473,8 +475,8 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 		await get_tree().physics_frame
 		if hero.state == Hero.State.BLOCK:
 			break
-	_check(punch_hid and hero.state == Hero.State.BLOCK and hero.visual.shield_shown and not hero.shield_disc().is_empty(),
-			"unarmed: punch hides the shield, a block chained from it raises it again (state %s)" % Hero.State.keys()[hero.state])
+	_check(punch_hid and hero.state == Hero.State.BLOCK and not hero.visual.shield_shown and hero.shield_disc().is_empty(),
+			"unarmed: no buckler in a punch or in a block chained from it (state %s)" % Hero.State.keys()[hero.state])
 	Input.action_release(&"block")
 	await _frames(3)
 	t.attack_set = "sword"
@@ -1038,8 +1040,11 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 		if hero.state == Hero.State.DASH and vis.weapon_drawn:
 			tucked = false
 	await get_tree().physics_frame
-	_check(drawn_before and tucked and hero.in_combat() and vis.weapon_drawn,
-			"a roll puts the drawn sword on the back and back in the hand after (drawn %s, tucked %s, after %s)" % [drawn_before, tucked, vis.weapon_drawn])
+	var waited := not vis.weapon_drawn  # back in the hand a moment after the roll, not at once
+	await _seconds(Hero.ROLL_REDRAW_DELAY + 0.05)
+	_check(drawn_before and tucked and waited and hero.in_combat() and vis.weapon_drawn,
+			"a roll puts the drawn sword on the back and back in the hand %.2f s after (drawn %s, tucked %s, waited %s, after %s)" % [
+			Hero.ROLL_REDRAW_DELAY, drawn_before, tucked, waited, vis.weapon_drawn])
 	await _seconds(t.dash_cooldown + 0.1)
 
 

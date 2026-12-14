@@ -39,7 +39,7 @@ const ROLL_REDRAW_DELAY := 0.1
 ## Hits 2-3 draw their slash crescent this much (m) under the blade's measured height.
 const SLASH_DROP := 0.09
 ## An attack's step forward stops this far (m) short of touching a monster in its path.
-const LUNGE_STOP_GAP := 0.12
+const LUNGE_STOP_GAP := 0.06
 ## Easing a hero out of a monster after a roll ended inside it (m/s).
 const GHOST_SEP_MAX := 2.5
 const GHOST_SEP_MIN := 0.6
