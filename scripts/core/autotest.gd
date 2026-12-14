@@ -581,7 +581,9 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	var r := hero.receive_hit(_monster_hit(monster, hero))
 	_check(stayed and r == &"hit" and is_equal_approx(hero.guard_meter, meter),
 			"fists only: the block button does nothing and the hit lands (%s)" % r)
-	_check(not get_tree().get_first_node_in_group("hud")._guard_bar.visible, "no shield: the HUD guard bar is hidden")
+	var shown_hud := get_tree().get_first_node_in_group("hud")
+	_check(not shown_hud._guard_bar.visible and not shown_hud._hint.text.contains("block"),
+			"no shield: the HUD hides the guard bar and the block hint")
 	Input.action_release(&"block")
 	TimeManager.clear_all()
 
@@ -620,8 +622,8 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	await _ticks(10)
 	stayed = hero.state == Hero.State.BLOCK
 	r = hero.receive_hit(_monster_hit(monster, hero))
-	_check(stayed and r == &"blocked" and get_tree().get_first_node_in_group("hud")._guard_bar.visible,
-			"shield equipped: the block works and the guard bar shows (%s)" % r)
+	_check(stayed and r == &"blocked" and shown_hud._guard_bar.visible and shown_hud._hint.text.contains("RMB block"),
+			"shield equipped: the block works, the guard bar and hint show (%s)" % r)
 	TimeManager.clear_all()
 	Game.story_gear.unequip(eq.SHIELD)
 	await _ticks(3)

@@ -14,6 +14,9 @@ var hero: Hero
 var monster: Monster
 var _hp_bar: Bar
 var _guard_bar: GuardBar
+## The scene's controls line, which lists the block only while there is a shield.
+@onready var _hint: Label = get_node("../UI/Hint")
+@onready var _hint_text := _hint.text
 var _mon_bar: Bar
 var _mon_panel: Control
 var _dash_pip: DashPip
@@ -164,7 +167,11 @@ func _process(_delta: float) -> void:
 	_last_us = now
 	if hero:
 		_hp_bar.set_value(hero.hp / hero.max_hp)
-		_guard_bar.visible = hero.has_shield_equipped()  # no shield, no block (D103)
+		var shield := hero.has_shield_equipped()  # no shield, no block (D103)
+		_guard_bar.visible = shield
+		var hint := _hint_text if shield else _hint_text.replace("RMB block · ", "")
+		if _hint.text != hint:
+			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
 				Game.tuning.guard_reblock_frac)
 		_dash_pip.cooldown = hero.dash_cooldown_frac()
