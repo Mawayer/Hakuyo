@@ -16,18 +16,29 @@ extends Node
 ##   drop    hips lower by this (m)              step    hips forward by this (m)
 ##   twist   upper body turn (deg, + = to the hero's left), spread over hips and spine
 ##   lean    forward lean (deg)                  head    extra head turn (deg, + = left)
+##   shield_across   direction the left forearm runs (elbow to hand), default across the body
 ##   lfoot / rfoot   foot offset from where it stands in the base pose
 ## A move can also have its own `feet` key list ({"t", "ease", "lfoot", "rfoot"}), timed
 ## apart from the arms: steps that go with the game's lunge (the feet stay planted on the
 ## floor while the hero moves, and travel only while lifted).
 ## A move with `loop=true` is baked as a looping clip (e.g. the combat idle); its last key
 ## should repeat its first so the loop has no seam.
-## "base" (or a missing field on the first key) = the value in the base pose
-## (the combat idle). Missing fields on later keys keep the previous key's value.
+## "base" = the value in the base pose (settings base_clip, the model's own idle_stance).
+## "idle" (or a missing field on a move's first key) = the value in the rest pose: the
+## first key of the move named by settings rest_move (the combat idle), so every move
+## starts from the side-held guard; end a move on "idle" to come back to it. Missing
+## fields on later keys keep the previous key's value.
+## Each frame is also checked for clearance (blade against the shield, the head and the
+## torso; the right forearm against the shield): the closest gap of each move is printed,
+## with a WARNING when the blade or arm passes through the shield.
 ## Each arm is solved with two-bone IK; the hand is turned so the real blade / shield
 ## points where the key says; half the wrist roll goes into the forearm.
 
 const CFG := "res://config/hero_moves.cfg"
+## Default direction the left forearm runs (elbow to hand) when a key doesn't say: across
+## the body to the right, for a shield held in front. A shield held out at the side needs
+## its own (shield_across), roughly at right angles to its face.
+const SHIELD_ACROSS := Vector3(1, 0.15, 0)
 const FPS := 60.0
 
 var hero: Hero
@@ -38,6 +49,15 @@ var bone := {}
 var base_rot := {}
 var base_pos := {}
 var base := {}  # base pose values in actor space
+var rest := {}  # rest pose values (the rest_move's first key), actor space
+var _resting := false  # resolving a move that starts from the rest pose
+var _grip_sign := 0.0  # which edge of the two-edged blade the last frame used (0 = none yet)
+var _last_roll := {}  # forearm bone -> the hand's roll (rad, unwrapped) the frame before
+## every baked frame so far: [hand, blade, right hand basis, _last_roll]. A clip that starts
+## in a pose an earlier clip passed through (the rest pose, a chain pose) takes that clip's
+## grip and wrist roll, so the two clips join without the hand or forearm turning.
+var _memo := []
+var _recording := false
 var foot_base := {}  # bone -> [skeleton-space position, global basis]
 # props in their hand bone's space
 var blade_h := Vector3.ZERO
@@ -88,6 +108,13 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	var out: String = cfg.get_value("settings", "output", "res://assets/characters/hero/moves.res")
+	var rest_move: String = cfg.get_value("settings", "rest_move", "")
+	if rest_move != "" and cfg.has_section("move_" + rest_move):
+		var rk: Array = cfg.get_value("move_" + rest_move, "keys", [])
+		if not rk.is_empty():
+			rest = _resolve([rk[0]])[0]
+			rest.erase("t")
+			rest.erase("ease")
 	var lib := AnimationLibrary.new()
 	for section in cfg.get_sections():
 		if not String(section).begins_with("move_"):
@@ -96,8 +123,11 @@ func _run() -> void:
 		var keys: Array = cfg.get_value(section, "keys", [])
 		_baking = anim_name
 		var loop: bool = cfg.get_value(section, "loop", false)
+		_resting = anim_name != rest_move
 		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop))
+		_resting = false
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
+		_clear_report(anim_name)
 	var err := ResourceSaver.save(lib, out)
 	print("[bake] wrote %s (%s)" % [out, error_string(err)])
 	get_tree().quit(0 if err == OK else 1)
@@ -255,12 +285,20 @@ func _aim(i: int, child: int, target: Vector3) -> void:
 
 
 ## Two-bone IK: upper -> mid -> end reaches `target`; the mid joint bends toward `pole`.
-func _ik(upper: int, mid: int, end: int, target: Vector3, pole: Vector3) -> void:
+## soft: past SOFT_REACH of the arm's length the hand nears full reach smoothly instead of
+## stopping at it, so the elbow doesn't snap straight in a frame (the shield arm at the hip)
+const SOFT_REACH := 0.85
+func _ik(upper: int, mid: int, end: int, target: Vector3, pole: Vector3, soft := false) -> void:
 	var a := _g(upper).origin
 	var la := (_g(mid).origin - a).length()
 	var lb := (_g(end).origin - _g(mid).origin).length()
 	var to := target - a
-	var d := clampf(to.length(), absf(la - lb) + 0.002, la + lb - 0.001)
+	var d := to.length()
+	var d0 := (la + lb) * SOFT_REACH
+	if soft and d > d0:
+		var span := la + lb - 0.001 - d0
+		d = d0 + span * (1.0 - exp(-(d - d0) / span))
+	d = clampf(d, absf(la - lb) + 0.002, la + lb - 0.001)
 	var dir := to.normalized()
 	var x := (la * la - lb * lb + d * d) / (2.0 * d)
 	var h := sqrt(maxf(la * la - x * x, 0.0))
@@ -284,16 +322,41 @@ static func _basis_for(la: Vector3, lb: Vector3, wa: Vector3, wb: Vector3) -> Ba
 	return _frame(wa, wb) * _frame(la, lb).inverse()
 
 
+## Takes out the forearm's roll about its own length, measured from its rest pose (keeps
+## where it points). The IK aims it by the shortest turn from the base pose, where the
+## shield forearm points up at the ear: pointed down at the hip that turn is ill-defined
+## and its roll jumped frame to frame. _share_twist then sets the roll from the hand.
+func _untwist(fore: int, hand: int) -> void:
+	var q := sk.get_bone_pose_rotation(fore)
+	var rq := sk.get_bone_rest(fore).basis.get_rotation_quaternion()
+	var d := rq.inverse() * q
+	var c := sk.get_bone_pose_position(hand).normalized()  # along the forearm, its own space
+	var tw := Quaternion(c.x * Vector3(d.x, d.y, d.z).dot(c), c.y * Vector3(d.x, d.y, d.z).dot(c),
+			c.z * Vector3(d.x, d.y, d.z).dot(c), d.w)
+	if tw.length_squared() < 0.000001:
+		return
+	sk.set_bone_pose_rotation(fore, q * tw.normalized().inverse())
+
+
 ## Gives half of the hand's roll about the forearm to the forearm (keeps the hand's pose).
+## The roll is unwrapped against the frame before (_last_roll), so a roll passing half a
+## turn doesn't flip the forearm (and the hand back) by half a turn in one frame.
 func _share_twist(fore: int, hand: int, amount := 0.5) -> void:
 	var q := sk.get_bone_pose_rotation(hand)
 	var t := sk.get_bone_pose_position(hand).normalized()  # forearm -> hand, forearm space
-	var proj := Vector3(q.x, q.y, q.z).dot(t) * t
-	var tw := Quaternion(proj.x, proj.y, proj.z, q.w)
-	if tw.length() < 0.0001:
+	# measure the roll from the hand's rest pose: the raw rotation is near half a turn for
+	# some grips, where its twist about the forearm is ill-defined and jumps frame to frame
+	var d := q * sk.get_bone_rest(hand).basis.get_rotation_quaternion().inverse()
+	var along := Vector3(d.x, d.y, d.z).dot(t)
+	if absf(along) < 0.00001 and absf(d.w) < 0.00001:
 		return
-	tw = tw.normalized()
-	var half := Quaternion.IDENTITY.slerp(tw, amount)
+	var roll := 2.0 * atan2(along, d.w)
+	# (the first frame unwraps against no roll: 2*atan2 spans a full turn either way, and
+	# -240 deg there instead of +120 gave the forearm an extra half turn)
+	var prev: float = _last_roll.get(fore, 0.0)
+	roll += TAU * round((prev - roll) / TAU)
+	_last_roll[fore] = roll
+	var half := Quaternion(t, roll * amount)
 	sk.set_bone_pose_rotation(fore, sk.get_bone_pose_rotation(fore) * half)
 	sk.set_bone_pose_rotation(hand, half.inverse() * q)
 
@@ -333,26 +396,53 @@ func _pose(p: Dictionary) -> void:
 	var we := _dir_to_sk(p.edge)
 	var best := Basis()
 	var best_ang := INF
-	for s in [1.0, -1.0]:  # a two-edged blade: pick the grip with less wrist roll
+	var best_s := 1.0
+	# a two-edged blade can be held either way round. Within a clip keep the first frame's
+	# grip (the keys' edges are already kept on one side, so the hand turns smoothly);
+	# swapping grips would turn the hand half a turn in one frame
+	var seen: Array = _seen_pose(p) if _grip_sign == 0.0 else []
+	if not seen.is_empty():
+		_last_roll = (seen[3] as Dictionary).duplicate()
+	for s in [1.0, -1.0]:
 		var hb := _basis_for(blade_h, edge_h * s, wb, we)
-		_ik(bone["RightArm"], bone["RightForeArm"], rhand, _to_sk(p.hand), _dir_to_sk(p.elbow))
-		var fb := _g(bone["RightForeArm"]).basis.orthonormalized()
-		var ang := (fb.inverse() * hb).get_rotation_quaternion().get_angle()
+		var ang := 0.0
+		if _grip_sign != 0.0:
+			ang = 0.0 if s == _grip_sign else INF
+		elif not seen.is_empty():  # the grip the earlier clip had in this pose
+			ang = (hb.inverse() * (seen[2] as Basis)).get_rotation_quaternion().get_angle()
+			ang = minf(ang, TAU - ang)
+		else:  # a new pose: the grip with less wrist roll
+			_ik(bone["RightArm"], bone["RightForeArm"], rhand, _to_sk(p.hand), _dir_to_sk(p.elbow))
+			var fb := _g(bone["RightForeArm"]).basis.orthonormalized()
+			ang = (fb.inverse() * hb).get_rotation_quaternion().get_angle()
 		if ang < best_ang:
 			best_ang = ang
 			best = hb
+			best_s = s
+	_grip_sign = best_s
 	_ik(bone["RightArm"], bone["RightForeArm"], rhand, _to_sk(p.hand), _dir_to_sk(p.elbow))
 	_set_global_basis(rhand, best)
 	_share_twist(bone["RightForeArm"], rhand)
 	# left arm: shield centre and face direction; the hand runs across the body
 	var lhand: int = bone["LeftHand"]
 	var wf := _dir_to_sk(p.face)
-	var across := _dir_to_sk(p.get("shield_across", Vector3(1, 0.15, 0)))
+	var across := _dir_to_sk(p.get("shield_across", SHIELD_ACROSS))
 	var lb := _basis_for(shield_n_h, larm_h, wf, across - wf * across.dot(wf))
 	var hand_target := _to_sk(p.shield) - lb * shield_c_h
-	_ik(bone["LeftArm"], bone["LeftForeArm"], lhand, hand_target, _dir_to_sk(p.lelbow))
+	_ik(bone["LeftArm"], bone["LeftForeArm"], lhand, hand_target, _dir_to_sk(p.lelbow), true)
+	_untwist(bone["LeftForeArm"], lhand)
 	_set_global_basis(lhand, lb)
 	_share_twist(bone["LeftForeArm"], lhand)
+	if _recording:
+		_memo.append([p.hand, (p.blade as Vector3).normalized(), best, _last_roll.duplicate()])
+
+
+## The frame of an earlier clip with this grip position and blade direction, or [].
+func _seen_pose(p: Dictionary) -> Array:
+	for m: Array in _memo:
+		if (m[0] as Vector3).distance_to(p.hand) < 0.005 and (m[1] as Vector3).dot((p.blade as Vector3).normalized()) > 0.9998:
+			return m
+	return []
 
 
 # ================================================================ keys -> animation
@@ -367,6 +457,10 @@ func _resolve(keys: Array) -> Array:
 			var v: Variant = src.get(f, null)
 			if typeof(v) == TYPE_STRING and v == "base":
 				v = base.get(f, null)
+			elif typeof(v) == TYPE_STRING and v == "idle":
+				v = rest.get(f, base.get(f, null))
+			if v == null and k == 0 and _resting:
+				v = rest.get(f, null)
 			if v == null:
 				v = prev.get(f, base.get(f, null))
 			if v == null:
@@ -376,13 +470,53 @@ func _resolve(keys: Array) -> Array:
 					v = 0.0
 				elif f in ["lfoot", "rfoot"]:
 					v = Vector3.ZERO
+				elif f == "shield_across":
+					v = SHIELD_ACROSS
 			if v != null:
 				r[f] = v
+		# a two-edged blade: an edge and its opposite are the same grip, so take the one that
+		# turns the hand least from the key before (else the hand spins the long way round;
+		# comparing the edges alone missed that when the blade turns a lot between keys)
+		if r.has("edge") and prev.has("edge") and r.has("blade") and prev.has("blade"):
+			var was := _frame(prev.blade, prev.edge)
+			var keep := (was.inverse() * _frame(r.blade, r.edge)).get_rotation_quaternion().get_angle()
+			var flip := (was.inverse() * _frame(r.blade, -(r.edge as Vector3))).get_rotation_quaternion().get_angle()
+			if minf(flip, TAU - flip) < minf(keep, TAU - keep):
+				r.edge = -(r.edge as Vector3)
 		r.t = float(src.t)
 		r.ease = String(src.get("ease", "inout"))
 		out.append(r)
 		prev = r
+	_fill_between(keys, out)
 	return out
+
+
+## A key that leaves a field out takes it on the straight way between the keys before and
+## after that set it, at its own time. (Holding the value before made the field wait and
+## then cover the whole way in the last segment: the shield crossed from the hip to the
+## front tuck in 30 ms.) Blade and edge are always held: they go with the grip.
+func _fill_between(src: Array, out: Array) -> void:
+	for f in ["hand", "elbow", "shield", "face", "lelbow", "drop", "step", "twist", "lean", "head",
+			"lfoot", "rfoot", "shield_across"]:
+		var i := 0
+		for k in range(1, out.size()):
+			if (src[k] as Dictionary).has(f):
+				i = k
+				continue
+			var j := k + 1
+			while j < out.size() and not (src[j] as Dictionary).has(f):
+				j += 1
+			if j >= out.size() or not out[i].has(f) or not out[j].has(f):
+				continue
+			var u := (float(out[k].t) - float(out[i].t)) / maxf(float(out[j].t) - float(out[i].t), 0.0001)
+			var a: Variant = out[i][f]
+			var b: Variant = out[j][f]
+			if f in ["elbow", "face", "lelbow", "shield_across"]:
+				out[k][f] = (a as Vector3).normalized().slerp((b as Vector3).normalized(), u)
+			elif typeof(a) == TYPE_VECTOR3:
+				out[k][f] = (a as Vector3).lerp(b as Vector3, u)
+			else:
+				out[k][f] = lerpf(float(a), float(b), u)
 
 
 static func _ease(u: float, kind: String) -> float:
@@ -436,6 +570,69 @@ static func _catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: floa
 var _last_blade := Vector3.ZERO
 var _baking := ""
 var _last_t := -1.0
+## closest gaps of the move being baked: key -> [gap m, clip time]
+var _clear := {}
+const TORSO_R := 0.10  # as in qa_run.gd
+const SHIELD_GAP := 0.05  # the blade (or forearm) closer than this to the shield disc = through it
+
+
+func _clear_min(k: String, d: float, t: float) -> void:
+	if not _clear.has(k) or d < float(_clear[k][0]):
+		_clear[k] = [d, t]
+
+
+## Clearance of the posed frame at clip time t (world space; the hero stands at the origin).
+func _check_clear(t: float) -> void:
+	var bw := vis.blade_world()
+	var sd := vis.shield_disc()
+	var xf := sk.global_transform
+	var grip := xf * _g(bone["RightHand"]).origin
+	var fore := xf * _g(bone["RightForeArm"]).origin
+	var ha := xf * _g(bone["Head"]).origin
+	var hb := xf * _g(bone["head_end"]).origin
+	var hc := ha.lerp(hb, 0.5)
+	var hr := ha.distance_to(hb) * 0.5
+	var hips := xf * _g(bone["Hips"]).origin
+	var chest := xf * _g(bone["Spine"]).origin
+	if bw.size() == 2:
+		_clear_min("blade-head", Hitbox.seg_seg_dist(bw[0], bw[1], hc, hc) - hr, t)
+		_clear_min("blade-body", Hitbox.seg_seg_dist(bw[0], bw[1], hips, chest) - TORSO_R, t)
+		if not sd.is_empty():
+			# the whole sword, from the grip to the tip
+			_clear_min("sword-shield", float(Hitbox.seg_disc(grip, bw[1], sd[0], sd[1], sd[2])[0]), t)
+	if not sd.is_empty():
+		_clear_min("arm-shield", float(Hitbox.seg_disc(fore, grip, sd[0], sd[1], sd[2])[0]), t)
+		_clear_min("shield-head", Hitbox.point_disc_dist(hc, sd[0], sd[1], sd[2]) - hr, t)
+		_clear_min("shield-body", Hitbox.seg_seg_dist(sd[0], sd[0], hips, chest) - TORSO_R, t)
+
+
+func _clear_report(anim_name: String) -> void:
+	var parts := []
+	for k in ["sword-shield", "arm-shield", "blade-head", "blade-body", "shield-head", "shield-body"]:
+		if _clear.has(k):
+			parts.append("%s %+.3f@%.3f" % [k, _clear[k][0], _clear[k][1]])
+	print("[bake] clear %s: %s" % [anim_name, "  ".join(parts)])
+	for k in ["sword-shield", "arm-shield"]:
+		if _clear.has(k) and float(_clear[k][0]) < SHIELD_GAP:
+			print("[bake] WARNING %s: %s gap %.3f m at t%.3f (under %.2f)" % [anim_name, k, _clear[k][0], _clear[k][1], SHIELD_GAP])
+	_clear = {}
+
+
+var _last_arm := {}  # bone -> local rotation of the frame before
+
+
+## Bake-time check: no arm joint turns more than JOINT_JUMP_DEG between two frames (a
+## grip swap or an IK flip shows as a pop, and the clip's 120 Hz playback swings wildly
+## between the two keys).
+const JOINT_JUMP_DEG := 30.0
+func _check_joints(t: float) -> void:
+	for n in ["RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"]:
+		var q := sk.get_bone_pose_rotation(bone[n])
+		if _last_arm.has(n) and t > 0.0:
+			var ang := rad_to_deg((_last_arm[n] as Quaternion).angle_to(q))
+			if ang > JOINT_JUMP_DEG:
+				print("[bake] WARNING %s: %s turns %.0f deg in one frame at t%.3f" % [_baking, n, ang, t])
+		_last_arm[n] = q
 
 
 ## Bake-time check: the blade must not swing faster than a real cut can (a flip between
@@ -482,6 +679,9 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
 	if "--verify" in OS.get_cmdline_user_args():
 		_verify(str(raw_keys.size()), keys)
 	var length := float(keys[-1].t)
+	_grip_sign = 0.0
+	_last_arm = {}
+	_last_roll = {}
 	var anim := Animation.new()
 	anim.length = length
 	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
@@ -501,8 +701,12 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
 			var fp := _sample(feet, t)
 			p.lfoot = fp.lfoot
 			p.rfoot = fp.rfoot
+		_recording = true
 		_pose(p)
+		_recording = false
 		_check_flip(t)
+		_check_joints(t)
+		_check_clear(t)
 		for i in tracks:
 			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
 		anim.position_track_insert_key(pos_tr, t, sk.get_bone_pose_position(hips))

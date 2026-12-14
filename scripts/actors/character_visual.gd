@@ -449,6 +449,19 @@ func blade_world() -> PackedVector3Array:
 	return PackedVector3Array([xf * blade_base_local, xf * blade_tip_local])
 
 
+## The sword's blade where the sword really is: in the hand (= blade_world()) or, put
+## away, on its sheath. [base, tip] in world space; empty without a weapon.
+func sword_world() -> PackedVector3Array:
+	if weapon_drawn or weapon_prop == null or sheath_holder == null:
+		return blade_world()
+	var att := sheath_holder.get_parent() as BoneAttachment3D
+	var b := skeleton.find_bone(att.bone_name) if att else -1
+	if b < 0:
+		return PackedVector3Array()
+	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(b) * sheath_holder.transform
+	return PackedVector3Array([xf * blade_base_local, xf * blade_tip_local])
+
+
 # ================================================================ model setup
 func _setup_model() -> void:
 	skeleton = _find(model_root, "Skeleton3D") as Skeleton3D

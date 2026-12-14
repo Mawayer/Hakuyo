@@ -589,6 +589,7 @@ func _scn_moves() -> void:
 		for i in 3:
 			await _reset()
 			hero.combat_time = 5.0
+			hero.visual.set_combat_idle(true, true)  # from the combat idle, as in a fight
 			hero.visual.set_weapon_drawn(hero.is_sword())
 			await _secs(0.3)
 			_forget_motion()
@@ -598,8 +599,26 @@ func _scn_moves() -> void:
 				await get_tree().physics_frame
 				_clear_track(c0)
 			rows.append("%s hit %d %-10s %s" % [set_name, i + 1, hero.combo_entries()[i], _clear_text(c0)])
+	# the whole sword combo chained 1-2-3-1 (each click at the chain time): the moves
+	# blend into each other, so the blade must clear the shield across the joins too
 	t.attack_set = "sword"
 	hero.apply_anim_choices()
+	await _reset()
+	hero.combat_time = 5.0
+	hero.visual.set_combat_idle(true, true)
+	hero.visual.set_weapon_drawn(true)
+	await _secs(0.3)
+	var cc := _clear_init()
+	hero._start_attack(0)
+	var hits := 1
+	while hero.state == Hero.State.ATTACK:
+		if hits < 4 and hero.state_time >= hero.attack_times(hero.combo_index)[1]:
+			hero._buffer = &"attack"
+			hero._buffer_age = 0.0
+			hits += 1
+		await get_tree().physics_frame
+		_clear_track(cc)
+	rows.append("sword combo 1-2-3-1 %s" % _clear_text(cc))
 	await _reset()
 	_press(&"block")
 	await _ticks(2)
@@ -625,7 +644,7 @@ func _scn_moves() -> void:
 	rows.append("roll (sword drawn)  %s" % _clear_text(cr))
 	for r in rows:
 		print("[qa] move %s" % r)
-	stats["moves.clearance (min gap m: blade-head, blade-body, shield-body, hand-head; foot slide m L/R)"] = rows
+	stats["moves.clearance (min gap m: blade-head, blade-body, sword-shield, shield-body, hand-head; foot slide m L/R)"] = rows
 
 
 ## Visual UAT (only with --qa-only=film --qa-film=<dir>): real-time gameplay sequences
@@ -1091,7 +1110,7 @@ func _probe_line(tag: String) -> void:
 
 func _clear_init() -> Dictionary:
 	var v := hero.visual
-	return {"bh": 9.0, "bb": 9.0, "sb": 9.0, "hh": 9.0, "slide": [0.0, 0.0], "at": {},
+	return {"bh": 9.0, "bb": 9.0, "bs": 9.0, "sb": 9.0, "hh": 9.0, "slide": [0.0, 0.0], "at": {},
 		"feet": [v.bone_world("LeftFoot"), v.bone_world("RightFoot")], "base": _foot_base[hero.get_instance_id()]}
 
 
@@ -1104,21 +1123,37 @@ func _clear_track(c: Dictionary) -> void:
 	var hips := v.bone_world("Hips")
 	var chest := v.bone_world("Spine")
 	var ct := v.current_time()
+	var sd := v.shield_disc()
 	if v.weapon_drawn:
 		var bl := v.blade_world()
 		if bl.size() == 2:
 			_clear_min(c, "bh", Hitbox.seg_seg_dist(bl[0], bl[1], hc, hc) - hr, ct)
 			_clear_min(c, "bb", Hitbox.seg_seg_dist(bl[0], bl[1], hips, chest) - TORSO_R, ct)
-	var sd := v.shield_disc()
+			if not sd.is_empty():
+				# the whole sword, grip to tip, against the shield disc
+				_clear_min(c, "bs", float(Hitbox.seg_disc(v.bone_world("RightHand"), bl[1], sd[0], sd[1], sd[2])[0]), ct)
+	else:
+		# put away on the back (e.g. for a roll): only the head can run into it
+		var sw := v.sword_world()
+		if sw.size() == 2:
+			_clear_min(c, "bh", Hitbox.seg_seg_dist(sw[0], sw[1], hc, hc) - hr, ct)
 	if not sd.is_empty():
 		_clear_min(c, "sb", Hitbox.seg_seg_dist(sd[0], sd[0], hips, chest) - TORSO_R, ct)
+		if bool(c.get("verbose", false)):
+			var inv := hero.global_transform.affine_inverse()
+			var lp: Vector3 = inv * (sd[0] as Vector3)
+			var hp: Vector3 = inv * hips
+			print("[qa] clr ct%.3f st%.3f shield (%.2f %.2f %.2f) hips (%.2f %.2f %.2f) sb %.3f" % [ct, hero.state_time, lp.x, lp.y, -lp.z, hp.x, hp.y, -hp.z, Hitbox.seg_seg_dist(sd[0], sd[0], hips, chest) - TORSO_R])
 	for hn in ["RightHand", "LeftHand"]:
 		_clear_min(c, "hh", v.bone_world(hn).distance_to(hc) - hr, ct)
 	for k in 2:
 		var p := v.bone_world("LeftFoot" if k == 0 else "RightFoot")
 		var planted := p.y - hero.global_position.y < float(c.base[k]) + 0.025
 		if planted:
-			c.slide[k] = maxf(c.slide[k], CombatMath.flat(p - c.feet[k]).length())
+			var sl := CombatMath.flat(p - c.feet[k]).length()
+			if sl > c.slide[k]:
+				c.slide[k] = sl
+				c.at["slide%d" % k] = "%s@%.2f" % [String(hero.visual.current_clip()), ct]
 		else:
 			c.feet[k] = p
 		if not planted:
@@ -1132,8 +1167,9 @@ func _clear_min(c: Dictionary, k: String, d: float, ct: float) -> void:
 
 
 func _clear_text(c: Dictionary) -> String:
-	return "blade-head %+.2f@%.2f  blade-body %+.2f@%.2f  shield-body %+.2f  hand-head %+.2f@%.2f  foot slide %.2f / %.2f" % [
-		c.bh, c.at.get("bh", -1.0), c.bb, c.at.get("bb", -1.0), c.sb, c.hh, c.at.get("hh", -1.0), c.slide[0], c.slide[1]]
+	return "blade-head %+.2f@%.2f  blade-body %+.2f@%.2f  sword-shield %+.2f@%.2f  shield-body %+.2f@%.2f  hand-head %+.2f@%.2f  foot slide %.2f (%s) / %.2f (%s)" % [
+		c.bh, c.at.get("bh", -1.0), c.bb, c.at.get("bb", -1.0), c.bs, c.at.get("bs", -1.0), c.sb, c.at.get("sb", -1.0),
+		c.hh, c.at.get("hh", -1.0), c.slide[0], c.at.get("slide0", "-"), c.slide[1], c.at.get("slide1", "-")]
 
 
 ## Debug: bone trace around a few transitions.
