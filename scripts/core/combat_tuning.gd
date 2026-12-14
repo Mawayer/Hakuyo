@@ -70,12 +70,13 @@ extends Resource
 @export var attack_speed_unarmed := 1.0
 ## Sword hits (slower, so each one weighs more).
 @export var sword_damage := PackedFloat32Array([14.0, 16.0, 30.0])
-@export var sword_knockback := PackedFloat32Array([3.0, 3.5, 8.0])
+@export var sword_knockback := PackedFloat32Array([2.5, 3.0, 7.5])
 @export var sword_stagger := PackedFloat32Array([0.32, 0.34, 0.7])
-@export var sword_hitstop := PackedFloat32Array([0.06, 0.07, 0.11])
+@export var sword_hitstop := PackedFloat32Array([0.05, 0.06, 0.09])
 @export var sword_shake := PackedFloat32Array([0.25, 0.3, 0.6])
-## Forward step during each swing, timed to arrive with the impact.
-@export var sword_lunge_distance := PackedFloat32Array([0.25, 0.3, 0.45])
+## Forward step during each swing, timed to arrive with the impact (hit 3 is the D2 wide
+## finisher: a leap in, decision D35).
+@export var sword_lunge_distance := PackedFloat32Array([0.25, 0.3, 0.85])
 @export var sword_lunge_time := PackedFloat32Array([0.1, 0.1, 0.12])
 ## Unarmed (punch) hits.
 @export var combo_lunge_distance := PackedFloat32Array([0.45, 0.5, 0.85])
