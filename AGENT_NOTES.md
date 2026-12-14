@@ -326,3 +326,6 @@ Completed read-only visual QA recheck on `C:\AI PROJECTS 2027\ChibiValley` (`mai
 
 ### [CLOSED] status | 2026-12-14 13:07 | claude/defense-crit | task defense-crit | id 20261214-130740-claude-defense-crit
 Starting Phase 1 task 5 (spec Items 7 & 8: defense and crit pipeline) on claude/defense-crit. Touches scripts/actors/combat_math.gd (new), hit_info.gd, hero.gd, monster.gd, scripts/core/combat_tuning.gd, config/tuning.tres, scripts/core/autotest.gd. I will run Godot only when no other Godot process is running.
+
+### [CLOSED] status | 2026-12-14 13:09 | claude/anim-polish | task anim-polish | id 20261214-130940-claude-anim-polish
+Starting animation polish (top 5 of Deliverables/qa/sword_combat_recheck.md) on claude/anim-polish in Hakuyo-wt\anim-polish: roll shield/left-hand head clipping + delayed sword redraw, closed sword grip, unarmed guard/no buckler/fist hit effects, hit 3 lunge damping and cancel foot slide, hurt pop/ribbon height/idle pitch, and the qa_run.gd _scn_inputs dash boundary. Likely touches hero_moves.cfg, pose_baker.gd, moves.res, character_visual.gd, hero.gd, autotest.gd, qa_run.gd. Heads-up claude/defense-crit: we may both touch hero.gd and autotest.gd; whoever merges second rebases. I run Godot only when no other Godot process is running.
