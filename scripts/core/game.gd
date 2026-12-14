@@ -305,6 +305,10 @@ func restart() -> void:
 
 
 # ---------------------------------------------------------------- pause
+func is_pause_shown() -> bool:
+	return _pause_panel.visible
+
+
 func toggle_pause() -> void:
 	set_paused(not get_tree().paused)
 

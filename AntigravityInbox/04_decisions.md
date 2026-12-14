@@ -143,3 +143,5 @@ Choices made while building D89, not decided by Lior (Proposals, overrule any of
 Replaces "no block" in D33 and "there is no block until the shield" in D46: he can always block, with bare fists. D82 still says which quest gives the sword (its quest slot is open: `Deliverables/design/quest_rework.md`, OD-1); this does not change it.
 
 Choices made while building D91, not decided by Lior (Proposals, overrule any of them): only the two slots and their equip, unequip and grant calls are built, with no inventory or bags screen, because none exists yet (plan row 18); the arena has its own gear, so testing there gives the story hero nothing; F10 cycles fists, sword, sword and buckler; a buckler equipped without a sword is shown and counts, and is put away during a punch; the Q "unarmed" debug set leaves the shield off as before; the guard meter and its bar are there with bare fists too.
+
+Lior (Dec 14), asked about the missing screen: "Just continue the plan and add whats needed like the equip screen". Built: the equipment screen on I (`scripts/ui/inventory_screen.gd`) for these two slots. The bare-fist block is unchanged.

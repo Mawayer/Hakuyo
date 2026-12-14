@@ -10,6 +10,7 @@ const KEYS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"dash": [KEY_SPACE],
 	"pause": [KEY_ESCAPE],
+	"inventory": [KEY_I],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 }
 

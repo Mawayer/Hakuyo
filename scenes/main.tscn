@@ -85,7 +85,7 @@ offset_left = 28.0
 offset_top = 1046.0
 offset_right = 1900.0
 offset_bottom = 1074.0
-text = "WASD move  ·  mouse aim  ·  LMB attack  ·  RMB block  ·  Space roll  ·  Wheel zoom  ·  Esc pause  ·  F1 lab  ·  F2 hitboxes  ·  F3 stats  ·  F4 quality  ·  F6 reload  ·  F7 passive  ·  F8 god  ·  F9 respawn  ·  F10 gear  ·  F11 full  ·  F12 shot"
+text = "WASD move · mouse aim · LMB attack · RMB block · Space roll · I gear · Wheel zoom · Esc pause · F1 lab · F2 hitboxes · F3 stats · F4 quality · F6 reload · F7 passive · F8 god · F9 respawn · F10 gear cycle · F11 full · F12 shot"
 label_settings = SubResource("LabelSettings_2")
 
 [node name="HUD" type="CanvasLayer" parent="."]

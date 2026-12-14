@@ -69,6 +69,7 @@ func _run() -> void:
 	await _feel_tests(hero, cam)
 	await _stats_panel_tests(hero, cam)
 	await _weapon_tests(hero, cam)
+	await _inventory_tests(hero, cam)
 	_finish()
 
 
@@ -640,6 +641,95 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	arena.add_to_group("combat_arena")
 	await _ticks(3)
 	_check(hero.is_sword() and hero.has_shield_equipped() and vis.weapon_prop.visible, "back in the arena: fully armed")
+
+
+## Key and mouse events sent through the viewport, as the player's would be.
+func _send_key(code: Key) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code
+		ev.pressed = down
+		get_viewport().push_input(ev, true)
+	await get_tree().process_frame
+
+
+func _click(button: Button) -> void:
+	await get_tree().process_frame  # the containers lay out a frame after a change
+	var at := button.get_global_rect().get_center()
+	var move := InputEventMouseMotion.new()
+	move.position = at
+	move.global_position = at
+	get_viewport().push_input(move, true)
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.position = at
+		ev.global_position = at
+		ev.pressed = down
+		get_viewport().push_input(ev, true)
+	await get_tree().process_frame
+
+
+func _inventory_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var arena := get_tree().get_first_node_in_group("arena")
+	var screen := get_tree().get_first_node_in_group("inventory_screen")
+	var vis := hero.visual
+	var eq := Game.Equipment
+	var sword: Button = screen.item_buttons[eq.SWORD]
+	var buckler: Button = screen.item_buttons[eq.BUCKLER]
+	var weapon_slot: Button = screen.slot_buttons[eq.WEAPON]
+	var shield_slot: Button = screen.slot_buttons[eq.SHIELD]
+	arena.remove_from_group("combat_arena")
+	Game.reset_story_gear()
+	await _place(hero, monster, cam)
+	await _ticks(3)
+
+	await _send_key(KEY_I)
+	_check(screen.visible and get_tree().paused, "I opens the equipment screen and pauses the game")
+	_check(not sword.visible and not buckler.visible and weapon_slot.disabled and shield_slot.disabled,
+			"new game: nothing owned, both slots empty")
+	await _send_key(KEY_ESCAPE)
+	_check(not screen.visible and not get_tree().paused and not Game.is_pause_shown(),
+			"Esc closes it without opening the pause screen")
+
+	Game.grant_item(eq.SWORD)
+	Game.grant_item(eq.BUCKLER)
+	await _send_key(KEY_I)
+	_check(sword.visible and buckler.visible and sword.disabled and buckler.disabled,
+			"granted items are listed as equipped")
+	await _click(weapon_slot)
+	await _click(shield_slot)
+	_check(Game.story_gear.item_in(eq.WEAPON) == &"" and Game.story_gear.item_in(eq.SHIELD) == &""
+			and not sword.disabled and not buckler.disabled, "clicking a slot takes the item off")
+	await _send_key(KEY_I)
+	await _ticks(3)
+	_check(not screen.visible and not get_tree().paused and not hero.is_sword() and not hero.has_shield_equipped()
+			and not vis.weapon_prop.visible and not vis.shield_shown, "closed: fists only, nothing shown")
+	_check(hero.state == Hero.State.MOVE, "clicking in the screen did not attack")
+
+	await _send_key(KEY_I)
+	await _click(sword)
+	await _click(buckler)
+	_check(Game.story_gear.item_in(eq.WEAPON) == eq.SWORD and Game.story_gear.item_in(eq.SHIELD) == eq.BUCKLER,
+			"clicking an owned item equips it")
+	await _send_key(KEY_I)
+	await _ticks(3)
+	_check(hero.is_sword() and hero.has_shield_equipped() and vis.weapon_prop.visible and vis.shield_shown,
+			"closed: sword and buckler are back")
+
+	Game.set_paused(true)
+	await _send_key(KEY_I)
+	_check(not screen.visible, "it does not open over the pause screen")
+	Game.set_paused(false)
+
+	Game.reset_story_gear()
+	arena.add_to_group("combat_arena")
+	await _ticks(3)
+	await _send_key(KEY_I)
+	_check(sword.visible and sword.disabled and buckler.visible and buckler.disabled,
+			"in the arena it shows the arena's gear, both equipped")
+	await _send_key(KEY_I)
 
 
 ## The newest visible floating text reading `txt`, or null.

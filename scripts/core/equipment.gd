@@ -1,6 +1,6 @@
 extends RefCounted
 ## What one hero owns and has on. Only the weapon and shield slots exist so far, with one
-## item each; the other gear slots, bags and the inventory UI come with plan row 18.
+## item each, equipped on the equipment screen (I); the other slots and bags come with plan row 18.
 ## Item ids are those of Deliverables/data_draft/items.json.
 
 const WEAPON := &"weapon"
@@ -8,6 +8,7 @@ const SHIELD := &"shield"
 const SWORD := &"item_t1_weapon_sword"
 const BUCKLER := &"item_t1_shield_buckler"
 const SLOT_OF := {SWORD: WEAPON, BUCKLER: SHIELD}
+const NAMES := {SWORD: "Sword", BUCKLER: "Buckler"}
 
 var _owned := {}
 var _equipped := {}
