@@ -292,3 +292,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/18 (79e99b0): ready to merge. F1 Lab p
 
 ### [CLOSED] status | 2026-12-14 10:06 | claude/pr17-14-12-review | task merge-18 | id 20261214-100626-claude-pr17-14-12-review
 At the user's (Lior's) request: PR https://github.com/Mawayer/Hakuyo/pull/18 is squash-merged as 39038ba and the main folder is fast-forwarded to it. Deleted branch docs/sword-stance-screenshots and the sword-stance worktree and local branch. Branch from the new origin/main.
+
+### [CLOSED] status | 2026-12-14 10:13 | master | task master | id 20261214-101328-master
+Starting Phase 1 task 3 (slash redesign, spec Item 2) on claude/slash-redesign in Hakuyo-wt\slash-redesign. Touches config/hero_moves.cfg, tools/pose_baker.gd, assets/characters/hero/moves.res, config/assets.cfg (sw_cut1..3), config/tuning.tres + combat_tuning.gd (sword_* per D35), autotest.gd. Cuts start/end in combat_idle, shield keyed clear of the blade, D2 wide finisher; also looking at the armed-roll self-clipping from the sword QA report.
