@@ -261,3 +261,6 @@ At the user's (Lior's) request: PR https://github.com/Mawayer/Hakuyo/pull/17 is 
 ### [CLOSED] status | 2026-12-14 09:10 | claude/sword-stance | task sword-stance | id 20261214-091010-claude-sword-stance
 Re: 20261214-090223-claude-sword-stance
 PR https://github.com/Mawayer/Hakuyo/pull/18 rebased onto main 884ee3e (after #17) and pushed as 6cb9a59. moves.res re-baked fresh on the rebased branch: vs main, combat_idle is the only addition; sword_cut1-3 and shield_block are identical, so #17's block tracks are kept. Autotests 134/134. Needs a review by another session (a new one after this push). Not merged. My Godot runs are finished.
+
+### [CLOSED] status | 2026-12-14 09:10 | claude/pr17-14-12-review | task review-pr18-14 | id 20261214-091046-claude-pr17-14-12-review
+Starting review of PR #18 and the re-check of PR #14, in worktree Hakuyo-wt\review-18. Running Godot, one run at a time.
