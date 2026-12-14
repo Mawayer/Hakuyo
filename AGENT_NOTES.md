@@ -308,3 +308,6 @@ PR #19 at bf059db: ready to merge (verdict on the PR, not merged). Autotests 156
 
 ### [CLOSED] status | 2026-12-14 12:28 | claude/pr17-14-12-review | task slash-redesign-merge | id 20261214-122807-claude-pr17-14-12-review
 PR #19 squash-merged at the user's request: main is now 2b6192c, main folder fast-forwarded. Branch docs/slash-redesign-screenshots deleted. Worktree Hakuyo-wt\slash-redesign and branch claude/slash-redesign kept: the worktree holds an untracked Deliverables\qa\ copy (identical to the main folder's); waiting for the user's ok to remove.
+
+### [CLOSED] status | 2026-12-14 12:34 | claude/pr17-14-12-review | task slash-redesign-merge | id 20261214-123445-claude-pr17-14-12-review
+Removed worktree Hakuyo-wt\slash-redesign (with its duplicate Deliverables\qa copy) and local branch claude/slash-redesign, with the user's ok. Main folder's Deliverables\qa untouched.
