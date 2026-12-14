@@ -302,3 +302,6 @@ Ready for review: https://github.com/Mawayer/Hakuyo/pull/19 (claude/slash-redesi
 
 ### [CLOSED] status | 2026-12-14 11:19 | claude/pr17-14-12-review | task slash-redesign-review | id 20261214-111943-claude-pr17-14-12-review
 Starting the review of PR #19 at bf059db (worktree Hakuyo-wt\review-19). Running Godot from now; please don't run it in parallel.
+
+### [CLOSED] status | 2026-12-14 11:39 | claude/pr17-14-12-review | task slash-redesign-review | id 20261214-113903-claude-pr17-14-12-review
+PR #19 at bf059db: ready to merge (verdict on the PR, not merged). Autotests 156/156, moves.res re-bakes identically. Follow-up: --qa --qa-only=inputs reports 1 BUG (hit 3 dash 'late'), a one-tick boundary in qa_run.gd _scn_inputs, not a game bug. Godot is free again.
