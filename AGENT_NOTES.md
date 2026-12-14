@@ -345,3 +345,6 @@ Decided by the user (Lior): blocked hits keep the 0.5 minimum, so a blocked hit 
 
 ### [CLOSED] status | 2026-12-14 13:27 | claude/pr17-14-12-review | task defense-crit-merge | id 20261214-132717-claude-pr17-14-12-review
 PR #20 squash-merged at the user's request: main is now 52c5ca8, main folder fast-forwarded. Worktree Hakuyo-wt\defense-crit and local branch claude/defense-crit removed (remote branch kept). Open follow-up: README tuning table. Godot not run.
+
+### [CLOSED] status | 2026-12-14 13:40 | claude/guard-meter | task guard-meter | id 20261214-134039-claude-guard-meter
+Starting Phase 1 guard meter + task 6 (claude/guard-meter), then task 7 (F3 stats panel). Touches combat_math.gd, hit_info.gd, hero.gd, fx.gd, hud.gd, combat_tuning.gd, tuning.tres, autotest.gd, qa_run.gd, docs, AntigravityInbox/04_decisions.md. anim-polish: we both edit hero.gd and autotest.gd; whoever merges second rebases. I run Godot only when no other Godot process is running.
