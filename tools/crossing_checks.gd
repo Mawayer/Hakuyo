@@ -1,0 +1,79 @@
+extends Node
+## Run with -- --probe-trial. Lives under Game to survive a real scene restart.
+var failures := 0
+
+func _ready() -> void:
+	_run.call_deferred()
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+	print("[probe] ", "PASS " if ok else "FAIL ", message)
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func _key(code: Key, physical := false) -> void:
+	var event := InputEventKey.new()
+	if physical:
+		event.physical_keycode = code
+	else:
+		event.keycode = code
+	event.pressed = true
+	Input.parse_input_event(event)
+	await _frames(4)
+	event.pressed = false
+	Input.parse_input_event(event)
+	await _frames(4)
+
+func _run() -> void:
+	await _frames(5)
+	var c = get_tree().current_scene
+	var hero: Hero = c.hero
+	_check(c.stage == c.Stage.WAIT and hero.is_sword(), "waits with the sword ready")
+	var gear = get_tree().get_first_node_in_group("inventory_screen")
+	await _key(KEY_I)
+	_check(gear.visible and get_tree().paused, "virtual I opens equipment")
+	await _key(KEY_ESCAPE)
+	_check(not gear.visible and not get_tree().paused, "virtual Escape closes equipment")
+	await _key(KEY_I, true)
+	_check(gear.visible and get_tree().paused, "physical I opens equipment")
+	await _key(KEY_ESCAPE, true)
+	_check(not gear.visible and not get_tree().paused, "physical Escape closes equipment")
+	await _key(KEY_E, true)
+	_check(hero.state == Hero.State.MOVE and hero.counter_cd == 0, "no counter without a guard")
+	await _key(KEY_Q, true)
+	_check(hero.state == Hero.State.CRESCENT and c.stage == c.Stage.DUEL, "Q starts duel and windup")
+	await _key(KEY_SPACE, true)
+	_check(hero.state == Hero.State.DASH, "roll interrupts windup")
+	await _frames(37)
+	_check(hero.reserve.mp == Hero.MP_MAX and c.casts == 0 and hero.crescent_cd == 0, "cancel costs nothing")
+	for i in 3600:
+		if c.stage == c.Stage.FALLEN:
+			break
+		await get_tree().physics_frame
+	_check(c.stage == c.Stage.FALLEN and not c.seal_plane.visible, "idle player falls and warnings clear")
+	await _frames(30)
+	var old_id: int = c.get_instance_id()
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_R
+	event.pressed = true
+	Input.parse_input_event(event)
+	await _frames(3)
+	event.pressed = false
+	Input.parse_input_event(event)
+	await _frames(15)
+	c = get_tree().current_scene
+	_check(c.get_instance_id() != old_id and c.stage == c.Stage.WAIT and c.returned == 0, "R reloads to opening")
+	_check(c.hero.hp == c.hero.max_hp and c.hero.reserve.mp == Hero.MP_MAX and c.hero.counter_window == 0, "fresh health and skill state")
+	# Give the audio thread time to retire playback even under --fixed-fps.
+	c.music.stop()
+	c.bell.stop()
+	for child in Sfx.get_children():
+		if child is AudioStreamPlayer:
+			child.stop()
+	var deadline := Time.get_ticks_msec() + 180
+	while Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	get_tree().quit(0 if failures == 0 else 1)

@@ -14,6 +14,7 @@ var ink := Node2D.new()
 var serif := SystemFont.new()
 var sans := SystemFont.new()
 var scale_factor := 1.0
+var frames := 0
 
 func _ready() -> void:
 	layer = 8
@@ -26,6 +27,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	scale_factor = get_viewport().get_visible_rect().size.x/1920.0
 	ink.scale = Vector2.ONE*scale_factor
+	frames += 1
 	ink.queue_redraw()
 
 func project(v: Vector3) -> Vector2:
@@ -63,6 +65,11 @@ func portrait(tex: Texture2D,x: float,y: float,size: float) -> void:
 	ink.draw_texture_rect_region(tex,Rect2(x,y,size,size),Rect2((tex.get_width()-side)*.5,0,side,side))
 
 func _paint() -> void:
+	if frames < 5 and trial.stage==trial.Stage.WAIT:
+		ink.draw_rect(Rect2(0,0,1920,1080),INK)
+		label("H A K U Y Ō",960,523,64,PAPER,serif)
+		label("T H E   U N W R I T T E N   C R O S S I N G",960,592,23,GOLD)
+		return
 	var s = trial
 	var h: Hero = s.hero
 	var m: Monster = s.foe
@@ -76,16 +83,20 @@ func _paint() -> void:
 		diamond(p,32,48,INK)
 		diamond(p,29,45,GOLD)
 		diamond(p,26,40,Color("812939"))
-		label("HAR"[s.returned],p.x,p.y+14,42,PAPER,serif)
+		label(["H","A","RU"][s.returned],p.x,p.y+11,28 if s.returned==2 else 39,PAPER,serif)
 		label("Walk here",p.x,p.y-57,23,PAPER,sans,0,6)
 	elif s.stage==s.Stage.DUEL or s.stage==s.Stage.WAIT:
 		var b:=project(m.global_position+Vector3.UP*1.38)
+		var ward_top := project(h.global_position+Vector3.UP*1.58)
+		if absf(ward_top.x-b.x)<123.0 and absf(ward_top.y-b.y)<190.0:
+			b.y=minf(ward_top.y,b.y)
 		if absf(b.x-960)<240 and b.y<214: b.x+=235 if b.x>960 else -235
 		b.y=maxf(b.y,32.0)
 		bar(b.x-83,b.y,166,9,m.hp/m.max_hp,Color("db7aef"))
 		diamond(b+Vector2(-86,4),5,7,GOLD)
 		diamond(b+Vector2(86,4),5,7,GOLD)
-		if m.state==Monster.State.WINDUP: label("Guard",b.x,b.y-10,23,BLUE,sans,0,6)
+		if m.stunned>0: label("Stunned",b.x,b.y-10,23,GOLD,sans,0,6)
+		elif m.state==Monster.State.WINDUP: label("RMB  Guard",b.x,b.y-10,23,BLUE,sans,0,6)
 	if s.stage==s.Stage.WAIT:
 		var q:=project(h.position)
 		label("YOU",q.x,q.y+48,19,GOLD,sans,0,5)
@@ -103,8 +114,8 @@ func _paint() -> void:
 	bar(181,89,278,17,h.hp/h.max_hp,RED)
 	bar(181,113,278,8,h.guard_meter/h.guard_max,GOLD)
 	label("MP",181,150,17,BLUE,sans,-1)
-	bar(217,138,196,8,h.mp/Hero.MP_MAX,BLUE)
-	label("%d"%floor(h.mp),459,150,19,BLUE,sans,1)
+	bar(217,138,196,8,h.reserve.mp/Hero.MP_MAX,BLUE)
+	label("%d"%floor(h.reserve.mp),459,150,19,BLUE,sans,1)
 	panel(1416,34,464,137)
 	label("THE UNWRITTEN CROSSING",1443,74,22,GOLD,sans,-1)
 	var goal: String = ["Face the masked echo","Break the echo","Recover the gold seal","Ledger restored","The crossing is lost"][s.stage]
@@ -132,27 +143,35 @@ func _paint() -> void:
 	elif s.warning>0:
 		panel(676,857,568,63)
 		label("Red toll   /   Roll out of the circle",960,898,26,Color("ff9a89"))
+	elif h.counter_window>0 and h.counter_cd<=0 and h.has_shield_equipped():
+		panel(740,857,440,62)
+		label("E    Shield Counter     %.1f" % h.counter_window,960,898,26,GOLD)
 	elif s.note_left>0:
 		label(s.note,960,910,29,GOLD,serif,0,6)
 	elif s.stage==s.Stage.DUEL and s.age<3.8:
-		label(["Aim and press Q to send a Crescent","H — — —     •     The keeper of the ferry","H A — —     •     The name he writes each morning"][s.returned],960,912,24,PAPER,sans,0,6)
-	panel(194,970,1532,78)
-	var x:=229.0
-	for pair in [["WASD","Move"],["LMB","Slash"],["RMB","Guard"],["SPACE","Roll"],["Q","Crescent"],["I","Gear"],["M","Sound" if not s.muted else "Muted"],["R","Retry"],["ESC","Pause"]]:
+		label(["Aim and press Q to send a Crescent","Guard a violet swipe, then press E to stun","H A — —     •     The name he writes each morning"][s.returned],960,912,24,PAPER,sans,0,6)
+	panel(101,970,1718,78)
+	var x:=145.0
+	for pair in [["WASD","Move"],["LMB","Slash"],["RMB","Guard"],["SPACE","Roll"],["Q","Crescent"],["E","Counter"],["I","Gear"],["M","Sound" if not s.muted else "Muted"],["R","Retry"],["ESC","Pause"]]:
 		var key:String = pair[0]
 		var action:String = pair[1]
 		var w:=sans.get_string_size(key,HORIZONTAL_ALIGNMENT_LEFT,-1,21).x+22.0
 		var n:=sans.get_string_size(action,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x
 		var ready := 1.0
 		if key=="SPACE": ready=1.0-h.dash_cooldown_frac()
+		if key=="E":
+			ready=clampf(h.counter_window/1.5,0,1)
+			if h.counter_cd>0: action="%.1f s"%h.counter_cd
+			elif not h.has_shield_equipped(): action="No shield"
 		if key=="Q":
-			ready=minf(1.0-h.crescent_cd/Hero.CRESCENT_CD,h.mp/Hero.CRESCENT_COST)
+			ready=minf(1.0-h.crescent_cd/Hero.CRESCENT_CD,h.reserve.mp/Hero.CRESCENT_COST)
 			if not h.is_sword(): action="No sword"
 			elif h.crescent_cd>0.0: action="%.1f s"%h.crescent_cd
-			elif h.mp<Hero.CRESCENT_COST: action="Low MP"
+			elif h.reserve.mp<Hero.CRESCENT_COST: action="Low MP"
 		ink.draw_rect(Rect2(x,990,w,38),Color("493349") if key=="Q" else Color("283043"))
+		if key=="E" and ready>0.0 and h.counter_cd<=0.0:
+			ink.draw_rect(Rect2(x-4,986,w+n+21,45),Color("9d5a21"))
 		label(key,x+w*.5,1016,21,GOLD)
 		label(action,x+w+11,1016,23,PAPER,sans,-1)
-		if key in ["Q","SPACE"]: bar(x,1033,w+n+11,3,ready,Color("da93ff") if key=="Q" else BLUE)
-		x+=w+n+40
-
+		if key in ["Q","SPACE","E"]: bar(x,1033,w+n+11,3,ready,Color("da93ff") if key=="Q" else GOLD if key=="E" else BLUE)
+		x+=w+n+47

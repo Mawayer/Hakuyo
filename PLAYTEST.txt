@@ -1,0 +1,31 @@
+HAKUYO V2    /    FIRST LIGHT
+The Unwritten Crossing
+
+Run Hakuyo-V2.exe and keep Hakuyo-V2.pck beside it. The game starts
+windowed on Low. If you switch windows, press Esc to resume.
+
+The ferry ledger has lost its name. Break each masked echo and walk
+to the gold seal. Three seals complete the trial. Nothing carries over
+to the campaign.
+
+Move with WASD or arrows. Aim at your opponent's feet with the mouse.
+Hold the left mouse button to chain cuts. Hold the right mouse button
+while facing a violet swipe. After a successful guard, tap E to stun.
+The red toll cannot be blocked. Move out or roll with Space.
+Open with Q to cast Crescent from across the court. Roll before release
+to cancel without spending mana. Close hits restore mana.
+
+I      Gear. Keep the sword for Q and the shield for E.
+M      Toggle sound
+Esc    Pause or resume
+R      Restart the trial
+F11    Toggle fullscreen
+Alt+F4 Exit
+
+For comparison, launch Hakuyo-V2.exe -- --classic from this directory.
+For a 30-second combat benchmark, run
+Hakuyo-V2.exe --resolution 1920x1080 --borderless --disable-vsync -- --benchmark --low-only
+Results are written to benchmark_last.txt next to the game.
+
+Private development build for Lior. Godot credits and component licenses
+are included in Godot-notices.txt.

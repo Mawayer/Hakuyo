@@ -220,6 +220,7 @@ func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, wid
 	mi.set_instance_shader_parameter("progress", 0.0)
 	_slash_t[i] = 0.0
 	_slash_life[i] = maxf(life, 0.02)
+	mi.set_instance_shader_parameter("traveling", 1.0 if velocity != Vector3.ZERO else 0.0)
 	_slash_vel[i] = velocity
 	mi.visible = true
 
@@ -290,6 +291,14 @@ func dash(from: Vector3, dir: Vector3, distance: float, duration: float) -> void
 	sparks(from + Vector3(0, 0.08, 0), -d, Color(0.9, 0.8, 0.62), 0.6)
 
 
+## A single Ward can only have one Crescent in flight.
+func finish_crescent() -> void:
+	for i in _slashes.size():
+		if _slashes[i].visible and _slash_vel[i] != Vector3.ZERO:
+			_slash_vel[i] = Vector3.ZERO
+			_slash_t[i] = maxf(_slash_t[i], _slash_life[i] * 0.8)
+
+
 ## Straight ribbon from `origin` along `dir` (uses the slash pool and shader).
 func streak(origin: Vector3, dir: Vector3, length: float, width: float, color: Color, life: float) -> void:
 	var key := Vector3i(-1, int(length * 100.0), int(width * 100.0))
@@ -306,6 +315,7 @@ func streak(origin: Vector3, dir: Vector3, length: float, width: float, color: C
 	mi.set_instance_shader_parameter("progress", 0.0)
 	_slash_t[i] = 0.0
 	_slash_life[i] = maxf(life, 0.02)
+	mi.set_instance_shader_parameter("traveling", 0.0)
 	_slash_vel[i] = Vector3.ZERO
 	mi.visible = true
 

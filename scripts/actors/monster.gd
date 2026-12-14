@@ -42,6 +42,8 @@ var attack_damage_override := -1.0
 var move_speed_override := -1.0
 ## F7 toggles: a passive monster never attacks (still notices and turns).
 var passive := false
+var committed_swipe := false
+var stunned := 0.0
 
 var _knock := Vector3.ZERO
 var _move_vel := Vector3.ZERO
@@ -214,6 +216,7 @@ func is_attacking() -> bool:
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
 	state_time += delta
+	stunned = maxf(stunned - delta, 0.0)
 	_stagger_immune = maxf(_stagger_immune - delta, 0.0)
 	_spawn_immune = maxf(_spawn_immune - delta, 0.0)
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
@@ -493,8 +496,14 @@ func take_hit(hit: HitInfo) -> void:
 	if hp <= 0.0:
 		_die()
 		return
+	# On later crossings a violet windup resists normal cuts. A counter
+	# guarantees a full stun even if subsequent combo hits would shorten it.
+	if hit.kind == &"counter":
+		stunned = hit.stagger
+	elif stunned > 0.0 or (committed_swipe and is_attacking() and hit.kind == &"combo"):
+		return
 	# stagger unless recently staggered (no stun-lock); finishers always stagger
-	if _stagger_immune <= 0.0 or hit.is_finisher:
+	if _stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"crescent"]:
 		_stagger_time = hit.stagger
 		_set_state(State.HURT)
 	elif state == State.IDLE:
@@ -548,6 +557,7 @@ func respawn() -> void:
 	rotation.y = facing_yaw
 	reset_physics_interpolation()
 	collision.set_deferred("disabled", false)
+	stunned = 0.0
 	_spawn_immune = t.monster_spawn_immunity
 	_set_state(State.IDLE)
 	visual.cancel_blend()  # appear standing, not getting up from the death pose

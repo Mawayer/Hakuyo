@@ -84,6 +84,9 @@ func _ready() -> void:
 		elif arg == "--qa":
 			automated = true
 			add_child.call_deferred(load("res://scripts/core/qa_run.gd").new())
+		elif arg == "--probe-trial" and crossing:
+			automated = true
+			add_child.call_deferred(load("res://tools/crossing_checks.gd").new())
 		elif arg == "--autotest":
 			automated = true
 			var at: Node = load("res://scripts/core/autotest.gd").new()

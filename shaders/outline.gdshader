@@ -8,6 +8,7 @@ uniform vec4 outline_color : source_color = vec4(0.17, 0.11, 0.16, 1.0);
 uniform float outline_width = 0.016;
 uniform float noise_scale = 16.0;
 
+instance uniform float screen_door : instance_index(2) = 0.0;
 instance uniform float dissolve : instance_index(1) = 0.0;
 
 float hash12(vec2 p) {
@@ -30,6 +31,11 @@ void vertex() {
 }
 
 void fragment() {
+	if (screen_door > 0.0) {
+		vec2 pixel = mod(floor(FRAGCOORD.xy), 2.0);
+		float threshold = (mod(pixel.x + pixel.y, 2.0) * 2.0 + pixel.y + 0.5) * 0.25;
+		if (threshold < screen_door) discard;
+	}
 	if (dissolve > 0.0) {
 		float n = value_noise(UV * noise_scale) * 0.65 + value_noise(UV * noise_scale * 2.7) * 0.35;
 		if (n < dissolve + 0.04) {

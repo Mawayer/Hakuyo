@@ -42,4 +42,3 @@ func save(id: String, samples: PackedFloat32Array) -> void:
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.data = bytes
 	stream.save_to_wav("res://assets/sfx/ferry_"+id+".wav")
-
