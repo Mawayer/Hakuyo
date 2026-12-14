@@ -133,3 +133,15 @@ Label these `Decided (Lior, Dec 14)`. They win over every earlier decision and o
 | D90 | Does Defense apply in Chapter 1? (updates D48) | **Physical Defense applies:** after crit, subtract the target's Defense, minimum 1; a blocked hit then takes that whole amount from the guard meter (D89) instead of HP. Base Defense 1; the shield adds 4 to it. Replaces "No Defense in Chapter 1" in D48. |
 
 Choices made while building D89, not decided by Lior (Proposals, overrule any of them): the hit that empties the meter costs no HP, whatever is left over; a hit during the 0.5 s stagger damages HP but does not cut the stagger short; D6's "+10% block gauge refill" affix becomes +10% guard meter refill. Shield-tier meter sizes and D48's "whole number" wording for crit damage (12.5 is possible today) are still open.
+
+## D91: Weapon and shield as equipped items (Lior, Dec 14)
+
+| # | Question | Decision (Decided (Lior, Dec 14)) |
+| --- | --- | --- |
+| D91 | How does the build hide weapons until the hero has them? (builds D82) | The sword and the shield are real items in the weapon and shield slots, not separate flags. Each is shown and usable only while equipped. With the weapon slot empty the hero fights with fists only and no sword shows anywhere, not even on his back. With the shield slot empty no shield or buckler shows; the bare-fist block stays. A grant function gives the item and equips it the first time; a later story quest calls it. A new game starts with both slots empty, the combat arena with both equipped. |
+
+Replaces "no block" in D33 and "there is no block until the shield" in D46: he can always block, with bare fists. D82 still says which quest gives the sword (its quest slot is open: `Deliverables/design/quest_rework.md`, OD-1); this does not change it.
+
+Choices made while building D91, not decided by Lior (Proposals, overrule any of them): only the two slots and their equip, unequip and grant calls are built, with no inventory or bags screen, because none exists yet (plan row 18); the arena has its own gear, so testing there gives the story hero nothing; F10 cycles fists, sword, sword and buckler; a buckler equipped without a sword is shown and counts, and is put away during a punch; the Q "unarmed" debug set leaves the shield off as before; the guard meter and its bar are there with bare fists too.
+
+Lior (Dec 14), asked about the missing screen: "Just continue the plan and add whats needed like the equip screen". Built: the equipment screen on I (`scripts/ui/inventory_screen.gd`) for these two slots. The bare-fist block is unchanged.

@@ -95,6 +95,9 @@ var debug_hits := PackedVector3Array()
 ## Autotest only: false takes the body off the hero layer, so it can't bump a monster's lunge.
 var solid_body := true
 
+## The two slots filled or empty, copied from Game between swings so one never changes sets mid-way.
+var _has_sword := false
+var _has_shield := false
 var _hit_set := {}
 var _slash_done := false
 var _lunge_dir := Vector3.ZERO
@@ -153,13 +156,16 @@ func _ready() -> void:
 	block_shield.material_override = Game.make_toon_material(null, Color(0.3, 0.28, 0.32))
 	block_shield.visible = false
 	_blade_radius = float(AssetConfig.get_value("prop_sword", "blade_radius", 0.05))
+	_has_sword = Game.has_sword()
+	_has_shield = Game.has_shield()
 	apply_anim_choices()
 	Game.tuning_reloaded.connect(apply_anim_choices)
 	visual.set_weapon_drawn(false)
 	get_parent().add_child.call_deferred(preload("res://scripts/actors/hitbox_debug.gd").new())
 	Fx.prewarm.call_deferred(global_position)
-	for i in 3:
-		var c := visual.clip(_slash_clip(i))
+	# the sword's trails, also while he has fists only: no hitch on the first cut he gets
+	for i in Game.tuning.sword_combo.size():
+		var c := visual.clip(StringName(Game.tuning.sword_combo[i]))
 		Fx.warm_arc(c.get("reach", 1.3), c.get("arc_deg", 140.0), 0.6 if i == 2 else 0.45)
 
 
@@ -257,6 +263,8 @@ func reset_arena_stats() -> void:
 
 ## Applies the idle / run / dash clips chosen in tuning (the Movement Lab changes them live).
 func apply_anim_choices() -> void:
+	visual.set_weapon_shown(_has_sword)  # without the sword it isn't even on his back
+	_show_shield()
 	if not visual.has_anims():
 		return
 	var t := Game.tuning
@@ -274,6 +282,7 @@ func apply_anim_choices() -> void:
 # ================================================================ main loop
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
+	_sync_weapons()
 	_update_aim()
 	move_input = _read_move_input()
 	_poll_inputs(delta)
@@ -304,7 +313,7 @@ func _physics_process(delta: float) -> void:
 	_tick_guard(delta)
 	# a punch is fists only: the shield is put away for it and back as soon as it ends
 	# (a punch chained into a block raises the shield on that same tick)
-	visual.set_shield_shown(is_sword())
+	_show_shield()
 	_tuck_sword_for_roll(delta)
 	# Rolling passes through enemies both ways: the hero ignores them (mask 3) and they
 	# don't feel the hero (layer 2), so a roll never shoves a monster. A roll that ends
@@ -336,6 +345,15 @@ func _process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta / maxf(Game.tuning.flash_duration, 0.01), 0.0)
 		visual.set_flash(_flash * Game.tuning.flash_scale)
+
+
+## Takes on a change of gear (a grant, equip, unequip) once no swing is running.
+func _sync_weapons() -> void:
+	if state == State.ATTACK or (_has_sword == Game.has_sword() and _has_shield == Game.has_shield()):
+		return
+	_has_sword = Game.has_sword()
+	_has_shield = Game.has_shield()
+	apply_anim_choices()
 
 
 # ================================================================ combat stance
@@ -735,8 +753,9 @@ func _break_guard(from_dir: Vector3) -> void:
 
 
 # ================================================================ offence
+## Fighting with the sword: it is equipped and the attack set (Q) is not "unarmed".
 func is_sword() -> bool:
-	return Game.tuning.attack_set != "unarmed"
+	return _has_sword and Game.tuning.attack_set != "unarmed"
 
 
 ## True in the short wait after a roll before the sword tucked for it is back in the hand.
@@ -749,9 +768,15 @@ func is_punching() -> bool:
 	return state == State.ATTACK and not is_sword()
 
 
-## The shield comes with the sword set; fists only means no shield (and no bonus).
+## A shield is equipped and in use: Q's "unarmed" debug set leaves it off too.
+## Blocking works without one, bare-fisted.
 func has_shield_equipped() -> bool:
-	return is_sword()
+	return _has_shield and Game.tuning.attack_set != "unarmed"
+
+
+## The buckler is out of the way during a punch (fists only) and back as soon as it ends.
+func _show_shield() -> void:
+	visual.set_shield_shown(has_shield_equipped() and not is_punching())
 
 
 func effective_defense() -> float:

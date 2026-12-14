@@ -26,7 +26,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 217 automatic checks (movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 250 automatic checks (gear: fists, sword, shield, the equipment screen, movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--measure-hits` | Re-measures the attack clips (hit windows, reach, arc, the monster's hand path with its lunge) and writes them into `config/assets.cfg`. Run it after changing an attack clip, its `impact` time or the lunge. |
 | `--measure-hits --measure-shots=<dir>` | Also saves F2-view frames through every swing (sword cuts with the sword in hand, punches, the monster swipe). |
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
@@ -67,10 +67,14 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F7 | Monster passive on/off (never attacks) |
 | F8 | God mode on/off (hero takes no damage) |
 | F9 | Respawn the monster now |
+| I | Equipment screen: the weapon and shield slots and what the hero owns. Click an owned item to equip it, a filled slot to take it off. Pauses the game; I or Esc closes it |
+| F10 | Debug: cycle the hero's gear: fists only → sword → sword and buckler (see "Gear") |
 | F11 | Fullscreen on/off |
 | F12 | Screenshot (saved to `%APPDATA%\Godot\app_userdata\ChibiValley\screenshots`) |
 
 The move set is exactly three things: the **3-hit combo**, the **dash** and the **shield block**.
+
+**Gear.** The hero earns his weapons (D82, D91). The sword and the buckler are items in a **weapon slot** and a **shield slot** (`scripts/core/equipment.gd`), each shown and usable only while equipped. With the weapon slot empty he fights with fists and no sword is shown, not even on his back. With the shield slot empty there is no buckler and no shield Defense bonus; blocking still works, bare-fisted. A new game has both slots empty. A story quest calls `Game.grant_item(id)` (`item_t1_weapon_sword`, later `item_t1_shield_buckler`), which equips the item the first time; `Game.story_gear.equip(id)` / `unequip(slot)` move it, `Game.reset_story_gear()` is the new-game state, and a change waits for a running swing to end. The combat arena (D81) has its own gear, both equipped, whatever the story has. F10 cycles the gear of the place you are in. There is no inventory screen yet (plan row 18), and nothing is saved to disk. The sections below describe the fully armed hero.
 
 **Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (4 s): the sword is in the hand and standing still plays the combat idle (`combat_idle`, hand-made: sword held out to the right side, tip a little up, shield up). Moving in the stance, the legs walk / run while the upper body keeps the combat idle's guard (sword held out to the side). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
 
@@ -311,7 +315,7 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 
 ## Acceptance checklist
 
-Checked automatically (`--autotest`, 217 checks, all passing) or by the benchmark:
+Checked automatically (`--autotest`, 250 checks, all passing) or by the benchmark:
 
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets

@@ -13,6 +13,7 @@ enum Quality { LOW, MEDIUM }
 
 const TUNING_PATH := "res://config/tuning.tres"
 const SCREENSHOT_DIR := "user://screenshots"
+const Equipment := preload("res://scripts/core/equipment.gd")
 const TOON_SHADER := preload("res://shaders/toon.gdshader")
 const OUTLINE_SHADER := preload("res://shaders/outline.gdshader")
 
@@ -25,6 +26,11 @@ var automated := false
 ## until the game closes, across restarts.
 var arena_stats := {}
 var arena_stats_open := false
+## The story hero's gear: nothing at a new game (D82), filled by grant_item(). Memory only
+## until there is a save game.
+var story_gear := Equipment.new()
+## The combat arena's own gear (D81): both equipped, and nothing done here reaches the story.
+var arena_gear := Equipment.new()
 var _mouse_blockers := {}
 
 var outline_material: ShaderMaterial
@@ -42,6 +48,8 @@ var _perf_timer := 0.0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_tuning()
+	arena_gear.grant(Equipment.SWORD)
+	arena_gear.grant(Equipment.BUCKLER)
 	outline_material = ShaderMaterial.new()
 	outline_material.shader = OUTLINE_SHADER
 	_build_overlay()
@@ -142,6 +150,48 @@ func quality_name() -> String:
 	return "Low" if quality == Quality.LOW else "Medium"
 
 
+# ---------------------------------------------------------------- gear
+## The gear in use where the hero is now. The hero picks a change up on his next free tick.
+func gear() -> Equipment:
+	return arena_gear if get_tree().get_first_node_in_group("combat_arena") else story_gear
+
+
+func has_sword() -> bool:
+	return gear().item_in(Equipment.WEAPON) != &""
+
+
+func has_shield() -> bool:
+	return gear().item_in(Equipment.SHIELD) != &""
+
+
+## For a story quest: gives the item and, the first time, equips it.
+func grant_item(id: StringName) -> void:
+	story_gear.grant(id)
+
+
+## A new game: nothing owned, both slots empty.
+func reset_story_gear() -> void:
+	story_gear = Equipment.new()
+
+
+## F10: fists -> sword -> sword and buckler, in the story's order, for where the hero is now.
+func _cycle_gear() -> void:
+	var g := gear()
+	if not has_sword():
+		g.grant(Equipment.SWORD)
+		g.equip(Equipment.SWORD)
+		g.unequip(Equipment.SHIELD)
+		note_posted.emit("F10: sword, no shield")
+	elif not has_shield():
+		g.grant(Equipment.BUCKLER)
+		g.equip(Equipment.BUCKLER)
+		note_posted.emit("F10: sword and shield")
+	else:
+		g.unequip(Equipment.WEAPON)
+		g.unequip(Equipment.SHIELD)
+		note_posted.emit("F10: fists only")
+
+
 # ---------------------------------------------------------------- input
 ## A UI panel under the mouse claims the mouse buttons, so clicking it doesn't attack.
 func register_mouse_blocker(id: StringName, blocked: bool) -> void:
@@ -200,6 +250,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F9:
 			for m in get_tree().get_nodes_in_group("enemy"):
 				m.respawn()
+		KEY_F10:
+			_cycle_gear()
 		KEY_F11:
 			_toggle_fullscreen()
 		KEY_F12:
@@ -218,6 +270,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _switch_attack_set() -> void:
 	var hero := get_tree().get_first_node_in_group("hero") as Hero
 	if hero == null:
+		return
+	if not has_sword():
+		note_posted.emit("No sword equipped: fists only")
 		return
 	if hero.state != Hero.State.MOVE:
 		note_posted.emit("Finish the move first, then Q")
@@ -250,6 +305,10 @@ func restart() -> void:
 
 
 # ---------------------------------------------------------------- pause
+func is_pause_shown() -> bool:
+	return _pause_panel.visible
+
+
 func toggle_pause() -> void:
 	set_paused(not get_tree().paused)
 

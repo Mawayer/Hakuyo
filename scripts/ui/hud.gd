@@ -132,6 +132,7 @@ func _ready() -> void:
 		_note_t = 2.0)
 
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
+	add_sibling.call_deferred(preload("res://scripts/ui/inventory_screen.gd").new())
 	_bind.call_deferred()
 	_add_stats_panel.call_deferred()
 

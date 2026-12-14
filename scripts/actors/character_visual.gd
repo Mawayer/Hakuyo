@@ -59,6 +59,8 @@ var _idle_mix_target := 0.0
 var idle_fade_time := 0.25
 var _weapon_bone := -1
 var _shield_holder: Node3D
+## False while the weapon slot is empty: the prop isn't drawn anywhere.
+var weapon_shown := true
 ## False while the shield prop is put away (hidden), e.g. during a punch: fists only.
 var shield_shown := true
 var _shield_bone := -1
@@ -281,6 +283,13 @@ func set_weapon_drawn(drawn: bool) -> void:
 	if weapon_prop.get_parent() != to:
 		weapon_prop.get_parent().remove_child(weapon_prop)
 		to.add_child(weapon_prop)
+
+
+## Shows or hides the weapon prop, in the hand and on the back alike.
+func set_weapon_shown(on: bool) -> void:
+	weapon_shown = on
+	if weapon_prop:
+		weapon_prop.visible = on
 
 
 ## Shows or hides the shield prop (the punches are fists only). Hidden, it also has no
