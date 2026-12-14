@@ -16,18 +16,29 @@ extends Node
 ##   drop    hips lower by this (m)              step    hips forward by this (m)
 ##   twist   upper body turn (deg, + = to the hero's left), spread over hips and spine
 ##   lean    forward lean (deg)                  head    extra head turn (deg, + = left)
+##   shield_across   direction the left forearm runs (elbow to hand), default across the body
 ##   lfoot / rfoot   foot offset from where it stands in the base pose
 ## A move can also have its own `feet` key list ({"t", "ease", "lfoot", "rfoot"}), timed
 ## apart from the arms: steps that go with the game's lunge (the feet stay planted on the
 ## floor while the hero moves, and travel only while lifted).
 ## A move with `loop=true` is baked as a looping clip (e.g. the combat idle); its last key
 ## should repeat its first so the loop has no seam.
-## "base" (or a missing field on the first key) = the value in the base pose
-## (the combat idle). Missing fields on later keys keep the previous key's value.
+## "base" = the value in the base pose (settings base_clip, the model's own idle_stance).
+## "idle" (or a missing field on a move's first key) = the value in the rest pose: the
+## first key of the move named by settings rest_move (the combat idle), so every move
+## starts from the side-held guard; end a move on "idle" to come back to it. Missing
+## fields on later keys keep the previous key's value.
+## Each frame is also checked for clearance (blade against the shield, the head and the
+## torso; the right forearm against the shield): the closest gap of each move is printed,
+## with a WARNING when the blade or arm passes through the shield.
 ## Each arm is solved with two-bone IK; the hand is turned so the real blade / shield
 ## points where the key says; half the wrist roll goes into the forearm.
 
 const CFG := "res://config/hero_moves.cfg"
+## Default direction the left forearm runs (elbow to hand) when a key doesn't say: across
+## the body to the right, for a shield held in front. A shield held out at the side needs
+## its own (shield_across), roughly at right angles to its face.
+const SHIELD_ACROSS := Vector3(1, 0.15, 0)
 const FPS := 60.0
 
 var hero: Hero
@@ -38,6 +49,8 @@ var bone := {}
 var base_rot := {}
 var base_pos := {}
 var base := {}  # base pose values in actor space
+var rest := {}  # rest pose values (the rest_move's first key), actor space
+var _resting := false  # resolving a move that starts from the rest pose
 var foot_base := {}  # bone -> [skeleton-space position, global basis]
 # props in their hand bone's space
 var blade_h := Vector3.ZERO
@@ -88,6 +101,13 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	var out: String = cfg.get_value("settings", "output", "res://assets/characters/hero/moves.res")
+	var rest_move: String = cfg.get_value("settings", "rest_move", "")
+	if rest_move != "" and cfg.has_section("move_" + rest_move):
+		var rk: Array = cfg.get_value("move_" + rest_move, "keys", [])
+		if not rk.is_empty():
+			rest = _resolve([rk[0]])[0]
+			rest.erase("t")
+			rest.erase("ease")
 	var lib := AnimationLibrary.new()
 	for section in cfg.get_sections():
 		if not String(section).begins_with("move_"):
@@ -96,8 +116,11 @@ func _run() -> void:
 		var keys: Array = cfg.get_value(section, "keys", [])
 		_baking = anim_name
 		var loop: bool = cfg.get_value(section, "loop", false)
+		_resting = anim_name != rest_move
 		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop))
+		_resting = false
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
+		_clear_report(anim_name)
 	var err := ResourceSaver.save(lib, out)
 	print("[bake] wrote %s (%s)" % [out, error_string(err)])
 	get_tree().quit(0 if err == OK else 1)
@@ -347,7 +370,7 @@ func _pose(p: Dictionary) -> void:
 	# left arm: shield centre and face direction; the hand runs across the body
 	var lhand: int = bone["LeftHand"]
 	var wf := _dir_to_sk(p.face)
-	var across := _dir_to_sk(p.get("shield_across", Vector3(1, 0.15, 0)))
+	var across := _dir_to_sk(p.get("shield_across", SHIELD_ACROSS))
 	var lb := _basis_for(shield_n_h, larm_h, wf, across - wf * across.dot(wf))
 	var hand_target := _to_sk(p.shield) - lb * shield_c_h
 	_ik(bone["LeftArm"], bone["LeftForeArm"], lhand, hand_target, _dir_to_sk(p.lelbow))
@@ -367,6 +390,10 @@ func _resolve(keys: Array) -> Array:
 			var v: Variant = src.get(f, null)
 			if typeof(v) == TYPE_STRING and v == "base":
 				v = base.get(f, null)
+			elif typeof(v) == TYPE_STRING and v == "idle":
+				v = rest.get(f, base.get(f, null))
+			if v == null and k == 0 and _resting:
+				v = rest.get(f, null)
 			if v == null:
 				v = prev.get(f, base.get(f, null))
 			if v == null:
@@ -376,6 +403,8 @@ func _resolve(keys: Array) -> Array:
 					v = 0.0
 				elif f in ["lfoot", "rfoot"]:
 					v = Vector3.ZERO
+				elif f == "shield_across":
+					v = SHIELD_ACROSS
 			if v != null:
 				r[f] = v
 		r.t = float(src.t)
@@ -436,6 +465,52 @@ static func _catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, u: floa
 var _last_blade := Vector3.ZERO
 var _baking := ""
 var _last_t := -1.0
+## closest gaps of the move being baked: key -> [gap m, clip time]
+var _clear := {}
+const TORSO_R := 0.10  # as in qa_run.gd
+const SHIELD_GAP := 0.05  # the blade (or forearm) closer than this to the shield disc = through it
+
+
+func _clear_min(k: String, d: float, t: float) -> void:
+	if not _clear.has(k) or d < float(_clear[k][0]):
+		_clear[k] = [d, t]
+
+
+## Clearance of the posed frame at clip time t (world space; the hero stands at the origin).
+func _check_clear(t: float) -> void:
+	var bw := vis.blade_world()
+	var sd := vis.shield_disc()
+	var xf := sk.global_transform
+	var grip := xf * _g(bone["RightHand"]).origin
+	var fore := xf * _g(bone["RightForeArm"]).origin
+	var ha := xf * _g(bone["Head"]).origin
+	var hb := xf * _g(bone["head_end"]).origin
+	var hc := ha.lerp(hb, 0.5)
+	var hr := ha.distance_to(hb) * 0.5
+	var hips := xf * _g(bone["Hips"]).origin
+	var chest := xf * _g(bone["Spine"]).origin
+	if bw.size() == 2:
+		_clear_min("blade-head", Hitbox.seg_seg_dist(bw[0], bw[1], hc, hc) - hr, t)
+		_clear_min("blade-body", Hitbox.seg_seg_dist(bw[0], bw[1], hips, chest) - TORSO_R, t)
+		if not sd.is_empty():
+			# the whole sword, from the grip to the tip
+			_clear_min("sword-shield", float(Hitbox.seg_disc(grip, bw[1], sd[0], sd[1], sd[2])[0]), t)
+	if not sd.is_empty():
+		_clear_min("arm-shield", float(Hitbox.seg_disc(fore, grip, sd[0], sd[1], sd[2])[0]), t)
+		_clear_min("shield-head", Hitbox.point_disc_dist(hc, sd[0], sd[1], sd[2]) - hr, t)
+		_clear_min("shield-body", Hitbox.seg_seg_dist(sd[0], sd[0], hips, chest) - TORSO_R, t)
+
+
+func _clear_report(anim_name: String) -> void:
+	var parts := []
+	for k in ["sword-shield", "arm-shield", "blade-head", "blade-body", "shield-head", "shield-body"]:
+		if _clear.has(k):
+			parts.append("%s %+.3f@%.3f" % [k, _clear[k][0], _clear[k][1]])
+	print("[bake] clear %s: %s" % [anim_name, "  ".join(parts)])
+	for k in ["sword-shield", "arm-shield"]:
+		if _clear.has(k) and float(_clear[k][0]) < SHIELD_GAP:
+			print("[bake] WARNING %s: %s gap %.3f m at t%.3f (under %.2f)" % [anim_name, k, _clear[k][0], _clear[k][1], SHIELD_GAP])
+	_clear = {}
 
 
 ## Bake-time check: the blade must not swing faster than a real cut can (a flip between
@@ -503,6 +578,7 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
 			p.rfoot = fp.rfoot
 		_pose(p)
 		_check_flip(t)
+		_check_clear(t)
 		for i in tracks:
 			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
 		anim.position_track_insert_key(pos_tr, t, sk.get_bone_pose_position(hips))
