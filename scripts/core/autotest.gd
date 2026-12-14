@@ -68,6 +68,7 @@ func _run() -> void:
 	await _gait_tests(hero)
 	await _feel_tests(hero, cam)
 	await _stats_panel_tests(hero, cam)
+	await _weapon_tests(hero, cam)
 	_finish()
 
 
@@ -527,6 +528,118 @@ func _stats_panel_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(Game._perf_label.visible and not panel.visible, "without the arena panel F3 shows perf only")
 	_press_key(KEY_F3)
 	panel.add_to_group("arena_stats_panel")
+
+
+## Gear (D82, D91): fists only until the sword is equipped, no buckler without a shield; the
+## story starts with nothing and the arena stays armed (D81).
+func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var arena := get_tree().get_first_node_in_group("arena")
+	var vis := hero.visual
+	var t := Game.tuning
+	var eq := Game.Equipment
+	t.attack_set = "sword"
+	hero.apply_anim_choices()
+	await _place(hero, monster, cam)
+	_check(Game.story_gear.item_in(eq.WEAPON) == &"" and Game.story_gear.item_in(eq.SHIELD) == &""
+			and not Game.story_gear.owns(eq.SWORD) and not Game.story_gear.owns(eq.BUCKLER),
+			"a new game owns nothing, both slots empty")
+	_check(Game.arena_gear.item_in(eq.WEAPON) == eq.SWORD and Game.arena_gear.item_in(eq.SHIELD) == eq.BUCKLER
+			and hero.is_sword() and hero.has_shield_equipped() and vis.weapon_prop.visible and vis.shield_shown,
+			"the combat arena has both equipped")
+
+	# --- story state: leave the arena group
+	arena.remove_from_group("combat_arena")
+	await _place(hero, monster, cam)
+	await _ticks(3)
+	_check(not hero.is_sword() and not hero.has_shield_equipped(), "story, new game: the hero has fists only")
+	_check(not vis.weapon_prop.visible and not vis.shield_shown and not vis.weapon_drawn and vis.shield_disc().is_empty(),
+			"no sword (not even on the back) and no buckler are shown")
+	_check(hero.effective_defense() == hero.defense, "no shield Defense bonus (DEF %.0f)" % hero.effective_defense())
+	_check(not Game.story_gear.equip(eq.SWORD), "a sword he doesn't own can't be equipped")
+	_press_key(KEY_Q)
+	_check(t.attack_set == "sword" and not hero.is_sword(), "Q gives no sword to a hero without one")
+	await _tap(&"attack")
+	await _ticks(4)
+	_check(hero.is_punching() and String(hero.combo_entries()[0]).begins_with("punch") and not vis.weapon_prop.visible,
+			"attack is a punch (%s)" % vis.current_clip())
+	# a grant in the middle of a punch waits for it to end
+	Game.grant_item(eq.SWORD)
+	await _ticks(2)
+	_check(hero.is_punching() and not vis.weapon_prop.visible, "a sword granted mid-punch waits for the punch")
+	await _until_attack_done(hero)
+	await _ticks(2)
+	Game.reset_story_gear()
+	await _place(hero, monster, cam)
+	hero._iframes = 0.0
+	Input.action_press(&"block")
+	await _ticks(10)
+	var r := hero.receive_hit(_monster_hit(monster, hero))
+	_check(r == &"blocked" and not vis.weapon_prop.visible and not vis.shield_shown and hero.shield_disc().is_empty(),
+			"bare fists still block, with no buckler (%s)" % r)
+	Input.action_release(&"block")
+	TimeManager.clear_all()
+
+	# --- the sword quest
+	await _place(hero, monster, cam)
+	Game.grant_item(eq.SWORD)
+	hero.combat_time = 0.0
+	await _seconds(0.5)
+	_check(Game.story_gear.item_in(eq.WEAPON) == eq.SWORD and hero.is_sword() and vis.weapon_prop.visible
+			and not vis.weapon_drawn and not vis.shield_shown,
+			"sword granted: equipped by itself, on his back, still no shield")
+	await _tap(&"attack")
+	await _ticks(4)
+	_check(hero.state == Hero.State.ATTACK and vis.weapon_drawn and vis.current_clip() == StringName(t.sword_combo[0])
+			and not vis.shield_shown and hero.effective_defense() == hero.defense,
+			"attack draws the sword and cuts (%s), no shield" % vis.current_clip())
+	await _until_attack_done(hero)
+
+	# --- the shield
+	await _place(hero, monster, cam)
+	Game.grant_item(eq.BUCKLER)
+	await _ticks(3)
+	_check(vis.shield_shown and hero.has_shield_equipped() and hero.effective_defense() == hero.defense + hero.shield_defense_bonus,
+			"shield granted: equipped, shown, adds its Defense (%.0f)" % hero.effective_defense())
+
+	# --- unequip and equip
+	Game.story_gear.unequip(eq.SHIELD)
+	await _ticks(3)
+	_check(hero.is_sword() and not vis.shield_shown and hero.effective_defense() == hero.defense,
+			"shield unequipped: no buckler, sword stays")
+	Game.grant_item(eq.BUCKLER)
+	await _ticks(3)
+	_check(Game.story_gear.item_in(eq.SHIELD) == &"", "granting it again doesn't equip it again")
+	Game.story_gear.equip(eq.BUCKLER)
+	Game.story_gear.unequip(eq.WEAPON)
+	await _place(hero, monster, cam)
+	await _ticks(3)
+	_check(not hero.is_sword() and not vis.weapon_prop.visible and vis.shield_shown and hero.has_shield_equipped(),
+			"sword unequipped, shield kept: fists, no sword anywhere, buckler on the arm")
+	await _tap(&"attack")
+	await _ticks(4)
+	_check(hero.is_punching() and not vis.shield_shown, "the buckler is out of the way during the punch")
+	await _until_attack_done(hero)
+	await _ticks(3)
+	_check(vis.shield_shown, "and back after it")
+	Game.story_gear.equip(eq.SWORD)
+	await _ticks(3)
+	_check(hero.is_sword() and vis.weapon_prop.visible, "equipping the sword again brings it back")
+
+	# --- F10 cycles fists -> sword -> sword and shield, here only
+	var seen := []
+	for i in 3:
+		_press_key(KEY_F10)
+		await _ticks(3)
+		seen.append([hero.is_sword(), hero.has_shield_equipped()])
+	_check(seen == [[false, false], [true, false], [true, true]], "F10 cycles the gear: %s" % str(seen))
+	_press_key(KEY_F10)
+	_check(Game.arena_gear.item_in(eq.WEAPON) == eq.SWORD and Game.arena_gear.item_in(eq.SHIELD) == eq.BUCKLER,
+			"F10 in the story leaves the arena's gear alone")
+	Game.reset_story_gear()
+	arena.add_to_group("combat_arena")
+	await _ticks(3)
+	_check(hero.is_sword() and hero.has_shield_equipped() and vis.weapon_prop.visible, "back in the arena: fully armed")
 
 
 ## The newest visible floating text reading `txt`, or null.
