@@ -150,7 +150,7 @@ Combat is the core of the game. The hero fights with a 3-hit combo, a block back
 | G | Drink an HP potion; remappable | Decided |
 | Esc | Pause; the game also pauses when the window loses focus | Built |
 | Enter or F5 | Restart after the hero dies | Built, replaced by shrine respawn |
-| F2 to F12 | Debug tools: F2 arrows, F3 performance, F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F11 fullscreen, F12 screenshot | Built |
+| F2 to F12 | Debug tools: F2 arrows, F3 arena stats panel (session-only stat edits), F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F11 fullscreen, F12 screenshot | Built |
 
 Keys are bound by physical position, so they work on any keyboard layout. Key remapping, text size and high-contrast telegraphs are promised at launch. A controller is not planned.
 

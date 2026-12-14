@@ -67,6 +67,7 @@ func _run() -> void:
 	await _ai_tests(hero, cam)
 	await _gait_tests(hero)
 	await _feel_tests(hero, cam)
+	await _stats_panel_tests(hero, cam)
 	_finish()
 
 
@@ -394,6 +395,138 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	monster.hp = monster.max_hp
 	TimeManager.clear_all()
 	await _seconds(1.2)
+
+
+func _press_key(code: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code
+	ev.pressed = true
+	Game._unhandled_input(ev)
+
+
+## The F3 arena panel: toggling, live edits, session memory, reset, nothing written to disk.
+func _stats_panel_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+	_check(monster != null and panel != null and get_tree().get_first_node_in_group("combat_arena") != null,
+			"the combat arena has the F3 stats panel")
+	if monster == null or panel == null:
+		return
+	var t := Game.tuning
+	var file0 := FileAccess.get_file_as_string(Game.TUNING_PATH)
+	var tuned0 := [t.crit_chance, t.hero_base_defense, t.guard_meter_mult, t.monster_damage, t.move_speed, t.block_arc_deg]
+	t.attack_set = "sword"
+	hero.apply_anim_choices()
+	await _place(hero, monster, cam)
+	_check(not panel.visible, "the stats panel starts closed")
+	_press_key(KEY_F3)
+	await _frames(3)
+	_check(panel.visible and not Game._perf_label.visible and panel.perf_label.text.contains("FPS"),
+			"F3 opens the stats panel, with the perf lines in it")
+
+	# --- hero edits apply at once, through the panel's own controls
+	panel.rows["hero:crit_rate"].slider.value = 100.0
+	panel.rows["hero:attack"].slider.value = 2.0
+	_check(hero.crit_rate == 1.0 and hero.attack_mult == 2.0, "dragging a slider changes the hero at once")
+	monster.defense = 1.0
+	hero._land_hit(monster, 0, monster.global_position)
+	_check(is_equal_approx(monster.last_hit_taken.final, 34.0), "attack 2x and 100%% crit: 14 x 2 x 1.25 - 1 = 34 (%.2f)" % monster.last_hit_taken.final)
+	var d0 := hero.defense
+	panel.rows["hero:defense"].plus.pressed.emit()
+	_check(hero.defense == d0 + 1.0, "the + button adds one step (DEF %.0f)" % hero.defense)
+	panel.set_stat("hero", "defense", 0.0)
+	panel.set_stat("hero", "shield_defense", 0.0)
+	panel.set_stat("hero", "guard_mult", 2.0)
+	_check(hero.guard_max == 200.0 and hero.guard_meter == 200.0, "guard meter 2x: %.0f / %.0f" % [hero.guard_meter, hero.guard_max])
+	panel.set_stat("hero", "max_hp", 200.0)
+	_check(hero.max_hp == 200.0 and hero.hp == 200.0 and hero.guard_max == 400.0, "max HP 200: full, meter 400")
+
+	# --- enemy edits
+	panel.set_stat("enemy", "attack", 30.0)
+	panel.set_stat("enemy", "crit_rate", 0.0)
+	panel.set_stat("enemy", "defense", 5.0)
+	panel.set_stat("enemy", "max_hp", 500.0)
+	_check(monster.max_hp == 500.0 and monster.hp < 500.0, "a hurt monster keeps its HP when max HP rises (%.0f)" % monster.hp)
+	panel.set_stat("enemy", "hp", 500.0)
+	panel.set_stat("enemy", "move_speed", 1.0)
+	_check(monster.max_hp == 500.0 and monster.hp == 500.0 and monster.defense == 5.0 and monster.move_speed() == 1.0,
+			"the enemy takes HP, Defense and speed edits")
+	hero._iframes = 0.0
+	monster._try_hit_hero(Vector3.ZERO)
+	_check(is_equal_approx(hero.max_hp - hero.hp, 30.0), "enemy attack 30 on a 0 DEF hero takes 30 (%.1f)" % (hero.max_hp - hero.hp))
+	panel.set_stat("hero", "hp", 0.0)
+	_check(hero.hp == 1.0 and hero.state != Hero.State.DEAD, "the HP slider never kills")
+	panel.set_stat("hero", "hp", hero.max_hp)
+	panel.refresh()
+	_check(panel.hero_readout.text.contains("Guard 400.0 / 400.0") and panel.hero_readout.text.contains("after DEF")
+			and panel.enemy_readout.text.contains("HP 500.0 / 500.0"), "the readouts show the live numbers and last hits")
+
+	# --- block angle and move speed
+	await _place(hero, monster, cam)
+	hero._iframes = 0.0
+	panel.set_stat("hero", "block_arc", 40.0)
+	hero._enter_block()
+	var side_hit := _monster_hit(monster, hero)
+	side_hit.source_pos = hero.global_position + hero.forward().rotated(Vector3.UP, deg_to_rad(30.0))
+	var r := hero.receive_hit(side_hit)
+	_check(r == &"hit", "block angle 40: a hit from 30 deg off gets through (%s)" % r)
+	TimeManager.clear_all()
+	await _place(hero, monster, cam)
+	panel.set_stat("hero", "move_speed", 5.0)
+	monster.global_position = Vector3(3.5, 0, -3.5)
+	monster.reset_physics_interpolation()
+	hero.global_position = Vector3(-2, 0, 0)
+	hero.reset_physics_interpolation()
+	Input.action_press(&"move_right")
+	await _seconds(0.5)
+	var sp := CombatMath.flat(hero.velocity).length()
+	Input.action_release(&"move_right")
+	_check(absf(sp - 5.0) < 0.1, "move speed 5: the hero runs at %.2f m/s" % sp)
+
+	# --- the mouse belongs to the panel only while over it
+	await _place(hero, monster, cam)
+	Input.warp_mouse(get_viewport().get_screen_transform() * Vector2(150, 500))
+	await _frames(5)
+	await _tap(&"attack")
+	await _ticks(3)
+	_check(Game.is_mouse_locked() and hero.state == Hero.State.MOVE, "a click on the panel doesn't attack")
+	Input.warp_mouse(get_viewport().get_screen_transform() * cam.unproject_position(monster.global_position))
+	await _frames(5)
+	await _tap(&"attack")
+	await _ticks(3)
+	_check(not Game.is_mouse_locked() and hero.state == Hero.State.ATTACK, "a click beside the panel attacks")
+	await _until_attack_done(hero)
+
+	# --- the edits last for the session: a tuning reload or a new scene keeps them
+	Game.tuning_reloaded.emit()
+	await _frames(3)
+	_check(hero.defense == 0.0 and hero.crit_rate == 1.0 and monster.defense == 5.0, "an F6 reload keeps the panel's edits")
+	hero.reset_arena_stats()  # what a freshly loaded scene starts with
+	monster.reset_arena_stats()
+	panel.apply_overrides()
+	_check(hero.max_hp == 200.0 and hero.guard_max == 400.0 and hero.attack_mult == 2.0 and monster.max_hp == 500.0
+			and monster.attack_damage() == 30.0, "a restarted scene gets the session's edits back")
+
+	# --- reset, and nothing was saved
+	panel.reset_defaults()
+	_check(Game.arena_stats.is_empty() and hero.max_hp == t.hero_max_hp and hero.hp == hero.max_hp and hero.attack_mult == 1.0
+			and hero.defense == t.hero_base_defense and hero.crit_rate == t.crit_chance and hero.guard_max == 100.0
+			and hero.block_arc() == t.block_arc_deg and hero.move_speed() == t.move_speed
+			and monster.max_hp == t.monster_max_hp and monster.attack_damage() == t.monster_damage
+			and monster.defense == t.monster_base_defense and monster.move_speed() == t.monster_move_speed,
+			"Reset Defaults puts hero and enemy back to tuning")
+	_check(tuned0 == [t.crit_chance, t.hero_base_defense, t.guard_meter_mult, t.monster_damage, t.move_speed, t.block_arc_deg]
+			and FileAccess.get_file_as_string(Game.TUNING_PATH) == file0, "panel edits never touch tuning or tuning.tres")
+	_press_key(KEY_F3)
+	await _frames(2)
+	_check(not panel.visible and not Game.is_mouse_locked(), "F3 closes it and frees the mouse")
+
+	# --- outside the combat arena F3 is the plain perf readout
+	panel.remove_from_group("arena_stats_panel")
+	_press_key(KEY_F3)
+	_check(Game._perf_label.visible and not panel.visible, "without the arena panel F3 shows perf only")
+	_press_key(KEY_F3)
+	panel.add_to_group("arena_stats_panel")
 
 
 ## The newest visible floating text reading `txt`, or null.

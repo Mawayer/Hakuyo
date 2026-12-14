@@ -5,11 +5,16 @@ extends Node3D
 const WALL_THICKNESS := 1.0
 const WALL_HEIGHT := 3.0
 
+## The combat test arena (D81): the only place the F3 stats panel exists.
+@export var is_combat_arena := true
+
 @onready var floor_mesh: MeshInstance3D = $Floor
 var _walls: Array[CollisionShape3D] = []
 
 
 func _ready() -> void:
+	if is_combat_arena:
+		add_to_group("combat_arena")
 	var body := StaticBody3D.new()
 	body.name = "Walls"
 	body.collision_layer = 1

@@ -133,6 +133,13 @@ func _ready() -> void:
 
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
 	_bind.call_deferred()
+	_add_stats_panel.call_deferred()
+
+
+## Deferred: by then the arena has joined its group, whatever the node order.
+func _add_stats_panel() -> void:
+	if get_tree().get_first_node_in_group("combat_arena"):
+		add_sibling(preload("res://scripts/ui/arena_stats_panel.gd").new())
 
 
 func _bind() -> void:
