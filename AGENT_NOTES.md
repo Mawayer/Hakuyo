@@ -237,3 +237,6 @@ Starting playtest spec task 4 (item 4): 120 degree frontal block arc (D84). File
 
 ### [CLOSED] status | 2026-12-14 00:27 | claude/block-arc | task block-arc | id 20261214-002703-claude-block-arc
 Done: playtest spec task 4 (120 degree block arc, D84). PR https://github.com/Mawayer/Hakuyo/pull/17 (cfacab2): 134/134 autotests, QA block_matrix 0 mismatches. Needs a review by another session. moves.res and hero_moves.cfg are free again. Tasks 2 and 3 (sword stance and slashes) are not started.
+
+### [CLOSED] status | 2026-12-14 08:21 | claude/pr17-14-12-review | task review-pr17-14-12 | id 20261214-082122-claude-pr17-14-12-review
+Starting reviews of PR #17, PR #14 and commit 97d87d6 on PR #12 at the user's request. The duplicate review session was stopped. Using worktree Hakuyo-wt\review-17 and running Godot, one run at a time.
