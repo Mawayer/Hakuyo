@@ -268,6 +268,7 @@ func idle_mix() -> float:
 ## Moves the weapon prop between the hand (drawn) and its sheath on the back.
 func set_weapon_drawn(drawn: bool) -> void:
 	weapon_drawn = drawn
+	set_fist(not drawn)
 	if weapon_prop == null or sheath_holder == null:
 		return
 	var to := weapon_holder if drawn else sheath_holder
@@ -466,6 +467,7 @@ func sword_world() -> PackedVector3Array:
 func _setup_model() -> void:
 	skeleton = _find(model_root, "Skeleton3D") as Skeleton3D
 	anim_player = _find(model_root, "AnimationPlayer") as AnimationPlayer
+	_curl_hands()
 	_apply_toon(model_root)
 	var extra := float(AssetConfig.get_value(config_section, "scale", 1.0))
 	if skeleton:
@@ -484,6 +486,137 @@ func _setup_model() -> void:
 	_load_clips()
 	_attach_props()
 	_setup_hitbox_bones()
+
+
+## The model's hands are open and have no finger bones: the sword's grip went straight
+## through the flat fingers (sword QA). So the mesh itself is closed here, once, at load
+## (assets.cfg <section> hand_curl, per hand bone, metres in that bone's own space; its
+## y runs from the wrist out along the fingers):
+##   knuckle  where the fingers start (y)
+##   palm     the side the palm faces (+1 / -1: that way along the bone's x)
+##   grip     radius the fingers' middle wraps around (the sword's grip plus half a finger;
+##            0 = keep the hand open)
+##   fist     radius of the empty hand's fist (the mesh swapped in by set_fist)
+## Verts on the palm side of the finger plate (the thumb, the palm's pad) are not wrapped;
+## anything of the hand inside the grip is pushed out to its surface.
+## The fingers wrap around an axis along the bone's z (across the palm), on the palm side.
+## (Two meshes, not a blend shape: blend shapes on this skinned mesh did not show in the
+## Compatibility renderer.)
+var _hand_meshes := []  # [MeshInstance3D, grip mesh, fist mesh]
+
+
+func _curl_hands() -> void:
+	var curl: Dictionary = AssetConfig.get_value(config_section, "hand_curl", {})
+	if curl.is_empty() or skeleton == null:
+		return
+	# metres -> the mesh's own units (the skeleton is scaled inside the model, cm for Meshy)
+	var u := 1.0 / maxf((model_root.global_basis.inverse() * skeleton.global_basis).get_scale().x, 0.000001)
+	for n in _all_children(model_root):
+		var mi := n as MeshInstance3D
+		if mi == null or mi.skin == null or not (mi.mesh is ArrayMesh):
+			continue
+		var src := mi.mesh as ArrayMesh
+		var meshes := [ArrayMesh.new(), ArrayMesh.new()]
+		for s in src.get_surface_count():
+			var arr := src.surface_get_arrays(s)
+			var grip := [arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_NORMAL]]
+			var fist := grip.duplicate()
+			for hand: String in curl:
+				var c: Dictionary = curl[hand]
+				grip = _curl_one(mi.skin, arr, hand, c, u, float(c.get("grip", 0.0)), grip[0], grip[1])
+				fist = _curl_one(mi.skin, arr, hand, c, u, float(c.get("fist", 0.0)), fist[0], fist[1])
+			arr[Mesh.ARRAY_TANGENT] = null  # the toon shader uses no normal map
+			var flags := src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+			for k in 2:
+				arr[Mesh.ARRAY_VERTEX] = grip[0] if k == 0 else fist[0]
+				arr[Mesh.ARRAY_NORMAL] = grip[1] if k == 0 else fist[1]
+				var m: ArrayMesh = meshes[k]
+				m.add_surface_from_arrays(src.surface_get_primitive_type(s), arr, [], {}, flags)
+				m.surface_set_material(s, src.surface_get_material(s))
+				m.surface_set_name(s, src.surface_get_name(s))
+		_hand_meshes.append([mi, meshes[0], meshes[1]])
+	set_fist(not weapon_drawn)
+
+
+## One hand closed around a grip of radius r (metres): returns [verts, normals].
+func _curl_one(skin: Skin, arr: Array, hand: String, cfg: Dictionary, u: float, r_m: float,
+		in_v: PackedVector3Array, in_n: PackedVector3Array) -> Array:
+	var out_v := in_v.duplicate()
+	var out_n := in_n.duplicate()
+	var bone := skeleton.find_bone(hand)
+	var bi := -1
+	for b in skin.get_bind_count():
+		var bn := skin.get_bind_name(b)
+		if (bn != &"" and String(bn) == hand) or (bn == &"" and skin.get_bind_bone(b) == bone):
+			bi = b
+	if bi < 0 or r_m <= 0.0:
+		if bi < 0:
+			push_warning("[Visual] hand_curl: no %s in the skin" % hand)
+		return [out_v, out_n]
+	var bp := skin.get_bind_pose(bi)  # mesh -> bone space
+	var back := bp.affine_inverse()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / maxi(verts.size(), 1)
+	var side := signf(float(cfg.get("palm", -1.0)))
+	var knuckle := float(cfg.get("knuckle", 0.055)) * u
+	var depth := 0.008 * u  # deeper than this on the palm side: not a finger
+	var hw := PackedFloat32Array()  # each vert's weight on the hand bone
+	hw.resize(verts.size())
+	# the finger plate's middle (along the palm normal): the mean of the finger verts
+	var plate := 0.0
+	var nf := 0
+	for v in verts.size():
+		var w := 0.0
+		for k in per:
+			if bones[v * per + k] == bi:
+				w += weights[v * per + k]
+		hw[v] = w
+		var pv := bp * verts[v]
+		if w >= 0.9 and pv.y > knuckle:
+			plate += pv.x
+			nf += 1
+	plate = plate / nf if nf > 0 else 0.0
+	var r := r_m * u
+	var cx := plate + side * r  # the wrap axis: on the palm side, at the knuckles
+	for v in verts.size():
+		var w := hw[v]
+		if w < 0.5:
+			continue
+		var p := bp * verts[v]
+		var nb := (bp.basis * normals[v]).normalized()
+		var h := (p.x - plate) * -side  # + = toward the back of the hand
+		var q := p
+		var nq := nb
+		if p.y > knuckle and h > -depth:
+			# wrap: arc length along the finger = angle x radius, thickness kept as radius
+			var ang := (p.y - knuckle) / r
+			var rr := r + h
+			q = Vector3(cx - side * rr * cos(ang), knuckle + rr * sin(ang), p.z)
+			nq = Basis(Vector3(0, 0, 1), -ang * side) * nb
+		# nothing of the hand inside the grip (the thumb, the palm's edge)
+		var d := Vector2(q.x - cx, q.y - knuckle)
+		if d.length() < r * 0.9 and d.length() > 0.0001:
+			var to := d.normalized() * r * 0.9
+			q = Vector3(cx + to.x, knuckle + to.y, q.z)
+		var f := clampf((w - 0.5) * 4.0, 0.0, 1.0)
+		out_v[v] = verts[v].lerp(back * q, f)
+		out_n[v] = normals[v].slerp((back.basis * nq).normalized(), f).normalized()
+	print("[Visual] hand_curl %s r %.3f: %d finger verts, plate %.4f m, axis x %.4f y %.4f m" % [hand, r_m, nf,
+			plate / u, cx / u, knuckle / u])
+	return [out_v, out_n]
+
+
+## Closes the empty hands into fists (the hand_curl "fist" shape) or opens them around the
+## sword's grip. Follows set_weapon_drawn.
+func set_fist(on: bool) -> void:
+	for e in _hand_meshes:
+		var mi: MeshInstance3D = e[0]
+		var m: Mesh = e[2] if on else e[1]
+		if mi.mesh != m:
+			mi.mesh = m
 
 
 func _setup_hitbox_bones() -> void:
