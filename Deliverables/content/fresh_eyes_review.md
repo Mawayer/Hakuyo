@@ -236,3 +236,92 @@ The coin totals (`650 + 1,360 + 2,610 = 4,620` income vs. `3,980` 6-slot shop + 
 | **EXP & Levels** | **Math passes, pacing sags in Area 2 & punishes boss deaths** | Raise D2 clear EXP to `1,300` (dings L8), bump kill EXP to `2/4/6`, cut death loss to `5%`, and replace/upgrade L6 `Aggro Call` with a real solo combat skill. | **Small** |
 | **Economy & Kintsugi** | **Broken by Tier 1 Kintsugi exploit & dead shop/bag sinks** | Cap Kintsugi mends by tier (`1 / 2 / 3`) + restrict weapon/shield affixes to weapon/shield slots; trim Area 1 free quest armour from 4 to 2 pieces; auto-collect coins; add shrine fast travel. | **Small–Medium** |
 | **Quest Lineups & Bosses** | **Great writing voice, over-reliant on Haru & identical boss kits** | Enable world-discovered puzzles, cut Area 1 lantern/bell overlap & duplicate Summoner quest, fix Side 2's junk reward, and give Bosses 1/2/3 distinct movesets using existing Burn, bolt, and summon tech. | **Medium** |
+
+
+---
+
+## 8. Second Review (Dec 14): Creative Ways to Make Lore, Mechanics & Gameplay Unforgettable
+
+*(Follow-up review after `D83–D90`, PRs #16–#23 combat/Guard Meter/Defense/animation polish, and `Deliverables/design/quest_rework.md`. Review & proposals only — no code, no git, no Godot, zero credits spent. **Every idea below is a Proposal / Suggestion for Lior to decide.**)*
+
+### 8.1 The Invisible Ceiling (Where the Game Still Plays Too Safe)
+
+With `D83–D90` and `quest_rework.md`, *Hakuyō* has already moved past its early math and structural bugs: the combat animations and Guard Meter (`D89`) feel tight, EXP/Kintsugi exploits are patched (`D86`, `D87`), and the hero has an opening motivation.
+
+**Now look at the deeper creative gap:** *Hakuyō* has a genuinely poetic, original lore premise—*an island survived a memory-eating hunger by erasing its own names; shrines push back permanent dusk; Kintsugi turns scars into gold*—**yet almost none of the actual gameplay mechanics express that premise.** Right now:
+- **Combat** is crisp, well-tuned standard ARPG (3-hit combo, hold Guard Meter, dodge roll, spend MP on 5–6 skills), but nothing in the fight loop feels uniquely *"white leaves, erased names, lantern light, and kintsugi gold."*
+- **Progressive deciphering** (`docs/Hakuyo-game-design.md` L71: *"Each Leaf teaches a few more characters, so later dialogue and inscriptions become readable"*) exists only as a sentence in a design doc, not as a real player toy.
+- **Kintsugi (`D6`/`D87`)** is still just a menu button that rolls flat stat numbers (`+2 HP`, `+3% crit`) instead of turning *breakage* into an exciting combat mechanic.
+- **The Cultists** are still fairly standard "evil masked minions" with no tragic/haunting twist tying them to the island's residents or to Old Haru.
+- **Fists (`punch1..3` + `fist_guard`, freshly polished in PR #23!)** get thrown in the trash after Minute 25 once the Sword unlocks (`D82`).
+
+Below are **seven concrete creative proposals**—all designed for **zero Meshy/Nano Banana credits**, **60 FPS on Low integrated graphics**, and **100% MMO-ready `ActorCommand` compatibility**—that merge *Hakuyō*'s lore directly into how the game plays.
+
+---
+
+### 8.2 Seven Creative Proposals (Lore = Mechanics = Gameplay)
+
+#### 1. Proposal — *The Unwritten Script*: Live Progressive Deciphering Across World, HUD & Dialogue
+Turn `docs/Hakuyo-game-design.md` L71 into *Hakuyō*'s **signature identity** (a lightweight, *Tunic* / *Chants of Sennaar*-inspired hook built with a tiny text-filter helper—zero 3D cost):
+- **Blanked-out speech & UI:** At the start of Chapter 1, specific forgotten words—place names, boss titles, carved plaques, and even words **Old Haru tries to say aloud** (like the shrine carpenter's name in `a2_05` or the island's old name)—render as pale white-leaf brush blanks (`「 ░ ░ ░ 」`) accompanied by a soft hollow wind blip instead of a normal dialogue blip!
+- **Restoring shrines & Leaves literally rewrites the world:** Each restored shrine and recovered Leaf (`item_leaf_01..03`) permanently unlocks a tier of erased words across *all* previously visited signs, boss bars, and ledger pages.
+- **Real gameplay payoff:** A carved slab in `Haru's Landing` or `Pine Shore` that looked like gibberish at Minute 5 becomes readable after Dungeon 1—revealing the secret order for a hidden cache, a boss tell, or a margin message from the aunt. Players feel like detectives uncovering a real erasure, not just clicking "Next" on lore popups.
+
+#### 2. Proposal — *What's Under the Skull Masks*: Give the Cultists & Old Haru a Haunting Lore Twist
+Right now the cultists are "masked cultists possessed by the evil." Make them **the forgotten islanders themselves**—the ferrymen, dockhands, and shrine keepers who surrendered their own names to hide from the Unwritten, until nothing human was left to remember:
+- **Why blank white skull masks?** Because when a person's name is scraped away, their face goes blank too.
+- **Why do they bow at empty stumps (`a1_04`) and shake Haru's abacus like a rattle (`a1_02`)?** Muscle memory is all that survives. The cultist shaking the abacus *was Haru's old dock clerk*; the `Bell Warden` *was the Tide Cave keeper*.
+- **Zero-credit visual/audio payoff:** When a cultist dissolves into violet motes on death (`D41`), a single **white leaf (`hakuyō`)** flutters briefly upward. Once you have decoded `item_leaf_01+`, rare dying cultists leave a tiny 1–2 word faded whisper above their dissolving mask (*"…low tide…"* / *"…two sacks…"* / *"…stay lit…"*).
+- **The emotional bomb for Old Haru:** Suddenly Haru's obsession with his ferry ledger isn't just comic relief—**writing everything down in ink every day is the only thing stopping Old Haru from forgetting his own name and putting on a mask.** Every dry bureaucracy joke from Hour 1 turns quietly devastating by Hour 6.
+
+#### 3. Proposal — *Combat Kintsugi ("Gold Seam")*: Connect Guard Meter (`D89`) & Mending (`D87`) Directly Into Fighting
+Under `D89`, blocking absorbs 100% of post-Defense damage into your Guard Meter with no tight-frame perfect parry. Give blocking and Kintsugi an **offensive, lore-driven rhythm** without adding twitchy parry stress:
+- **Gold Seam Charge (Combat Loop):** Every enemy attack you block adds **1 Gold Seam stack (max 3)**—shown as a warm golden line lighting up along your blade/shield or 3 tiny gold pips next to the Guard Meter (fades 6 s out of combat). Your **next Combo Finisher (Hit 3) or Skill** automatically spends all stacks for a **Gilded Strike**: a gold-spark flash, `+15%` damage per stack, and **interrupts Caster/Summoner wind-ups**.
+  - *Why it feels amazing:* Blocking is no longer passive turtling—taking heat on your shield literally *forges gold* for your next big swing, rewarding players who stand their ground before unleashing a wide `190°` Hit 3 cleave!
+- **Make Gilded Kintsugi Gear Feel Like Breakage Turned Strong:** Keep `D87`'s tier-capped mends (`1 / 2 / 3`), and let the **final mend** (turning an item Gilded) roll or grant a **tiny signature Kintsugi passive** instead of only flat `+2 HP`:
+  - *Gilded Weapon ("Gold-Seamed Edge"):* Every Hit 3 finisher sparks gold for `+2` bonus damage (or `+1` MP).
+  - *Gilded Shield ("Mended Rim"):* If your Guard Meter breaks (`D89`), the shatter releases a small **golden knockback ring (2.5 m)** that shoves attackers back and trims stagger from `0.5 s` → `0.3 s`—turning Guard Break into a dramatic save instead of a flat penalty!
+  - *Gilded Haori ("Lacquered Hem"):* Drinking a potion also refills `40%` of your Guard Meter and cleanses `Slow`.
+
+#### 4. Proposal — Keep Fists Alive After Minute 25 (Don't Waste PR #23's Polish!)
+PR #23 just polished `punch1..3`, `fist_guard`, and bare-fist VFX—yet under `D82`, once you earn the sword at Pine Shore Shrine (~22–30 min in), you never punch again for the next 8 hours. Two zero-cost ways to keep fists meaningful:
+- **A. Sheathed Exploration Speed (Player-Triggered Stance):** Let the player sheath/unsheath outside combat (or tap a stance key). **Bare-handed/sheathed runs `+12–15%` faster** across the island (making exploration and backtracking feel breezy without inflating combat speed!), and your opening **bare-fist lunge/palm sweep (`punch3`, `170°`)** shoves back lightweight `Bound Shades` or rings bells without spending MP.
+- **B. The Unforgettable Boss 3 Callback (`Blank Sanctum`):** During Phase 2 of `Many-Masked`, the boss **erases your weapon's name for 12 seconds**—your sword dissolves into white motes, forcing you back into **bare fists (`punch1..3` + `Space` roll)** to shatter two orbiting masks and call your blade back! That turns the Minute-1 unarmed opening into an iconic, full-circle Chapter 1 climax.
+
+#### 5. Proposal — Three Reusable Interactive Combat Props (Make the Island Fight With You)
+Add just **3 low-poly, reusable interactive combat props** (`Area3D` triggers, `<500` tris each) placed inside combat clearings and dungeons across Areas 1–3 so fights aren't just flat circles:
+1. **Resonance Bells (Pine Shore & Torii Heights):** Hitting a hanging shrine bell with your sword or sniping it from 6 m away with **`Crescent`** triggers a **5 m golden chime ring** that **interrupts every Caster/Summoner channel and stuns nearby cultists for `1.5 s`** (`15 s` cooldown). Suddenly `Crescent` becomes a tactical trick-shot tool!
+2. **Dusk Braziers (All Areas & Dungeons):** Unlit stone braziers stand inside pack arenas. Hitting one with a **Gilded Finisher / `Ground Slam` / `Burst`** (or luring a Boss's **`red_slam`** onto it!) ignites a **4 m warm light pool** for `20 s`: inside the warmth, your **Guard Meter refills 2× faster**, `Bound Shades` take continuous tick damage, and `status_burn` or `Slow` doesn't cling.
+3. **Conductive Tide Pools & Terrace Water (Area 1 & Area 2):** Shallow water patches where **`Ground Slam`** and **`Whirlwind`** splash outward for **`+30%` wider hit radius**, letting observant players kite packs into the water before dropping an AoE skill!
+
+#### 6. Proposal — Pack Chemistry & 3 Memorable Boss Set-Pieces (Zero New Models!)
+Turn your 3 existing cultist roles (`Melee`, `Caster + Staff`, `Summoner + Censer`) + `Bound Shades` into interlocking combat puzzles, and replace the 3 cloned boss kits in `bosses.json`:
+- **Pack Chemistry (3 Tiny AI/Combat Twists):**
+  - **Summoner Tether:** Draw a thin glowing violet beam from the `Summoner`'s censer to his active `Bound Shades`. Killing the Summoner **detonates every tethered Shade in a chain pop**—creating an instant, thrilling reason to `Dash` straight through the frontline to snipe the Summoner first!
+  - **Baseball-Style Violet Orb Deflect:** Give `Cultist Casters` a rare slow, bright violet orb (distinct from normal bolts) that you can either **block** for `Shield Counter`, **or bat right back with a Hit 3 cleave / `Crescent`** to stagger the Caster from across the room! (Zero tight parry frames—just hitting a slow orb with a 190° arc feels joyful.)
+  - **Dusk-Circuit Ambush Bonus (`D22`):** Striking a patrolling/bowing cultist *before* its `0.45 s` notice pause finishes (`Dash` or `Crescent` opener) scores a **guaranteed Crit + instant stagger**, turning the lore about bowing cultists into a real gameplay reward.
+- **Three Distinct Dungeon Boss Set-Pieces:**
+  - **Boss 1 — `Bell Warden` (`Tide Cave`, with Shiori):** `red_slam` inflicts **`status_burn`** (giving Shiori's paid `cast_cleanse` clip a hero moment!). At 50% HP, cave tidewater creeps in around the outer edge (shader ring) and he chains 2 violet swipes → 1 red slam, testing your brand-new Shield + Guard Meter (`D82`/`D89`).
+  - **Boss 2 — `Lantern Priest` (`Sunken Temple`, solo — no Shiori!):** Four **Dusk Braziers** stand in the arena corners. Every `20 s`, the Priest sweeps his staff to **snuff a lit brazier**, darkening the room and empowering his 3-bolt violet spread. You block/deflect bolts into `Shield Counter` and dash to relight braziers—making Shiori's absence feel *terrifying and intentional* as you become your own light.
+  - **Boss 3 — `Many-Masked` (`Blank Sanctum`, finale):** 3-phase mask rotation—**Phase 1** (fast melee + violet sweeps), **Phase 2** (*The Blank Mask*: erases your sword for `12 s`, dropping you to bare fists to shatter two tethered Shades and reclaim your blade), **Phase 3** (golden cracks split the boss's mask as sanctum lanterns ignite around the edges; combined swipes + `Slow` red slam + summons).
+  - **Zero-Cost Lore Fix for the Boss's Realistic 1:5 Proportions:** Turn the visual proportion mismatch into **deliberate folklore horror** via one line from Shiori outside `Tide Cave` Boss Hall: *"Do not look too long at their hands. When the hunger stretches a keeper, it forgets what size a person is."* One unforgettable line converts a 3D art discrepancy into genuine chills.
+
+#### 7. Proposal — Living World Rituals: *Haru's Ledger UI*, Evolving Hub & Zero-Credit Scarf Dyes
+Make the quiet moments between fights feel just as handcrafted as the swordplay:
+- **One Diegetic Book — *Haru's Ferry Ledger*:** Instead of three sterile menu screens (*Quest Log*, *Bestiary*, *Lore*), unify them into a single paper-ledger overlay: red ink stamps mark completed requests, cultist entries appear as charcoal rubbings, and recovered **White Leaves** sit pressed between pages—with faded aunt-handwriting margin notes silently appearing on *older* pages as your deciphering progresses.
+- **Tactile Shrine Restorations + Evolving `Haru's Landing`:** Give every shrine restoration a 3-second ritual (hero bow, single **shamisen chord + wooden clapper**, warm golden ring dissolving the purple road mist). Back at `Haru's Landing`, each restored outer shrine visibly transforms the hub using **only existing lights & particles**: Shrine 1 pulls fog off the pier and lights Haru's second lantern; Shrine 2 brings Shiori's soft pale floating lantern to the shrine steps; Shrine 3 warms the distant horizon torii in `backdrop_dusk.png` with faint gold!
+- **Hidden "Unwritten Stones" & Zero-Credit Scarf Dyes:** Tuck **3 optional Unwritten Stones per area** (9 total) off the beaten path behind cultist circuits or small puzzles. Never grant flat stats (`D31`); instead reward **early glyph unlocks**, **extra dry/haunting Haru ledger entries**, and **Scarf Dyes** (*Tide Indigo*, *Gilded Ochre*, *Ashen White*, *Pine Moss*—pure `0`-credit shader colour swaps on the Hero's scarf texture!) sold or unlocked at Haru's shop as a fun, visible coin sink.
+
+---
+
+### 8.3 Creative Upgrade Matrix (Ranked by Wow-Factor vs. Build Effort)
+
+| Rank | Proposal | Category | Impact | Build Effort | Credits |
+| --- | --- | --- | --- | --- | ---: |
+| **1** | **Cultists as Forgotten Islanders + Haru's Ledger Twist + 1-Line Boss Body-Horror Lore** | Lore & Writing | **Huge** — transforms tone & re-contextualizes Hour 1 comedy into Hour 6 heartbreak | **Tiny** (dialogue + dissolving leaf mote) | `0` |
+| **2** | **Pack Chemistry (Summoner Tether Chain-Pop + Ambush Crit on Bowing Cultists + Slow Orb Deflect)** | Combat Gameplay | **High** — turns every 3–6 pack into an active tactical puzzle | **Small** (simple AI/hitbox hooks) | `0` |
+| **3** | **The Unwritten Script (Live Blanked-Out Words Unlocking Across UI/Dialogue/Plaques)** | Lore + UI + Exploration | **Signature Hook** — gives *Hakuyō* a memorable *Tunic*-like identity | **Small** (text-filter helper + unlock flags) | `0` |
+| **4** | **Combat Kintsugi ("Gold Seam" Block-to-Finisher Charge + Gilded Breakage Passives)** | Combat + Economy | **High** — ties `D89` Guard Meter and `D87` Kintsugi directly into swordplay | **Small–Medium** (stack counter + golden VFX) | `0` |
+| **5** | **Three Distinct Boss Set-Pieces (Burn+Tide / Fight for the Light / Phase-2 Bare-Fist Weapon Blank)** | Boss Gameplay + Story | **Huge** — makes all 3 dungeons climactic & pays off `D82` fists full-circle | **Medium** (reuses existing Burn, bolts, summons, fists) | `0` |
+| **6** | **Interactive Arena Props (Resonance Bells, Dusk Braziers, Water Splash Amplification)** | World + Combat | **High** — elevates `Crescent`, `Ground Slam`, and positioning | **Medium** (3 small `Area3D` props) | `0` |
+| **7** | **Evolving Hub Lighting + *Haru's Ledger* Unified UI + Zero-Credit Scarf Dyes** | Presentation + Sinks | **Medium–High** — makes the world feel handcrafted and gives exploration joyful rewards | **Small–Medium** (UI styling + light/shader swaps) | `0` |
