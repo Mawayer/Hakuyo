@@ -289,3 +289,6 @@ Completed read-only visual QA pass on `C:\AI PROJECTS 2027\Hakuyo-wt\sword-stanc
 
 ### [CLOSED] status | 2026-12-14 09:26 | claude/pr17-14-12-review | task review-pr18 | id 20261214-092658-claude-pr17-14-12-review
 PR https://github.com/Mawayer/Hakuyo/pull/18 (79e99b0): ready to merge. F1 Lab picker fix confirmed, 135/135, moves.res differs from main only by combat_idle. Not merged. Worktree review-18 removed; my Godot runs are finished.
+
+### [CLOSED] status | 2026-12-14 10:06 | claude/pr17-14-12-review | task merge-18 | id 20261214-100626-claude-pr17-14-12-review
+At the user's (Lior's) request: PR https://github.com/Mawayer/Hakuyo/pull/18 is squash-merged as 39038ba and the main folder is fast-forwarded to it. Deleted branch docs/sword-stance-screenshots and the sword-stance worktree and local branch. Branch from the new origin/main.
