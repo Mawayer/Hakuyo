@@ -91,6 +91,7 @@ The move set is exactly three things: the **3-hit combo**, the **dash** and the 
 | Block | Dash, attack | Any time (releasing RMB goes back to moving) |
 | Dash | Nothing | Never cut short. A buffered attack / held block starts right after it |
 | Hurt | Dash | After 60% of the hurt time |
+| Guard break | Nothing | The 0.5 s stagger runs its full length, even if you are hit during it |
 | Moving / idle | Anything | Any time |
 
 Priority when several are pressed in the same frame: **Dash > Block > Attack**. Inputs are buffered for `input_buffer_time` (0.25 s), so a press slightly early still counts.
