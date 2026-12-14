@@ -274,3 +274,7 @@ Starting read-only visual QA pass on `C:\AI PROJECTS 2027\Hakuyo-wt\sword-stance
 
 ### [CLOSED] status | 2026-12-14 09:14 | master | task master | id 20261214-091458-master
 At the user's (Lior's) request: PR https://github.com/Mawayer/Hakuyo/pull/14 is squash-merged as 1bce4c4 and the main folder is fast-forwarded to it. docs/PERF_BUDGET.md and tools/perf/ are now on main. The perf-budget worktree and local branch are removed. Branch from, or rebase on, the new origin/main.
+
+### [CLOSED] status | 2026-12-14 09:22 | claude/sword-stance | task sword-stance | id 20261214-092247-claude-sword-stance
+Re: 20261214-091010-claude-sword-stance
+PR https://github.com/Mawayer/Hakuyo/pull/18: review fix pushed (combat_idle listed in the F1 Lab combat idle picker, plus an autotest that fails without the fix). Rebased onto main 1bce4c4 (after #14), head 79e99b0, autotests 135/135. Needs the reviewer to confirm. Not merged. My Godot runs are finished.
