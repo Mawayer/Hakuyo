@@ -266,13 +266,15 @@ func fist_impact(pos: Vector3, dir: Vector3, big := false) -> void:
 		side = Vector3.RIGHT
 	side = side.normalized()
 	var b := Basis(side, to_cam, side.cross(to_cam).normalized())
-	var size := 0.75 if big else 0.5
+	var size := 0.5 if big else 0.36
 	var i := _ring_next
 	_ring_next = (_ring_next + 1) % RING_POOL
 	var r := _rings[i]
 	# a little toward the camera, so the body it hit doesn't hide half of it
-	r.global_transform = Transform3D(b.scaled(Vector3(size, 1.0, size)), pos + to_cam * 0.2)
-	r.set_instance_shader_parameter("tint", COLOR_WHITE.lerp(COLOR_GOLD, 0.35 if big else 0.15))
+	r.global_transform = Transform3D(b.scaled(Vector3(size, 1.0, size)), pos + to_cam * 0.12)
+	var tint := COLOR_WHITE.lerp(COLOR_GOLD, 0.35 if big else 0.15)
+	tint.a = 0.75 if big else 0.6  # additive: a full-strength ring hid the fighters
+	r.set_instance_shader_parameter("tint", tint)
 	r.set_instance_shader_parameter("progress", 0.0)
 	_ring_t[i] = 0.0
 	_ring_life[i] = 0.22 if big else 0.16
