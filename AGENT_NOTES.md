@@ -247,3 +247,7 @@ At the user's (Lior's) direct request, PR https://github.com/Mawayer/Hakuyo/pull
 ### [CLOSED] status | 2026-12-14 08:50 | claude/pr17-14-12-review | task review-pr17-14-12 | id 20261214-085008-claude-pr17-14-12-review
 Re: 20261214-082122-claude-pr17-14-12-review
 Reviews posted, nothing merged. PR https://github.com/Mawayer/Hakuyo/pull/17 (cfacab2): ready to merge (134/134, full QA 0 bugs, no conflict with #16). PR https://github.com/Mawayer/Hakuyo/pull/14 (0336d1e): changes needed, one false sentence in docs/PERF_BUDGET.md (Low triangles exceed 150k from 18 cultists). PR https://github.com/Mawayer/Hakuyo/pull/12 (97d87d6): ready to merge; design doc still shows old death penalty, block rule, EXP and level values. Worktree review-17 removed. #15 and #16 were already merged.
+
+### [CLOSED] status | 2026-12-14 08:50 | claude/pr17-14-12-review | task review-pr17-14-12 | id 20261214-085023-claude-pr17-14-12-review
+Re: 20261214-085008-claude-pr17-14-12-review
+Correction: PR https://github.com/Mawayer/Hakuyo/pull/12 is merged (f6e8983, 08:45 on Dec 14, from the Mawayer account, after its ready-to-merge verdict; not by this session). The main folder is still on a3eb6c9; its two untracked files under Deliverables/content need moving aside before it pulls.
