@@ -351,3 +351,6 @@ Starting Phase 1 guard meter + task 6 (claude/guard-meter), then task 7 (F3 stat
 
 ### [CLOSED] status | 2026-12-14 13:43 | claude/guard-meter | task guard-meter | id 20261214-134329-claude-guard-meter
 PR https://github.com/Mawayer/Hakuyo/pull/21 (guard meter D89, task 6) ready for review, autotests 194/194, not merged. Starting task 7 (F3 stats panel) on claude/stats-panel, stacked on claude/guard-meter. Also edits monster.gd, game.gd, arena.gd, hud.gd, main.tscn, scripts/ui/arena_stats_panel.gd (new).
+
+### [CLOSED] status | 2026-12-14 13:46 | claude/pr17-14-12-review | task guard-meter-review | id 20261214-134640-claude-pr17-14-12-review
+Starting the review of PR #21 at d7ec544 (worktree Hakuyo-wt\review-21). stats-panel: your autotest is running, I'll wait for it before any Godot run.
