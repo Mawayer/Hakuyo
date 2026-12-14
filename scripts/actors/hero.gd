@@ -67,6 +67,10 @@ var guard_meter := 100.0
 ## The meter emptied and isn't back to guard_reblock_frac yet: no blocking.
 var guard_broken := false
 var _guard_rest := 0.0  ## seconds since the hero last blocked
+## Session-only edits from the arena stats panel (F3); -1 = follow tuning. Never saved.
+var attack_mult := 1.0
+var block_arc_override := -1.0
+var move_speed_override := -1.0
 ## HitInfo.snapshot() of the last hit this hero took and dealt ({} before the first).
 var last_hit_taken := {}
 var last_hit_dealt := {}
@@ -165,6 +169,81 @@ func refresh_guard_max() -> void:
 	var frac := clampf(guard_meter / guard_max, 0.0, 1.0) if guard_max > 0.0 else 1.0
 	guard_max = maxf(max_hp * guard_mult, 0.0)
 	guard_meter = guard_max * frac
+
+
+func block_arc() -> float:
+	return block_arc_override if block_arc_override >= 0.0 else Game.tuning.block_arc_deg
+
+
+func move_speed() -> float:
+	return move_speed_override if move_speed_override >= 0.0 else Game.tuning.move_speed
+
+
+## Damage of the three hits of the current set, before crit and the target's defense.
+func attack_damages() -> PackedFloat32Array:
+	return PackedFloat32Array([_arr(&"damage", 0) * attack_mult, _arr(&"damage", 1) * attack_mult,
+			_arr(&"damage", 2) * attack_mult])
+
+
+## The stats the arena panel can read and change.
+func get_arena_stat(stat: String) -> float:
+	match stat:
+		"hp": return hp
+		"max_hp": return max_hp
+		"attack": return attack_mult
+		"defense": return defense
+		"shield_defense": return shield_defense_bonus
+		"crit_rate": return crit_rate
+		"crit_damage": return crit_damage
+		"guard_mult": return guard_mult
+		"block_arc": return block_arc()
+		"move_speed": return move_speed()
+	push_error("[Hero] unknown stat %s" % stat)
+	return 0.0
+
+
+func set_arena_stat(stat: String, value: float) -> void:
+	match stat:
+		"hp":
+			if state != State.DEAD:
+				hp = clampf(value, 1.0, max_hp)  # the panel never kills
+				hp_changed.emit(hp, max_hp)
+		"max_hp": _set_max_hp(value)
+		"attack": attack_mult = maxf(value, 0.0)
+		"defense": defense = maxf(value, 0.0)
+		"shield_defense": shield_defense_bonus = maxf(value, 0.0)
+		"crit_rate": crit_rate = clampf(value, 0.0, 1.0)
+		"crit_damage": crit_damage = maxf(value, 1.0)
+		"guard_mult":
+			guard_mult = maxf(value, 0.0)
+			refresh_guard_max()
+		"block_arc": block_arc_override = clampf(value, 0.0, 360.0)
+		"move_speed": move_speed_override = maxf(value, 0.0)
+		_: push_error("[Hero] unknown stat %s" % stat)
+
+
+## A full hero stays full; otherwise HP is only capped.
+func _set_max_hp(value: float) -> void:
+	var full := hp >= max_hp
+	max_hp = maxf(value, 1.0)
+	if state != State.DEAD:
+		hp = max_hp if full else minf(hp, max_hp)
+	refresh_guard_max()
+	hp_changed.emit(hp, max_hp)
+
+
+## Back to tuning.tres, with full HP and guard.
+func reset_arena_stats() -> void:
+	attack_mult = 1.0
+	block_arc_override = -1.0
+	move_speed_override = -1.0
+	load_combat_stats()
+	_set_max_hp(Game.tuning.hero_max_hp)
+	if state != State.DEAD:
+		hp = max_hp
+		guard_meter = guard_max
+		guard_broken = false
+		hp_changed.emit(hp, max_hp)
 
 
 ## Applies the idle / run / dash clips chosen in tuning (the Movement Lab changes them live).
@@ -330,7 +409,7 @@ func _update_aim() -> void:
 
 func _poll_inputs(delta: float) -> void:
 	_buffer_age += delta
-	if Input.is_action_just_pressed("attack") and not mouse_locked:
+	if Input.is_action_just_pressed("attack") and not _mouse_blocked():
 		_buffer = &"attack"
 		_buffer_age = 0.0
 	if Input.is_action_just_pressed("dash"):
@@ -341,7 +420,12 @@ func _poll_inputs(delta: float) -> void:
 
 
 func _block_held() -> bool:
-	return Input.is_action_pressed("block") and not mouse_locked
+	return Input.is_action_pressed("block") and not _mouse_blocked()
+
+
+## The mouse is over the Movement Lab or the stats panel.
+func _mouse_blocked() -> bool:
+	return mouse_locked or Game.is_mouse_locked()
 
 
 func _consume() -> void:
@@ -494,7 +578,7 @@ func _start_dash() -> void:
 func _tick_move(delta: float) -> void:
 	if _try_dash() or _try_block() or _try_attack():
 		return
-	_accelerate(move_input * Game.tuning.move_speed, delta)
+	_accelerate(move_input * move_speed(), delta)
 	_turn_toward(move_input, delta)
 
 
@@ -548,7 +632,7 @@ func _tick_block(delta: float) -> void:
 		return
 	if _try_attack():
 		return
-	_accelerate(move_input * t.move_speed * t.block_move_speed_mult, delta)
+	_accelerate(move_input * move_speed() * t.block_move_speed_mult, delta)
 	_turn_toward(aim_dir, delta)
 
 
@@ -560,11 +644,11 @@ func _tick_dash(_delta: float) -> void:
 		var u := clampf(state_time / dur, 0.0, 1.0)
 		_move_vel = _dash_dir * (2.0 * t.dash_distance / dur) * (1.0 - u)
 	else:
-		_move_vel = _dash_dir * t.move_speed * 0.35
+		_move_vel = _dash_dir * move_speed() * 0.35
 	# the roll can't be cut short: an attack (or block) pressed now waits in the input
 	# buffer and starts the moment the roll ends, if it is still fresh
 	if state_time >= dur + t.dash_recovery:
-		_move_vel = _dash_dir * t.move_speed * 0.5 if move_input != Vector3.ZERO else Vector3.ZERO
+		_move_vel = _dash_dir * move_speed() * 0.5 if move_input != Vector3.ZERO else Vector3.ZERO
 		_enter_move()
 
 
@@ -734,7 +818,7 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.attacker = self
 	hit.source_pos = global_position
 	hit.kind = &"combo"
-	hit.raw_damage = _arr(&"damage", i)
+	hit.raw_damage = _arr(&"damage", i) * attack_mult
 	hit.is_crit = randf() < crit_rate
 	hit.crit_multiplier = crit_damage
 	hit.knock_dir = CombatMath.flat(target.global_position - global_position).normalized()
@@ -808,7 +892,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 		return &"evaded"
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
 	# Block covers a fixed frontal arc. The shield disc only places the sparks.
-	var in_block_arc := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
+	var in_block_arc := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(block_arc() * 0.5)
 	var guarded := state == State.BLOCK and in_block_arc and guard_meter > 0.0 and not hit.unblockable
 	hit.resolve(effective_defense(), guarded)
 	last_hit_taken = hit.snapshot()
@@ -902,7 +986,7 @@ func _update_anim() -> void:
 		return
 	var t := Game.tuning
 	var sp := _move_vel.length()
-	var top := maxf(t.move_speed, 0.1)
+	var top := maxf(move_speed(), 0.1)
 	var pos := (1.0 + t.jog_blend) * clampf(sp / top, 0.0, 1.0)
 	var rate := 1.0
 	if sp > 0.2:
