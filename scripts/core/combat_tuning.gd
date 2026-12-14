@@ -44,8 +44,10 @@ extends Resource
 @export var hero_idle_clip := "idle_calm"
 @export var hero_run_clip := "run"
 @export var hero_dash_clip := "roll"
-## Idle while in the combat stance (after attacking, blocking or being attacked).
-@export var hero_combat_idle_clip := "idle_stance"
+## Idle while in the combat stance (after attacking, blocking or being attacked); its arms
+## are also the upper body of the combat walk. "combat_idle" is baked from
+## config/hero_moves.cfg (sword held out to the side); "idle_stance" is the old Meshy clip.
+@export var hero_combat_idle_clip := "combat_idle"
 @export var hero_unarmed_idle_clip := "idle_combat"
 ## Block clip (assets.cfg block_clips gives where it starts and the pose it holds).
 @export var hero_block_clip := "shield_block"

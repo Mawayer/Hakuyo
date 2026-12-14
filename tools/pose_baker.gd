@@ -20,6 +20,8 @@ extends Node
 ## A move can also have its own `feet` key list ({"t", "ease", "lfoot", "rfoot"}), timed
 ## apart from the arms: steps that go with the game's lunge (the feet stay planted on the
 ## floor while the hero moves, and travel only while lifted).
+## A move with `loop=true` is baked as a looping clip (e.g. the combat idle); its last key
+## should repeat its first so the loop has no seam.
 ## "base" (or a missing field on the first key) = the value in the base pose
 ## (the combat idle). Missing fields on later keys keep the previous key's value.
 ## Each arm is solved with two-bone IK; the hand is turned so the real blade / shield
@@ -93,7 +95,8 @@ func _run() -> void:
 		var anim_name := String(section).substr(5)
 		var keys: Array = cfg.get_value(section, "keys", [])
 		_baking = anim_name
-		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", [])))
+		var loop: bool = cfg.get_value(section, "loop", false)
+		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop))
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
 	var err := ResourceSaver.save(lib, out)
 	print("[bake] wrote %s (%s)" % [out, error_string(err)])
@@ -466,7 +469,7 @@ func _verify(name: String, keys: Array) -> void:
 			rad_to_deg(got_blade.angle_to(k.blade)), got_sh.distance_to(k.shield), rad_to_deg(got_face.angle_to(k.face))])
 
 
-func _bake(raw_keys: Array, raw_feet: Array = []) -> Animation:
+func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
 	var keys := _resolve(raw_keys)
 	var feet := []
 	if not raw_feet.is_empty():
@@ -481,7 +484,7 @@ func _bake(raw_keys: Array, raw_feet: Array = []) -> Animation:
 	var length := float(keys[-1].t)
 	var anim := Animation.new()
 	anim.length = length
-	anim.loop_mode = Animation.LOOP_NONE
+	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
 	var tracks := {}
 	for i in sk.get_bone_count():
 		var tr := anim.add_track(Animation.TYPE_ROTATION_3D)
