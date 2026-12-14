@@ -198,7 +198,7 @@ func _paint() -> void:
 		diamond(b+Vector2(-86,4),5,7,GOLD)
 		diamond(b+Vector2(86,4),5,7,GOLD)
 		if m.stunned>0: label("Stunned",b.x,b.y-10,23,GOLD,sans,0,6)
-		elif m.state==Monster.State.WINDUP: label("RMB  Guard",b.x,b.y-10,23,BLUE,sans,0,6)
+		elif m.state==Monster.State.WINDUP: label("RMB  Guard" if h.has_shield_equipped() else "SPACE  Roll",b.x,b.y-10,23,BLUE,sans,0,6)
 	if s.stage==s.Stage.DUEL and h.combo_count>1:
 		label("%d   HIT" % h.combo_count,1798,460,32,GOLD,serif,0,6)
 	# The weathered nameboard hangs below the gate.
@@ -211,7 +211,7 @@ func _paint() -> void:
 	label("The Ward",181,77,29,PAPER,serif,-1)
 	label("%d / %d" % [ceil(h.hp),h.max_hp],459,75,21,PAPER,sans,1)
 	bar(181,89,278,17,h.hp/h.max_hp,RED)
-	bar(181,113,278,8,h.guard_meter/h.guard_max,GOLD)
+	if h.has_shield_equipped(): bar(181,113,278,8,h.guard_meter/h.guard_max,GOLD)  # no shield, no block (D103)
 	label("MP",181,150,17,BLUE,sans,-1)
 	bar(217,138,196,8,h.reserve.mp/Hero.MP_MAX,BLUE)
 	label("%d"%floor(h.reserve.mp),459,150,19,BLUE,sans,1)
@@ -231,7 +231,7 @@ func _paint() -> void:
 		portrait(DRY if intro else QUIET,488,799,122)
 		label("OLD HARU",640,824,20,GOLD,sans,-1)
 		var line1: String = "“Three seals on my ledger. And no name on the cover.”"
-		var line2: String = "Aim with the mouse. Hold LMB to strike, RMB to guard, or press Q."
+		var line2: String = "Aim with the mouse. Hold LMB to strike, RMB to guard, or press Q." if h.has_shield_equipped() else "Aim with the mouse. Hold LMB to strike, or press Q."
 		if lost:
 			line1 = "“The ferry goes both ways, you know.”"
 			line2 = "Press R to try again."
@@ -249,7 +249,7 @@ func _paint() -> void:
 	elif s.note_left>0:
 		label(s.note,960,910,29,GOLD,serif,0,6)
 	elif s.stage==s.Stage.DUEL and s.age<3.8:
-		label(["Aim and press Q to send a Crescent","Guard a violet swipe, then press E to stun","H A — —     •     The name he writes each morning"][s.returned],960,912,24,PAPER,sans,0,6)
+		label(["Aim and press Q to send a Crescent","Guard a violet swipe, then press E to stun" if h.has_shield_equipped() else "No shield: roll out of violet swipes","H A — —     •     The name he writes each morning"][s.returned],960,912,24,PAPER,sans,0,6)
 	# Compact combat action bar (utility keys sit cleanly under the top-right goal card).
 	var pairs := [["WASD","Move"],["LMB","Slash"],["RMB","Guard"],["SPACE","Roll"],["Q","Crescent"],["E","Counter"]]
 	var gap := 48.0
@@ -286,7 +286,7 @@ func _paint() -> void:
 			_q_rect(Rect2(x-4,988,w+n+21,44),Color("9d5a21"))
 		_q_rect(Rect2(x,992,w,36),Color("493349") if key=="Q" else Color("283043"))
 		label(key,x+w*.5,1017,21,GOLD)
-		label(action,x+w+11,1017,23,PAPER,sans,-1)
+		label(action,x+w+11,1017,23,MUTED_INK.darkened(0.35) if key=="RMB" and not h.has_shield_equipped() else PAPER,sans,-1)
 		if key in ["Q","SPACE","E"]: bar(x,1033,w+n+11,3,ready,Color("da93ff") if key=="Q" else GOLD if key=="E" else BLUE)
 		x+=w+11.0+n+gap
 	_flush()

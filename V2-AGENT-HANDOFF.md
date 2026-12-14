@@ -102,3 +102,7 @@ build/Hakuyo-V2.exe --resolution 1920x1080 --position 0,0 --borderless -- --benc
 ## Next step
 
 Run a short manual playtest in `build/Hakuyo-V2.exe` (following `PLAYTEST.txt`) and compare feel against `run_game.bat -- --classic`. Decide whether to commit the local working-tree revisions on `codex/hakuyo-revision` and which combat mechanics (e.g., `Crescent`, `Shield Counter`, `committed_swipe`, hold-LMB) are worth porting into the main `ChibiValley` repo later. Do not expand into new maps or systems until this combat slice feels right in hand.
+
+## Dec 14: blocking needs the shield (D103)
+
+Lior's rule: no block with fists only or the sword alone. The trial's HUD follows the gear, so taking the shield off on the `I` screen removes its guard hints and bar. Checked: `--autotest` 257/257, `--probe-trial` 14/14 (headless, fixed 60 fps), `--autopilot --trial-check` PASS. `build/Hakuyo-V2.exe` was not re-exported, so it still has the old rule.
