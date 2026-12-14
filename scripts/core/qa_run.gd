@@ -1015,7 +1015,7 @@ func _scn_sinkprobe() -> void:
 			var h := HitInfo.new()
 			h.attacker = hero
 			h.source_pos = hero.global_position
-			h.damage = 9999.0 if what == "death" else 1.0
+			h.raw_damage = 9999.0 if what == "death" else 1.0
 			h.knock_dir = CombatMath.flat(mon.global_position - hero.global_position).normalized()
 			h.knockback = 4.0
 			h.stagger = 0.4

@@ -93,8 +93,18 @@ extends Resource
 ## Aim assist: snap up to this many degrees toward the nearest enemy in front.
 @export var aim_assist_deg := 25.0
 @export var aim_assist_range := 3.0
-@export var crit_chance := 0.15
-@export var crit_multiplier := 1.6
+
+@export_group("Crit and defense")
+## The hero's Crit Rate (0.03 = 3%) and Crit Damage.
+@export var crit_chance := 0.03
+@export var crit_multiplier := 1.25
+@export var monster_crit_chance := 0.03
+@export var monster_crit_multiplier := 1.25
+## Physical Defense: taken off every incoming hit, after the crit.
+@export var hero_base_defense := 1.0
+## Added while the shield is equipped (the sword set), whether or not it is raised.
+@export var hero_shield_defense_bonus := 4.0
+@export var monster_base_defense := 1.0
 
 @export_group("Block")
 ## Damage taken while blocking (0.2 = 20%).

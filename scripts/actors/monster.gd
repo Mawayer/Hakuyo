@@ -30,6 +30,13 @@ var state_time := 0.0
 var facing_yaw := 0.0
 var hp := 160.0
 var max_hp := 160.0
+## Combat stats, loaded from tuning.
+var defense := 1.0
+var crit_rate := 0.03
+var crit_damage := 1.25
+## HitInfo.snapshot() of the last hit this monster took and dealt ({} before the first).
+var last_hit_taken := {}
+var last_hit_dealt := {}
 ## F7 toggles: a passive monster never attacks (still notices and turns).
 var passive := false
 
@@ -66,10 +73,23 @@ func _ready() -> void:
 	rotation.y = facing_yaw
 	max_hp = Game.tuning.monster_max_hp
 	hp = max_hp
+	load_combat_stats()
+	Game.tuning_reloaded.connect(load_combat_stats)
 	telegraph.visible = false
 	_prewarm_frames = 3  # draw the telegraph (shader compile) under the floor for a few frames
 	_apply_telegraph_shape()
 	Game.tuning_reloaded.connect(_apply_telegraph_shape)
+
+
+func load_combat_stats() -> void:
+	var t := Game.tuning
+	defense = t.monster_base_defense
+	crit_rate = t.monster_crit_chance
+	crit_damage = t.monster_crit_multiplier
+
+
+func effective_defense() -> float:
+	return defense
 
 
 func hit_radius() -> float:
@@ -377,7 +397,9 @@ func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
 	hit.attacker = self
 	hit.source_pos = global_position
 	hit.kind = &"monster"
-	hit.damage = t.monster_damage
+	hit.raw_damage = t.monster_damage
+	hit.is_crit = randf() < crit_rate
+	hit.crit_multiplier = crit_damage
 	hit.knock_dir = CombatMath.flat(h.global_position - global_position).normalized()
 	if hit.knock_dir == Vector3.ZERO:
 		hit.knock_dir = _attack_dir
@@ -390,6 +412,8 @@ func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
 	var result := h.receive_hit(hit)
 	if result == &"evaded":
 		_hit_done = false  # a dash through the swipe does not use it up
+	else:
+		last_hit_dealt = hit.snapshot()
 	attack_landed.emit(result)
 	if result == &"blocked":
 		_knock = -_attack_dir * 2.0
@@ -399,6 +423,8 @@ func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
 func take_hit(hit: HitInfo) -> void:
 	if not can_be_hit():
 		return
+	hit.resolve(effective_defense())
+	last_hit_taken = hit.snapshot()
 	hp = maxf(hp - hit.damage, 0.0)
 	hp_changed.emit(hp, max_hp)
 	damaged.emit(hit)

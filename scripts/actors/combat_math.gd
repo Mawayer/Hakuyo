@@ -1,6 +1,20 @@
 class_name CombatMath
 extends RefCounted
-## Hit tests in world XZ (the ground plane). No physics queries.
+## Hit tests in world XZ (the ground plane, no physics queries) and the damage formula.
+
+## Lowest damage a landed hit deals after defense.
+const MIN_HIT_DAMAGE := 1.0
+## Lowest damage a blocked hit deals: below MIN_HIT_DAMAGE, so blocking always helps.
+const MIN_BLOCKED_CHIP := 0.5
+
+
+## One hit, in this order: crit, then defense (never below MIN_HIT_DAMAGE), then block chip.
+static func resolve_damage(raw: float, is_crit: bool, crit_mult: float,
+		target_def: float, blocked: bool, block_chip_mult: float) -> Dictionary:
+	var pre_def := raw * crit_mult if is_crit else raw
+	var after_def := maxf(MIN_HIT_DAMAGE, pre_def - maxf(target_def, 0.0))
+	var final_damage := maxf(MIN_BLOCKED_CHIP, after_def * block_chip_mult) if blocked else after_def
+	return {"raw": raw, "pre_def": pre_def, "after_def": after_def, "final": final_damage}
 
 
 static func flat(v: Vector3) -> Vector3:

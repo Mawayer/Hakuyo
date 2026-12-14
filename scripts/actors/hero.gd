@@ -51,6 +51,14 @@ var mouse_locked := false
 
 var hp := 100.0
 var max_hp := 100.0
+## Combat stats, loaded from tuning.
+var defense := 1.0
+var shield_defense_bonus := 4.0
+var crit_rate := 0.03
+var crit_damage := 1.25
+## HitInfo.snapshot() of the last hit this hero took and dealt ({} before the first).
+var last_hit_taken := {}
+var last_hit_dealt := {}
 var god_mode := false
 ## Consecutive hits landed (resets after a short pause; shown by the HUD).
 var combo_count := 0
@@ -111,6 +119,8 @@ func _ready() -> void:
 	rotation.y = facing_yaw
 	max_hp = Game.tuning.hero_max_hp
 	hp = max_hp
+	load_combat_stats()
+	Game.tuning_reloaded.connect(load_combat_stats)
 	_rig = get_tree().get_first_node_in_group("camera_rig")
 	_arena = get_tree().get_first_node_in_group("arena")
 	aim_marker.top_level = true
@@ -127,6 +137,14 @@ func _ready() -> void:
 	for i in 3:
 		var c := visual.clip(_slash_clip(i))
 		Fx.warm_arc(c.get("reach", 1.3), c.get("arc_deg", 140.0), 0.6 if i == 2 else 0.45)
+
+
+func load_combat_stats() -> void:
+	var t := Game.tuning
+	defense = t.hero_base_defense
+	shield_defense_bonus = t.hero_shield_defense_bonus
+	crit_rate = t.crit_chance
+	crit_damage = t.crit_multiplier
 
 
 ## Applies the idle / run / dash clips chosen in tuning (the Movement Lab changes them live).
@@ -545,6 +563,15 @@ func is_punching() -> bool:
 	return state == State.ATTACK and not is_sword()
 
 
+## The shield comes with the sword set; fists only means no shield (and no bonus).
+func has_shield_equipped() -> bool:
+	return is_sword()
+
+
+func effective_defense() -> float:
+	return defense + (shield_defense_bonus if has_shield_equipped() else 0.0)
+
+
 ## The three clip entries of the current attack set (assets.cfg hero clips).
 func combo_entries() -> PackedStringArray:
 	if not is_sword():
@@ -644,13 +671,13 @@ func _arc_fallback(i: int) -> void:
 
 
 func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
-	var t := Game.tuning
 	var hit := HitInfo.new()
 	hit.attacker = self
 	hit.source_pos = global_position
 	hit.kind = &"combo"
-	hit.is_crit = randf() < t.crit_chance
-	hit.damage = _arr(&"damage", i) * (t.crit_multiplier if hit.is_crit else 1.0)
+	hit.raw_damage = _arr(&"damage", i)
+	hit.is_crit = randf() < crit_rate
+	hit.crit_multiplier = crit_damage
 	hit.knock_dir = CombatMath.flat(target.global_position - global_position).normalized()
 	if hit.knock_dir == Vector3.ZERO:
 		hit.knock_dir = forward()
@@ -660,7 +687,8 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.hitstop = _arr(&"hitstop", i)
 	hit.shake = _arr(&"shake", i)
 	hit.contact = contact
-	target.take_hit(hit)
+	target.take_hit(hit)  # resolves hit.damage against the target's defense
+	last_hit_dealt = hit.snapshot()
 	Fx.hit_feel(hit)
 	Fx.enemy_hit(target.global_position, hit)
 	Sfx.play(&"hit_crit" if hit.is_crit or hit.is_finisher else &"hit")
@@ -722,8 +750,11 @@ func receive_hit(hit: HitInfo) -> StringName:
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
 	# Block covers a fixed frontal arc. The shield disc only places the sparks.
 	var blocked := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(t.block_arc_deg * 0.5)
-	if state == State.BLOCK and blocked:
-		_apply_damage(hit.damage * t.block_damage_mult)
+	var guarded := state == State.BLOCK and blocked
+	hit.resolve(effective_defense(), guarded, t.block_damage_mult)
+	last_hit_taken = hit.snapshot()
+	if guarded:
+		_apply_damage(hit.damage)
 		_knock = -from_dir * t.block_knockback
 		Fx.shake(0.15)
 		var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
