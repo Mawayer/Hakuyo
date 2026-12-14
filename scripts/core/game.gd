@@ -228,7 +228,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if crossing and key.physical_keycode in [KEY_Q, KEY_F1, KEY_F3, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
+	if crossing and key.physical_keycode in [KEY_Q, KEY_F1, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
 		return
 	match key.physical_keycode:
 		KEY_F1:
@@ -239,9 +239,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_draw = not debug_draw
 			debug_draw_changed.emit(debug_draw)
 		KEY_F3:
-			# the combat arena has the stats panel (with its own perf lines); elsewhere perf only
+			# the combat arena has the stats panel (with its own perf lines); crossing & elsewhere show read-only perf
 			var panel := get_tree().get_first_node_in_group("arena_stats_panel")
-			if panel:
+			if panel and not crossing:
 				_perf_label.visible = false
 				panel.toggle()
 			else:

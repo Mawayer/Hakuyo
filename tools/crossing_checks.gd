@@ -49,7 +49,7 @@ func _run() -> void:
 	_check(hero.state == Hero.State.DASH, "roll interrupts windup")
 	await _frames(37)
 	_check(hero.reserve.mp == Hero.MP_MAX and c.casts == 0 and hero.crescent_cd == 0, "cancel costs nothing")
-	for i in 3600:
+	for i in 5400:
 		if c.stage == c.Stage.FALLEN:
 			break
 		await get_tree().physics_frame

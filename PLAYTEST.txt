@@ -1,31 +1,54 @@
 HAKUYO V2    /    FIRST LIGHT
-The Unwritten Crossing
+The Unwritten Crossing (Local Playtest Build)
 
-Run Hakuyo-V2.exe and keep Hakuyo-V2.pck beside it. The game starts
-windowed on Low. If you switch windows, press Esc to resume.
+Launch
+------
+- Trial mode (default): run build\Hakuyo-V2.exe (keep Hakuyo-V2.pck beside it)
+  or run_game.bat from the V2-Hakuyo folder.
+- Classic combat arena: run_game.bat -- --classic
+  or build\Hakuyo-V2.exe -- --classic
+- Starts windowed on Low (0.75 3D scale, native 1080p HUD). Press F4 to compare
+  Medium (1.0 3D scale + character outlines) or F11 for fullscreen.
+- If you switch windows, press Esc to resume.
 
-The ferry ledger has lost its name. Break each masked echo and walk
-to the gold seal. Three seals complete the trial. Nothing carries over
-to the campaign.
+Goal (Standalone Non-Canon Trial)
+---------------------------------
+The ferry ledger has lost its name. Defeat each masked echo and walk onto the
+gold seal. Three seals restore the court. Nothing carries over to the campaign.
 
-Move with WASD or arrows. Aim at your opponent's feet with the mouse.
-Hold the left mouse button to chain cuts. Hold the right mouse button
-while facing a violet swipe. After a successful guard, tap E to stun.
-The red toll cannot be blocked. Move out or roll with Space.
-Open with Q to cast Crescent from across the court. Roll before release
-to cancel without spending mana. Close hits restore mana.
+Controls
+--------
+WASD / Arrows  Move
+Mouse          Aim at the target's feet
+Hold LMB       Chain 3-hit sword combo (close hits restore MP)
+Hold RMB       Guard frontal violet swipes
+E              Shield Counter (available 1.5 s after blocking; steps in & stuns)
+Q              Crescent ranged wave (costs MP; roll before release to cancel free)
+Space          Roll (use to escape red unblockable toll circles)
+I              Equipment screen (sword required for Q, shield required for E)
+M              Mute / unmute sound
+R              Restart the trial
+F3             Toggle read-only FPS / draw-call readout
+F4             Toggle Low / Medium quality
+F11            Toggle fullscreen
+Esc            Pause / resume
+Alt+F4         Exit
 
-I      Gear. Keep the sword for Q and the shield for E.
-M      Toggle sound
-Esc    Pause or resume
-R      Restart the trial
-F11    Toggle fullscreen
-Alt+F4 Exit
+Manual Playtest Focus (Not Covered by Autopilot)
+------------------------------------------------
+1. Guard -> E Shield Counter: does the forward step connect reliably after
+   block knockback, and do recovery cancels into roll / slash feel snappy?
+2. Q Crescent: does the aim feel accurate, and is pre-release Space cancel clean?
+3. Close-range readability: does the enemy HP bar stay clear of "Blocked" and
+   damage numbers, and does the 4x4 fade keep the Ward readable when overlapped?
+4. Low (0.75) vs Medium (F4): toggle F3 + F4 to check sharpness and frame pacing.
+5. Gear edge case: press I mid-trial to unequip sword or shield and confirm Q/E
+   prompts and fist fallback behave cleanly.
 
-For comparison, launch Hakuyo-V2.exe -- --classic from this directory.
-For a 30-second combat benchmark, run
-Hakuyo-V2.exe --resolution 1920x1080 --borderless --disable-vsync -- --benchmark --low-only
-Results are written to benchmark_last.txt next to the game.
+Benchmark Command (30 s, 1080p Low, VSync off)
+----------------------------------------------
+Hakuyo-V2.exe --resolution 1920x1080 --borderless -- --benchmark --low-only
+Writes benchmark_last.txt beside the executable.
 
-Private development build for Lior. Godot credits and component licenses
-are included in Godot-notices.txt.
+Private local development build for Lior. Godot credits and component licenses
+are included in build\Godot-notices.txt.

@@ -50,8 +50,12 @@ void vertex() {
 
 void fragment() {
 	if (screen_door > 0.0) {
-		vec2 pixel = mod(floor(FRAGCOORD.xy), 2.0);
-		float threshold = (mod(pixel.x + pixel.y, 2.0) * 2.0 + pixel.y + 0.5) * 0.25;
+		vec2 p = mod(floor(FRAGCOORD.xy), 4.0);
+		vec2 lo = mod(p, 2.0);
+		vec2 hi = floor(p * 0.5);
+		float b0 = mod(lo.x + lo.y, 2.0) * 2.0 + lo.y;
+		float b1 = mod(hi.x + hi.y, 2.0) * 2.0 + hi.y;
+		float threshold = (b0 * 4.0 + b1 + 0.5) / 16.0;
 		if (threshold < screen_door) discard;
 	}
 	vec3 base = (texture(albedo_texture, UV) * albedo_color).rgb;

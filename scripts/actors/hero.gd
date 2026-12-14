@@ -329,7 +329,7 @@ func _physics_process(delta: float) -> void:
 		State.HURT:
 			_tick_hurt(delta)
 		State.COUNTER:
-			_tick_counter(delta)
+			extra = _tick_counter(delta)
 		State.CRESCENT:
 			_tick_crescent(delta)
 		State.GUARD_BREAK:
@@ -613,13 +613,21 @@ func _try_counter() -> bool:
 	state_time = 0.0
 	_move_vel = Vector3.ZERO
 	_released = false
-	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 20.0, 1.9)
+	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 25.0, 2.3)
+	_lunge_dir = _cast_direction
+	_lunge_left = 0.14
+	_lunge_speed = 0.35 / 0.14
 	visual.play(&"counter", 1.0, 0.0, 0.045)
 	return true
 
 
-func _tick_counter(delta: float) -> void:
+func _tick_counter(delta: float) -> Vector3:
 	var pose := visual.clip(&"counter")
+	var lunge := Vector3.ZERO
+	if _lunge_left > 0.0:
+		var frac := minf(delta, _lunge_left) / maxf(delta, 0.0001)
+		lunge = _lunge_dir * minf(_lunge_speed * frac, _lunge_room(delta) / maxf(delta, 0.0001))
+		_lunge_left -= delta
 	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(ATTACK_TURN_DEG) * delta)
 	if not _released and state_time >= float(pose.impact):
 		_released = true
@@ -629,13 +637,15 @@ func _tick_counter(delta: float) -> void:
 		for n in _enemies():
 			var target := n as Monster
 			if not target or not target.can_be_hit(): continue
-			if not CombatMath.in_arc(global_position, _cast_direction, target.global_position, target.hit_radius(), 1.6, 90.0): continue
+			if not CombatMath.in_arc(global_position, _cast_direction, target.global_position, target.hit_radius(), 1.85, 105.0): continue
 			var hit := HitInfo.new()
 			hit.kind = &"counter"
 			hit.attacker = self
 			hit.source_pos = global_position
 			hit.contact = target.global_position + Vector3.UP * CHEST_HEIGHT
 			hit.raw_damage = attack_damages()[0] * 2.0
+			hit.is_crit = randf() < crit_rate
+			hit.crit_multiplier = crit_damage
 			hit.knock_dir = _cast_direction
 			hit.knockback = 3.25
 			hit.hitstop = 0.072
@@ -643,11 +653,25 @@ func _tick_counter(delta: float) -> void:
 			hit.stagger = 1.5
 			target.take_hit(hit)
 			counters_landed += 1
+			record_skill_hit(hit)
 			Fx.enemy_hit(target.global_position, hit)
 			Fx.hit_feel(hit)
 			Fx.ring(target.global_position, 2.1, Color("ffce73"))
-	if state_time >= float(pose.end):
+	if state_time > 0.28 and _try_dash():
+		return lunge
+	if state_time > 0.34 and (_try_block() or _try_attack()):
+		return lunge
+	if state_time >= float(pose.end) or (state_time > 0.38 and move_input != Vector3.ZERO):
 		_enter_move()
+	return lunge
+
+
+## Shared hit bookkeeping for Crossing skills (Crescent, Shield Counter).
+func record_skill_hit(hit: HitInfo) -> void:
+	last_hit_dealt = hit.snapshot()
+	combo_count += 1
+	_combo_timer = 1.6
+	combo_changed.emit(combo_count)
 
 
 func _try_crescent() -> bool:

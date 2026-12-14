@@ -37,6 +37,7 @@ var muted := false
 var autopilot := false
 var _pictures := {}
 var _album := "--album" in OS.get_cmdline_user_args()
+var _seal_prewarm := 0
 @onready var hero: Hero = $Hero
 @onready var foe: Monster = $Monster
 @onready var rig = $CameraRig
@@ -56,8 +57,8 @@ func _ready() -> void:
 	$Arena/Floor.visible = false
 	$CameraRig/Camera3D/Background.visible = false
 	# A static, true orthographic camera. Register the court to the XZ square.
+	# Honor tuning.low_render_scale (0.75 on Low, 1.0 on Medium via F4) so Low stays inside budget.
 	rig.target = null
-	Game.tuning.low_render_scale = 1.0
 	Game.set_quality(Game.quality)
 	rig.global_position = Vector3.ZERO
 	rig.set_process_unhandled_input(false)
@@ -70,8 +71,9 @@ func _ready() -> void:
 	rig.reset_physics_interpolation()
 	for actor in [hero,foe]:
 		var blob: MeshInstance3D = actor.get_node("BlobShadow")
-		var mat: ShaderMaterial = blob.mesh.material
+		var mat: ShaderMaterial = blob.mesh.material.duplicate()
 		mat.set_shader_parameter("shadow_color",Color(0.05,0.035,0.12,0.79))
+		blob.material_override = mat
 		blob.scale = Vector3.ONE * 1.17
 	var quad := QuadMesh.new()
 	quad.size = Vector2(8.32*16.0/9.0,8.32)
@@ -86,8 +88,16 @@ func _ready() -> void:
 	sigil.shader = SEAL
 	sigil.render_priority = -5
 	seal_plane.material_override = sigil
-	seal_plane.visible = false
+	# Prewarm seal.gdshader invisibly behind the opening title curtain so first red toll never hitches.
+	seal_plane.scale = Vector3.ONE * 0.001
+	seal_plane.visible = true
+	_seal_prewarm = 3
 	add_child(seal_plane)
+	# Pre-build Crescent and Shield Counter slash arcs so first casts do not allocate meshes mid-frame.
+	Fx.warm_arc(0.87, 164.0, 0.32)
+	Fx.warm_arc(0.81, 110.0, 0.24)
+	Fx.warm_arc(0.67, 110.0, 0.17)
+	Fx.warm_arc(1.45, 90.0, 0.35)
 	hero.position = Vector3(-0.96,0,1.85)
 	foe.position = Vector3(1.2,0,-1.48)
 	hero.facing_yaw = Hero.yaw_of(Vector3(1,0,0.05).normalized())
@@ -112,6 +122,11 @@ func _ready() -> void:
 	_soundtrack()
 
 func _process(_delta: float) -> void:
+	if _seal_prewarm > 0:
+		_seal_prewarm -= 1
+		if _seal_prewarm == 0 and warning <= 0.0 and stage != Stage.LETTER:
+			seal_plane.visible = false
+			seal_plane.scale = Vector3.ONE
 	var apart := cam.global_basis.inverse() * (foe.global_position - hero.global_position)
 	var occlusion := 0.0
 	if apart.z > 0.03 and absf(apart.y) < 1.03 and stage == Stage.DUEL:
@@ -257,6 +272,8 @@ func _advance_wave(delta: float) -> void:
 	hit.kind = &"crescent"
 	hit.source_pos = old
 	hit.raw_damage = hero.attack_damages()[0]*2.2
+	hit.is_crit = randf() < hero.crit_rate
+	hit.crit_multiplier = hero.crit_damage
 	hit.knock_dir = direction
 	hit.knockback = 5.5
 	hit.stagger = 0.49
@@ -264,6 +281,7 @@ func _advance_wave(delta: float) -> void:
 	hit.shake = 0.32
 	hit.contact = contact + Vector3.UP*0.55
 	foe.take_hit(hit)
+	hero.record_skill_hit(hit)
 	Fx.hit_feel(hit)
 	Fx.enemy_hit(foe.position,hit)
 	Fx.ring(foe.position,1.9,GOLD)

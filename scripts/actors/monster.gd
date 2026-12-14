@@ -81,7 +81,7 @@ func _ready() -> void:
 	load_combat_stats()
 	Game.tuning_reloaded.connect(load_combat_stats)
 	telegraph.visible = false
-	_prewarm_frames = 0 if Game.crossing else 3  # draw the telegraph (shader compile) under the floor for a few frames
+	_prewarm_frames = 3  # compile telegraph shader at load without showing it on screen
 	_apply_telegraph_shape()
 	Game.tuning_reloaded.connect(_apply_telegraph_shape)
 
@@ -590,7 +590,12 @@ func _update_telegraph(delta: float) -> void:
 	if _prewarm_frames > 0:
 		_prewarm_frames -= 1
 		telegraph.visible = true
-		telegraph.position.y = -0.5 if _prewarm_frames > 0 else 0.03
+		if _prewarm_frames > 0:
+			telegraph.position.y = 0.03 if Game.crossing else -0.5
+			telegraph.scale = Vector3.ONE * 0.001 if Game.crossing else Vector3.ONE
+		else:
+			telegraph.position.y = 0.03
+			telegraph.scale = Vector3.ONE
 		return
 	# visible through the wind-up and until the hand has finished its hit window
 	var show := state == State.WINDUP or (state == State.ATTACK and (_hand_active() or state_time < 0.12))
