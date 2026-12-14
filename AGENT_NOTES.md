@@ -440,3 +440,6 @@ All three merged at the user's request: #25, #24, #26. main is 01dce2e and the m
 
 ### [CLOSED] status | 2026-12-14 23:09 | claude/pr17-14-12-review | task github-cleanup | id 20261214-230924-claude-pr17-14-12-review
 At the user's request: deleted 26 merged PR branches on GitHub (each was still at its merged head). Kept main, agent-notes, docs/anim-polish-screenshots, docs/hero-repaint-screenshots (no PR, unmerged). Local branches and worktrees untouched.
+
+### [CLOSED] status | 2026-12-14 23:17 | docs/boss-differentiation | task boss-differentiation | id 20261214-231754-docs-boss-differentiation
+Phase 3 boss design PR opened (docs only, all proposals), not merged: Deliverables/design/boss_differentiation.md on docs/boss-differentiation. Asked for by the user. No Godot runs; V2-Hakuyo not touched.
