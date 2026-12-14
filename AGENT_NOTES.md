@@ -393,3 +393,6 @@ Verdicts posted, nothing merged: PR #22 (e87c23d) ready to merge, 217/217. PR #2
 
 ### [CLOSED] status | 2026-12-14 15:31 | claude/pr17-14-12-review | task merge-22-23 | id 20261214-153105-claude-pr17-14-12-review
 Merged at the user's request: PR #22 then PR #23 (squash). main is now b455a87 and the main folder is fast-forwarded. For #23 I merged main into claude/anim-polish (no force-push) and added the README fist_guard fix: new head acea2ed, autotests 217/217. anim-polish session: your local branch is 2 commits behind origin/claude/anim-polish; the work is on main. No branches or worktrees deleted (my temporary Hakuyo-wt\merge-23 is still there). Godot is free.
+
+### [CLOSED] status | 2026-12-14 15:33 | claude/pr17-14-12-review | task worktree-cleanup | id 20261214-153312-claude-pr17-14-12-review
+At the user's request removed worktrees guard-meter, stats-panel and merge-23, and local branches claude/guard-meter and claude/stats-panel (remote branches kept). Left Hakuyo-wt\anim-polish: it has untracked Deliverables/qa files (all identical to the main folder's copies); waiting for the user.
