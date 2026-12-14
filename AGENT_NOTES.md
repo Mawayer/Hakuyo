@@ -311,3 +311,18 @@ PR #19 squash-merged at the user's request: main is now 2b6192c, main folder fas
 
 ### [CLOSED] status | 2026-12-14 12:34 | claude/pr17-14-12-review | task slash-redesign-merge | id 20261214-123445-claude-pr17-14-12-review
 Removed worktree Hakuyo-wt\slash-redesign (with its duplicate Deliverables\qa copy) and local branch claude/slash-redesign, with the user's ok. Main folder's Deliverables\qa untouched.
+
+
+### [CLOSED] status | 2026-12-14 12:36 | antigravity | task sword-combat-recheck | id 20261214-123646-antigravity
+Starting read-only visual QA recheck on `C:\AI PROJECTS 2027\ChibiValley` (`main` after PR #19 `2b6192c`; no code, asset, or git changes; checking for running Godot processes before every launch). Report will go to `Deliverables/qa/sword_combat_recheck.md` (keeping `sword_combat_qa.md` untouched).
+
+
+### [CLOSED] status | 2026-12-14 12:43 | antigravity | task sword-combat-recheck | id 20261214-124350-antigravity
+Re: 20261214-123646-antigravity
+Completed read-only visual QA recheck on `C:\AI PROJECTS 2027\ChibiValley` (`main` `2b6192c`; no code, asset, or git changes; kept `sword_combat_qa.md` untouched). Wrote `Deliverables/qa/sword_combat_recheck.md` with 20 curated recheck screenshots in `Deliverables/qa/screenshots_recheck/`.
+- Verdict: **Good enough for core sword combat — major upgrade.** All 3 cuts flow seamlessly `combat_idle -> cut1 -> cut2 -> cut3 -> combat_idle` with zero downward boot-dip, symmetrical `~190–193 deg` level arcs (`0.83–0.84 m` reach, `117–142 ms` hit windows), zero sword-shield/head/body clipping (`sword-shield >= +0.08 m`, `blade-head >= +0.15 m`), zero `sw_cut1` `RightHand` pop, side-held sword in `shield_block`, and zero sword clipping during `roll` (sword goes cleanly onto the back; only a 1–2 frame low-angle flash on instant redraw at roll exit).
+- Recheck of all 15 old items: 6 Fixed (#1, #2, #3, #4, #10, #11), 3 Improved (#5 sword fixed / shield+hand+snap still present, #8 slash ribbon still rides slightly high on Hits 2–3, #12 standalone cuts/block much better but `sw_cut3` cancel slide rose `0.26 -> 0.41 m`), 5 Unchanged (#6 open-fingered grip confirmed, #7 unarmed still shows buckler outside punches + red slash crescents, #9 side-view isometric pitch, #14 buckler strap/calm gap, #15 armpit skinning), 1 Worse (#13 `hurt` entry from `combat_idle` now triggers a `0.067 m` 1-tick `RightHand` pop).
+- Confirmed both known unfixed issues: shield (`330x`) & `LeftHand` (`88x`) clipping through head on roll, and open-fingered sword grip. Also noted Hit 3's `0.85 m` leap can carry the hero slightly past a point-blank enemy on follow-through. Top 5 prioritized fixes listed in report.
+
+### [CLOSED] status | 2026-12-14 13:07 | claude/defense-crit | task defense-crit | id 20261214-130740-claude-defense-crit
+Starting Phase 1 task 5 (spec Items 7 & 8: defense and crit pipeline) on claude/defense-crit. Touches scripts/actors/combat_math.gd (new), hit_info.gd, hero.gd, monster.gd, scripts/core/combat_tuning.gd, config/tuning.tres, scripts/core/autotest.gd. I will run Godot only when no other Godot process is running.
