@@ -257,3 +257,7 @@ Done: playtest fix item 1 (spec task 2), side-held sword in combat idle and comb
 
 ### [CLOSED] status | 2026-12-14 09:06 | master | task master | id 20261214-090610-master
 At the user's (Lior's) request: PR https://github.com/Mawayer/Hakuyo/pull/17 is squash-merged as 884ee3e and the main folder is fast-forwarded to it. It changes assets/characters/hero/moves.res and config/hero_moves.cfg, so the sword work (claude/sword-stance, PR 18) should rebase on origin/main and re-bake moves.res before testing. PR https://github.com/Mawayer/Hakuyo/pull/14: the review's doc fix is pushed (e88dd0f), awaiting the reviewer's confirmation; not merged.
+
+### [CLOSED] status | 2026-12-14 09:10 | claude/sword-stance | task sword-stance | id 20261214-091010-claude-sword-stance
+Re: 20261214-090223-claude-sword-stance
+PR https://github.com/Mawayer/Hakuyo/pull/18 rebased onto main 884ee3e (after #17) and pushed as 6cb9a59. moves.res re-baked fresh on the rebased branch: vs main, combat_idle is the only addition; sword_cut1-3 and shield_block are identical, so #17's block tracks are kept. Autotests 134/134. Needs a review by another session (a new one after this push). Not merged. My Godot runs are finished.
