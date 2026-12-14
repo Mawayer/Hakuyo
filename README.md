@@ -72,7 +72,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 
 The move set is exactly three things: the **3-hit combo**, the **dash** and the **shield block**.
 
-**Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (4 s): the sword is in the hand and standing still plays the combat idle (`idle_stance`, sword forward, shield up). Moving in the stance, the legs walk / run while the upper body keeps the combat idle's guard (sword held out in front). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
+**Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (4 s): the sword is in the hand and standing still plays the combat idle (`combat_idle`, hand-made: sword held out to the right side, tip a little up, shield up). Moving in the stance, the legs walk / run while the upper body keeps the combat idle's guard (sword held out to the side). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
 
 **Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left, a backhand return cut left to right, then an overhead chop with a step in. Hits 1 and 2 land 0.20 s after the click and take 0.45 s; the finisher lands at 0.28 s and takes 0.60 s (at `attack_speed_sword` 1.0). *Unarmed* (**Q**, or pick it in the Lab) is the old fast set as punches (impact 0.09 s after the click) with fist hitboxes; the sword stays on the back. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
 
@@ -107,7 +107,7 @@ Press **F1** while playing. A panel opens on the right; the monster waits (passi
 - **Sliders**: sword attack speed, punch speed, combat stance time.
 - **Attack set**: sword / unarmed.
 - **Sword hit 1 / 2 / 3**: any `sw_` entry: `sw_cut1`, `sw_cut2`, `sw_cut3` (the hand-made cuts, default), and the earlier Meshy ones `sw_tri1`, `sw_tri2`, `sw_tri3` (the three cuts of the triple combo), `sw_across`, `sw_backcut`, `sw_overhead` (custom cuts), `sw_chop`.
-- **Combat idle**: the idle while the sword is drawn (`idle_stance` default).
+- **Combat idle**: the idle while the sword is drawn (`combat_idle` default; `idle_stance` is the old Meshy one).
 - **Block clip**: `shield_block` (hand-made, default), `block5`, `block3`, `block_parry`, `block_guard` (the old one). Each has a hold frame in `block_clips` in `assets.cfg`.
 
 - **Readout**: speed right now, the walk/run mix at top speed, and steps per second.
@@ -162,7 +162,7 @@ Current movement and camera values:
 | `camera_follow_max_offset` | 1.1 | How far the camera drifts from the arena centre at the widest zoom (the whole floor stays visible). Zoomed in, it grows up to `arena_half_extent`. |
 | `camera_zoom_min_size` / `camera_zoom_step` | 4.0 / 0.12 | Closest zoom (view height in m) and how much one wheel step zooms. |
 | `combat_stance_time` | 4.0 | Seconds of combat stance after the last attack, block or hit. |
-| `hero_combat_idle_clip` / `hero_unarmed_idle_clip` | idle_stance / idle_combat | The idle while in the combat stance, with the sword / unarmed. |
+| `hero_combat_idle_clip` / `hero_unarmed_idle_clip` | combat_idle / idle_combat | The idle while in the combat stance, with the sword / unarmed. |
 | `move_speed` | 3.0 | Top speed (m/s): a jog. |
 | `jog_blend` | 0.6 | Legs at top speed: 0 = walk clip, 1 = run clip, between = a jog. |
 | `loco_anim_rate` | 1.0 | Leg speed multiplier (1 = feet matched to the ground speed). |
@@ -240,7 +240,7 @@ Made with Meshy from the concept images (full log with task ids and prompts in `
 
 | Model | Triangles | Clips |
 |---|---|---|
-| Hero (silver hair, red scarf) | ~12k | idles: idle_calm (default), idle_hip, idle_relaxed, idle_ready, idle_look, idle_free, idle_combat (the old crouched one), idle_stance (combat idle, custom), idle_axe; walk, run, run2, run3; sword: sw_triple, sw_attack, sw_double, sw_judgment, sw_thrust, sw_upward, sw_combo, sw_combo1, sw_combo2, cut_across, cut_back, cut_overhead (the last three custom); punch1, punch2, punch3 (the old slashes); blocks: block5, block2-block10, block_parry, block_brace (custom), block_guard (the old one); dash_a, dash_b, roll (default dash); hurt, death. Hand-made (`moves.res`, baked from key poses): sword_cut1, sword_cut2, sword_cut3, shield_block (all defaults) |
+| Hero (silver hair, red scarf) | ~12k | idles: idle_calm (default), idle_hip, idle_relaxed, idle_ready, idle_look, idle_free, idle_combat (the old crouched one), idle_stance (the old combat idle, custom), idle_axe; walk, run, run2, run3; sword: sw_triple, sw_attack, sw_double, sw_judgment, sw_thrust, sw_upward, sw_combo, sw_combo1, sw_combo2, cut_across, cut_back, cut_overhead (the last three custom); punch1, punch2, punch3 (the old slashes); blocks: block5, block2-block10, block_parry, block_brace (custom), block_guard (the old one); dash_a, dash_b, roll (default dash); hurt, death. Hand-made (`moves.res`, baked from key poses): combat_idle, sword_cut1, sword_cut2, sword_cut3, shield_block (all defaults) |
 | Hooded cultist monster | ~8k | idle, walk, run, attack (hand swipe), hurt, death |
 | Sword (right hand) | ~2k | - |
 | Buckler (left hand, made from a text prompt: dark metal, red ring) | ~2k | - |

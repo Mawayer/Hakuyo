@@ -469,6 +469,14 @@ func _move_tests(hero: Hero, cam: Camera3D) -> void:
 		var txt: String = lab.values_text()
 		_check(txt.contains("move_speed = %.2f" % t.move_speed) and txt.contains("jog_blend"), "Lab copy text lists the values")
 		_check(txt.contains("attack_set") and txt.contains("sword_combo") and txt.contains("hero_block_clip"), "Lab copy text includes the combat values")
+		var idle_ob: OptionButton = lab._pickers.get("hero_combat_idle_clip")
+		var idle_items := []
+		if idle_ob:
+			for i in idle_ob.item_count:
+				idle_items.append(idle_ob.get_item_text(i))
+		var idle_shown := idle_ob.get_item_text(idle_ob.selected) if idle_ob and idle_ob.selected >= 0 else ""
+		_check(idle_items.has("combat_idle") and idle_shown == t.hero_combat_idle_clip,
+				"Lab combat idle picker offers combat_idle and shows the current clip ('%s')" % idle_shown)
 		lab.toggle()
 		_check(not lab.visible and not hero.mouse_locked, "Lab closed: back to normal")
 
