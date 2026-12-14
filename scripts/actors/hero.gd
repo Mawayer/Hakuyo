@@ -32,6 +32,14 @@ const CHEST_HEIGHT := 0.55
 const SWEEP_LOG := 48  ## debug: blade poses kept for the F2 view
 ## How fast a new swing turns the hero to its aim (deg/s): 180 deg in 0.075 s.
 const ATTACK_TURN_DEG := 2400.0
+## After a roll the sword comes back into the hand this long after the roll ends (s): the
+## next pose (idle, block, a cut) blends in from the roll's low arm, and a sword in the hand
+## at once pointed at the floor for a frame or two (sword QA recheck).
+const ROLL_REDRAW_DELAY := 0.1
+## Hits 2-3 draw their slash crescent this much (m) under the blade's measured height.
+const SLASH_DROP := 0.09
+## An attack's step forward stops this far (m) short of touching a monster in its path.
+const LUNGE_STOP_GAP := 0.12
 ## Easing a hero out of a monster after a roll ended inside it (m/s).
 const GHOST_SEP_MAX := 2.5
 const GHOST_SEP_MIN := 0.6
@@ -115,6 +123,7 @@ var _ghost_dir := Vector3.ZERO
 var _blade_radius := 0.05
 var _enemy_cache: Array[Node] = []
 var _roll_tucked := false  ## the sword went on the back for a roll (see _tuck_sword_for_roll)
+var _redraw_wait := 0.0  ## seconds until the sword tucked for a roll is drawn again
 
 @onready var visual: CharacterVisual = $Visual
 @onready var aim_marker: MeshInstance3D = $AimMarker
@@ -216,8 +225,8 @@ func _physics_process(delta: float) -> void:
 	_tick_guard(delta)
 	# a punch is fists only: the shield is put away for it and back as soon as it ends
 	# (a punch chained into a block raises the shield on that same tick)
-	visual.set_shield_shown(not is_punching())
-	_tuck_sword_for_roll()
+	visual.set_shield_shown(is_sword())
+	_tuck_sword_for_roll(delta)
 	# Rolling passes through enemies both ways: the hero ignores them (mask 3) and they
 	# don't feel the hero (layer 2), so a roll never shoves a monster. A roll that ends
 	# inside one stays a "ghost" and eases only the hero out, then collides again.
@@ -255,7 +264,10 @@ func _process(delta: float) -> void:
 func enter_combat() -> void:
 	combat_time = maxf(Game.tuning.combat_stance_time, 0.1)
 	visual.set_combat_idle(true)
-	visual.set_weapon_drawn(is_sword())
+	if is_sword() and _redraw_wait > 0.0:
+		_roll_tucked = true  # just out of a roll: drawn when the wait ends (_tuck_sword_for_roll)
+	else:
+		visual.set_weapon_drawn(is_sword())
 
 
 func in_combat() -> bool:
@@ -385,6 +397,27 @@ func _accelerate(target_v: Vector3, delta: float) -> void:
 	_move_vel = _move_vel.move_toward(target_v, rate * delta)
 
 
+## How far (m) the attack's step forward may still go this tick before the hero would come
+## closer than LUNGE_STOP_GAP to a living enemy in its path: the 0.85 m finisher step from
+## point-blank range otherwise carried the hero into and past the monster (QA recheck).
+func _lunge_room(delta: float) -> float:
+	var room := _lunge_speed * delta
+	var stop := RADIUS + Monster.RADIUS + LUNGE_STOP_GAP
+	for e: Node in _enemies():
+		var m := e as Monster
+		if m == null or m.state == Monster.State.DEAD:
+			continue
+		var d := CombatMath.flat(m.global_position - global_position)
+		var along := d.dot(_lunge_dir)
+		if along <= 0.0:
+			continue
+		var side_sq := d.length_squared() - along * along
+		if side_sq >= stop * stop:
+			continue
+		room = minf(room, maxf(along - sqrt(stop * stop - side_sq), 0.0))
+	return room
+
+
 ## Enemies are persistent nodes (the monster respawns in place), so the list is cached.
 func _enemies() -> Array[Node]:
 	if _enemy_cache.is_empty() or not is_instance_valid(_enemy_cache[0]):
@@ -394,14 +427,19 @@ func _enemies() -> Array[Node]:
 
 # ================================================================ transitions
 ## The roll curls the body into a ball: a sword in the hand cut through the head and chest
-## (sword QA report), so it goes on the back for the roll and back into the hand after it,
-## if the combat stance is still on.
-func _tuck_sword_for_roll() -> void:
+## (sword QA report), so it goes on the back for the roll and back into the hand
+## ROLL_REDRAW_DELAY after it, if the combat stance is still on. An attack or block that
+## starts in that wait (enter_combat) also waits for it: only the prop waits, the blade's
+## hit line follows the hand all the time.
+func _tuck_sword_for_roll(delta: float) -> void:
 	if state == State.DASH:
+		_redraw_wait = ROLL_REDRAW_DELAY
 		if visual.weapon_drawn:
 			visual.set_weapon_drawn(false)
 			_roll_tucked = true
-	elif _roll_tucked:
+		return
+	_redraw_wait = maxf(_redraw_wait - delta, 0.0)
+	if _roll_tucked and _redraw_wait == 0.0:
 		_roll_tucked = false
 		if in_combat() and is_sword():
 			visual.set_weapon_drawn(true)
@@ -506,7 +544,7 @@ func _tick_attack(delta: float) -> Vector3:
 	var lunge := Vector3.ZERO
 	if _lunge_left > 0.0 and state_time >= _lunge_delay:
 		var frac := minf(delta, _lunge_left) / maxf(delta, 0.0001)
-		lunge = _lunge_dir * _lunge_speed * frac
+		lunge = _lunge_dir * minf(_lunge_speed * frac, _lunge_room(delta) / maxf(delta, 0.0001))
 		_lunge_left -= delta
 	var active := _blade_active(i)
 	if active and not _slash_done:
@@ -617,7 +655,12 @@ func is_sword() -> bool:
 	return Game.tuning.attack_set != "unarmed"
 
 
-## True during an unarmed attack (a punch): the shield is not held or shown then.
+## True in the short wait after a roll before the sword tucked for it is back in the hand.
+func sword_redraw_pending() -> bool:
+	return _roll_tucked and _redraw_wait > 0.0
+
+
+## True during an unarmed attack (a punch).
 func is_punching() -> bool:
 	return state == State.ATTACK and not is_sword()
 
@@ -750,6 +793,9 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	last_hit_dealt = hit.snapshot()
 	Fx.hit_feel(hit)
 	Fx.enemy_hit(target.global_position, hit)
+	if not is_sword():
+		Fx.fist_impact(contact if contact != Vector3.ZERO else target.global_position + Vector3(0, 0.55, 0),
+				hit.knock_dir, hit.is_finisher)
 	Sfx.play(&"hit_crit" if hit.is_crit or hit.is_finisher else &"hit")
 	debug_hits.append(contact)
 	if debug_hits.size() > 8:
@@ -760,14 +806,22 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 
 
 ## Slash trail drawn along the swing's measured shape (reach, arc, height, direction).
+## Punches draw none: a fist hit gets its impact burst where it lands (_land_hit).
 func _spawn_slash(i: int) -> void:
 	var finisher := i == 2
+	if not is_sword():
+		Sfx.play(&"swing")
+		return
 	var c := visual.clip(_slash_clip(i))
 	var col := Fx.COLOR_FINISHER if finisher else Fx.COLOR_RED
 	var reach: float = c.get("reach", 1.3)
 	var arc: float = c.get("arc_deg", 140.0)
 	var dir := forward().rotated(Vector3.UP, deg_to_rad(float(c.get("arc_center_deg", 0.0))))
 	var height: float = c.get("height", CHEST_HEIGHT)
+	# cuts 2-3 lean into the blow: the crescent, tilted to the camera, rode above the blade
+	# (over the hair) at the measured height (QA recheck)
+	if i > 0:
+		height -= SLASH_DROP
 	var span := float(c.get("hit_end", 0.3)) - float(c.get("hit_start", 0.1))
 	var life := clampf(span / maxf(_clip_speed(i), 0.05), 0.08, 0.4) + 0.12
 	Fx.slash(global_position + Vector3(0, height, 0), dir, reach, arc, 0.6 if finisher else 0.45, col, life,
@@ -837,7 +891,9 @@ func receive_hit(hit: HitInfo) -> StringName:
 		state = State.HURT
 		state_time = 0.0
 		combo_index = 0
-		visual.play(&"hurt", visual.speed_to_fit(&"hurt", _hurt_time), -1.0, 0.04)
+		# hurt keeps the combat idle's arms (hero_moves.cfg clip_hurt); a little more blend
+		# than 0.04 for a hit taken mid-swing (the arm comes back from the cut)
+		visual.play(&"hurt", visual.speed_to_fit(&"hurt", _hurt_time), -1.0, 0.07)
 	return &"hit"
 
 

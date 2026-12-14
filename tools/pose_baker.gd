@@ -17,12 +17,17 @@ extends Node
 ##   twist   upper body turn (deg, + = to the hero's left), spread over hips and spine
 ##   lean    forward lean (deg)                  head    extra head turn (deg, + = left)
 ##   shield_across   direction the left forearm runs (elbow to hand), default across the body
+##   lhand   left wrist position: puts the left hand there instead of placing the shield
+##           (the shield's face / shield_across still turn the hand; for the bare fists)
 ##   lfoot / rfoot   foot offset from where it stands in the base pose
 ## A move can also have its own `feet` key list ({"t", "ease", "lfoot", "rfoot"}), timed
 ## apart from the arms: steps that go with the game's lunge (the feet stay planted on the
 ## floor while the hero moves, and travel only while lifted).
 ## A move with `loop=true` is baked as a looping clip (e.g. the combat idle); its last key
 ## should repeat its first so the loop has no seam.
+## A move with `grip=1` (or -1) keeps the right hand that way round on the blade direction:
+## for a bare fist, where "blade" is the thumb's side and "edge" the knuckles, which (unlike
+## a two-edged blade's edges) must not swap.
 ## "base" = the value in the base pose (settings base_clip, the model's own idle_stance).
 ## "idle" (or a missing field on a move's first key) = the value in the rest pose: the
 ## first key of the move named by settings rest_move (the combat idle), so every move
@@ -33,6 +38,17 @@ extends Node
 ## with a WARNING when the blade or arm passes through the shield.
 ## Each arm is solved with two-bone IK; the hand is turned so the real blade / shield
 ## points where the key says; half the wrist roll goes into the forearm.
+##
+## A [clip_<name>] section re-bakes one of the model's own clips under <name> (replacing it,
+## see character_visual.gd _merge_extra_anims) with an arm held still against the body,
+## e.g. the roll, whose left arm swung the buckler and hand through the head:
+##   source     the model's clip (read from the model file, never from an earlier bake)
+##   arm        a key pose (fields as in a move; "idle" = the combat idle's first key): it
+##              places the held arms, kept in the shoulders' space (so they stay where they
+##              are against the moving body)
+##   arms       "left" (default: the shield arm) or "both" (the sword arm too)
+##   blend_in   [from, to] clip seconds: the arm goes from the clip's own pose to the held one
+##   blend_out  [from, to] clip seconds: and back (leave out to hold it to the end)
 
 const CFG := "res://config/hero_moves.cfg"
 ## Default direction the left forearm runs (elbow to hand) when a key doesn't say: across
@@ -52,6 +68,7 @@ var base := {}  # base pose values in actor space
 var rest := {}  # rest pose values (the rest_move's first key), actor space
 var _resting := false  # resolving a move that starts from the rest pose
 var _grip_sign := 0.0  # which edge of the two-edged blade the last frame used (0 = none yet)
+var _fixed_grip := 0.0  # the move's grip setting (0 = free, the two-edged blade)
 var _last_roll := {}  # forearm bone -> the hand's roll (rad, unwrapped) the frame before
 ## every baked frame so far: [hand, blade, right hand basis, _last_roll]. A clip that starts
 ## in a pose an earlier clip passed through (the rest pose, a chain pose) takes that clip's
@@ -124,10 +141,19 @@ func _run() -> void:
 		_baking = anim_name
 		var loop: bool = cfg.get_value(section, "loop", false)
 		_resting = anim_name != rest_move
+		_fixed_grip = float(cfg.get_value(section, "grip", 0.0))
 		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop))
 		_resting = false
+		_fixed_grip = 0.0
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
 		_clear_report(anim_name)
+	for section in cfg.get_sections():
+		if not String(section).begins_with("clip_"):
+			continue
+		var clip_name := String(section).substr(5)
+		_baking = clip_name
+		lib.add_animation(StringName(clip_name), _bake_clip(cfg, section))
+		_clear_report(clip_name)
 	var err := ResourceSaver.save(lib, out)
 	print("[bake] wrote %s (%s)" % [out, error_string(err)])
 	get_tree().quit(0 if err == OK else 1)
@@ -428,7 +454,7 @@ func _pose(p: Dictionary) -> void:
 	var wf := _dir_to_sk(p.face)
 	var across := _dir_to_sk(p.get("shield_across", SHIELD_ACROSS))
 	var lb := _basis_for(shield_n_h, larm_h, wf, across - wf * across.dot(wf))
-	var hand_target := _to_sk(p.shield) - lb * shield_c_h
+	var hand_target := _to_sk(p.lhand) if p.has("lhand") else _to_sk(p.shield) - lb * shield_c_h
 	_ik(bone["LeftArm"], bone["LeftForeArm"], lhand, hand_target, _dir_to_sk(p.lelbow), true)
 	_untwist(bone["LeftForeArm"], lhand)
 	_set_global_basis(lhand, lb)
@@ -453,7 +479,7 @@ func _resolve(keys: Array) -> Array:
 		var src: Dictionary = keys[k]
 		var r := {}
 		for f in ["hand", "blade", "edge", "elbow", "shield", "face", "lelbow", "drop", "step", "twist", "lean", "head",
-				"lfoot", "rfoot", "shield_across"]:
+				"lfoot", "rfoot", "shield_across", "lhand"]:
 			var v: Variant = src.get(f, null)
 			if typeof(v) == TYPE_STRING and v == "base":
 				v = base.get(f, null)
@@ -477,7 +503,7 @@ func _resolve(keys: Array) -> Array:
 		# a two-edged blade: an edge and its opposite are the same grip, so take the one that
 		# turns the hand least from the key before (else the hand spins the long way round;
 		# comparing the edges alone missed that when the blade turns a lot between keys)
-		if r.has("edge") and prev.has("edge") and r.has("blade") and prev.has("blade"):
+		if _fixed_grip == 0.0 and r.has("edge") and prev.has("edge") and r.has("blade") and prev.has("blade"):
 			var was := _frame(prev.blade, prev.edge)
 			var keep := (was.inverse() * _frame(r.blade, r.edge)).get_rotation_quaternion().get_angle()
 			var flip := (was.inverse() * _frame(r.blade, -(r.edge as Vector3))).get_rotation_quaternion().get_angle()
@@ -497,7 +523,7 @@ func _resolve(keys: Array) -> Array:
 ## front tuck in 30 ms.) Blade and edge are always held: they go with the grip.
 func _fill_between(src: Array, out: Array) -> void:
 	for f in ["hand", "elbow", "shield", "face", "lelbow", "drop", "step", "twist", "lean", "head",
-			"lfoot", "rfoot", "shield_across"]:
+			"lfoot", "rfoot", "shield_across", "lhand"]:
 		var i := 0
 		for k in range(1, out.size()):
 			if (src[k] as Dictionary).has(f):
@@ -551,7 +577,7 @@ func _sample(keys: Array, t: float) -> Dictionary:
 			continue
 		var a: Variant = k0.get(f, k1[f])
 		var b: Variant = k1.get(f, a)
-		if f in ["hand", "shield", "lfoot", "rfoot"]:
+		if f in ["hand", "shield", "lfoot", "rfoot", "lhand"]:
 			# smooth path through the keys (Catmull-Rom), so arcs stay arcs
 			out[f] = _catmull(km.get(f, a), a, b, k2.get(f, b), u)
 		elif f in ["blade", "edge", "face", "elbow", "lelbow", "shield_across"]:
@@ -608,7 +634,8 @@ func _check_clear(t: float) -> void:
 
 func _clear_report(anim_name: String) -> void:
 	var parts := []
-	for k in ["sword-shield", "arm-shield", "blade-head", "blade-body", "shield-head", "shield-body"]:
+	for k in ["sword-shield", "arm-shield", "blade-head", "blade-body", "shield-head", "shield-body",
+			"lefthand-head", "righthand-head", "buckler-head", "shield-disc-head"]:
 		if _clear.has(k):
 			parts.append("%s %+.3f@%.3f" % [k, _clear[k][0], _clear[k][1]])
 	print("[bake] clear %s: %s" % [anim_name, "  ".join(parts)])
@@ -666,6 +693,127 @@ func _verify(name: String, keys: Array) -> void:
 			rad_to_deg(got_blade.angle_to(k.blade)), got_sh.distance_to(k.shield), rad_to_deg(got_face.angle_to(k.face))])
 
 
+## The model's own clip `name`, as imported (a fresh load: the shared one may already have
+## this bake merged in under the same name).
+func _model_anim(anim_name: String) -> Animation:
+	var path: String = AssetConfig.get_value("hero", "model", "")
+	var ps := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
+	var root := ps.instantiate()
+	var out: Animation = null
+	for n in root.find_children("*", "AnimationPlayer", true, false):
+		var p := n as AnimationPlayer
+		if p.has_animation(anim_name):
+			out = p.get_animation(anim_name).duplicate(true)
+	root.free()
+	return out
+
+
+const ARM_HELD := ["LeftArm", "LeftForeArm", "LeftHand"]
+const SWORD_ARM := ["RightArm", "RightForeArm", "RightHand"]
+
+
+func _bake_clip(cfg: ConfigFile, section: String) -> Animation:
+	var src := _model_anim(String(cfg.get_value(section, "source", "")))
+	if src == null:
+		push_error("[bake] %s: no source clip" % section)
+		return Animation.new()
+	# the held arm: the key pose solved once, its local rotations kept
+	var arm_key: Variant = cfg.get_value(section, "arm", {})
+	if arm_key is String and arm_key == "idle":
+		arm_key = {"t": 0.0}  # every field missing: the rest move's first key
+	_resting = true
+	var k: Dictionary = _resolve([arm_key])[0]
+	_resting = false
+	_grip_sign = 0.0
+	_last_roll = {}
+	_pose(k)
+	var both := String(cfg.get_value(section, "arms", "left")) == "both"
+	var bones_held: Array = ARM_HELD + SWORD_ARM if both else ARM_HELD
+	var held := {}
+	for n in bones_held:
+		held[n] = sk.get_bone_pose_rotation(bone[n])
+	var length := src.length
+	var bin: Array = cfg.get_value(section, "blend_in", [0.0, 0.0])
+	var bout: Array = cfg.get_value(section, "blend_out", [length + 1.0, length + 1.0])
+	# source tracks by bone
+	var rot_tr := {}
+	var pos_tr := -1
+	for t in src.get_track_count():
+		var bn := String(src.track_get_path(t).get_concatenated_subnames())
+		if not bone.has(bn):
+			continue
+		if src.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+			rot_tr[bone[bn]] = t
+		elif src.track_get_type(t) == Animation.TYPE_POSITION_3D and bn == "Hips":
+			pos_tr = t
+	var anim := Animation.new()
+	anim.length = length
+	var tracks := {}
+	for i in sk.get_bone_count():
+		var tr := anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(tr, NodePath(_track_prefix + sk.get_bone_name(i)))
+		tracks[i] = tr
+	var hips: int = bone["Hips"]
+	var out_pos := anim.add_track(Animation.TYPE_POSITION_3D)
+	anim.track_set_path(out_pos, NodePath(_track_prefix + "Hips"))
+	var before := {}  # the source clip's own closest gaps, for the report
+	var frames := int(ceil(length * FPS))
+	for f in frames + 1:
+		var t := minf(float(f) / FPS, length)
+		_reset()
+		for i in rot_tr:
+			sk.set_bone_pose_rotation(i, src.rotation_track_interpolate(rot_tr[i], t))
+		if pos_tr >= 0:
+			sk.set_bone_pose_position(hips, src.position_track_interpolate(pos_tr, t))
+		var w := _ramp(float(bin[0]), float(bin[1]), t) * (1.0 - _ramp(float(bout[0]), float(bout[1]), t))
+		var saved := _clear
+		_clear = before
+		_check_hands(t)
+		before = _clear
+		_clear = saved
+		for n in bones_held:
+			var b: int = bone[n]
+			sk.set_bone_pose_rotation(b, sk.get_bone_pose_rotation(b).slerp(held[n], w))
+		_check_hands(t)
+		if both:
+			_check_clear(t)  # the sword is in the hand for this one
+		_check_joints(t)
+		for i in tracks:
+			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
+		anim.position_track_insert_key(out_pos, t, sk.get_bone_pose_position(hips))
+	_reset()
+	var parts := []
+	for key in before:
+		parts.append("%s %+.3f@%.3f" % [key, before[key][0], before[key][1]])
+	print("[bake] %s: from %s (%.2f s), %s held from %.2f s" % [_baking, src.resource_name, length,
+			"both arms" if both else "left arm", float(bin[0])])
+	print("[bake] clear %s as the model has it: %s" % [_baking, "  ".join(parts)])
+	return anim
+
+
+## 0 before `from`, 1 from `to` on, smooth in between (a step at `from` when to <= from).
+static func _ramp(from: float, to: float, t: float) -> float:
+	if to <= from:
+		return 1.0 if t >= from else 0.0
+	return smoothstep(from, to, t)
+
+
+## The hands and the shield against the head, as qa_run.gd checks them (the sword is on the
+## back in a roll, so the blade is not checked): gap > 0 = clear.
+func _check_hands(t: float) -> void:
+	var xf := sk.global_transform
+	var ha := xf * _g(bone["Head"]).origin
+	var hb := xf * _g(bone["head_end"]).origin
+	var hc := ha.lerp(hb, 0.5)
+	var hr := ha.distance_to(hb) * 0.5
+	for n in ["LeftHand", "RightHand"]:
+		_clear_min(n.to_lower().replace("hand", "") + "hand-head", (xf * _g(bone[n]).origin).distance_to(hc) - hr * 0.75, t)
+	var sd := vis.shield_disc()
+	if not sd.is_empty():
+		_clear_min("buckler-head", (sd[0] as Vector3).distance_to(hc) - hr * 0.8, t)
+		_clear_min("shield-disc-head", Hitbox.point_disc_dist(hc, sd[0], sd[1], sd[2]) - hr, t)
+
+
 func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
 	var keys := _resolve(raw_keys)
 	var feet := []
@@ -679,7 +827,7 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
 	if "--verify" in OS.get_cmdline_user_args():
 		_verify(str(raw_keys.size()), keys)
 	var length := float(keys[-1].t)
-	_grip_sign = 0.0
+	_grip_sign = _fixed_grip
 	_last_arm = {}
 	_last_roll = {}
 	var anim := Animation.new()

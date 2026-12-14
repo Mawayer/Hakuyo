@@ -467,7 +467,9 @@ func _mon_invariants() -> void:
 		var in_hand := v.weapon_prop.get_parent() == v.weapon_holder
 		if in_hand != v.weapon_drawn:
 			_find("bug", "hero", "sword parent disagrees with weapon_drawn", _hctx())
-		if hero.is_sword() and (hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK) and not in_hand:
+		# (just out of a roll the sword comes back a moment later: hero.ROLL_REDRAW_DELAY)
+		if hero.is_sword() and (hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK) and not in_hand \
+				and not hero.sword_redraw_pending():
 			_find("bug", "hero", "attacking / blocking with the sword on the back", _hctx())
 		if not hero.is_sword() and in_hand:
 			_find("bug", "hero", "unarmed set with the sword in the hand", _hctx())

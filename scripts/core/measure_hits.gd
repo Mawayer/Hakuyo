@@ -356,12 +356,19 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 			["combat_front", -135.0, true, &""], ["combat_side", -45.0, true, &""], ["combat_back", 45.0, true, &""],
 			["block_front", -135.0, true, &"block"], ["block_side", -45.0, true, &"block"],
 			["walk_front", -135.0, false, &"walk"], ["combat_walk_front", -135.0, true, &"walk"],
-			["combat_walk_side", -45.0, true, &"walk"], ["combat_walk_back", 45.0, true, &"walk"]]
+			["combat_walk_side", -45.0, true, &"walk"], ["combat_walk_back", 45.0, true, &"walk"],
+			["guard_front", -135.0, false, &""], ["guard_side", -45.0, false, &""], ["guard_back", 45.0, false, &""],
+			["guard_walk_front", -135.0, false, &"walk"]]
 	for j in jobs:
+		# guard_*: the unarmed set (bare fists, no buckler)
+		var unarmed := String(j[0]).begins_with("guard")
+		Game.tuning.attack_set = "unarmed" if unarmed else "sword"
+		hero.apply_anim_choices()
 		hero.facing_yaw = deg_to_rad(float(j[1]))
 		hero.rotation.y = hero.facing_yaw
 		vis.set_weapon_drawn(j[2])
-		vis.set_combat_idle(j[2], true)
+		vis.set_shield_shown(not unarmed)
+		vis.set_combat_idle(j[2] or unarmed, true)
 		if j[3] == &"":
 			vis.locomote(0.0, 1.0, 0.0)
 		elif j[3] == &"walk":  # mid-stride: the walk blend point, legs at normal speed
@@ -380,6 +387,7 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 		var cx := img.get_width() / 2
 		var cy := img.get_height() / 2 - 40
 		img.get_region(Rect2i(cx - 300, cy - 380, 600, 640)).save_png(dir.path_join("pose_%s.png" % j[0]))
+	Game.tuning.attack_set = "sword"
 
 
 ## Close-ups of the hands (--hand-shots=<dir>): the sword grip and the left hand in the

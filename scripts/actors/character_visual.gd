@@ -175,8 +175,14 @@ func play(logical: StringName, speed := 1.0, from := -1.0, blend := 0.08, restar
 func locomote(blend_pos: float, speed := 1.0, blend := 0.15) -> void:
 	if tree == null:
 		return
+	# setting off from standing (or out of an action straight into a walk): the walk
+	# starts on the step that keeps a foot under the body (assets.cfg walk_start_phase)
+	var setting_off := blend_pos > WALK_START_POS and (not _in_loco or _loco_pos <= WALK_START_POS)
+	if setting_off and _walk_start_phase >= 0.0 and gait_cycle > 0.0:
+		tree.set("parameters/loco_seek/seek_request", _walk_start_phase * gait_cycle)
+		_begin_pose_blend(minf(blend, WALK_START_BLEND) if _in_loco else blend)
 	# a jump of the blend position (not the hero's smooth speed-driven changes) is blended
-	if not _in_loco or absf(blend_pos - _loco_pos) > 0.3:
+	elif not _in_loco or absf(blend_pos - _loco_pos) > 0.3:
 		_begin_pose_blend(blend)
 	_loco_pos = blend_pos
 	tree.set("parameters/loco/blend_position", blend_pos)
@@ -300,6 +306,13 @@ func seek_action(t: float) -> void:
 ## the feet in step instead of shuffling.
 var gait_cycle := 0.0
 var _gait_scale := [1.0, 1.0, 1.0]
+## Where in the walk cycle (0-1) a walk from standing starts: assets.cfg walk_start_phase,
+## a phase with one foot planted under the hips and the other already lifting, so the
+## planted foot stays put as the body moves off instead of the standing pose's feet
+## sliding along (QA: 0.4-0.7 m slides on setting off). -1 = off (the cycle runs on).
+var _walk_start_phase := -1.0
+const WALK_START_POS := 0.05  ## loco blend position under which the character is standing
+const WALK_START_BLEND := 0.1  ## seconds: standing pose -> first step
 
 
 func _sync_gait() -> void:
@@ -310,6 +323,7 @@ func _sync_gait() -> void:
 	var wl := anim_player.get_animation(w.animation).length
 	var rl := anim_player.get_animation(r.animation).length
 	gait_cycle = (wl + rl) * 0.5
+	_walk_start_phase = float(AssetConfig.get_value(config_section, "walk_start_phase", -1.0))
 	var phases: Dictionary = AssetConfig.get_value(config_section, "loco_phase", {})
 	var wp: float = phases.get(String(w.animation), 0.0)
 	var rp: float = phases.get(String(r.animation), wp)
@@ -725,8 +739,10 @@ func _build_tree() -> void:
 		_loco.add_blend_point(an, float(i), -1, pts[i])
 	_sync_gait()
 	bt.add_node(&"loco", _loco, Vector2(0, 0))
+	bt.add_node(&"loco_seek", AnimationNodeTimeSeek.new(), Vector2(100, 0))
 	bt.add_node(&"loco_speed", AnimationNodeTimeScale.new(), Vector2(200, 0))
-	bt.connect_node(&"loco_speed", 0, &"loco")
+	bt.connect_node(&"loco_seek", 0, &"loco")
+	bt.connect_node(&"loco_speed", 0, &"loco_seek")
 	# combat upper body: while the combat stance is on, the spine, arms and head come from
 	# the combat idle (sword held ready) and only the legs and hips walk / run
 	_upper_anim = AnimationNodeAnimation.new()
