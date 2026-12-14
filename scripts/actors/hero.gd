@@ -95,6 +95,7 @@ var _pending_sweep := []
 var _ghost_dir := Vector3.ZERO
 var _blade_radius := 0.05
 var _enemy_cache: Array[Node] = []
+var _roll_tucked := false  ## the sword went on the back for a roll (see _tuck_sword_for_roll)
 
 @onready var visual: CharacterVisual = $Visual
 @onready var aim_marker: MeshInstance3D = $AimMarker
@@ -175,6 +176,7 @@ func _physics_process(delta: float) -> void:
 	# a punch is fists only: the shield is put away for it and back as soon as it ends
 	# (a punch chained into a block raises the shield on that same tick)
 	visual.set_shield_shown(not is_punching())
+	_tuck_sword_for_roll()
 	# Rolling passes through enemies both ways: the hero ignores them (mask 3) and they
 	# don't feel the hero (layer 2), so a roll never shoves a monster. A roll that ends
 	# inside one stays a "ghost" and eases only the hero out, then collides again.
@@ -350,6 +352,20 @@ func _enemies() -> Array[Node]:
 
 
 # ================================================================ transitions
+## The roll curls the body into a ball: a sword in the hand cut through the head and chest
+## (sword QA report), so it goes on the back for the roll and back into the hand after it,
+## if the combat stance is still on.
+func _tuck_sword_for_roll() -> void:
+	if state == State.DASH:
+		if visual.weapon_drawn:
+			visual.set_weapon_drawn(false)
+			_roll_tucked = true
+	elif _roll_tucked:
+		_roll_tucked = false
+		if in_combat() and is_sword():
+			visual.set_weapon_drawn(true)
+
+
 func _enter_move() -> void:
 	state = State.MOVE
 	state_time = 0.0
