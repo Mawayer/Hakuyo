@@ -9,8 +9,12 @@ extends Resource
 @export var camera_yaw_deg := 45.0
 ## Distance of the camera from its ground target (does not change framing in ortho).
 @export var camera_distance := 30.0
-## Orthographic view height in metres. Smaller = closer.
+## Orthographic view height in metres at the widest zoom (the wheel can't zoom out past it).
 @export var camera_ortho_size := 9.4
+## View height a game starts at (m), between camera_zoom_min_size and camera_ortho_size.
+## 8.272 = "Balanced" from Astra's camera study (brief 02), Lior's pick: one wheel step
+## in from the widest view. A zoom the player saved replaces it until this value changes.
+@export var camera_start_size := 8.272
 ## Higher = camera catches up faster.
 @export var camera_follow_smoothing := 6.0
 ## How far (m) the camera may drift from the arena centre while following the hero
