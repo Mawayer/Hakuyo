@@ -361,6 +361,14 @@ func reset_arena_stats() -> void:
 
 
 ## Applies the idle / run / dash clips chosen in tuning (the Movement Lab changes them live).
+## The combat idle for the equipped weapon: the sword's guard, the pike's level guard, or fists.
+func combat_idle_clip() -> String:
+	var t := Game.tuning
+	if is_pike():
+		return t.hero_pike_idle_clip
+	return t.hero_combat_idle_clip if is_sword() else t.hero_unarmed_idle_clip
+
+
 func apply_anim_choices() -> void:
 	visual.set_weapon_shown(_has_sword)  # without the sword it isn't even on his back
 	_show_shield()
@@ -377,7 +385,7 @@ func apply_anim_choices() -> void:
 	for n in ["sword_cut1", "sword_cut2", "sword_cut3", "spin_sweep"]:
 		var logical := "spin" if n == "spin_sweep" else "sw_cut" + String(n).right(1)
 		visual.override_clip(StringName(logical), ("solo_" if solo else "") + String(n))
-	visual.set_combat_idle_clip("solo_combat_idle" if solo else (t.hero_combat_idle_clip if is_sword() else t.hero_unarmed_idle_clip))
+	visual.set_combat_idle_clip("solo_combat_idle" if solo else combat_idle_clip())
 	visual.set_loco_clip(2, "solo_run" if solo and t.hero_run_clip == "run" else t.hero_run_clip)
 	visual.set_weapon_drawn(combat_time > 0.0 and is_sword())
 	var dash_table: Dictionary = AssetConfig.get_value("hero", "dash_clips", {})
