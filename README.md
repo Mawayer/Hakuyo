@@ -9,10 +9,11 @@ one small arena. The only goal of this build is how **combat plays and feels**.
 | File | What it does |
 |---|---|
 | `run_game.bat` | Double-click to play. |
+| `run_crossing.bat` | Double-click to play **The Unwritten Crossing**, the standalone dusk-ferry trial (see "The Unwritten Crossing" below). Same as `run_game.bat -- --crossing`. |
 | `run_editor.bat` | Opens the project in the Godot editor. |
 | `run_benchmark.bat` | About 70 s, fullscreen: the hero plays itself (autopilot, god mode) for 30 s at Low and 30 s at Medium with VSync off, then prints average FPS, 1% low FPS and worst frame time (also saved to `benchmark_last.txt`). Don't touch mouse or keyboard while it runs. |
 
-All three files have a **`GODOT_PATH`** line at the top with the full path to Godot 4.8:
+The BAT files have a **`GODOT_PATH`** line at the top with the full path to Godot 4.8:
 
 ```
 C:\Users\lioro\OneDrive\Desktop\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe
@@ -26,7 +27,10 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 257 automatic checks (gear: fists, sword, shield, the equipment screen, movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 288 automatic checks (gear: fists, sword, shield, the equipment screen, movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--crossing` | Launches The Unwritten Crossing trial instead of the combat arena (Low quality, painted ferry court). `--classic` is the default and is accepted for clarity. |
+| `--probe-trial` | Headless check of the Crossing (20 checks: equipment and controls keys, F3 panel, no block without a shield, Q/E/Space, idle fall, R restart). Implies `--crossing`; run it with `--headless --fixed-fps 60`. |
+| `--crossing --autopilot --trial-check --album` | The autopilot plays the Crossing without god mode and fails unless it wins; `--album` saves normal-zoom screenshots to `build/`. |
 | `--measure-hits` | Re-measures the attack clips (hit windows, reach, arc, the monster's hand path with its lunge) and writes them into `config/assets.cfg`. Run it after changing an attack clip, its `impact` time or the lunge. |
 | `--measure-hits --measure-shots=<dir>` | Also saves F2-view frames through every swing (sword cuts with the sword in hand, punches, the monster swipe). |
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
@@ -55,13 +59,15 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Right mouse (hold) | Shield block (needs the shield equipped): the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP), the feet stay planted, and the shield recoils. The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). Remembered between runs. The camera follows the hero further when zoomed in |
 | Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll. It passes through the monster without pushing it; a roll that ends inside the monster eases the hero out (the monster stays put). Nothing cuts a roll short: an attack or block pressed during it starts as the roll ends (if pressed in its last 0.25 s). 0.45 s cooldown (the pip under the HP bar) |
-| Q | Switch the attack set: sword / unarmed (punches). Works when the hero is free (not mid-move) |
+| Q | Switch the attack set: sword / unarmed (punches). Works when the hero is free (not mid-move). In the Crossing trial Q is **Crescent** instead |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
 | F2 | Hitbox view: body capsules (white hero, violet monster; cyan = invulnerable), the live blade (yellow), the blade's swept path for the last swing (red), the monster's hand (pink), yellow crosses where hits landed; green arrow = facing, pink ring = aim point |
-| F3 | Arena stats panel: live combat numbers and editable stats, with FPS, frame time, draw calls and triangles (outside the arena: the performance lines only) |
+| F3 | Stats panel: live combat numbers and editable stats, with FPS, frame time, draw calls and triangles. In the combat arena and the Crossing trial (elsewhere: the performance lines only) |
+| H | Controls panel: every key, grouped (movement, combat, game, stats / debug). Toggles on and off; it shows the keys of the mode you are in. The line at the bottom of the screen keeps only the basics |
+| T | Monster spawner (combat arena only): 1-4 pick a type, `,` and `.` change the count (1-8), G spawns, X clears the spawned ones; the mouse works on the panel too. At most 12 enemies. Caster, Summoner and Boss are their own models on the cultist melee AI, with placeholder stats |
 | F4 | Quality: Medium (outline, MSAA 2x) / Low (no outline, no MSAA, 0.75 render scale) |
 | F6 | Reload `config/tuning.tres` without restarting |
 | F7 | Monster passive on/off (never attacks) |
@@ -118,14 +124,14 @@ Press **F1** while playing. A panel opens on the right; the monster waits (passi
 - **Readout**: speed right now, the walk/run mix at top speed, and steps per second.
 - **Save** writes the values into `config/tuning.tres` (the new defaults). **Copy values** puts a short text block on the clipboard: paste it to me and I'll set exactly that. **Reset** goes back to the values the game started with.
 
-How the jog works: legs blend from idle to walk to run with speed. At top speed the blend sits at `jog_blend` between the walk clip (0) and the run clip (1); 0.6 = 40% walk + 60% run. Walk and run are stretched to one shared step cycle and offset so the same foot lands at the same moment (measured per clip, `loco_phase` in `assets.cfg`), so the mix is a clean jog, not shuffling feet. `--gait-check` measures this: a 50/50 mix keeps 96-112% of the average stride for all three run clips (deliberately out of step it drops to 22-53%). The legs' speed follows the ground speed (`loco_anim_rate` multiplies it).
+How the jog works: legs blend from idle to walk to run with speed. At top speed the blend sits at `jog_blend` between the walk clip (0) and the run clip (1); 1.0 = the run clip (0.6 = 40% walk + 60% run was the default until the Dec 15 playtest, when top speed dropped from 3.0 to 2.1 m/s: the feet stay matched to the ground, so legs step at 1.46 x the clips' pace instead of 2.62 x). Walk and run are stretched to one shared step cycle and offset so the same foot lands at the same moment (measured per clip, `loco_phase` in `assets.cfg`), so the mix is a clean jog, not shuffling feet. `--gait-check` measures this: a 50/50 mix keeps 96-112% of the average stride for all three run clips (deliberately out of step it drops to 22-53%). The legs' speed follows the ground speed (`loco_anim_rate` multiplies it).
 
 ## Arena stats panel (F3)
 
-Combat arena only. The left column is the hero, the right one the enemy (pick one, or "Apply edits to all"), with the performance lines above it. The game keeps running: clicks on a panel belong to it, clicks elsewhere attack and block.
+Combat arena and the Crossing trial. The left column is the hero, the right one the enemy (pick one, or "Apply edits to all"), with the performance lines above it. The game keeps running: clicks on a panel belong to it, clicks elsewhere attack and block.
 
 - **Readouts:** HP, guard meter, state and clip, block, attack / Defense, and the last hit taken and dealt (raw, after Defense, what reached HP or the guard meter, crit, blocked).
-- **Hero:** HP, max HP, attack scale, Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed.
+- **Hero:** HP, max HP, attack scale, attack speed (a multiplier on swing and combo speed), Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed.
 - **Enemy:** HP, max HP, attack, Defense, Crit Rate, Crit Damage, move speed; respawn and passive buttons.
 - **Session only:** nothing is written to `config/tuning.tres`. Edits survive a restart and F6, and are gone when the game closes. **Reset Defaults** goes back to the tuning values.
 - While the Movement Lab (F1) is open, the enemy column is hidden so the two don't overlap.
@@ -178,8 +184,8 @@ Current movement and camera values:
 | `camera_zoom_min_size` / `camera_zoom_step` | 4.0 / 0.12 | Closest zoom (view height in m) and how much one wheel step zooms. |
 | `combat_stance_time` | 4.0 | Seconds of combat stance after the last attack, block or hit. |
 | `hero_combat_idle_clip` / `hero_unarmed_idle_clip` | combat_idle / fist_guard | The idle while in the combat stance, with the sword / unarmed. |
-| `move_speed` | 3.0 | Top speed (m/s): a jog. |
-| `jog_blend` | 0.6 | Legs at top speed: 0 = walk clip, 1 = run clip, between = a jog. |
+| `move_speed` | 2.1 | Top speed (m/s): a jog (3.0 before the Dec 15 playtest). |
+| `jog_blend` | 1.0 | Legs at top speed: 0 = walk clip, 1 = run clip, between = a jog. |
 | `loco_anim_rate` | 1.0 | Leg speed multiplier (1 = feet matched to the ground speed). |
 | `hero_idle_clip` / `hero_run_clip` / `hero_dash_clip` | idle_calm / run / roll | Which clips are used (the Lab's pickers). |
 | `acceleration` / `deceleration` | 32 / 45 | How snappy starting and stopping feel. |
@@ -270,6 +276,17 @@ Made with Meshy from the concept images (full log with task ids and prompts in `
 
 Nothing from the planned clip list is missing. All clips play in place: root motion is removed at load and the code moves the characters, so distances always match the tuning values. The roll plays its tumble (0.25-1.6 s of the clip) stretched to the roll time plus recovery, the hurt clip to the hurt time, and attack clips play at their set's speed (timing from the clip entries in `assets.cfg`).
 
+## The Unwritten Crossing (`--crossing`)
+
+A standalone, non-canon combat trial that sits beside the classic arena: `run_crossing.bat`, or `run_game.bat -- --crossing`. The combat arena stays the default and is what `--autotest` and the QA run use. Nothing in the Crossing carries over to the campaign; its painted court, synthesized score and Haru's trial lines are placeholder material (`assets/SOURCES.md`) and not canon (D1 to D103 are). The ending line follows D98 and keeps D17's reveal for Chapter 1.
+
+- **What it is:** one painted dusk ferry court (`assets/environment/crossing.png` with `shaders/crossing.gdshader`) seen by a fixed -25° / 8.2 m orthographic camera, three masked-cultist rounds (255 / 310 / 360 HP), red unblockable toll circles to roll out of, and three gold seals to walk onto (the nameboard goes `- - - -` to `H A R U`, D99). It is a camera-baked 2D plate, so it works only for this fixed camera and cannot be reused for scrolling areas.
+- **Moves that exist only here:** hold LMB chains the sword combo; **Q Crescent** is a ranged wave with an 11-key wind-up (roll before it is released to cancel at no cost); **E Shield Counter** is available 1.5 s after a block (4 s cooldown): a 0.35 m clamped step, 1.85 m / 105° reach, 1.5 s stun, and it can be cancelled into a roll (0.28 s), an attack or block (0.34 s) or a move (0.38 s). Crescent and Counter roll the hero's crit and count toward the combo. Rounds 2 and 3 use a `committed_swipe` wind-up that ordinary combo hits can't interrupt. A small trial-only MP reserve (30, +2/s, +1 per melee hit) pays for Crescent.
+- **Blocking needs the shield (D103):** with the shield off on the I screen the Crossing hides its guard hints and E does nothing.
+- **Readability:** a 4x4 Bayer screen-door fade makes the Ward see-through when an enemy stands in front of her; "Blocked" no longer overlaps the enemy HP bar.
+- **Performance (1080p Low, VSync off, 30 s, i3-1115G4 / Intel UHD):** about 140 to 151 FPS average, 85 to 98 FPS 1% low, 47 draw calls at its peak (the arena has 46; the budget is 150). The trial's HUD (`scripts/crossing/ledger.gd`) is one batched mesh plus cached text, its telegraph, seal and arc shaders are prewarmed behind the opening curtain, and Low renders 3D at 0.75 as in the arena.
+- **Keys:** the Crossing blocks the arena's debug keys (F1, F6 to F10, `[`, `]`); F3 is the stats panel, which edits the hero live (attack speed too). `I` gear, `M` mute, `R` retry, `F4` quality, `H` all keys.
+
 ## Project layout
 
 ```
@@ -279,10 +296,13 @@ assets/       characters (hero.glb, monster.glb), props (sword.glb, buckler.glb)
 references/   concept images (hero, monster, sword, arena framing)
 scenes/       main.tscn and actor/FX scenes
 scripts/      core/ (game, time manager, camera, fx, sfx, benchmark, autotest, measure_hits),
-              actors/ (hero, monster, character visual, hitbox, hitbox debug view), ui/ (hud, movement lab)
-shaders/      floor grid, background gradient, toon, outline, slash arc, ring, telegraph, blob shadow
+              actors/ (hero, monster, character visual, hitbox, hitbox debug view), ui/ (hud, movement lab, controls panel, monster spawner),
+              crossing/ (the Unwritten Crossing trial and its HUD)
+shaders/      floor grid, background gradient, toon, outline, slash arc, ring, telegraph, blob shadow,
+              crossing (painted court), seal
 tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (gait phase of each clip),
-              pose_baker.gd (bakes the hand-made moves from config/hero_moves.cfg)
+              pose_baker.gd (bakes the hand-made moves from config/hero_moves.cfg),
+              ferry_audio.gd (synthesizes the Crossing's placeholder score), crossing_checks.gd (the --probe-trial checks)
 ```
 
 ## Build log
@@ -315,7 +335,7 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 
 ## Acceptance checklist
 
-Checked automatically (`--autotest`, 250 checks, all passing) or by the benchmark:
+Checked automatically (`--autotest`, 288 checks, all passing) or by the benchmark:
 
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets
@@ -327,7 +347,7 @@ Checked automatically (`--autotest`, 250 checks, all passing) or by the benchmar
 - [x] Plain block: a hit from the front is blocked (it comes off the guard meter, not HP) with no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
 - [x] Arc blocking with the real swipe: facing it or turned 45° = blocked; turned 100° = hit; back to it = hit
 - [x] Only attack, dash and block exist: no skills on Q/E/R (`Q` is a debug switch of the attack set), no mana, no stunned state
-- [x] Top speed 3.0 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
+- [x] Top speed 2.1 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
 - [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a rolling hero; its floor warning matches the real reach
 - [x] Hurt i-frames prevent stun-lock
 - [x] Monster chases, shows the telegraph during the wind-up, and its real attack hits an idle hero

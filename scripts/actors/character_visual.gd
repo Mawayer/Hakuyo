@@ -119,6 +119,12 @@ func set_flash(v: float) -> void:
 		g.set_instance_shader_parameter("flash", v)
 
 
+## The crossing camera looks through a foreground echo to keep the Ward visible.
+func set_screen_door(amount: float) -> void:
+	for g in _geoms:
+		g.set_instance_shader_parameter("screen_door", amount)
+
+
 func set_dissolve(v: float) -> void:
 	for g in _geoms:
 		g.set_instance_shader_parameter("dissolve", v)

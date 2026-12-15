@@ -52,3 +52,7 @@ func play(event: StringName, _at := Vector3.ZERO, volume_db := 0.0, pitch_var :=
 	p.volume_db = volume_db + float(VOLUME.get(String(event), 0.0))
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	p.play()
+
+func _exit_tree() -> void:
+	for player in _players:
+		player.stop()
