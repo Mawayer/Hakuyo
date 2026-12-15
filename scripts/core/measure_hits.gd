@@ -561,6 +561,19 @@ func _measure(actor: Node3D, vis: CharacterVisual, logical: StringName, segment:
 	while b < last_k and speed[b + 1] >= peak * POST_FRACTION and (not outward_only or radial.call(b + 1) >= radial.call(b) - 0.002):
 		b += 1
 	var peak_k := ki
+	# a multi-hit move (the pike's piercing stretch): its stabs are authored as "hits"
+	# sub-windows, so the hit spans them all; each stab must reach out (printed)
+	if c.has("hits"):
+		var hits: Array = c.hits
+		a = clampi(int(round(float(hits[0][0]) * RATE)), 0, n - 1)
+		b = clampi(int(round(float(hits[-1][1]) * RATE)), a, n - 1)
+		var line := ""
+		for w: Array in hits:
+			var far := 0.0
+			for k in range(clampi(int(round(float(w[0]) * RATE)), 0, n - 1), clampi(int(round(float(w[1]) * RATE)), 0, n - 1) + 1):
+				far = maxf(far, Vector2(tips[k].x, tips[k].z).length())
+			line += " %.2f" % far
+		print("[measure] %-8s %-7s stabs reach (m):%s" % [actor.name, logical, line])
 	# shape of the cut inside [a, b]
 	var reach := 0.0
 	var reach_k := a

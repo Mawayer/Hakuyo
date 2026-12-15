@@ -1360,6 +1360,16 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 		# just inside the tip's reach -> hit
 		var hit_in := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mr - 0.12))
 		_check(hit_in, "%s hits a body 0.12 m inside the reach" % cname)
+		if job[0] == "pike" or (job[0] == "sword" and i == 2):
+			# how many times one swing hits a body in easy reach: the pike's piercing stretch
+			# stabs 3 times (only the last a finisher that knocks back), everything else once
+			var log := await _hero_swing_log(hero, monster, cam, i, dir * (reach * 0.8))
+			var want := 3 if cname == "pk_thrust3" else 1
+			var fin := log.map(func(h: Dictionary) -> bool: return h.finisher)
+			var ok := log.size() == want
+			if want == 3 and ok:
+				ok = fin == [false, false, true] and float(log[0].knockback) == 0.0 and float(log[2].knockback) > 0.0
+			_check(ok, "%s lands %d hit(s) in one swing (got %d, finisher %s)" % [cname, want, log.size(), fin])
 		# just past it -> miss
 		# the reach above is the farthest tip *sample*; a fast tip (the chop: ~0.23 m a tick)
 		# can pass a little further between samples, so "past" allows 0.18 m
@@ -1452,6 +1462,25 @@ func _hero_swing(hero: Hero, monster: Monster, cam: Camera3D, i: int, mon_pos: V
 	return tips
 
 
+## Every hit one swing lands (HitInfo snapshots), in order.
+func _hero_swing_log(hero: Hero, monster: Monster, cam: Camera3D, i: int, mon_pos: Vector3) -> Array:
+	await _place_for_swing(hero, monster, cam, mon_pos)
+	monster.hp = monster.max_hp
+	var log := []
+	var n0 := hero.combo_count
+	hero._start_attack(i)
+	for k in 3 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if hero.combo_count > n0:
+			n0 = hero.combo_count
+			log.append(hero.last_hit_dealt.duplicate())
+		if hero.state != Hero.State.ATTACK:
+			break
+	hero.aim_override_on = false
+	TimeManager.clear_all()
+	return log
+
+
 func _hero_swing_hits(hero: Hero, monster: Monster, cam: Camera3D, i: int, mon_pos: Vector3) -> bool:
 	await _place_for_swing(hero, monster, cam, mon_pos)
 	var hp0 := monster.hp
@@ -1516,6 +1545,7 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 	vis.tree.active = false
 	ap.active = true
 	_combo_pose_checks(hero, vis, inv, "sword")
+	var sword_total := hero.attack_times(0)[1] + hero.attack_times(1)[1] + hero.attack_times(2)[3]
 	# the pike (a second weapon, equipped on the I screen): its own three thrusts, the same rules,
 	# and its butt (0.36 m behind the hand) stays off the floor and out of the head
 	var eq := Game.Equipment
@@ -1523,6 +1553,13 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 	hero._sync_weapons()
 	_check(vis.weapon_section == &"prop_pike" and hero.is_pike() and Array(hero.combo_entries()) == ["pk_thrust1", "pk_thrust2", "pk_thrust3"],
 			"with the pike equipped the combo is its three thrusts (%s)" % [hero.combo_entries()])
+	# heavy and deliberate: every thrust lands 0.30 s or more after the click, and the
+	# combo takes longer than the sword's (whose times were read above, sword equipped)
+	var pike_times := [hero.attack_times(0), hero.attack_times(1), hero.attack_times(2)]
+	var pike_total: float = pike_times[0][1] + pike_times[1][1] + pike_times[2][3]
+	_check(pike_times.all(func(a: PackedFloat32Array) -> bool: return a[0] >= 0.3) and pike_total > sword_total + 0.8,
+			"the pike thrusts land %.2f / %.2f / %.2f s after the click; its combo takes %.2f s (the sword's %.2f s)" % [
+			pike_times[0][0], pike_times[1][0], pike_times[2][0], pike_total, sword_total])
 	_combo_pose_checks(hero, vis, inv, "pike")
 	var lowb := INF
 	var headb := INF

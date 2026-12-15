@@ -155,6 +155,9 @@ var _has_shield := false
 var _weapon := &""
 var _hit_set := {}
 var _slash_done := false
+## Which of the clip's "hits" sub-windows the blade is in (-1: none yet). A multi-hit move
+## (the pike's piercing finisher) can hit the same enemy once in each window.
+var _sub_hit := -1
 var _lunge_dir := Vector3.ZERO
 var _lunge_speed := 0.0
 var _lunge_left := 0.0
@@ -1012,6 +1015,7 @@ func _start_attack(i: int) -> void:
 	_left_trail.clear()
 	_hit_set.clear()
 	_slash_done = false
+	_sub_hit = -1
 	_prev_blade = PackedVector3Array()
 	debug_sweep.resize(0)
 	if _blade_trail:
@@ -1026,11 +1030,12 @@ func _start_attack(i: int) -> void:
 	_attack_yaw = yaw_of(dir) - _aim_off
 	_attack_turning = true
 	_lunge_dir = dir
-	var lt: float = _arr(&"lunge_time", i)
+	# a clip entry may set its own step ("lunge" m in "lunge_time" s), else the set's arrays
+	var lt := float(c.get("lunge_time", _arr(&"lunge_time", i)))
 	# the step forward arrives together with the blow
 	_lunge_delay = maxf(attack_times(i)[0] - lt - 0.03, 0.0)
 	_lunge_left = lt
-	_lunge_speed = _arr(&"lunge_distance", i) / maxf(lt, 0.01)
+	_lunge_speed = float(c.get("lunge", _arr(&"lunge_distance", i))) / maxf(lt, 0.01)
 	_move_vel = Vector3.ZERO
 	visual.play(_slash_clip(i), _clip_speed(i), -1.0, 0.035 if role == Role.SWORDSMAN else (0.08 if is_sword() else 0.04))
 
@@ -1120,6 +1125,10 @@ func _tick_attack(delta: float) -> Vector3:
 		lunge = _lunge_dir * minf(_lunge_speed * frac, _lunge_room(delta) / maxf(delta, 0.0001))
 		_lunge_left -= delta
 	var active := _blade_active(i)
+	var sub := _sub_window(i)
+	if sub >= 0 and sub != _sub_hit:
+		_sub_hit = sub
+		_hit_set.clear()  # a new stab of a multi-hit move: every enemy can be hit again
 	if active and not _slash_done:
 		_slash_done = true
 		_spawn_slash(i)
@@ -1347,9 +1356,26 @@ func attack_times(i: int) -> PackedFloat32Array:
 	return PackedFloat32Array([(imp - st) / sp, (minf(ch, e) - st) / sp, (minf(mc, e) - st) / sp, (e - st) / sp])
 
 
-## True while the blade (or fist) is inside the clip's measured hit window (clip time).
+## The index of the clip's "hits" sub-window the clip time is in, or -1 (outside them, or
+## no "hits" in the entry). "hits" lists [from, to] clip seconds, one per stab.
+func _sub_window(i: int) -> int:
+	var c := visual.clip(_slash_clip(i))
+	if not c.has("hits") or not visual.has_anims() or visual.current_clip() != _slash_clip(i):
+		return -1
+	var ct := visual.current_time()
+	var hits: Array = c.hits
+	for k in hits.size():
+		if ct >= float(hits[k][0]) and ct <= float(hits[k][1]):
+			return k
+	return -1
+
+
+## True while the blade (or fist) is inside the clip's measured hit window (clip time), or,
+## for a multi-hit entry, inside one of its "hits" sub-windows.
 func _blade_active(i: int) -> bool:
 	var c := visual.clip(_slash_clip(i))
+	if c.has("hits") and visual.has_anims():
+		return _sub_window(i) >= 0
 	if visual.has_anims() and c.has("hit_start") and visual.current_clip() == _slash_clip(i):
 		var ct := visual.current_time()
 		return ct >= float(c.hit_start) and ct <= minf(float(c.hit_end), float(c.get("end", 99.0)))
@@ -1447,16 +1473,23 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.source_pos = global_position
 	hit.kind = &"combo"
 	hit.raw_damage = _arr(&"damage", i) * attack_mult
+	# a multi-hit move: each stab has its own damage; only the last is the finisher
+	var c := visual.clip(_slash_clip(i))
+	var stabs: Array = c.get("hits", [])
+	var early := _sub_hit >= 0 and _sub_hit < stabs.size() - 1
+	if _sub_hit >= 0 and c.has("hit_damage"):
+		hit.raw_damage = float(c.hit_damage[mini(_sub_hit, c.hit_damage.size() - 1)]) * attack_mult
 	hit.is_crit = randf() < crit_rate
 	hit.crit_multiplier = crit_damage
 	hit.knock_dir = CombatMath.flat(target.global_position - global_position).normalized()
 	if hit.knock_dir == Vector3.ZERO:
 		hit.knock_dir = forward()
-	hit.is_finisher = i == combo_entries().size()-1
-	hit.knockback = _arr(&"knockback", i)
+	hit.is_finisher = i == combo_entries().size()-1 and not early
+	hit.knockback = 0.0 if early else _arr(&"knockback", i)
 	hit.stagger = _arr(&"stagger", i)
-	hit.hitstop = _arr(&"hitstop", i)
-	hit.shake = _arr(&"shake", i)
+	# the stabs before the last are quick: a short stop and a light shake, so they read as a burst
+	hit.hitstop = _arr(&"hitstop", i) * (0.35 if early else 1.0)
+	hit.shake = _arr(&"shake", i) * (0.4 if early else 1.0)
 	hit.contact = contact
 	target.take_hit(hit)  # resolves hit.damage against the target's defense
 	last_hit_dealt = hit.snapshot()
