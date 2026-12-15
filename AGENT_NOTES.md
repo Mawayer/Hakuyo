@@ -531,3 +531,6 @@ Pike step 1 (fit check) reported to Lior; waiting for answers before building. N
 
 ### [CLOSED] decision | 2026-12-15 15:56 | claude/pike-weapon | task pike-weapon | id 20261215-155652-claude-pike-weapon
 Lior (user) approved my pike recommendations: pike is a second weapon (sword unchanged), 1.10 m, 3-hit jab-jab-lunge at chest height, hits what the blade touches like the sword, ~10% slower same damage, Q/E kept with the pike in hand, named Pike on the I screen, carried tip-up on the back, arena starts with the sword equipped and the pike owned.
+
+### [CLOSED] status | 2026-12-15 16:24 | claude/pike-weapon | task pike-weapon | id 20261215-162431-claude-pike-weapon
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/39 (claude/pike-weapon, head a18c086). Pike added as a second weapon (sword unchanged, 0 sword clip differences), equippable on the I screen; jab-jab-lunge pk_thrust1-3, reach 1.00-1.05 m. Autotest 381 checks, 0 failures; probe-trial PASS; model_report ok; 12-enemy stress test unchanged. Not merged. Whichever of this PR and Astra brief 04 merges second needs a fresh --bake-moves and --measure-hits.
