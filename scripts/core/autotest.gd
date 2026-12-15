@@ -1553,14 +1553,23 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 	hero._sync_weapons()
 	_check(vis.weapon_section == &"prop_pike" and hero.is_pike() and Array(hero.combo_entries()) == ["pk_thrust1", "pk_thrust2", "pk_thrust3"],
 			"with the pike equipped the combo is its three thrusts (%s)" % [hero.combo_entries()])
-	# heavy and deliberate: every thrust lands 0.25 s or more after the click (a draw back, then the stab), and the
-	# combo takes longer than the sword's (whose times were read above, sword equipped)
+	# a bit heavier than the sword, not sluggish: every thrust has a draw before it lands
+	# (0.15 s or more after the click), and the combo is longer than the sword's (read above,
+	# sword equipped) but under one and a half times it
 	var pike_times := [hero.attack_times(0), hero.attack_times(1), hero.attack_times(2)]
 	var pike_total: float = pike_times[0][1] + pike_times[1][1] + pike_times[2][3]
-	_check(pike_times.all(func(a: PackedFloat32Array) -> bool: return a[0] >= 0.25) and pike_total > sword_total + 0.8,
+	_check(pike_times.all(func(a: PackedFloat32Array) -> bool: return a[0] >= 0.15) and pike_total > sword_total
+			and pike_total < sword_total * 1.5,
 			"the pike thrusts land %.2f / %.2f / %.2f s after the click; its combo takes %.2f s (the sword's %.2f s)" % [
 			pike_times[0][0], pike_times[1][0], pike_times[2][0], pike_total, sword_total])
 	_combo_pose_checks(hero, vis, inv, "pike")
+	# three different moves: hit 1 a level jab from the hip, hit 2 a high thrust angled down
+	var jab := _sword_pose(vis, inv, "pike_thrust1", float(vis.clip(hero.combo_entries()[0]).impact))
+	var over := _sword_pose(vis, inv, "pike_thrust2", float(vis.clip(hero.combo_entries()[1]).impact))
+	var pitch := func(p: Dictionary) -> float: return rad_to_deg(asin(clampf((p.blade as Vector3).y, -1.0, 1.0)))
+	_check(absf(pitch.call(jab)) <= 8.0 and pitch.call(over) <= -8.0 and (over.hand as Vector3).y >= (jab.hand as Vector3).y + 0.08,
+			"pike hit 1 is a level jab (pitch %+.0f deg), hit 2 a high thrust angled down (pitch %+.0f deg, hand %.2f m higher)" % [
+			pitch.call(jab), pitch.call(over), (over.hand as Vector3).y - (jab.hand as Vector3).y])
 	var lowb := INF
 	var headb := INF
 	_check(hero.combat_idle_clip() == "pike_guard", "with the pike the combat idle is the pike guard (%s)" % hero.combat_idle_clip())
