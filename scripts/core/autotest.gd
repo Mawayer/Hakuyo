@@ -1380,7 +1380,8 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 				low_t = ct
 			ct += 1.0 / 60.0
 		_check(gap >= 0.04, "%s: the sword stays clear of the shield (closest %.3f m at %.2f s)" % [entry, gap, gap_t])
-		_check(low >= 0.4, "%s: the blade tip never drops below the hips (lowest %.2f m at %.2f s)" % [entry, low, low_t])
+		# Astra brief 01: the cuts finish low (a real downward strike), so the floor is 5 cm, not the hips (0.4 m)
+		_check(low >= 0.05, "%s: the blade tip never reaches the floor (lowest %.2f m at %.2f s)" % [entry, low, low_t])
 		prev = _sword_pose(vis, inv, clip_name, float(c.get("chain", length)))
 	ap.speed_scale = 1.0
 	ap.stop()
@@ -1781,7 +1782,8 @@ func _feel_tests(hero: Hero, cam: Camera3D) -> void:
 			var hand := hero.global_transform.affine_inverse() * hero.visual.bone_world("RightHand")
 			fwd_min = minf(fwd_min, -hand.z)
 		Input.action_release(&"move_left")
-		_check(fwd_min > 0.08, "combat jog: the sword hand stays in front (closest %.2f m forward; -0.10 before)" % fwd_min)
+		# Astra brief 01 moved the grip 8.5 cm back, beside the belt: still in front of the body, not at the hip (-0.10)
+		_check(fwd_min > 0.03, "combat jog: the sword hand stays in front (closest %.2f m forward; -0.10 before)" % fwd_min)
 		hero.combat_time = 0.0
 		await _seconds(0.5)
 
