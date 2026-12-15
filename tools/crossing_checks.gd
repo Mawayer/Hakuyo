@@ -41,6 +41,16 @@ func _run() -> void:
 	_check(gear.visible and get_tree().paused, "physical I opens equipment")
 	await _key(KEY_ESCAPE, true)
 	_check(not gear.visible and not get_tree().paused, "physical Escape closes equipment")
+	var panel = get_tree().get_first_node_in_group("arena_stats_panel")
+	await _key(KEY_F3, true)
+	_check(panel != null and panel.visible and not Game._perf_label.visible, "F3 opens the stats panel in the Crossing")
+	panel.rows["hero:attack_speed"].slider.value = 1.5
+	panel.rows["hero:defense"].slider.value = 9.0
+	_check(is_equal_approx(hero.attack_speed_mult, 1.5) and hero.defense == 9.0, "the Crossing panel edits the hero live")
+	panel.reset_defaults()
+	_check(hero.attack_speed_mult == 1.0 and hero.defense == Game.tuning.hero_base_defense, "Reset Defaults works in the Crossing")
+	await _key(KEY_F3, true)
+	_check(not panel.visible and not Game.is_mouse_locked(), "F3 closes it again")
 	await _key(KEY_E, true)
 	_check(hero.state == Hero.State.MOVE and hero.counter_cd == 0, "no counter without a guard")
 	Game.gear().unequip(Game.Equipment.SHIELD)

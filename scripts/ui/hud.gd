@@ -144,6 +144,8 @@ func _ready() -> void:
 func _add_stats_panel() -> void:
 	if get_tree().get_first_node_in_group("combat_arena"):
 		add_sibling(preload("res://scripts/ui/arena_stats_panel.gd").new())
+		if not Game.crossing:
+			add_sibling(preload("res://scripts/ui/monster_spawner.gd").new())  # T
 
 
 func _bind() -> void:

@@ -28,7 +28,17 @@ Space          Roll (use to escape red unblockable toll circles)
 I              Equipment screen (sword required for Q, shield required for E)
 M              Mute / unmute sound
 R              Restart the trial
-F3             Toggle read-only FPS / draw-call readout
+F3             Stats panel: shows and EDITS your combat stats live (Crossing and
+               --classic arena). Left = hero, right = enemy + FPS / draw calls.
+               Hero: HP, Max HP, Attack scale (damage), Attack speed, Defense,
+               Shield DEF, Crit Rate, Crit Damage, Guard meter, Block angle, Move
+               speed. The readout above the sliders also shows swing times, MP,
+               Crescent / Counter damage and cooldowns, last hit taken / dealt.
+               "Reset Defaults" restores tuning. Session only, never saved.
+T              (--classic arena only) Monster spawner: 1-4 pick a type, , and .
+               change the count (1-8), G spawn, X clear spawned. Mouse works on
+               the panel too. Max 12 enemies. Caster / Summoner / Boss are their
+               own models on the cultist melee AI (placeholder stats).
 F4             Toggle Low / Medium quality
 F11            Toggle fullscreen
 Esc            Pause / resume
@@ -44,6 +54,11 @@ Manual Playtest Focus (Not Covered by Autopilot)
 4. Low (0.75) vs Medium (F4): toggle F3 + F4 to check sharpness and frame pacing.
 5. Gear edge case: press I mid-trial to unequip sword or shield and confirm Q/E
    prompts and fist fallback behave cleanly.
+
+Arena tools
+-----------
+run_game.bat -- --classic, then F3 (stats) and T (spawner). Both start closed, so
+the arena is unchanged until you use them. In the Crossing, F3 is the same panel.
 
 Benchmark Command (30 s, 1080p Low, VSync off)
 ----------------------------------------------

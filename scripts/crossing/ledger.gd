@@ -223,7 +223,7 @@ func _paint() -> void:
 		diamond(Vector2(1454+i*31,144),10,9,GOLD)
 		if i>=s.returned: diamond(Vector2(1454+i*31,144),7,6,INK)
 	label("%d / 3   seals"%s.returned,1852,151,20,PAPER,sans,1)
-	label("I Gear  ·  M %s  ·  R Retry  ·  F3 Perf  ·  Esc Pause" % ("Muted" if s.muted else "Sound"), 1880, 198, 17, MUTED_INK, sans, 1, 4)
+	label("I Gear  ·  M %s  ·  R Retry  ·  F3 Stats  ·  Esc Pause" % ("Muted" if s.muted else "Sound"), 1880, 198, 17, MUTED_INK, sans, 1, 4)
 	if s.stage in [s.Stage.WAIT,s.Stage.HOME,s.Stage.FALLEN]:
 		var intro: bool = s.stage==s.Stage.WAIT
 		var lost: bool = s.stage==s.Stage.FALLEN

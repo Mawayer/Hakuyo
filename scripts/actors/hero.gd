@@ -92,6 +92,8 @@ var guard_broken := false
 var _guard_rest := 0.0  ## seconds since the hero last blocked
 ## Session-only edits from the arena stats panel (F3); -1 = follow tuning. Never saved.
 var attack_mult := 1.0
+## Session-only attack speed multiplier from the arena panel (F3); 1 = as tuned.
+var attack_speed_mult := 1.0
 var block_arc_override := -1.0
 var move_speed_override := -1.0
 ## HitInfo.snapshot() of the last hit this hero took and dealt ({} before the first).
@@ -223,6 +225,7 @@ func get_arena_stat(stat: String) -> float:
 		"hp": return hp
 		"max_hp": return max_hp
 		"attack": return attack_mult
+		"attack_speed": return attack_speed_mult
 		"defense": return defense
 		"shield_defense": return shield_defense_bonus
 		"crit_rate": return crit_rate
@@ -242,6 +245,7 @@ func set_arena_stat(stat: String, value: float) -> void:
 				hp_changed.emit(hp, max_hp)
 		"max_hp": _set_max_hp(value)
 		"attack": attack_mult = maxf(value, 0.0)
+		"attack_speed": attack_speed_mult = clampf(value, 0.25, 4.0)
 		"defense": defense = maxf(value, 0.0)
 		"shield_defense": shield_defense_bonus = maxf(value, 0.0)
 		"crit_rate": crit_rate = clampf(value, 0.0, 1.0)
@@ -267,6 +271,7 @@ func _set_max_hp(value: float) -> void:
 ## Back to tuning.tres, with full HP and guard.
 func reset_arena_stats() -> void:
 	attack_mult = 1.0
+	attack_speed_mult = 1.0
 	block_arc_override = -1.0
 	move_speed_override = -1.0
 	load_combat_stats()
@@ -945,7 +950,7 @@ func _arr(name: StringName, i: int) -> float:
 func _clip_speed(i: int) -> float:
 	var c := visual.clip(_slash_clip(i))
 	var base := Game.tuning.attack_speed_sword if is_sword() else Game.tuning.attack_speed_unarmed
-	return clampf(float(c.get("speed", 1.0)) * base, 0.05, 8.0)
+	return clampf(float(c.get("speed", 1.0)) * base * attack_speed_mult, 0.05, 8.0)
 
 
 ## Attack timing in seconds after the click: [impact, chain from, move-cancel from, end].

@@ -239,9 +239,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_draw = not debug_draw
 			debug_draw_changed.emit(debug_draw)
 		KEY_F3:
-			# the combat arena has the stats panel (with its own perf lines); crossing & elsewhere show read-only perf
+			# the combat arena and the Crossing trial have the stats panel (with its own perf lines); elsewhere read-only perf
 			var panel := get_tree().get_first_node_in_group("arena_stats_panel")
-			if panel and not crossing:
+			if panel:
 				_perf_label.visible = false
 				panel.toggle()
 			else:
