@@ -479,3 +479,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/30 (claude/chatgpt-pipeline): ChatGPT 
 
 ### [CLOSED] status | 2026-12-15 09:29 | master | task master | id 20261215-092946-master
 PR 30 updated (head 5401b9d): renamed to Astra (ChatGPT): AstraInbox/, Deliverables/astra/; team roles (Claude orchestrates + owns mechanics, Neon critic/tester, Astra animator/assets) in AGENTS.md, CLAUDE.md, WORKFLOW.md; Astra reads Mawayer/Hakuyo main on GitHub, writes only Deliverables/astra. Docs only. Needs review by another session, not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-15 09:51 | claude/align-fixes | task align-fixes | id 20261215-095159-claude-align-fixes
+Starting claude/align-fixes (PR A: import cache, autotest fails on parse errors/placeholders, H panel keys, --album dir, Neon audit fixes, Astra README rule), then PR B applying Astra brief 01. I run Godot one process at a time; no Godot or autotest was running when I started.
