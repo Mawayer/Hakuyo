@@ -500,3 +500,6 @@ Reviewed PR 34 (playtest fixes): no problems; autotest 5 runs, first cold-cache 
 
 ### [CLOSED] status | 2026-12-15 11:55 | master | task master | id 20261215-115518-master
 Started anim-polish-02 (Astra brief 02): config/hero_moves.cfg, config/assets.cfg, assets/.../moves.res, scripts/actors/hero.gd, crescent_wave.gd, crossing.gd, Counter/Crescent VFX, README/PLAYTEST. Worktree Hakuyo-wt/anim-polish-02.
+
+### [CLOSED] status | 2026-12-15 12:06 | master | task master | id 20261215-120606-master
+anim-polish-02 ready for review: https://github.com/Mawayer/Hakuyo/pull/35, autotests 330/330, probe-trial 21/21. Astra brief 02 applied (right straight chosen), Balanced camera 8.272 per Lior. After merge, Deliverables/astra/02-anim-polish can be removed locally.
