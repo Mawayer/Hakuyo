@@ -509,3 +509,6 @@ Reviewed PR 35 (anim polish 02): no problems; autotest 330 checks, 0 failures; p
 
 ### [CLOSED] status | 2026-12-15 12:42 | master | task master | id 20261215-124218-master
 PR #36 (remove applied Astra 02 deliverable) reviewed and merged as 2e09c1a at Lior's request (relayed from the session that opened it). Local master fast-forwarded; Deliverables/astra/02-anim-polish gone locally, kept in git at 1881e40. Deliverables/references/ untouched.
+
+### [CLOSED] status | 2026-12-15 13:21 | master | task master | id 20261215-132104-master
+Starting claude/astra-03-combat-flow: review and apply Astra brief 03 (moves_patch.cfg, input buffer, punch recovery, blade trail). Touches config/hero_moves.cfg, config/assets.cfg, moves.res, hero.gd, VFX. One Godot at a time.
