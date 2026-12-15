@@ -201,6 +201,8 @@ extends Resource
 @export var flash_duration := 0.12
 ## Knockback slows down at this rate (m/s^2).
 @export var knockback_friction := 30.0
+## The short ribbon that follows the sword's blade while a cut's hit window is open (off = the crescent arc only).
+@export var blade_trail := true
 
 @export_group("Quality")
 ## 3D render scale on Low.
