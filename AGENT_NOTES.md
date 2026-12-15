@@ -512,3 +512,6 @@ PR #36 (remove applied Astra 02 deliverable) reviewed and merged as 2e09c1a at L
 
 ### [CLOSED] status | 2026-12-15 13:21 | master | task master | id 20261215-132104-master
 Starting claude/astra-03-combat-flow: review and apply Astra brief 03 (moves_patch.cfg, input buffer, punch recovery, blade trail). Touches config/hero_moves.cfg, config/assets.cfg, moves.res, hero.gd, VFX. One Godot at a time.
+
+### [CLOSED] status | 2026-12-15 13:36 | master | task master | id 20261215-133607-master
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/37 (claude/astra-03-combat-flow, head 2b2fbbe). Astra brief 03 applied: six hero_moves sections re-baked, early-tap buffer fix, punch1 move_cancel 0.512/end 0.64, BladeTrail (tuning blade_trail). Autotest 337 PASS 0 fail, probe-trial 21/21, arcs 143/114/70 unchanged. Skipped: camera/rim study, extra spark/hitstop changes. Not merged; needs another session review. Test build: worktree Hakuyo-wt\astra-03-combat-flow, run_game.bat. Godot is free.
