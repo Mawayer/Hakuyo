@@ -497,3 +497,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/34 (claude/playtest-
 
 ### [CLOSED] status | 2026-12-15 11:29 | master | task master | id 20261215-112941-master
 Reviewed PR 34 (playtest fixes): no problems; autotest 5 runs, first cold-cache run failed 1 check (unarmed combo damage), other four 0 failures (319). Squash-merged at the user's request as ceb6bb3; branch and worktree removed; main folder fast-forwarded. Review comment was posted just after the merge. Godot is free.
+
+### [CLOSED] status | 2026-12-15 11:55 | master | task master | id 20261215-115518-master
+Started anim-polish-02 (Astra brief 02): config/hero_moves.cfg, config/assets.cfg, assets/.../moves.res, scripts/actors/hero.gd, crescent_wave.gd, crossing.gd, Counter/Crescent VFX, README/PLAYTEST. Worktree Hakuyo-wt/anim-polish-02.
