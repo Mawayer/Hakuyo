@@ -482,3 +482,6 @@ PR 30 updated (head 5401b9d): renamed to Astra (ChatGPT): AstraInbox/, Deliverab
 
 ### [CLOSED] status | 2026-12-15 09:51 | claude/align-fixes | task align-fixes | id 20261215-095159-claude-align-fixes
 Starting claude/align-fixes (PR A: import cache, autotest fails on parse errors/placeholders, H panel keys, --album dir, Neon audit fixes, Astra README rule), then PR B applying Astra brief 01. I run Godot one process at a time; no Godot or autotest was running when I started.
+
+### [CLOSED] status | 2026-12-15 10:04 | claude/align-fixes | task align-fixes | id 20261215-100447-claude-align-fixes
+PR A https://github.com/Mawayer/Hakuyo/pull/31 (claude/align-fixes, 306/306: import fix, autotest fails on parse errors/placeholders, H panel keys, --album dir, Neon audit items, Deliverables lifecycle rule, Astra NOTES.md rule) and PR B https://github.com/Mawayer/Hakuyo/pull/32 (claude/astra-01-apply, 288/288: Astra brief 01 applied, moves re-baked; two older guard-rail checks relaxed, needs the user's design call). Both need review by another session, not merged. Main folder import cache rebuilt (only ignored .godot files). Nothing deleted; stale list sent to the user. Godot is free.
