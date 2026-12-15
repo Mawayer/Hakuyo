@@ -151,6 +151,8 @@ var solid_body := true
 ## The two slots filled or empty, copied from Game between swings so one never changes sets mid-way.
 var _has_sword := false
 var _has_shield := false
+## The equipped weapon's prop section (prop_sword, prop_pike), or &"" without one.
+var _weapon := &""
 var _hit_set := {}
 var _slash_done := false
 var _lunge_dir := Vector3.ZERO
@@ -214,9 +216,10 @@ func _ready() -> void:
 	Game.debug_draw_changed.connect(func(on: bool) -> void: aim_marker.visible = on)
 	block_shield.material_override = Game.make_toon_material(null, Color(0.3, 0.28, 0.32))
 	block_shield.visible = false
-	_blade_radius = float(AssetConfig.get_value("prop_sword", "blade_radius", 0.05))
 	_has_sword = Game.has_sword()
 	_has_shield = Game.has_shield()
+	_weapon = Game.weapon_prop()
+	_apply_weapon()
 	apply_anim_choices()
 	Game.tuning_reloaded.connect(apply_anim_choices)
 	visual.set_weapon_drawn(false)
@@ -234,9 +237,10 @@ func _ready() -> void:
 	_travel_probe.collision_mask = 1 | 4
 	_travel_probe.margin = 0.002
 	# the sword's trails, also while he has fists only: no hitch on the first cut he gets
-	for i in Game.tuning.sword_combo.size():
-		var c := visual.clip(StringName(Game.tuning.sword_combo[i]))
-		Fx.warm_arc(c.get("reach", 1.3), c.get("arc_deg", 140.0), 0.6 if i == 2 else 0.45)
+	var warm := Array(Game.tuning.sword_combo) + Array(_pike_entries())
+	for i in warm.size():
+		var c := visual.clip(StringName(warm[i]))
+		Fx.warm_arc(c.get("reach", 1.3), c.get("arc_deg", 140.0), 0.6 if i % 3 == 2 else 0.45)
 
 
 	if Game.class_mode() and _arena:
@@ -471,11 +475,20 @@ func _process(delta: float) -> void:
 ## Takes on a change of gear (a grant, equip, unequip) once no swing is running.
 func _sync_weapons() -> void:
 	if role != Role.LEGACY: return
-	if state in [State.ATTACK, State.CRESCENT, State.COUNTER] or (_has_sword == Game.has_sword() and _has_shield == Game.has_shield()):
+	if state in [State.ATTACK, State.CRESCENT, State.COUNTER] or (_has_sword == Game.has_sword()
+			and _has_shield == Game.has_shield() and _weapon == Game.weapon_prop()):
 		return
 	_has_sword = Game.has_sword()
 	_has_shield = Game.has_shield()
+	_weapon = Game.weapon_prop()
+	_apply_weapon()
 	apply_anim_choices()
+
+
+## Puts the equipped weapon's prop in use (hand or back), with its blade's hit radius.
+func _apply_weapon() -> void:
+	if _weapon != &"" and visual.set_weapon(_weapon):
+		_blade_radius = float(AssetConfig.get_value(_weapon, "blade_radius", 0.05))
 
 
 # ================================================================ combat stance
@@ -1239,6 +1252,18 @@ func is_sword() -> bool:
 	return _has_sword and (role != Role.LEGACY or Game.tuning.attack_set != "unarmed")
 
 
+## Fighting with the pike: a weapon attack set with the pike equipped. Its combo is the
+## thrusts of attack_sets "pike" in assets.cfg; everything else (Q, E, block) is shared.
+func is_pike() -> bool:
+	return is_sword() and _weapon == &"prop_pike"
+
+
+func _pike_entries() -> PackedStringArray:
+	var sets: Dictionary = AssetConfig.get_value("hero", "attack_sets", {})
+	var p: Array = sets.get("pike", [])
+	return PackedStringArray(p) if p.size() == 3 else PackedStringArray()
+
+
 ## True in the short wait after a roll before the sword tucked for it is back in the hand.
 func sword_redraw_pending() -> bool:
 	return _roll_tucked and _redraw_wait > 0.0
@@ -1264,7 +1289,8 @@ func effective_defense() -> float:
 	return defense + (shield_defense_bonus if has_shield_equipped() else 0.0)
 
 
-## The clip entries of the current attack set (assets.cfg hero clips): three sword cuts, or
+## The clip entries of the current attack set (assets.cfg hero clips): three sword cuts, the
+## pike's three thrusts (attack_sets "pike"), or
 ## the fists' punches (attack_sets "unarmed": right, left, rising right).
 func combo_entries() -> PackedStringArray:
 	if role == Role.LANCER: return PackedStringArray(["knight_jab1","knight_jab2","knight_jab3"])
@@ -1275,6 +1301,8 @@ func combo_entries() -> PackedStringArray:
 		if u.size() == 3 and flow.fist_hits < 2.5:
 			return PackedStringArray(u.slice(0, 2))
 		return PackedStringArray(u) if u.size() in [2, 3] else PackedStringArray(["punch1", "punch_left"])
+	if is_pike() and _pike_entries().size() == 3:
+		return _pike_entries()
 	var sc := Game.tuning.sword_combo
 	return sc if sc.size() == 3 else PackedStringArray(["sw_tri1", "sw_tri2", "sw_overhead"])
 

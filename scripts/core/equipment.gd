@@ -1,28 +1,34 @@
 extends RefCounted
-## What one hero owns and has on. Only the weapon and shield slots exist so far, with one
-## item each, equipped on the equipment screen (I); the other slots and bags come with plan row 18.
+## What one hero owns and has on. Only the weapon and shield slots exist so far: two weapons
+## (the sword and the pike) and one shield, equipped on the equipment screen (I); the other
+## slots and bags come with plan row 18.
 ## Item ids are those of Deliverables/data_draft/items.json.
 
 const WEAPON := &"weapon"
 const SHIELD := &"shield"
 const SWORD := &"item_t1_weapon_sword"
+const PIKE := &"item_t1_weapon_pike"
 const BUCKLER := &"item_t1_shield_buckler"
-const SLOT_OF := {SWORD: WEAPON, BUCKLER: SHIELD}
-const NAMES := {SWORD: "Sword", BUCKLER: "Buckler"}
+const SLOT_OF := {SWORD: WEAPON, PIKE: WEAPON, BUCKLER: SHIELD}
+const NAMES := {SWORD: "Sword", PIKE: "Pike", BUCKLER: "Buckler"}
+## Each weapon's prop section in config/assets.cfg (its model, grip, blade and back position).
+const PROP_OF := {SWORD: &"prop_sword", PIKE: &"prop_pike"}
 
 var _owned := {}
 var _equipped := {}
 
 
-## Gives an item. The first time it goes straight into its slot; after that nothing changes.
-func grant(id: StringName) -> void:
+## Gives an item. The first time it goes straight into its slot (with equip false, only
+## when that slot is empty); after that nothing changes.
+func grant(id: StringName, equip := true) -> void:
 	if not SLOT_OF.has(id):
 		push_error("[Equipment] unknown item %s" % id)
 		return
 	if _owned.has(id):
 		return
 	_owned[id] = true
-	_equipped[SLOT_OF[id]] = id
+	if equip or not _equipped.has(SLOT_OF[id]):
+		_equipped[SLOT_OF[id]] = id
 
 
 func owns(id: StringName) -> bool:

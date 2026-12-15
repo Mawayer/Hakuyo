@@ -25,6 +25,8 @@ extends Node
 ## floor while the hero moves, and travel only while lifted).
 ## A move with `loop=true` is baked as a looping clip (e.g. the combat idle); its last key
 ## should repeat its first so the loop has no seam.
+## A move with `weapon="prop_pike"` is baked (and its clearance checked) with that weapon
+## in the hand instead of the sword (the pike's thrusts); both hold the blade on one axis.
 ## A move with `grip=1` (or -1) keeps the right hand that way round on the blade direction:
 ## for a bare fist, where "blade" is the thumb's side and "edge" the knuckles, which (unlike
 ## a two-edged blade's edges) must not swap.
@@ -142,11 +144,16 @@ func _run() -> void:
 		var loop: bool = cfg.get_value(section, "loop", false)
 		_resting = anim_name != rest_move
 		_fixed_grip = float(cfg.get_value(section, "grip", 0.0))
+		# the weapon in the hand while baking (blade line, clearance checks): weapon="prop_pike"
+		if vis.set_weapon(StringName(cfg.get_value(section, "weapon", "prop_sword"))):
+			_measure_blade()
 		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop, anim_name == "counter"))
 		_resting = false
 		_fixed_grip = 0.0
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
 		_clear_report(anim_name)
+	if vis.set_weapon(&"prop_sword"):
+		_measure_blade()
 	for section in cfg.get_sections():
 		if not String(section).begins_with("clip_"):
 			continue
@@ -191,22 +198,8 @@ func _reset() -> void:
 
 
 func _measure_props() -> void:
-	var rh: int = bone["RightHand"]
-	var hb := sk.get_bone_global_pose(rh).basis.orthonormalized()
-	# blade: from the measured blade line (holder space) into hand space
-	var holder := vis.weapon_holder
-	var b0 := holder.transform * vis.blade_base_local
-	var b1 := holder.transform * vis.blade_tip_local
-	blade_h = (b1 - b0).normalized()
-	grip_h = b0
-	# cutting edge: the sword mesh's second-longest axis
-	var box := vis._local_aabb(vis.weapon_prop, holder)
+	_measure_blade()
 	var axes := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
-	var ext := [box.size.x, box.size.y, box.size.z]
-	var order := [0, 1, 2]
-	order.sort_custom(func(p: int, q: int) -> bool: return ext[p] > ext[q])
-	var e := holder.transform.basis * (axes[order[1]] as Vector3)
-	edge_h = (e - blade_h * e.dot(blade_h)).normalized()
 	# shield: centre, and the face normal = its thinnest axis, pointing away from the chest
 	var lh: int = bone["LeftHand"]
 	var sh := vis._shield_holder
@@ -225,7 +218,23 @@ func _measure_props() -> void:
 	# the left hand's own "along the arm" axis (hand space)
 	var lf := sk.get_bone_global_pose(bone["LeftForeArm"]).origin
 	larm_h = (lg.basis.orthonormalized().inverse() * (lg.origin - lf)).normalized()
-	var _unused := hb
+
+
+## The weapon in use: its blade line and cutting edge in hand space (pose independent).
+func _measure_blade() -> void:
+	var holder := vis.weapon_holder
+	var b0 := holder.transform * vis.blade_base_local
+	var b1 := holder.transform * vis.blade_tip_local
+	blade_h = (b1 - b0).normalized()
+	grip_h = b0
+	# cutting edge: the sword mesh's second-longest axis
+	var box := vis._local_aabb(vis.weapon_prop, holder)
+	var axes := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+	var ext := [box.size.x, box.size.y, box.size.z]
+	var order := [0, 1, 2]
+	order.sort_custom(func(p: int, q: int) -> bool: return ext[p] > ext[q])
+	var e := holder.transform.basis * (axes[order[1]] as Vector3)
+	edge_h = (e - blade_h * e.dot(blade_h)).normalized()
 
 
 func _fill_base() -> void:

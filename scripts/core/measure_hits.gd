@@ -27,7 +27,7 @@ func _hero_clips(hero: Hero) -> Array:
 	var out := []
 	var table: Dictionary = AssetConfig.get_value("hero", "clips", {})
 	for k in table:
-		if String(k).begins_with("sw_") or String(k).begins_with("punch"):
+		if String(k).begins_with("sw_") or String(k).begins_with("pk_") or String(k).begins_with("punch"):
 			out.append(StringName(k))
 	return out
 
@@ -38,7 +38,11 @@ func _hero_segment(hero: Hero, logical: StringName) -> Callable:
 		return func() -> PackedVector3Array:
 			var s := hero.visual.hand_segment(left)
 			return PackedVector3Array([s[0], s[1]]) if not s.is_empty() else PackedVector3Array()
-	return func() -> PackedVector3Array: return hero.visual.blade_world()
+	# the pike's thrusts (pk_*) are measured with the pike in the hand, the cuts with the sword
+	var weapon := &"prop_pike" if String(logical).begins_with("pk_") else &"prop_sword"
+	return func() -> PackedVector3Array:
+		hero.visual.set_weapon(weapon)
+		return hero.visual.blade_world()
 
 var _results := {}
 
@@ -120,7 +124,7 @@ func _shots(hero: Hero, monster: Monster, dir: String) -> void:
 		var vis: CharacterVisual = actor.visual
 		var r: Dictionary = _results[["hero" if actor == hero else "monster", job[1]]]
 		if actor == hero:
-			vis.set_weapon_drawn(String(job[1]).begins_with("sw_"))
+			vis.set_weapon_drawn(String(job[1]).begins_with("sw_") or String(job[1]).begins_with("pk_"))
 		var ap := vis.anim_player
 		vis.tree.active = false
 		ap.active = true
@@ -200,6 +204,9 @@ func _review_clips(hero: Hero, monster: Monster, names: String, dir: String) -> 
 	hero.set_process(false)
 	var vis := hero.visual
 	vis.set_weapon_drawn(true)
+	for anim_name in names.split(","):  # pike clips are reviewed with the pike in the hand
+		vis.set_weapon(&"prop_pike" if anim_name.begins_with("pike_") else &"prop_sword")
+		break
 	var ap := vis.anim_player
 	var step := float(_arg("--review-step=")) if _arg("--review-step=") != "" else 0.1
 	Game.tuning.camera_ortho_size = float(_arg("--review-zoom=")) if _arg("--review-zoom=") != "" else 3.0
@@ -350,6 +357,8 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 	hero.global_position = Vector3.ZERO
 	Game.tuning.camera_ortho_size = float(_arg("--review-zoom=")) if _arg("--review-zoom=") != "" else 2.4
 	var vis := hero.visual
+	if _arg("--pose-weapon=") != "":  # e.g. prop_pike: the stance, back and block with the pike
+		vis.set_weapon(StringName(_arg("--pose-weapon=")))
 	if _arg("--pose-block=") != "":  # compare another block clip (e.g. the old block_guard)
 		var bt: Dictionary = AssetConfig.get_value("hero", "block_clips", {})
 		vis.override_clip(&"block", _arg("--pose-block="), bt.get(_arg("--pose-block="), {}))

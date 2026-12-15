@@ -848,7 +848,33 @@ func _inventory_tests(hero: Hero, cam: Camera3D) -> void:
 	await _send_key(KEY_I)
 	_check(sword.visible and sword.disabled and buckler.visible and buckler.disabled,
 			"in the arena it shows the arena's gear, both equipped")
+	var pike: Button = screen.item_buttons[eq.PIKE]
+	_check(pike.visible and not pike.disabled and pike.text.begins_with("Pike"),
+			"the arena also owns the pike, not equipped (%s)" % pike.text)
+	await _click(pike)
+	_check(Game.arena_gear.item_in(eq.WEAPON) == eq.PIKE and sword.visible and not sword.disabled and pike.disabled
+			and weapon_slot.text.ends_with("Pike"), "clicking the pike puts it in the weapon slot (%s)" % weapon_slot.text)
 	await _send_key(KEY_I)
+	await _ticks(3)
+	_check(hero.is_pike() and vis.weapon_section == &"prop_pike" and vis.weapon_prop.visible
+			and not (vis._weapons[&"prop_sword"][1] as Node3D).visible,
+			"closed: the hero carries the pike, and the sword is not shown")
+	# a thrust: the attack plays the pike's first thrust and draws the pike
+	hero.enter_combat()
+	await _tap(&"attack")
+	await _ticks(4)
+	_check(hero.state == Hero.State.ATTACK and String(hero.combo_entries()[hero.combo_index]) == "pk_thrust1"
+			and vis.weapon_drawn and vis.weapon_prop.get_parent() == vis.weapon_holder,
+			"a click with the pike thrusts it (pk_thrust1, in the hand)")
+	await _until_attack_done(hero)
+	await _seconds(0.3)
+	await _send_key(KEY_I)
+	await _click(sword)
+	await _send_key(KEY_I)
+	await _ticks(3)
+	_check(Game.arena_gear.item_in(eq.WEAPON) == eq.SWORD and hero.is_sword() and not hero.is_pike()
+			and vis.weapon_section == &"prop_sword" and vis.weapon_prop.visible
+			and not (vis._weapons[&"prop_pike"][1] as Node3D).visible, "and back to the sword")
 
 
 ## The newest visible floating text reading `txt`, or null.
@@ -1287,9 +1313,14 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 	t.aim_assist_deg = 0.0  # the swing must not turn toward the target
 	var mon_r: float = monster.hurt_capsule()[2]
 	monster.collision_layer = 0
-	for job: Array in [["sword", 0], ["sword", 1], ["sword", 2], ["unarmed", 0], ["unarmed", 1]]:
+	var eq := Game.Equipment
+	var sword_reach := [0.0, 0.0, 0.0]  # per hit: the same lunge as the pike's hit
+	for job: Array in [["sword", 0], ["sword", 1], ["sword", 2], ["unarmed", 0], ["unarmed", 1], ["pike", 0], ["pike", 1], ["pike", 2]]:
 		var i: int = job[1]
-		t.attack_set = job[0]
+		# the pike is a weapon set too: its thrusts with the pike equipped
+		Game.arena_gear.equip(eq.PIKE if job[0] == "pike" else eq.SWORD)
+		hero._sync_weapons()
+		t.attack_set = "sword" if job[0] == "pike" else job[0]
 		hero.apply_anim_choices()
 		hero.combo_index = i  # the hit shape follows the punching hand of this entry
 		var blade_r: float = hero.hit_shape()[2]
@@ -1320,6 +1351,12 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 		print("[autotest]   tip path:%s" % path)
 		print("[autotest] %s in game: tip reaches %.2f m from the start (lunge included) at %+.0f deg; %d blade poses" % [
 			cname, reach, rad_to_deg(atan2(-dir.x, -dir.z)), tips.size()])
+		if job[0] == "sword":
+			sword_reach[i] = reach
+		elif job[0] == "pike":
+			# the point of the pike: it reaches past the sword's cut, in a narrow line
+			_check(reach >= float(sword_reach[i]) + 0.15 and float(c.get("arc_deg", 360.0)) < 45.0,
+					"%s reaches %.2f m, past sword hit %d's %.2f m, in a narrow %.0f deg line" % [cname, reach, i + 1, sword_reach[i], c.get("arc_deg", 0.0)])
 		# just inside the tip's reach -> hit
 		var hit_in := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mr - 0.12))
 		_check(hit_in, "%s hits a body 0.12 m inside the reach" % cname)
@@ -1344,6 +1381,8 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 				cname, "left" if side_ang > 0 else "right", side_reach])
 		else:
 			print("[autotest] %s sweeps both sides to full reach; side check not applicable" % cname)
+	Game.arena_gear.equip(eq.SWORD)
+	hero._sync_weapons()
 	t.attack_set = "sword"
 	hero.apply_anim_choices()
 	monster.set_physics_process(true)
@@ -1476,6 +1515,42 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 	vis.set_weapon_drawn(true)
 	vis.tree.active = false
 	ap.active = true
+	_combo_pose_checks(hero, vis, inv, "sword")
+	# the pike (a second weapon, equipped on the I screen): its own three thrusts, the same rules,
+	# and its butt (0.36 m behind the hand) stays off the floor and out of the head
+	var eq := Game.Equipment
+	Game.arena_gear.equip(eq.PIKE)
+	hero._sync_weapons()
+	_check(vis.weapon_section == &"prop_pike" and hero.is_pike() and Array(hero.combo_entries()) == ["pk_thrust1", "pk_thrust2", "pk_thrust3"],
+			"with the pike equipped the combo is its three thrusts (%s)" % [hero.combo_entries()])
+	_combo_pose_checks(hero, vis, inv, "pike")
+	var lowb := INF
+	var headb := INF
+	var il := ap.get_animation(t.hero_combat_idle_clip).length
+	var ct := 0.0
+	while ct <= il + 0.0001:
+		var p := _sword_pose(vis, inv, t.hero_combat_idle_clip, ct)
+		lowb = minf(lowb, minf((p.tip as Vector3).y, (p.butt as Vector3).y))
+		headb = minf(headb, p.head)
+		ct += 1.0 / 30.0
+	_check(lowb >= 0.05 and headb > 0.0, "pike: the combat idle keeps both ends off the floor (lowest %.2f m) and clear of the head (%.3f m)" % [lowb, headb])
+	Game.arena_gear.equip(eq.SWORD)
+	hero._sync_weapons()
+	_check(vis.weapon_section == &"prop_sword" and not hero.is_pike(), "the sword is back in the hand after the pike")
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
+	await _frames(2)
+	await _sword_pose_moves(hero, cam, monster, vis, t)
+
+
+## The pose rules for the equipped weapon's combo (sword cuts or pike thrusts): every hit
+## leaves from the combat idle and comes back to it, starts where the one before chains,
+## stays clear of the shield and keeps the tip (and the pike's butt) off the floor.
+func _combo_pose_checks(hero: Hero, vis: CharacterVisual, inv: Transform3D, weapon: String) -> void:
+	var t := Game.tuning
+	var ap := vis.anim_player
 	var idle := _sword_pose(vis, inv, t.hero_combat_idle_clip, 0.0)
 	var prev := {}
 	for i in 3:
@@ -1508,8 +1583,12 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 		var low := INF
 		var low_t := 0.0
 		var ct := 0.0
+		var lowb := INF
+		var headb := INF
 		while ct <= length + 0.0001:
 			var p := _sword_pose(vis, inv, clip_name, ct)
+			lowb = minf(lowb, (p.butt as Vector3).y)
+			headb = minf(headb, p.head)
 			if float(p.gap) < gap:
 				gap = p.gap
 				gap_t = ct
@@ -1517,16 +1596,17 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 				low = (p.tip as Vector3).y
 				low_t = ct
 			ct += 1.0 / 60.0
-		_check(gap >= 0.04, "%s: the sword stays clear of the shield (closest %.3f m at %.2f s)" % [entry, gap, gap_t])
+		_check(gap >= 0.04, "%s: the %s stays clear of the shield (closest %.3f m at %.2f s)" % [entry, weapon, gap, gap_t])
 		# Astra brief 01: the cuts finish low (a real downward strike), so the floor is 5 cm, not the hips (0.4 m)
 		_check(low >= 0.05, "%s: the blade tip never reaches the floor (lowest %.2f m at %.2f s)" % [entry, low, low_t])
+		if weapon == "pike":
+			_check(lowb >= 0.05 and headb > 0.0, "%s: the pike's butt stays off the floor (lowest %.2f m) and out of the head (%.3f m)" % [
+					entry, lowb, headb])
 		prev = _sword_pose(vis, inv, clip_name, float(c.get("chain", length)))
-	ap.speed_scale = 1.0
-	ap.stop()
-	ap.active = false
-	vis.tree.active = true
-	await _frames(2)
 
+
+## The combo with a move key held (D36) and the roll's sword tuck (after the pose checks).
+func _sword_pose_moves(hero: Hero, cam: Camera3D, monster: Monster, vis: CharacterVisual, t: CombatTuning) -> void:
 	# --- D36: with a move key held, a late click still chains (between chain and
 	# move_cancel) and the last hit leaves for movement at move_cancel, not at its end
 	await _place(hero, monster, cam)
@@ -1600,8 +1680,13 @@ func _sword_pose(vis: CharacterVisual, inv: Transform3D, clip_name: String, ct: 
 	var arms := {}
 	for n in ARM_BONES:
 		arms[n] = vis.skeleton.get_bone_pose_rotation(vis.skeleton.find_bone(n))
+	# the weapon's grip-to-butt part against the head (a ball between Head and head_end)
+	var ha := vis.bone_world("Head")
+	var hb := vis.bone_world("head_end")
+	var butt := vis.butt_world()
+	var head := Hitbox.seg_seg_dist(grip, butt, ha.lerp(hb, 0.5), ha.lerp(hb, 0.5)) - ha.distance_to(hb) * 0.5
 	return {"hand": a.call(grip), "blade": (a.call(bw[1]) - a.call(bw[0])).normalized(), "tip": a.call(bw[1]), "gap": gap,
-			"shield": shield, "arms": arms}
+			"shield": shield, "arms": arms, "butt": a.call(butt), "head": head}
 
 
 const ARM_BONES := ["RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"]
