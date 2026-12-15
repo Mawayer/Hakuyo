@@ -103,7 +103,7 @@ The move set: the **combo**, the **roll**, the **shield block**, **Crescent** (Q
 | Guard break | Nothing | The 0.5 s stagger runs its full length, even if you are hit during it |
 | Moving / idle | Anything | Any time |
 
-Priority when several are pressed in the same frame: **Dash > Block > Attack**. Inputs are buffered for `input_buffer_time` (0.25 s), so a press slightly early still counts.
+Priority when several are pressed in the same frame: **Dash > Block > Attack**. Inputs are buffered for `input_buffer_time` (0.25 s), so a press slightly early still counts. An attack press made early in a swing is kept until that swing's first chain tick (so a quick second tap on cut 1, cut 2 or the right straight, whose chain opens at 0.33 s, is never lost); it is still one press and starts one hit.
 
 ## Movement Lab (F1)
 
@@ -208,7 +208,8 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | `sword_hitstop` / `combo_hitstop` | 0.05, 0.06, 0.09 / 0.05, 0.06, 0.09 | Freeze frame on hit (s). |
 | `sword_shake` / `combo_shake` | 0.25, 0.3, 0.6 / 0.22, 0.26, 0.55 | Camera shake per hit (0-1), times `shake_scale`. |
 | `sword_lunge_distance` / `combo_lunge_distance` | 0.25, 0.3, 0.85 / 0.45, 0.5, 0.85 | Forward step per hit (m); it arrives together with the blow. |
-| `input_buffer_time` | 0.25 | How long a press is remembered. |
+| `input_buffer_time` | 0.25 | How long a press is remembered. An attack press inside a swing that can still chain is held until that swing's chain tick. |
+| `blade_trail` | on | The short ribbon that follows the sword's outer blade during a cut's hit window (about 65 ms of path); off leaves the crescent arc only. |
 | `aim_assist_deg` | 25 | Attack snaps up to this far toward an enemy in front. |
 | `block_arc_deg` | 120 | The frontal arc a block covers (half on each side of the facing). |
 | `guard_meter_mult` | 1.0 | Guard meter size as a multiple of max HP. |

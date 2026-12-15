@@ -157,6 +157,8 @@ var _hurt_time := 0.3
 var _flash := 0.0
 var _prev_blade := PackedVector3Array()
 var _pending_sweep := []
+## The sword's blade-following ribbon (BladeTrail), drawn while a cut's hit window is open.
+var _blade_trail: BladeTrail
 var _ghost_dir := Vector3.ZERO
 var _blade_radius := 0.05
 var _enemy_cache: Array[Node] = []
@@ -195,6 +197,9 @@ func _ready() -> void:
 	visual.set_weapon_drawn(false)
 	get_parent().add_child.call_deferred(preload("res://scripts/actors/hitbox_debug.gd").new())
 	Fx.prewarm.call_deferred(global_position)
+	_blade_trail = BladeTrail.new()
+	_blade_trail.name = "BladeTrail"
+	add_child(_blade_trail)
 	# the sword's trails, also while he has fists only: no hitch on the first cut he gets
 	for i in Game.tuning.sword_combo.size():
 		var c := visual.clip(StringName(Game.tuning.sword_combo[i]))
@@ -397,6 +402,8 @@ func _physics_process(delta: float) -> void:
 	if not _pending_sweep.is_empty():
 		_sweep_blade(int(_pending_sweep[0]), bool(_pending_sweep[1]))
 		_pending_sweep = []
+	if _blade_trail:
+		_blade_trail.tick(delta)
 
 
 func _process(delta: float) -> void:
@@ -517,8 +524,25 @@ func _poll_inputs(delta: float) -> void:
 	# moment the pause ends
 	if _buffer == &"attack" and _combo_rest > 0.0:
 		_buffer_age = 0.0
+	# an attack press made early in a swing is kept until that swing's first chain tick: the
+	# 0.25 s buffer ran out before it on the early cuts (chain 0.33 s) and the right straight
+	# (0.34 s), so a quick second tap was lost (Astra brief 03). Still one press, consumed once;
+	# a swing that cannot chain (the fists' last punch) keeps the plain buffer, and leaving the
+	# attack state (roll, hurt, block, death) lets it age out as before
+	if _buffer == &"attack" and _chain_pending():
+		_buffer_age = 0.0
 	if _buffer_age > Game.tuning.input_buffer_time:
 		_buffer = &""
+
+
+## True from the start of a swing to its first chain tick, when another hit can follow it.
+func _chain_pending() -> bool:
+	if state != State.ATTACK:
+		return false
+	var last := combo_index >= combo_entries().size() - 1
+	if last and not is_sword():
+		return false  # the fists' combo ends in a pause instead (_combo_rest)
+	return state_time < attack_times(combo_index)[1]
 
 
 func _block_held() -> bool:
@@ -774,6 +798,8 @@ func _start_attack(i: int) -> void:
 	_slash_done = false
 	_prev_blade = PackedVector3Array()
 	debug_sweep.resize(0)
+	if _blade_trail:
+		_blade_trail.clear()  # a new swing never joins the old one's ribbon
 	var dir := CombatMath.assisted_aim(global_position, aim_dir, _enemies(), t.aim_assist_deg, t.aim_assist_range)
 	# turn so the middle of the swing's measured cut points at the target
 	var c := visual.clip(_slash_clip(i))
@@ -1052,6 +1078,9 @@ func _sweep_blade(i: int, active: bool) -> void:
 			_arc_fallback(i)
 		return
 	var blade := PackedVector3Array([shape[0], shape[1]])
+	if active and is_sword() and _blade_trail and Game.tuning.blade_trail:
+		_blade_trail.color = Fx.COLOR_FINISHER if i == 2 else Fx.COLOR_RED
+		_blade_trail.add(blade[0], blade[1])
 	if active and debug_sweep.size() < SWEEP_LOG * 2:
 		debug_sweep.append(blade[0])
 		debug_sweep.append(blade[1])

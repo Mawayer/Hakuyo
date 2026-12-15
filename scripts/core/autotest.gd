@@ -910,6 +910,36 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 				set_name, "shown again" if set_name == "sword" else "still hidden (bare fists, no buckler unarmed)"])
 		await _seconds(0.3)
 		_check(is_equal_approx(Engine.time_scale, 1.0), "time scale restored after hit stop (%.2f)" % Engine.time_scale)
+	# --- a quick second tap is never lost (Astra brief 03): the buffer is 0.25 s, the chain opens
+	# at 0.33 s (cut 1, cut 2) or 0.34 s (the right straight), so a tap in the first ~80 ms used to
+	# expire first. Two presses = exactly two swings; the extra press must not book a third.
+	for set_name in ["sword", "unarmed"]:
+		t.attack_set = set_name
+		hero.apply_anim_choices()
+		for tap_at in [0.04, 0.12, 0.29]:
+			await _place(hero, monster, cam)
+			monster.global_position = Vector3(3.5, 0, 3.5)  # out of reach: only the swings are counted
+			monster.reset_physics_interpolation()
+			hero._combo_rest = 0.0
+			var tick2 := 1.0 / Engine.physics_ticks_per_second
+			var starts := 0
+			var last_time := 99.0
+			var second_done := false
+			await _tap(&"attack")
+			for k in int(1.6 / tick2):
+				await get_tree().physics_frame
+				if hero.state == Hero.State.ATTACK:
+					if hero.state_time < last_time:
+						starts += 1
+					last_time = hero.state_time
+					if not second_done and hero.state_time >= tap_at:
+						second_done = true
+						await _tap(&"attack")
+				else:
+					last_time = 99.0
+					if second_done and k > int(0.4 / tick2):
+						break
+			_check(starts == 2, "%s: a second tap %.2f s into the first swing gives exactly two swings (saw %d)" % [set_name, tap_at, starts])
 	t.attack_set = "sword"
 	hero.apply_anim_choices()
 	# --- sword swings are weighted: the blow lands well after the click

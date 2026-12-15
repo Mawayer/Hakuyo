@@ -13,6 +13,15 @@ Launch
   to compare Medium (1.0 3D scale + character outlines) or F11 for fullscreen.
 - If you switch windows, press Esc to resume.
 
+Combat flow pass (Astra brief 03): what to try in the arena
+- Tap LMB twice quickly, right after the first click: you always get two swings
+  (a tap in the first ~80 ms of cut 1, cut 2 or the right straight used to be lost).
+- Let cut 1, cut 2 and cut 3 finish alone and watch the hand come back to the hip.
+- Take the sword off (I screen): one right straight, then walk away at once. It
+  lets you move after about half a second now (it used to wait about 0.8 s).
+- With the sword out, a short red ribbon follows the blade during each cut. If you
+  prefer only the crescent arc, set blade_trail = false in config/tuning.tres.
+
 The Crossing: goal (standalone, non-canon trial)
 ---------------------------------
 The ferry ledger has lost its name. Defeat each masked echo and walk onto the

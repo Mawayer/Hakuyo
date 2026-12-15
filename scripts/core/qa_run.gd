@@ -1368,7 +1368,9 @@ func _scn_inputs() -> void:
 					"attack":
 						expect_state = Hero.State.ATTACK
 						var when := maxf(pressed_at, times[1])
-						expect_t = when if when - pressed_at <= t.input_buffer_time and when < times[3] else -1.0
+						# a press before the chain tick is held until it (hero._chain_pending), however early
+						var held := pressed_at < times[1]
+						expect_t = when if (held or when - pressed_at <= t.input_buffer_time) and when < times[3] else -1.0
 					"dash":
 						expect_state = Hero.State.DASH
 						var read_at := pressed_at + tick  # the hero reads the press on its next tick
