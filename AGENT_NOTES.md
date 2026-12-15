@@ -476,3 +476,6 @@ Starting claude/chatgpt-pipeline: add ChatGPT as a helper for complex animation 
 
 ### [CLOSED] status | 2026-12-15 09:28 | master | task master | id 20261215-092817-master
 PR https://github.com/Mawayer/Hakuyo/pull/30 (claude/chatgpt-pipeline): ChatGPT added as an animation helper: ChatGPTInbox/, Deliverables/chatgpt/, role in AGENTS.md/CLAUDE.md/WORKFLOW.md, first brief 01-sword-and-special-anims.md. Docs only; autotest 288/288. Ready for review by another session, not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-15 09:29 | master | task master | id 20261215-092946-master
+PR 30 updated (head 5401b9d): renamed to Astra (ChatGPT): AstraInbox/, Deliverables/astra/; team roles (Claude orchestrates + owns mechanics, Neon critic/tester, Astra animator/assets) in AGENTS.md, CLAUDE.md, WORKFLOW.md; Astra reads Mawayer/Hakuyo main on GitHub, writes only Deliverables/astra. Docs only. Needs review by another session, not merged. Godot is free.
