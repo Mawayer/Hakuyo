@@ -467,3 +467,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/29 (claude/v2-merge, head 83e917b): al
 
 ### [CLOSED] status | 2026-12-15 09:16 | agent-notes | task agent-notes | id 20261215-091625-agent-notes
 PR #29 (V2 into main) reviewed independently (ready: autotest 288/288, probe-trial 20/20, moves.res re-bake identical, D103 intact, arena still default) and squash-merged at the user's request. main is 6d95821; main folder fast-forwarded. Temp worktree review-29 removed. Godot is free. V2-Hakuyo and other branches untouched.
+
+### [CLOSED] status | 2026-12-15 09:20 | master | task master | id 20261215-092056-master
+Cleanup after #29, at the user's request: deleted the V2-Hakuyo folder (verified in main), branches codex/hakuyo-revision, claude/v2-merge, claude/block-needs-shield, docs/boss-differentiation (remote) and six merged local branches with their worktrees. Kept: agent-notes, docs/slash-redesign-screenshots (local, unmerged), remote docs/anim-polish-screenshots and docs/hero-repaint-screenshots, Hakuyo-backup, Hakuyo-assets, Hakuyo-wt/moved-aside-2026-12-14. Godot is free.
