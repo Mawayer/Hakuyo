@@ -136,6 +136,7 @@ func _ready() -> void:
 
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
 	add_sibling.call_deferred(preload("res://scripts/ui/inventory_screen.gd").new())
+	add_sibling.call_deferred(preload("res://scripts/ui/controls_panel.gd").new())  # H
 	_bind.call_deferred()
 	_add_stats_panel.call_deferred()
 

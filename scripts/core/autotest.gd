@@ -1851,6 +1851,17 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	panel.reset_defaults()
 	_check(hero.attack_speed_mult == 1.0 and is_equal_approx(hero.attack_times(0)[3], sw), "Reset Defaults puts attack speed back")
 
+	var keys := get_tree().get_first_node_in_group("controls_panel")
+	_check(keys != null and not keys.visible, "the controls panel exists and starts closed")
+	await _send_key(KEY_H)
+	_check(keys.visible, "H opens the controls panel")
+	var titles := []
+	for g: Array in keys.groups():
+		titles.append(g[0])
+	_check(titles == ["MOVEMENT", "COMBAT", "GAME", "DEBUG / ARENA"], "controls are grouped: %s" % [titles])
+	await _send_key(KEY_H)
+	_check(not keys.visible, "H closes it again")
+
 	# --- spawner: T opens it, pick a type and a count, spawn, cap, clear
 	await _send_key(KEY_T)
 	_check(spawner.visible, "T opens the spawner")
