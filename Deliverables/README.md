@@ -1,6 +1,7 @@
 # Hakuyō Deliverables Index
 
 > **Cleanup, 2026-12-15:** under the Deliverables lifecycle rule (AGENTS.md) every deliverable listed here was already applied or settled, so the files were removed from the tree. They stay in Git history (git log -- Deliverables/<file>, or git show 92f0199:Deliverables/<file>). This folder now holds only work still waiting for a decision.
+> **2026-12-15, brief 02:** `astra/02-anim-polish/` was applied in #35 and removed from the tree; read it with `git show 1881e40:Deliverables/astra/02-anim-polish/<file>`.
 
 **Status, 2026-12-15:** the Wave 1 and Wave 2 files in the table below were reviewed and their decisions recorded in `AntigravityInbox/04_decisions.md` and `09_open_questions_settled.md`. The `Needs Claude review` column is the state when each row was written (2026-12-13) and is kept as the record. Newer files are listed under "Later deliverables" at the end.
 
