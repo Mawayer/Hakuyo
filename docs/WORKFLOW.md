@@ -131,6 +131,13 @@ git push -u origin antigravity/wave1
 
   Leave out anything the review rejected. If Antigravity is mid-write, run robocopy again and check that `git status` doesn't change.
 
+## ChatGPT (animation helper)
+
+- ChatGPT has no repo access. Its tasks are briefs in `ChatGPTInbox/NN-name.md`; each says which repo files the user pastes into ChatGPT with it. Full flow: `ChatGPTInbox/README.md`.
+- The user saves ChatGPT's answer, unchanged, in `Deliverables/chatgpt/NN-name/`. A Claude Code session commits it with the change that uses it.
+- To apply one: `.\tools\new_task.ps1 -Agent claude -Task <name>`, copy the accepted parts into the real files (for hero moves: `config/hero_moves.cfg`, then `run_game.bat -- --bake-moves` and `--measure-hits`), run `.\tools\run_autotest.ps1` (one Godot at a time), open a PR. Another session reviews.
+- A rejected or ugly result becomes a follow-up brief naming what to change. Never edit the deliverable by hand.
+
 ## The main folder
 
 `C:\AI PROJECTS 2027\ChibiValley` is the user's. No agent commits there. Its branch `master` tracks `origin/main` and only fast-forwards (`git pull --ff-only`). If `git status` there ever says `ahead`, a commit landed on `master` by mistake: tell the user, and get it onto its own branch and PR instead.

@@ -9,4 +9,5 @@
 - Before you open a PR, run `tools/run_autotest.ps1` and quote the result.
 - A review is done by a different session (for example `/code-review`) than the one that wrote the change.
 - When you review Antigravity work, read `Deliverables/`, write feedback to `AntigravityInbox/`, and commit the accepted files on `antigravity/<wave>`.
+- ChatGPT is an animation helper outside the repo. Briefs are in `ChatGPTInbox/`, its answers in `Deliverables/chatgpt/`. You write briefs and apply accepted answers on your own branch; see `AGENTS.md` and `ChatGPTInbox/README.md`.
 - Daily commands: `docs/WORKFLOW.md`.

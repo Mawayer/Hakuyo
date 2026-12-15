@@ -20,10 +20,21 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
 |---|---|---|
 | Claude Code session | Files its task needs, inside its own worktree. Appends to the agent notes. | Another agent's worktree, the main folder, `main` directly |
 | Antigravity | `Deliverables/` only, plus appending to the agent notes | Everything else. It reads its tasks from `AntigravityInbox/`. It never runs git. |
+| ChatGPT (animation helper) | Nothing in the repo. It only sees a brief from `ChatGPTInbox/` and the files pasted with it. The user saves its answer under `Deliverables/chatgpt/<brief>/` | Everything. It has no repo access and never runs git. A Claude Code session applies its output. |
 | Claude reviewer | `AntigravityInbox/`, its review on the PR (a PR comment), and the commits of Antigravity's files on `antigravity/<wave>` | Code it is reviewing, unless the review asks for a fix. It never merges. |
 | The user (Lior) | Anything. **Only the user merges PRs into `main`** and updates the main folder. | |
 
 Only the user decides open design questions. Agents propose answers and label them as proposals.
+
+## ChatGPT: complex animation work
+
+The user also has a ChatGPT that is good at fiddly animation work (hand-keyed moves, poses, timing). It is a helper outside the repo, set up like Antigravity but simpler:
+
+- Tasks are briefs in `ChatGPTInbox/NN-name.md`, each listing the repo files to paste into ChatGPT, since it cannot see the repo. `ChatGPTInbox/README.md` explains the flow.
+- Its answers are saved by the user, unchanged, under `Deliverables/chatgpt/NN-name/`. They are proposals, never final.
+- It never runs git and never edits game code, config or assets. A Claude Code session applies an accepted answer on its own `claude/<task>` branch (re-bake and re-measure where the brief says so, autotests, PR). The usual review and merge gate applies, and the author of the PR does not review it.
+- Writing a brief or applying a deliverable is an ordinary Claude Code task: its own branch and worktree, a status note when you start and when you finish.
+- Spend no Meshy or Nano Banana credits for a brief without the user's approval in chat.
 
 ## The main folder
 
