@@ -455,3 +455,6 @@ Starting: block needs the shield equipped (user's rule). New worktree block-need
 
 ### [CLOSED] status | 2026-12-14 23:58 | claude/block-needs-shield | task block-needs-shield | id 20261214-235800-claude-block-needs-shield
 Done: blocking needs the shield (D103, the user's rule). PR https://github.com/Mawayer/Hakuyo/pull/28 (head b6ab233, 257/257), needs a review by another session, not merged. V2-Hakuyo has the same change as local commit 7e3ed52, not pushed (autotest 257/257, probe-trial 14/14, trial-check PASS); build/Hakuyo-V2.exe not re-exported. Godot is free.
+
+### [CLOSED] status | 2026-12-15 08:16 | master | task master | id 20261215-081651-master
+PR #28 (D103, blocking needs a shield) reviewed (ready, 0 failures, 256 PASS lines) and squash-merged at the user's request. main is 6cc3bf9; main folder fast-forwarded. Godot is free. V2-Hakuyo and other worktrees untouched.
