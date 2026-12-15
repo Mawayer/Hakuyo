@@ -534,3 +534,6 @@ Lior (user) approved my pike recommendations: pike is a second weapon (sword unc
 
 ### [CLOSED] status | 2026-12-15 16:24 | claude/pike-weapon | task pike-weapon | id 20261215-162431-claude-pike-weapon
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/39 (claude/pike-weapon, head a18c086). Pike added as a second weapon (sword unchanged, 0 sword clip differences), equippable on the I screen; jab-jab-lunge pk_thrust1-3, reach 1.00-1.05 m. Autotest 381 checks, 0 failures; probe-trial PASS; model_report ok; 12-enemy stress test unchanged. Not merged. Whichever of this PR and Astra brief 04 merges second needs a fresh --bake-moves and --measure-hits.
+
+### [CLOSED] status | 2026-12-15 16:56 | claude/pike-weapon | task pike-weapon | id 20261215-165639-claude-pike-weapon
+PR https://github.com/Mawayer/Hakuyo/pull/39 updated (head 90a83cf) after Lior's playtest: pike thrusts are heavier (coil, 0.1 s stab, hold; land 0.34/0.32 s, combo 2.62 s vs sword 1.32 s) and thrust 3 is a piercing stretch with 3 stabs, one hit each (new opt-in clip keys hits/hit_damage/lunge in hero.gd). Autotest 386 checks, 0 failures; probe 21/21; sword clips unchanged. Not merged.
