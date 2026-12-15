@@ -66,6 +66,14 @@ var mouse_locked := false
 const MP_MAX := 30.0
 const CRESCENT_COST := 9.0
 const CRESCENT_CD := 3.0
+## Crescent recovery after the release (the clip's impact): roll, then block / attack, then
+## walk out. Tied to the release so a longer wind-up keeps the same spacing (Astra brief 02).
+const CRESCENT_ROLL_AFTER := 0.081
+const CRESCENT_ACT_AFTER := 0.161
+const CRESCENT_MOVE_AFTER := 0.231
+## Shield Counter's hit area: this far from the hero, inside this sector (its bash cue shows it).
+const COUNTER_REACH := 1.85
+const COUNTER_ARC_DEG := 105.0
 class TrialReserve:
 	var mp := MP_MAX
 
@@ -662,13 +670,19 @@ func _tick_counter(delta: float) -> Vector3:
 	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(ATTACK_TURN_DEG) * delta)
 	if not _released and state_time >= float(pose.impact):
 		_released = true
+		# the bash (Astra brief 02): a short gold fan off the shield's face, and a directional
+		# pulse that shows the real hit area (the 105 deg sector out to 1.85 m), gone in 0.19 s
 		var origin := global_position + Vector3.UP * CHEST_HEIGHT
-		Fx.slash(origin, _cast_direction, 1.45, 90, 0.35, Color("ffbe4b"), 0.19)
+		var disc := visual.shield_disc()
+		Fx.sparks(disc[0] if not disc.is_empty() else origin + _cast_direction * 0.35,
+				_cast_direction, Fx.COLOR_GOLD, 1.3)
+		Fx.slash(origin, _cast_direction, COUNTER_REACH, COUNTER_ARC_DEG, 0.55, Color("ffbe4b"), 0.19)
 		Sfx.play(&"block", global_position)
+		var first_hit: HitInfo = null
 		for n in _enemies():
 			var target := n as Monster
 			if not target or not target.can_be_hit(): continue
-			if not CombatMath.in_arc(global_position, _cast_direction, target.global_position, target.hit_radius(), 1.85, 105.0): continue
+			if not CombatMath.in_arc(global_position, _cast_direction, target.global_position, target.hit_radius(), COUNTER_REACH, COUNTER_ARC_DEG): continue
 			var hit := HitInfo.new()
 			hit.kind = &"counter"
 			hit.attacker = self
@@ -686,8 +700,12 @@ func _tick_counter(delta: float) -> Vector3:
 			counters_landed += 1
 			record_skill_hit(hit)
 			Fx.enemy_hit(target.global_position, hit)
-			Fx.hit_feel(hit)
 			Fx.ring(target.global_position, 2.1, Color("ffce73"))
+			if first_hit == null:
+				first_hit = hit
+		# hit-stop and shake once per bash, even into a group; a miss gets no freeze
+		if first_hit != null:
+			Fx.hit_feel(first_hit)
 	if state_time > 0.28 and _try_dash():
 		return lunge
 	if state_time > 0.34 and (_try_block() or _try_attack()):
@@ -727,11 +745,12 @@ func _tick_crescent(delta: float) -> void:
 		reserve.mp -= CRESCENT_COST
 		crescent_cd = CRESCENT_CD
 		crescent_released.emit(global_position, _cast_direction)
-	if (not _released or state_time > 0.36) and _try_dash():
+	var release := float(pose.impact)
+	if (not _released or state_time > release + CRESCENT_ROLL_AFTER) and _try_dash():
 		return
-	if state_time > 0.44 and (_try_block() or _try_attack()):
+	if state_time > release + CRESCENT_ACT_AFTER and (_try_block() or _try_attack()):
 		return
-	if state_time >= float(pose.end) or (state_time > 0.51 and move_input != Vector3.ZERO):
+	if state_time >= float(pose.end) or (state_time > release + CRESCENT_MOVE_AFTER and move_input != Vector3.ZERO):
 		_enter_move()
 
 

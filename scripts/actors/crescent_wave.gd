@@ -5,7 +5,7 @@ extends Node
 ## The hero adds this node in the combat arena and the story; the Crossing handles its own.
 
 const MAX_RANGE := 6.0
-const SPEED := 14.0
+const SPEED := 11.0  # m/s; 6 m in 0.545 s (Astra brief 02: was 14)
 const HALF_WIDTH := 0.6
 const GOLD := Color("ffd178")
 
@@ -28,10 +28,7 @@ func _cast(origin: Vector3, dir: Vector3) -> void:
 	_left = MAX_RANGE
 	var at := origin + Vector3.UP * 0.56
 	Fx.slash(at, dir, 0.87, 164, 0.32, GOLD, 0.22, false, 0.28)
-	for i in 2:
-		var rim := 0.81 - 0.14 * i
-		Fx.slash(at - dir * rim, dir, rim, 110, 0.24 if i == 0 else 0.17,
-				Color("ff4261") if i == 0 else Color("bf81ff"), MAX_RANGE / SPEED, false, 0.18, dir * SPEED)
+	Fx.crescent_wave(at, dir, SPEED, MAX_RANGE)
 	Sfx.play(&"swing_heavy")
 
 
