@@ -458,3 +458,6 @@ Done: blocking needs the shield (D103, the user's rule). PR https://github.com/M
 
 ### [CLOSED] status | 2026-12-15 08:16 | master | task master | id 20261215-081651-master
 PR #28 (D103, blocking needs a shield) reviewed (ready, 0 failures, 256 PASS lines) and squash-merged at the user's request. main is 6cc3bf9; main folder fast-forwarded. Godot is free. V2-Hakuyo and other worktrees untouched.
+
+### [CLOSED] status | 2026-12-15 08:49 | master | task master | id 20261215-084908-master
+Starting claude/v2-merge: bring Hakuyo V2 (codex/hakuyo-revision, 4 commits) into main as one PR. Worktree Hakuyo-wt\v2-merge. Touches scripts, scenes, README, PLAYTEST, docs. V2-Hakuyo folder is read-only to me. I run Godot one process at a time.
