@@ -73,6 +73,8 @@ var _hurt_radius := 0.3
 var _hurt_below := 0.3
 var _hurt_above := 0.02
 var _hand_bones: Array[int] = []
+## The other hand's hitbox bones (hand_hitbox_bones_left), for a punch thrown with it.
+var _hand_bones_left: Array[int] = []
 var _hand_radius := 0.12
 var _hand_extend := 0.12
 
@@ -460,13 +462,15 @@ func _local_aabb(prop: Node3D, space: Node3D) -> AABB:
 	return out
 
 
-## Hand hitbox (monster swipe) in world space: [from, to, radius], or empty if not configured.
-func hand_segment() -> Array:
-	if skeleton == null or _hand_bones.size() < 2:
+## Hand hitbox (monster swipe, hero punch) in world space: [from, to, radius], or empty if
+## not configured. left = the hand_hitbox_bones_left pair (a punch thrown with the left).
+func hand_segment(left := false) -> Array:
+	var bones := _hand_bones_left if left else _hand_bones
+	if skeleton == null or bones.size() < 2:
 		return []
 	var xf := skeleton.global_transform
-	var a := xf * skeleton.get_bone_global_pose(_hand_bones[0]).origin
-	var b := xf * skeleton.get_bone_global_pose(_hand_bones[1]).origin
+	var a := xf * skeleton.get_bone_global_pose(bones[0]).origin
+	var b := xf * skeleton.get_bone_global_pose(bones[1]).origin
 	return [a, b + (b - a).normalized() * _hand_extend, _hand_radius]
 
 
@@ -663,6 +667,10 @@ func _setup_hitbox_bones() -> void:
 		var b := skeleton.find_bone(String(bn))
 		if b >= 0:
 			_hand_bones.append(b)
+	for bn in AssetConfig.get_value(config_section, "hand_hitbox_bones_left", []):
+		var b := skeleton.find_bone(String(bn))
+		if b >= 0:
+			_hand_bones_left.append(b)
 	_hand_radius = float(AssetConfig.get_value(config_section, "hand_hitbox_radius", 0.12))
 	_hand_extend = float(AssetConfig.get_value(config_section, "hand_hitbox_extend", 0.12))
 

@@ -36,7 +36,6 @@ const COMBAT_SLIDERS := [
 ## "sword_combo:N" = entry N of the sword combo (the sw_* clip entries in assets.cfg).
 ## Clip-entry pickers list logical entries ("@sw_"), the others raw clips in hero.glb.
 const COMBAT_PICKERS := [
-	["attack_set", "Attack set", ["sword", "unarmed"]],
 	["sword_combo:0", "Sword hit 1", "@sw_"],
 	["sword_combo:1", "Sword hit 2", "@sw_"],
 	["sword_combo:2", "Sword hit 3 (finisher)", "@sw_"],

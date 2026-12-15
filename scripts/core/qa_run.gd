@@ -593,7 +593,7 @@ func _scn_moves() -> void:
 	for set_name in ["sword", "unarmed"]:
 		t.attack_set = set_name
 		hero.apply_anim_choices()
-		for i in 3:
+		for i in hero.combo_entries().size():
 			await _reset()
 			hero.combat_time = 5.0
 			hero.visual.set_combat_idle(true, true)  # from the combat idle, as in a fight
@@ -769,7 +769,7 @@ func _film_punches() -> void:
 	Game.tuning.attack_set = "unarmed"
 	hero.apply_anim_choices()
 	await _secs(0.5)
-	for i in 3:
+	for i in hero.combo_entries().size():
 		await _tap(&"attack")
 		await _secs(hero.attack_times(i)[1] - 0.02)
 	await _secs(1.0)
@@ -1262,11 +1262,11 @@ func _scn_transitions() -> void:
 		await _secs(0.4)
 		_forget_motion()
 		await _tap(&"attack")
-		for i in 3:
+		for i in hero.combo_entries().size():
 			await _until_hero_state([Hero.State.ATTACK], 1.0)
 			while hero.state == Hero.State.ATTACK and hero.combo_index == i and hero.state_time < hero.attack_times(i)[1] - 0.05:
 				await get_tree().physics_frame
-			if i < 2:
+			if i < hero.combo_entries().size() - 1:
 				await _tap(&"attack")
 		await _until_hero_free()
 		await _secs(t.combat_stance_time + 1.2)
@@ -1274,7 +1274,7 @@ func _scn_transitions() -> void:
 			_find("bug", "hero", "%s: sword not put away after the combat stance ran out" % set_name, _hctx())
 		t.combat_stance_time = stance
 		# roll-cancel every hit, early (wind-up) and late (recovery)
-		for i in 3:
+		for i in hero.combo_entries().size():
 			for late: bool in [false, true]:
 				await _reset()
 				hero._start_attack(i)
@@ -1734,7 +1734,7 @@ func _scn_hits() -> void:
 	for set_name in ["sword", "unarmed"]:
 		t.attack_set = set_name
 		hero.apply_anim_choices()
-		for i in 3:
+		for i in hero.combo_entries().size():
 			var hits := 0
 			var ghost := 0
 			var cells := 0

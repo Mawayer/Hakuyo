@@ -3,7 +3,8 @@ extends CharacterBody3D
 ## Player character. Logic runs on the XZ plane; facing is a yaw where the
 ## actor's -Z is "forward". The Visual child holds the model (CharacterVisual).
 ##
-## Moves: 3-hit combo (LMB), dash (Space, the dodge), shield block (hold RMB).
+## Moves: combo (LMB: 3 sword cuts, or 2 punches right-left with fists), dash (Space, the
+## dodge), shield block (hold RMB), Crescent (Q, sword) and Shield Counter (E, after a block).
 ## States: MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK. Feel values come from Game.tuning;
 ## attack timing comes from the clip entries in assets.cfg (start / impact / end).
 ## Cancel priority: Dash > Block > Attack (see README "What cancels what").
@@ -71,7 +72,12 @@ class TrialReserve:
 var reserve: TrialReserve
 var crescent_cd := 0.0
 var counter_cd := 0.0
+## Seconds left to trigger Shield Counter (E) after a blocked hit (0 = closed).
 var counter_window := 0.0
+## Session-only Counter window length from the stats panel (F3); -1 = tuning.counter_window_time.
+var counter_window_override := -1.0
+## Seconds before the fists can start a new combo after the last punch (tuning.unarmed_combo_pause).
+var _combo_rest := 0.0
 var counters_landed := 0
 var _cast_direction := Vector3.FORWARD
 var _released := false
@@ -158,8 +164,7 @@ var _arena: Node
 
 
 func _ready() -> void:
-	if Game.crossing:
-		reserve = TrialReserve.new()
+	reserve = TrialReserve.new()
 	add_to_group("hero")
 	facing_yaw = deg_to_rad(spawn_yaw_deg)
 	rotation.y = facing_yaw
@@ -186,6 +191,15 @@ func _ready() -> void:
 	for i in Game.tuning.sword_combo.size():
 		var c := visual.clip(StringName(Game.tuning.sword_combo[i]))
 		Fx.warm_arc(c.get("reach", 1.3), c.get("arc_deg", 140.0), 0.6 if i == 2 else 0.45)
+	# Crescent (Q) and Shield Counter (E) work everywhere. The Crossing runs its own
+	# crescent wave; elsewhere this node does, and their arcs are built now, not mid-fight.
+	if not Game.crossing:
+		var wave := preload("res://scripts/actors/crescent_wave.gd").new()
+		wave.name = "CrescentWave"
+		wave.hero = self
+		add_child(wave)
+		for a: Array in [[0.87, 164.0, 0.32], [0.81, 110.0, 0.24], [0.67, 110.0, 0.17], [1.45, 90.0, 0.35]]:
+			Fx.warm_arc(a[0], a[1], a[2])
 
 
 func load_combat_stats() -> void:
@@ -213,6 +227,11 @@ func move_speed() -> float:
 	return move_speed_override if move_speed_override >= 0.0 else Game.tuning.move_speed
 
 
+## How long after a blocked hit Shield Counter (E) can still be triggered (s).
+func counter_window_time() -> float:
+	return counter_window_override if counter_window_override >= 0.0 else Game.tuning.counter_window_time
+
+
 ## Damage of the three hits of the current set, before crit and the target's defense.
 func attack_damages() -> PackedFloat32Array:
 	return PackedFloat32Array([_arr(&"damage", 0) * attack_mult, _arr(&"damage", 1) * attack_mult,
@@ -233,6 +252,7 @@ func get_arena_stat(stat: String) -> float:
 		"guard_mult": return guard_mult
 		"block_arc": return block_arc()
 		"move_speed": return move_speed()
+		"counter_window": return counter_window_time()
 	push_error("[Hero] unknown stat %s" % stat)
 	return 0.0
 
@@ -255,6 +275,7 @@ func set_arena_stat(stat: String, value: float) -> void:
 			refresh_guard_max()
 		"block_arc": block_arc_override = clampf(value, 0.0, 360.0)
 		"move_speed": move_speed_override = maxf(value, 0.0)
+		"counter_window": counter_window_override = clampf(value, 0.0, 5.0)
 		_: push_error("[Hero] unknown stat %s" % stat)
 
 
@@ -274,6 +295,7 @@ func reset_arena_stats() -> void:
 	attack_speed_mult = 1.0
 	block_arc_override = -1.0
 	move_speed_override = -1.0
+	counter_window_override = -1.0
 	load_combat_stats()
 	_set_max_hp(Game.tuning.hero_max_hp)
 	if state != State.DEAD:
@@ -304,11 +326,11 @@ func apply_anim_choices() -> void:
 # ================================================================ main loop
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
-	if Game.crossing:
-		counter_cd = maxf(counter_cd - delta, 0.0)
-		counter_window = maxf(counter_window - delta, 0.0)
-		reserve.mp = minf(MP_MAX, reserve.mp + delta * 2.0)
-		crescent_cd = maxf(0.0, crescent_cd - delta)
+	counter_cd = maxf(counter_cd - delta, 0.0)
+	counter_window = maxf(counter_window - delta, 0.0)
+	reserve.mp = minf(MP_MAX, reserve.mp + delta * 2.0)
+	crescent_cd = maxf(0.0, crescent_cd - delta)
+	_combo_rest = maxf(_combo_rest - delta, 0.0)
 	_sync_weapons()
 	_update_aim()
 	move_input = _read_move_input()
@@ -474,14 +496,18 @@ func _poll_inputs(delta: float) -> void:
 	if (Input.is_action_just_pressed("attack") or repeat) and not _mouse_blocked():
 		_buffer = &"attack"
 		_buffer_age = 0.0
-	if Game.crossing and Input.is_action_just_pressed("crescent") and not _mouse_blocked():
+	if Input.is_action_just_pressed("crescent") and not _mouse_blocked():
 		_buffer = &"crescent"
 		_buffer_age = 0.0
-	if Game.crossing and Input.is_action_just_pressed("counter") and not _mouse_blocked():
+	if Input.is_action_just_pressed("counter") and not _mouse_blocked():
 		_buffer = &"counter"
 		_buffer_age = 0.0
 	if Input.is_action_just_pressed("dash"):
 		_buffer = &"dash"
+		_buffer_age = 0.0
+	# a click in the fists' pause after their combo is kept: it starts the next combo the
+	# moment the pause ends
+	if _buffer == &"attack" and _combo_rest > 0.0:
 		_buffer_age = 0.0
 	if _buffer_age > Game.tuning.input_buffer_time:
 		_buffer = &""
@@ -671,7 +697,7 @@ func _tick_counter(delta: float) -> Vector3:
 	return lunge
 
 
-## Shared hit bookkeeping for Crossing skills (Crescent, Shield Counter).
+## Shared hit bookkeeping for the skills (Crescent, Shield Counter).
 func record_skill_hit(hit: HitInfo) -> void:
 	last_hit_dealt = hit.snapshot()
 	combo_count += 1
@@ -712,8 +738,8 @@ func _tick_crescent(delta: float) -> void:
 func _try_attack() -> bool:
 	if _try_counter() or _try_crescent():
 		return true
-	if _buffer != &"attack":
-		return false
+	if _buffer != &"attack" or _combo_rest > 0.0:
+		return false  # a click in the fists' short pause stays buffered and fires when it ends
 	_consume()
 	_start_attack(0)
 	return true
@@ -808,18 +834,28 @@ func _tick_attack(delta: float) -> Vector3:
 	if state_time >= times[1]:
 		if _try_counter() or _try_crescent():
 			return lunge
-		if _buffer == &"attack":
+		var last := i >= combo_entries().size() - 1
+		# the sword's finisher chains straight into a new combo; the fists' last punch
+		# doesn't: their combo ends in a short pause (_combo_rest)
+		if _buffer == &"attack" and (not last or is_sword()):
 			_consume()
-			_start_attack(i + 1 if i < 2 else 0)
+			_start_attack(0 if last else i + 1)
 			return lunge
 		if _try_block():
 			return lunge
 	if state_time >= times[2] and move_input != Vector3.ZERO:
-		_enter_move()
+		_end_attack()
 		return lunge
 	if state_time >= times[3]:
-		_enter_move()
+		_end_attack()
 	return lunge
+
+
+## The swing is over. After the fists' last punch a new combo waits unarmed_combo_pause.
+func _end_attack() -> void:
+	if not is_sword() and combo_index >= combo_entries().size() - 1:
+		_combo_rest = maxf(Game.tuning.unarmed_combo_pause, 0.0)
+	_enter_move()
 
 
 func _tick_block(delta: float) -> void:
@@ -927,12 +963,13 @@ func effective_defense() -> float:
 	return defense + (shield_defense_bonus if has_shield_equipped() else 0.0)
 
 
-## The three clip entries of the current attack set (assets.cfg hero clips).
+## The clip entries of the current attack set (assets.cfg hero clips): three sword cuts, or
+## the fists' punches (attack_sets "unarmed": two, right then left).
 func combo_entries() -> PackedStringArray:
 	if not is_sword():
 		var sets: Dictionary = AssetConfig.get_value("hero", "attack_sets", {})
 		var u: Array = sets.get("unarmed", [])
-		return PackedStringArray(u) if u.size() == 3 else PackedStringArray(["punch1", "punch2", "punch3"])
+		return PackedStringArray(u) if u.size() in [2, 3] else PackedStringArray(["punch1", "punch_left"])
 	var sc := Game.tuning.sword_combo
 	return sc if sc.size() == 3 else PackedStringArray(["sw_tri1", "sw_tri2", "sw_overhead"])
 
@@ -984,7 +1021,8 @@ func hit_shape() -> Array:
 	if is_sword():
 		var b := visual.blade_world()
 		return [] if b.is_empty() else [b[0], b[1], _blade_radius]
-	return visual.hand_segment()
+	# a punch thrown with the left ("hand": "left" in its clip entry) hits with that fist
+	return visual.hand_segment(String(visual.clip(_slash_clip(combo_index)).get("hand", "right")) == "left")
 
 
 ## Sweeps the blade (or fist) from its last pose to this one against every enemy body.
@@ -1113,7 +1151,9 @@ func receive_hit(hit: HitInfo) -> StringName:
 	if state == State.DEAD:
 		return &"evaded"
 	enter_combat()
-	if is_invulnerable():
+	# an unblockable hit (the red slam / toll) is dodged only by rolling: the short
+	# invulnerability after being hit doesn't save the hero from it, nor does a raised shield
+	if state == State.DASH or (_iframes > 0.0 and not hit.unblockable):
 		return &"evaded"
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
 	# Block covers a fixed frontal arc. The shield disc only places the sparks.
@@ -1172,8 +1212,8 @@ func _block_hit(hit: HitInfo, from_dir: Vector3) -> void:
 	if guard_meter <= 0.001:
 		_break_guard(from_dir)
 		return
-	if Game.crossing and has_shield_equipped():
-		counter_window = 1.5
+	if has_shield_equipped():
+		counter_window = counter_window_time()
 	Fx.blocked(global_position + Vector3(0, 1.38, 0))
 	# the shield recoils, then settles back into the held pose
 	var c := visual.clip(&"block")

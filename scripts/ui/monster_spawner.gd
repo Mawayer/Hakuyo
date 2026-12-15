@@ -9,12 +9,15 @@ extends CanvasLayer
 ## cultist's melee AI, with placeholder HP, until their real behaviour is built.
 ##
 ## Keys while it is open: 1-4 pick the type, [ , ] (comma / period) count -/+, G spawn,
-## X clear spawned. The mouse works on the panel too; clicks on it don't attack.
+## B spawn the mix, X clear spawned. The mouse works on the panel too; clicks on it don't attack.
+##
+## The mix: a count per type (0 to 12 each), spawned together with B or "Spawn mix", for a
+## mixed wave of every monster type at once. The arena's own monster counts toward the cap.
 
 const MONSTER_SCENE := preload("res://scenes/monster.tscn")
 ## Most enemies alive at once, spawned or not (docs/PERF_BUDGET.md: nothing past 12).
 const MAX_ENEMIES := 12
-const MAX_COUNT := 8
+const MAX_COUNT := MAX_ENEMIES
 const WIDTH := 330.0
 ## id, label, model folder (null = the cultist's own), model height, attack clip, prop
 ## [asset, bone], HP as a multiple of the cultist's, note.
@@ -30,6 +33,9 @@ const KINDS := [
 
 var kind_index := 0
 var count := 1
+## The mix: how many of each type (KINDS order) "Spawn mix" makes.
+var mix: Array[int] = [0, 0, 0, 0]
+var _mix_labels: Array[Label] = []
 ## Every monster this panel made.
 var spawned: Array[Monster] = []
 var type_picker: OptionButton
@@ -77,6 +83,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			set_count(count + 1)
 		KEY_G:
 			spawn()
+		KEY_B:
+			spawn_mix()
 		KEY_X:
 			clear_spawned()
 		_:
@@ -105,13 +113,41 @@ func set_count(n: int) -> void:
 	_refresh()
 
 
+func set_mix(i: int, n: int) -> void:
+	mix[i] = clampi(n, 0, MAX_ENEMIES)
+	_refresh()
+
+
+## Spawns the mix: each type's count in turn, until the arena is full. Returns how many appeared.
+func spawn_mix() -> int:
+	var want := 0
+	var made := 0
+	var parts := PackedStringArray()
+	for i in KINDS.size():
+		if mix[i] <= 0:
+			continue
+		want += mix[i]
+		var n := spawn(i, mix[i], false)
+		made += n
+		if n > 0:
+			parts.append("%d %s" % [n, KINDS[i].label])
+	if want == 0:
+		Game.note_posted.emit("The mix is empty: set a count per type first")
+		return 0
+	var msg := "Spawned " + (", ".join(parts) if not parts.is_empty() else "nothing")
+	if made < want:
+		msg += "  (arena full: %d enemies max)" % MAX_ENEMIES
+	Game.note_posted.emit(msg)
+	return made
+
+
 func alive_enemies() -> int:
 	return get_tree().get_nodes_in_group("enemy").size()
 
 
 ## Spawns `count` monsters of the picked type around the hero. Returns how many appeared
 ## (fewer than asked when the arena is full).
-func spawn(kind_idx := -1, n := -1) -> int:
+func spawn(kind_idx := -1, n := -1, announce := true) -> int:
 	var hero := get_tree().get_first_node_in_group("hero") as Hero
 	var arena := get_tree().get_first_node_in_group("arena")
 	if hero == null or arena == null:
@@ -140,10 +176,11 @@ func spawn(kind_idx := -1, n := -1) -> int:
 		made += 1
 	if made > 0:
 		Sfx.play(&"respawn")
-	var msg := "Spawned %d x %s" % [made, kind.label]
-	if made < want:
-		msg += "  (arena full: %d enemies max)" % MAX_ENEMIES
-	Game.note_posted.emit(msg)
+	if announce:
+		var msg := "Spawned %d x %s" % [made, kind.label]
+		if made < want:
+			msg += "  (arena full: %d enemies max)" % MAX_ENEMIES
+		Game.note_posted.emit(msg)
 	_refresh()
 	return made
 
@@ -223,6 +260,8 @@ func _refresh() -> void:
 	if _panel == null:
 		return
 	count_label.text = str(count)
+	for i in _mix_labels.size():
+		_mix_labels[i].text = str(mix[i])
 	var kind: Dictionary = KINDS[kind_index]
 	spawned = spawned.filter(func(m: Monster) -> bool: return is_instance_valid(m))
 	info_label.text = "%s\nEnemies now: %d / %d  (spawned by this panel: %d)" % [
@@ -266,9 +305,33 @@ func _build() -> void:
 	go.add_child(_button("Spawn  (G)", func() -> void: spawn()))
 	go.add_child(_button("Clear spawned  (X)", clear_spawned))
 	box.add_child(go)
+	box.add_child(HSeparator.new())
+	box.add_child(_label("MIX: a count of each type", 15, Color(1, 0.9, 0.7)))
+	for i in KINDS.size():
+		var mrow := HBoxContainer.new()
+		mrow.add_theme_constant_override("separation", 8)
+		var name_label := _label(KINDS[i].label, 14, Color(0.95, 0.92, 1.0))
+		name_label.custom_minimum_size = Vector2(150, 0)
+		mrow.add_child(name_label)
+		mrow.add_child(_button("-", func() -> void: set_mix(i, mix[i] - 1), 32.0))
+		var ml := _label("0", 16, Color(1, 1, 0.8))
+		ml.custom_minimum_size = Vector2(28, 0)
+		ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mrow.add_child(ml)
+		_mix_labels.append(ml)
+		mrow.add_child(_button("+", func() -> void: set_mix(i, mix[i] + 1), 32.0))
+		box.add_child(mrow)
+	var mgo := HBoxContainer.new()
+	mgo.add_theme_constant_override("separation", 8)
+	mgo.add_child(_button("Spawn mix  (B)", func() -> void: spawn_mix()))
+	mgo.add_child(_button("One of each", func() -> void:
+		for i in KINDS.size():
+			mix[i] = 1
+		spawn_mix()))
+	box.add_child(mgo)
 	info_label = _label("", 13, Color(0.85, 0.85, 0.95), true)
 	box.add_child(info_label)
-	box.add_child(_label("1-4 type  ,  .  count  G spawn  X clear", 12, Color(0.7, 0.7, 0.8)))
+	box.add_child(_label("1-4 type  ,  .  count  G spawn  B mix  X clear", 12, Color(0.7, 0.7, 0.8)))
 
 
 func _label(text: String, size: int, col: Color, wrap := false) -> Label:

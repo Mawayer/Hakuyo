@@ -56,7 +56,7 @@ func _input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if visible:
-		refresh()  # F10 can change the gear while the screen is open
+		refresh()  # a story grant can change the gear while the screen is open
 
 
 func refresh() -> void:
@@ -115,7 +115,7 @@ func _build() -> void:
 	box.add_child(_nothing)
 	for id: StringName in Equipment.NAMES:
 		var b := _button(func() -> void:
-			Game.gear().equip(id)
+			Game.equip_item(id)
 			refresh())
 		box.add_child(b)
 		item_buttons[id] = b

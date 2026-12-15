@@ -184,27 +184,21 @@ func grant_item(id: StringName) -> void:
 	story_gear.grant(id)
 
 
+## The I screen's equip: puts an owned item in its slot. Equipping the sword also ends a
+## punches-only attack set left by a tool, so the hero fights with it at once (the sword
+## used to stay on his back after the old Q fists switch: Dec 15 playtest).
+func equip_item(id: StringName) -> bool:
+	if not gear().equip(id):
+		return false
+	if id == Equipment.SWORD:
+		tuning.attack_set = "sword"
+		_sync_lab()
+	return true
+
+
 ## A new game: nothing owned, both slots empty.
 func reset_story_gear() -> void:
 	story_gear = Equipment.new()
-
-
-## F10: fists -> sword -> sword and buckler, in the story's order, for where the hero is now.
-func _cycle_gear() -> void:
-	var g := gear()
-	if not has_sword():
-		g.grant(Equipment.SWORD)
-		g.equip(Equipment.SWORD)
-		g.unequip(Equipment.SHIELD)
-		note_posted.emit("F10: sword, no shield")
-	elif not has_shield():
-		g.grant(Equipment.BUCKLER)
-		g.equip(Equipment.BUCKLER)
-		note_posted.emit("F10: sword and shield")
-	else:
-		g.unequip(Equipment.WEAPON)
-		g.unequip(Equipment.SHIELD)
-		note_posted.emit("F10: fists only")
 
 
 # ---------------------------------------------------------------- input
@@ -233,7 +227,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if crossing and key.physical_keycode in [KEY_Q, KEY_F1, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
+	if crossing and key.physical_keycode in [KEY_F1, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
 		return
 	match key.physical_keycode:
 		KEY_F1:
@@ -267,37 +261,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F9:
 			for m in get_tree().get_nodes_in_group("enemy"):
 				m.respawn()
-		KEY_F10:
-			_cycle_gear()
 		KEY_F11:
 			_toggle_fullscreen()
 		KEY_F12:
 			save_screenshot()
-		KEY_Q:
-			_switch_attack_set()
 		KEY_BRACKETLEFT, KEY_BRACKETRIGHT:
 			var step := 0.1 if key.physical_keycode == KEY_BRACKETRIGHT else -0.1
 			tuning.move_speed = snappedf(clampf(tuning.move_speed + step, 1.0, 6.0), 0.05)
 			_sync_lab()
 			note_posted.emit("Move speed %.2f m/s   ( [ slower  ] faster;  F1 > Save keeps it )" % tuning.move_speed)
-
-
-## Q: sword <-> unarmed (punches). Waits for the hero to be free so a combo never
-## switches sets mid-swing.
-func _switch_attack_set() -> void:
-	var hero := get_tree().get_first_node_in_group("hero") as Hero
-	if hero == null:
-		return
-	if not has_sword():
-		note_posted.emit("No sword equipped: fists only")
-		return
-	if hero.state != Hero.State.MOVE:
-		note_posted.emit("Finish the move first, then Q")
-		return
-	tuning.attack_set = "unarmed" if tuning.attack_set == "sword" else "sword"
-	hero.apply_anim_choices()
-	_sync_lab()
-	note_posted.emit("Sword" if tuning.attack_set == "sword" else "Unarmed: punches   (Q switches back)")
 
 
 func _sync_lab() -> void:

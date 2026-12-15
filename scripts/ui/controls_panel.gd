@@ -28,19 +28,19 @@ func _input(event: InputEvent) -> void:
 static func groups() -> Array:
 	var trial: bool = Game.crossing
 	var move: Array = [["WASD / Arrows", "Move"], ["Mouse", "Aim"], ["Space", "Roll"]]
-	var combat: Array = [[("LMB (hold)" if trial else "LMB"), "Sword combo, 3 hits"], ["RMB (hold)", "Block (needs the shield equipped)"]]
+	var combat: Array = [[("LMB (hold)" if trial else "LMB"), "Sword combo, 3 hits (no sword: 2 punches)"],
+			["RMB (hold)", "Block (needs the shield equipped)"]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"], ["F12", "Screenshot"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"]]
 	var title := "STATS"
-	combat.append(["I", "Equipment screen"])
+	combat.append(["I", "Equipment: sword, shield (the only gear switch)"])
+	combat.append(["E", "Shield Counter (%.1f s after a block)" % Game.tuning.counter_window_time])
+	combat.append(["Q", "Crescent wave (sword, costs MP)"])
 	if trial:
-		combat.append(["E", "Shield Counter (1.5 s after a block)"])
-		combat.append(["Q", "Crescent wave (costs MP)"])
 		game.append(["R", "Restart"])
 		game.append(["M", "Mute sound"])
 	else:
 		move.append(["Wheel", "Zoom"])
-		combat.append(["Q", "Sword <-> fists"])
 		game.append(["Enter / F5", "Restart (after death)"])
 		title = "DEBUG / ARENA"
 		extra.append(["T", "Monster spawner"])
@@ -50,7 +50,6 @@ static func groups() -> Array:
 		extra.append(["F7", "Monsters passive"])
 		extra.append(["F8", "God mode"])
 		extra.append(["F9", "Respawn monsters"])
-		extra.append(["F10", "Cycle gear"])
 		extra.append(["[  ]", "Move speed - / +"])
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], [title, extra]]
 

@@ -20,6 +20,7 @@ const HERO_ROWS := [
 	["guard_mult", "Guard meter", 0.25, 5.0, 0.25, 1.0, "%.2fx"],
 	["block_arc", "Block angle", 0.0, 180.0, 5.0, 1.0, "%.0f°"],
 	["move_speed", "Move speed", 1.0, 6.0, 0.1, 1.0, "%.1f"],
+	["counter_window", "Counter window", 0.2, 4.0, 0.1, 1.0, "%.1f s"],
 ]
 const ENEMY_ROWS := [
 	["hp", "HP", 0.0, 5000.0, 5.0, 1.0, "%.0f"],
@@ -156,17 +157,21 @@ func _hero_text() -> String:
 	lines.append("Shield %s | blocking %s | arc %.0f°" % ["on" if hero.has_shield_equipped() else "off",
 			"yes" if hero.state == Hero.State.BLOCK else "no", hero.block_arc()])
 	var atk := hero.attack_damages()
-	lines.append("ATK %.0f / %.0f / %.0f (%s) | DEF %.0f (%.0f+%.0f)" % [atk[0], atk[1], atk[2],
+	var hits := hero.combo_entries().size()
+	var atk_text := PackedStringArray()
+	var swing := PackedStringArray()
+	for i in hits:
+		atk_text.append("%.0f" % atk[i])
+		swing.append("%.2f" % hero.attack_times(i)[3])
+	lines.append("ATK %s (%s) | DEF %.0f (%.0f+%.0f)" % [" / ".join(atk_text),
 			"sword" if hero.is_sword() else "fists", hero.effective_defense(), hero.defense,
 			hero.effective_defense() - hero.defense])
-	var swing := PackedStringArray()
-	for i in 3:
-		swing.append("%.2f" % hero.attack_times(i)[3])
 	lines.append("Swing %s s | crit %.0f%% x%.2f | move %.1f m/s" % [" / ".join(swing), hero.crit_rate * 100.0,
 			hero.crit_damage, hero.move_speed()])
 	if hero.reserve:
-		lines.append("MP %.0f/%.0f | Crescent %.0f dmg (cd %.1f) | Counter %.0f dmg (cd %.1f)" % [hero.reserve.mp,
-				Hero.MP_MAX, atk[0] * 2.2, hero.crescent_cd, atk[0] * 2.0, hero.counter_cd])
+		lines.append("MP %.0f/%.0f | Crescent %.0f dmg (cd %.1f) | Counter %.0f dmg (cd %.1f, window %.1f s)" % [
+				hero.reserve.mp, Hero.MP_MAX, atk[0] * 2.2, hero.crescent_cd, atk[0] * 2.0, hero.counter_cd,
+				hero.counter_window])
 	lines.append("Taken: " + hit_text(hero.last_hit_taken))
 	lines.append("Dealt: " + hit_text(hero.last_hit_dealt))
 	return "\n".join(lines)
