@@ -470,3 +470,6 @@ PR #29 (V2 into main) reviewed independently (ready: autotest 288/288, probe-tri
 
 ### [CLOSED] status | 2026-12-15 09:20 | master | task master | id 20261215-092056-master
 Cleanup after #29, at the user's request: deleted the V2-Hakuyo folder (verified in main), branches codex/hakuyo-revision, claude/v2-merge, claude/block-needs-shield, docs/boss-differentiation (remote) and six merged local branches with their worktrees. Kept: agent-notes, docs/slash-redesign-screenshots (local, unmerged), remote docs/anim-polish-screenshots and docs/hero-repaint-screenshots, Hakuyo-backup, Hakuyo-assets, Hakuyo-wt/moved-aside-2026-12-14. Godot is free.
+
+### [CLOSED] status | 2026-12-15 09:22 | master | task master | id 20261215-092218-master
+Starting claude/chatgpt-pipeline: add ChatGPT as a helper for complex animation work, set up like Antigravity (ChatGPTInbox/, Deliverables/chatgpt/, workflow docs, first brief 01-sword-and-special-anims). Docs and briefs only; no game code, no Godot runs.
