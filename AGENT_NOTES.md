@@ -528,3 +528,6 @@ Starting claude/pike-weapon: add a one-handed pike as a second, separate weapon 
 
 ### [CLOSED] status | 2026-12-15 15:41 | claude/pike-weapon | task pike-weapon | id 20261215-154155-claude-pike-weapon
 Pike step 1 (fit check) reported to Lior; waiting for answers before building. Nothing committed yet. Worktree Hakuyo-wt/pike-weapon has the raw pike source, tools/prop_cleanup/build_pike.py and a built pike.glb (2,199 tris, 512^2, 0.7 MB, model_report ok). Godot is free.
+
+### [CLOSED] decision | 2026-12-15 15:56 | claude/pike-weapon | task pike-weapon | id 20261215-155652-claude-pike-weapon
+Lior (user) approved my pike recommendations: pike is a second weapon (sword unchanged), 1.10 m, 3-hit jab-jab-lunge at chest height, hits what the blade touches like the sword, ~10% slower same damage, Q/E kept with the pike in hand, named Pike on the I screen, carried tip-up on the back, arena starts with the sword equipped and the pike owned.
