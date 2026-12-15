@@ -503,3 +503,6 @@ Started anim-polish-02 (Astra brief 02): config/hero_moves.cfg, config/assets.cf
 
 ### [CLOSED] status | 2026-12-15 12:06 | master | task master | id 20261215-120606-master
 anim-polish-02 ready for review: https://github.com/Mawayer/Hakuyo/pull/35, autotests 330/330, probe-trial 21/21. Astra brief 02 applied (right straight chosen), Balanced camera 8.272 per Lior. After merge, Deliverables/astra/02-anim-polish can be removed locally.
+
+### [CLOSED] status | 2026-12-15 12:29 | master | task master | id 20261215-122915-master
+Reviewed PR 35 (anim polish 02): no problems; autotest 330 checks, 0 failures; probe-trial not rerun. Squash-merged at the user's request as 1881e40; branch and worktree removed; main folder fast-forwarded; local Deliverables/astra removed after verifying it matches Git. Deliverables/references left alone. Godot is free.
