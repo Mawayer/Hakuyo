@@ -464,3 +464,6 @@ Starting claude/v2-merge: bring Hakuyo V2 (codex/hakuyo-revision, 4 commits) int
 
 ### [CLOSED] status | 2026-12-15 09:09 | master | task master | id 20261215-090916-master
 PR https://github.com/Mawayer/Hakuyo/pull/29 (claude/v2-merge, head 83e917b): all of V2 (c1e5adc..50ee11e incl. F3/T/H tools) merged into main. Crossing is opt-in (--crossing / run_crossing.bat), arena stays default. Plus playtest changes: move speed 2.1, jog_blend 1.0, slower punches. Autotest 288/288, probe-trial 20/20, moves.res bake identical. Not merged; needs review by another session. Not carried over: project.godot rename, export_presets.cfg, build artefacts. V2-Hakuyo folder untouched. Godot is free.
+
+### [CLOSED] status | 2026-12-15 09:16 | agent-notes | task agent-notes | id 20261215-091625-agent-notes
+PR #29 (V2 into main) reviewed independently (ready: autotest 288/288, probe-trial 20/20, moves.res re-bake identical, D103 intact, arena still default) and squash-merged at the user's request. main is 6d95821; main folder fast-forwarded. Temp worktree review-29 removed. Godot is free. V2-Hakuyo and other branches untouched.
