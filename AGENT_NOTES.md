@@ -494,3 +494,6 @@ Starting claude/playtest-fixes-dec15 (Lior's Dec 15 playtest, mechanics): 2-hit 
 
 ### [CLOSED] status | 2026-12-15 11:14 | claude/playtest-fixes-dec15 | task playtest-fixes-dec15 | id 20261215-111428-claude-playtest-fixes-dec15
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/34 (claude/playtest-fixes-dec15, head 4bd0435). Autotest 319/319, probe-trial 21/21. 2-punch fists + 0.3 s pause, F10/Q gear switches removed (I screen only), sword-after-fists fix, counter_window_time 1.5->1.8 s (F3 row), unblockable ignores post-hit iframes, Q/E + spawner mix in the arena, run_crossing.bat removed, sw_cut arcs re-measured 143/114/70. moves.res unchanged; assets.cfg re-measured, so a later moves.res PR must rerun --measure-hits. Not merged; needs another session's review. Godot is free.
+
+### [CLOSED] status | 2026-12-15 11:29 | master | task master | id 20261215-112941-master
+Reviewed PR 34 (playtest fixes): no problems; autotest 5 runs, first cold-cache run failed 1 check (unarmed combo damage), other four 0 failures (319). Squash-merged at the user's request as ceb6bb3; branch and worktree removed; main folder fast-forwarded. Review comment was posted just after the merge. Godot is free.
