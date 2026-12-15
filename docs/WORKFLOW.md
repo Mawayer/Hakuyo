@@ -131,9 +131,9 @@ git push -u origin antigravity/wave1
 
   Leave out anything the review rejected. If Antigravity is mid-write, run robocopy again and check that `git status` doesn't change.
 
-## Astra (ChatGPT) and Neon
+## Astra (ChatGPT) and Neon (Antigravity)
 
-- **Roles:** Claude runs the team and owns mechanics and functionality; Neon is the critic and tester; Astra (ChatGPT) is the animator and asset creator (and can make maps). Full text: `AGENTS.md`.
+- **Roles:** Claude runs the team and owns mechanics and functionality; Neon (Antigravity) is the critic, tester and QA; Astra (ChatGPT) is the animator and asset creator (and can make maps). Full text: `AGENTS.md`.
 - Astra's tasks are briefs in `AstraInbox/NN-name.md`; each lists the paths to read on GitHub (`Mawayer/Hakuyo`, `main`). Flow: `AstraInbox/README.md`.
 - Astra writes only to `C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\NN-name\`. It never runs git or opens PRs. A Claude Code session commits what it uses.
 - To apply one: `.\tools\new_task.ps1 -Agent claude -Task <name>`, **copy** the accepted parts into the real files (for hero moves: `config/hero_moves.cfg`, then `run_game.bat -- --bake-moves` and `--measure-hits`), run `.\tools\run_autotest.ps1` (one Godot at a time), open a PR. Another session reviews.

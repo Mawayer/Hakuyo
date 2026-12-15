@@ -29,9 +29,9 @@ Only the user decides open design questions. Agents propose answers and label th
 ## The team and who owns what
 
 - **Claude** (Claude Code sessions) runs the whole team and owns mechanics and functionality. It writes the game code, applies what the others deliver, tests it, and runs the branch, PR and review flow below.
-- **Neon** is the critic and tester: it reviews, runs tests and checks all kinds of functionality, and reports what it finds.
+- **Neon (Antigravity)** is one agent: the critic, tester and QA. It reviews, critiques, runs tests and checks all kinds of functionality, and reports what it finds. It is more than a QA that runs checks. Its rules are unchanged: it never runs git, writes only under `Deliverables/` and the agent notes, and takes its tasks from `AntigravityInbox/`.
 - **Astra (ChatGPT)** is the animator and asset creator (and can make maps). Its tasks are briefs in `AstraInbox/`; its output goes to `Deliverables/astra/`. Astra can use Meshy for 3D assets, but spending credits needs the user's approval in chat (see "Commits").
-- **Antigravity** keeps the role described in this file (`Deliverables/`, `AntigravityInbox/`). Where it overlaps Neon's or Astra's, the user decides who does what.
+- "Neon" and "Antigravity" are the same agent; this file keeps using the name Antigravity in its rules.
 
 ## Astra (ChatGPT): animation and assets
 

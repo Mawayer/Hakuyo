@@ -2,7 +2,7 @@
 
 Briefs for **Astra (ChatGPT)**, the team's animator and asset creator (it can also make maps). Astra takes the work that is too fiddly or too large for a Claude Code session to design alone: hand-keyed combat moves, poses, timing, and 3D or map assets.
 
-Who is who (full text in `AGENTS.md`): **Claude** runs the team and owns mechanics and functionality; **Neon** is the critic and tester; **Astra** makes animation and assets.
+Who is who (full text in `AGENTS.md`): **Claude** runs the team and owns mechanics and functionality; **Neon (Antigravity)** is the critic, tester and QA; **Astra** makes animation and assets.
 
 ## What Astra can and cannot do
 
@@ -18,7 +18,7 @@ Who is who (full text in `AGENTS.md`): **Claude** runs the team and owns mechani
 2. **The brief lists the paths to read** on GitHub (a section called "Paths to read on GitHub"), and says everything else Astra needs: formats, current values, constraints, and the exact shape of its answer.
 3. **Astra writes its output** in `Deliverables/astra/NN-name/`, as the files the brief asks for. If it can only answer in chat, the user saves each file there unchanged.
 4. **A Claude Code session applies it**: `tools\new_task.ps1`, a `claude/<task>` branch in its own worktree, **copies** (never moves) the accepted parts into the real files, re-bakes and re-measures where the brief says so, runs the autotests (one Godot process at a time, `tools\run_autotest.ps1`), opens a PR and posts a status in the agent notes. `Deliverables/astra/` in the main folder is untracked until a session commits what it used, as with Antigravity's files.
-5. **Review and merge**: another session reviews (Neon's critique and tests are welcome input); only the user merges (`AGENTS.md`).
+5. **Review and merge**: another session reviews (Neon's critique and tests are welcome input; its tasks come from `AntigravityInbox/`); only the user merges (`AGENTS.md`).
 6. **If the result is wrong or ugly**, the Claude session writes a follow-up brief (`NN-name-r2.md`, or the next number) naming what to change. Used briefs and deliverables stay as the record. Deliverables are never edited by hand.
 
 ## Writing a brief
