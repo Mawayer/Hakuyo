@@ -17,9 +17,14 @@ Who is who (full text in `AGENTS.md`): **Claude** runs the team and owns mechani
 1. **A brief is one file**: `AstraInbox/NN-name.md` (two-digit number, short name). Plain instructions, no names of people. The user gives it to Astra as the first message (paste it, or tell Astra to read it from GitHub once it is on `main`).
 2. **The brief lists the paths to read** on GitHub (a section called "Paths to read on GitHub"), and says everything else Astra needs: formats, current values, constraints, and the exact shape of its answer.
 3. **Astra writes its output** in `Deliverables/astra/NN-name/`, as the files the brief asks for. If it can only answer in chat, the user saves each file there unchanged.
+3b. **Every deliverable folder must include `NOTES.md`**: what Astra did, which files it wrote, what changed compared with the current state, and any open questions. Without it the folder is incomplete and the applying session sends it back.
 4. **A Claude Code session applies it**: `tools\new_task.ps1`, a `claude/<task>` branch in its own worktree, **copies** (never moves) the accepted parts into the real files, re-bakes and re-measures where the brief says so, runs the autotests (one Godot process at a time, `tools\run_autotest.ps1`), opens a PR and posts a status in the agent notes. `Deliverables/astra/` in the main folder is untracked until a session commits what it used, as with Antigravity's files.
 5. **Review and merge**: another session reviews (Neon's critique and tests are welcome input; its tasks come from `AntigravityInbox/`); only the user merges (`AGENTS.md`).
 6. **If the result is wrong or ugly**, the Claude session writes a follow-up brief (`NN-name-r2.md`, or the next number) naming what to change. Used briefs and deliverables stay as the record. Deliverables are never edited by hand.
+
+## Deliverable lifecycle
+
+Astra's folder in `Deliverables/astra/` is a waiting room (full rule: `AGENTS.md`, "Deliverables lifecycle"). When a session applies a deliverable it commits the folder in the same PR; after that PR merges the local folder is removed and Git keeps it. A deliverable that is not used gets a short reason in the PR or the agent notes and is removed the same way. Only folders still awaiting a decision stay.
 
 ## Writing a brief
 
@@ -41,4 +46,4 @@ Who is who (full text in `AGENTS.md`): **Claude** runs the team and owns mechani
 
 | File | What it asks for | Status |
 |---|---|---|
-| `01-sword-and-special-anims.md` | New sword grip and combat idle, the three sword cuts as real strikes, a new Shield Counter, a better Crescent | Ready to run once merged into `main` |
+| `01-sword-and-special-anims.md` | New sword grip and combat idle, the three sword cuts as real strikes, a new Shield Counter, a better Crescent | Done: output in `Deliverables/astra/01-sword-and-special-anims/`; applied by PR `claude/astra-01-apply` |

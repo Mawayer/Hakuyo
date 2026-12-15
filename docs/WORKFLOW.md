@@ -139,6 +139,16 @@ git push -u origin antigravity/wave1
 - To apply one: `.\tools\new_task.ps1 -Agent claude -Task <name>`, **copy** the accepted parts into the real files (for hero moves: `config/hero_moves.cfg`, then `run_game.bat -- --bake-moves` and `--measure-hits`), run `.\tools\run_autotest.ps1` (one Godot at a time), open a PR. Another session reviews.
 - A rejected or ugly result becomes a follow-up brief naming what to change. Never edit the deliverable by hand.
 
+## Deliverables lifecycle: the local folder holds only what awaits a decision
+
+`Deliverables/` in the main folder (Antigravity's and Astra's work) is a waiting room, and Git is the archive. Every deliverable ends in one of three states:
+
+1. **Applied:** the PR that puts the deliverable into the game also commits that deliverable's folder (or files), so Git keeps a copy.
+2. **Merged:** once that PR is merged, the folder is removed from the local `Deliverables/` folder (in a follow-up commit or at the next cleanup). Git history keeps it. Check first that the committed copy matches (`git diff --no-index --ignore-cr-at-eol`).
+3. **Rejected:** a deliverable that is not used gets a short note saying why, in the PR or in the agent notes, and is then removed the same way (commit it first if the user wants the record, otherwise just remove it).
+
+So `Deliverables/` should hold only work still waiting for a decision. Nothing is deleted without the user approving the list.
+
 ## The main folder
 
 `C:\AI PROJECTS 2027\ChibiValley` is the user's. No agent commits there. Its branch `master` tracks `origin/main` and only fast-forwards (`git pull --ff-only`). If `git status` there ever says `ahead`, a commit landed on `master` by mistake: tell the user, and get it onto its own branch and PR instead.

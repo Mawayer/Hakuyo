@@ -3,7 +3,8 @@
   Run the game's --autotest in the worktree this script lives in. Exit code 0 = all checks passed.
 
   Godot is found from $env:GODOT_PATH, then the path the .bat files use, then "godot" on PATH.
-  A fresh worktree has no .godot/ cache, so the assets are imported first (about a minute).
+  The assets are imported first when .godot/ is missing or any asset's cache is missing (about a minute).
+  The run also fails when Godot logs a script parse error or a failed resource load, even if it exits 0.
   The autotest opens a game window; don't touch it until it closes.
 
 .EXAMPLE
@@ -33,18 +34,58 @@ if (-not $godot) {
     exit 2
 }
 
-if (-not (Test-Path (Join-Path $project '.godot'))) {
-    Write-Host '[autotest] First run in this worktree: importing assets...'
-    & $godot --headless --path $project --import
+# The import cache is stale when .godot/ is missing, or any asset's cached copy is missing
+# (for example after pulling a PR that adds models or sounds). A stale cache makes the game
+# fall back to placeholder capsules and break scripts that preload art, so import first.
+function Test-ImportCurrent {
+    param([string]$Root)
+    if (-not (Test-Path (Join-Path $Root '.godot'))) { return 'no .godot cache' }
+    $skip = '\\(\.godot|\.git|assets\\_scratch|assets\\_rejected)\\'
+    $imports = Get-ChildItem -Path $Root -Recurse -Filter '*.import' -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch $skip }
+    foreach ($f in $imports) {
+        $m = Select-String -Path $f.FullName -Pattern '^path="res://(.godot/imported/[^"]+)"' | Select-Object -First 1
+        if ($m -and -not (Test-Path (Join-Path $Root $m.Matches[0].Groups[1].Value))) {
+            return "missing cache for $($f.Name)"
+        }
+    }
+    $sources = Get-ChildItem -Path $Root -Recurse -File -Include '*.glb', '*.png', '*.wav', '*.ogg', '*.jpg' -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch $skip -and -not (Test-Path ($_.FullName + '.import')) -and -not (Test-Path (Join-Path $_.DirectoryName '.gdignore')) }
+    foreach ($s in $sources) {
+        $d = $s.Directory; $ignored = $false
+        while ($d -and $d.FullName.Length -ge $Root.Length) { if (Test-Path (Join-Path $d.FullName '.gdignore')) { $ignored = $true; break }; $d = $d.Parent }
+        if (-not $ignored) { return "no .import for $($s.Name)" }
+    }
+    return $null
+}
+
+$stale = Test-ImportCurrent -Root $project
+if ($stale) {
+    Write-Host "[autotest] Import cache is stale ($stale): importing assets..."
+    & $godot --headless --path $project --import | Out-Null
     if ($LASTEXITCODE -ne 0) { Write-Host "[autotest] Import exited with code $LASTEXITCODE (continuing)." }
+    $stale = Test-ImportCurrent -Root $project
+    if ($stale) { Write-Host "[autotest] FAIL: still stale after import ($stale)."; exit 3 }
 }
 
 Write-Host "[autotest] $godot --path $project $ExtraArgs -- --autotest"
 # If Godot fails to start, $LASTEXITCODE keeps its old value: preset it to a failure.
 $global:LASTEXITCODE = 1
-& $godot --path $project @ExtraArgs -- --autotest
+# Godot exits 0 even when a script fails to parse or a resource fails to load, so the
+# output is scanned too: those lines fail the run.
+$bad = New-Object System.Collections.Generic.List[string]
+& $godot --path $project @ExtraArgs -- --autotest 2>&1 | ForEach-Object {
+    $line = "$_"
+    Write-Host $line
+    if ($line -match 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading resource|Cannot open file|\[autotest\] FAIL') { $bad.Add($line) }
+}
 $code = $LASTEXITCODE
 
+if ($code -eq 0 -and $bad.Count -gt 0) {
+    Write-Host "[autotest] FAIL: Godot exited 0 but logged $($bad.Count) error line(s):"
+    $bad | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
+    $code = 4
+}
 if ($code -eq 0) { Write-Host '[autotest] PASS: all checks passed.' }
-else { Write-Host "[autotest] FAIL: Godot exited with code $code. Read the output above." }
+else { Write-Host "[autotest] FAIL: exit code $code. Read the output above." }
 exit $code
