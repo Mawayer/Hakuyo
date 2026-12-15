@@ -61,7 +61,9 @@ extends Resource
 @export var input_buffer_time := 0.25
 
 @export_group("Combo (per hit: 1, 2, 3)")
-## Attack set: "sword" (default) or "unarmed" (fast punches, sword stays on the back).
+## Attack set: "sword" (default) or "unarmed" (punches). In play the gear decides: with no
+## sword equipped (the I screen) the hero always punches. Tests and tools set "unarmed" to
+## punch with the sword still equipped; equipping the sword on the I screen sets "sword" again.
 @export var attack_set := "sword"
 ## The sword combo: three clip entries from the hero's clips table in assets.cfg
 ## (the Movement Lab lists every sword_* entry). Each entry gives start / impact / end
@@ -69,6 +71,9 @@ extends Resource
 @export var sword_combo := PackedStringArray(["sw_cut1", "sw_cut2", "sw_cut3"])
 @export var attack_speed_sword := 1.0
 @export var attack_speed_unarmed := 1.0
+## The fists' combo is two punches (right, then left; assets.cfg attack_sets). After the
+## second one a new combo can start only this long after it ends (s).
+@export var unarmed_combo_pause := 0.3
 ## Sword hits (slower, so each one weighs more).
 @export var sword_damage := PackedFloat32Array([14.0, 16.0, 30.0])
 @export var sword_knockback := PackedFloat32Array([2.5, 3.0, 7.5])
@@ -106,6 +111,11 @@ extends Resource
 ## Added while the shield is equipped (the sword set), whether or not it is raised.
 @export var hero_shield_defense_bonus := 4.0
 @export var monster_base_defense := 1.0
+
+@export_group("Shield Counter (E)")
+## After a blocked hit, E triggers Shield Counter within this many seconds (1.5 before the
+## Dec 15 playtest). The F3 stats panel edits it live ("Counter window").
+@export var counter_window_time := 1.8
 
 @export_group("Block")
 ## Block stops hits coming from within this frontal arc (half on each side of the hero's facing).

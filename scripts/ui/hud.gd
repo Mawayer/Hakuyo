@@ -172,7 +172,9 @@ func _process(_delta: float) -> void:
 		_hp_bar.set_value(hero.hp / hero.max_hp)
 		var shield := hero.has_shield_equipped()  # no shield, no block (D103)
 		_guard_bar.visible = shield
-		var hint := _hint_text if shield else _hint_text.replace("RMB block · ", "")
+		var hint := _hint_text if shield else _hint_text.replace("RMB block · E counter · ", "")
+		if not hero.is_sword():
+			hint = hint.replace("Q crescent · ", "")  # Crescent is a sword skill
 		if _hint.text != hint:
 			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,

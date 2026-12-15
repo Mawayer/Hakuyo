@@ -73,6 +73,22 @@ func _run() -> void:
 	_check(hero.state == Hero.State.DASH, "roll interrupts windup")
 	await _frames(37)
 	_check(hero.reserve.mp == Hero.MP_MAX and c.casts == 0 and hero.crescent_cd == 0, "cancel costs nothing")
+	# the red toll is unblockable: a raised shield facing it doesn't stop it (Dec 15 playtest)
+	c.foe.passive = true
+	Input.action_press(&"block")
+	await _frames(12)
+	var blocking := hero.state == Hero.State.BLOCK
+	hero._iframes = 0.0
+	var hp0 := hero.hp
+	var guard0 := hero.guard_meter
+	c.seal = hero.position + hero.forward() * 0.6  # in front, inside the block arc
+	c.warning = 0.0
+	c._strike_bell()
+	_check(blocking and hero.hp < hp0 and is_equal_approx(hero.guard_meter, guard0) and not hero.last_hit_taken.was_blocked,
+			"the red toll goes through a raised shield (HP %.0f -> %.0f, guard untouched)" % [hp0, hero.hp])
+	Input.action_release(&"block")
+	c.foe.passive = false
+	await _frames(60)
 	var waited := 0
 	while c.stage != c.Stage.FALLEN and waited < 5400:
 		waited += 1

@@ -294,6 +294,17 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(r == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0) and hero.guard_meter == held
 			and hero.state == Hero.State.HURT,
 			"the red slam goes through the block: HP %.0f, meter %.1f (%s)" % [hero.hp, hero.guard_meter, r])
+	# ...also in the short invulnerability after a hit (it read as blocked: Dec 15 playtest);
+	# only a roll gets out of it
+	var hp_s := hero.hp
+	_check(hero._iframes > 0.0 and hero.receive_hit(slam) == &"hit" and hero.hp < hp_s,
+			"the red slam lands in the post-hit invulnerability too (HP %.0f -> %.0f)" % [hp_s, hero.hp])
+	var normal := _monster_hit(monster, hero)
+	_check(hero.receive_hit(normal) == &"evaded", "a normal hit is still evaded in that invulnerability")
+	hero.state = Hero.State.DASH
+	_check(hero.receive_hit(slam) == &"evaded", "rolling dodges the red slam")
+	hero._enter_move()
+	hero.hp = hero.max_hp
 	Input.action_release(&"block")
 
 	# --- break: the hit that empties the meter costs no HP, and staggers
@@ -561,7 +572,11 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(hero.effective_defense() == hero.defense, "no shield Defense bonus (DEF %.0f)" % hero.effective_defense())
 	_check(not Game.story_gear.equip(eq.SWORD), "a sword he doesn't own can't be equipped")
 	_press_key(KEY_Q)
-	_check(t.attack_set == "sword" and not hero.is_sword(), "Q gives no sword to a hero without one")
+	Input.action_press(&"crescent")
+	await _ticks(3)
+	Input.action_release(&"crescent")
+	_check(t.attack_set == "sword" and not hero.is_sword() and hero.state != Hero.State.CRESCENT,
+			"Q gives no sword to a hero without one, and no Crescent (a sword skill)")
 	await _tap(&"attack")
 	await _ticks(4)
 	_check(hero.is_punching() and String(hero.combo_entries()[0]).begins_with("punch") and not vis.weapon_prop.visible,
@@ -668,16 +683,13 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	await _ticks(3)
 	_check(hero.is_sword() and vis.weapon_prop.visible, "equipping the sword again brings it back")
 
-	# --- F10 cycles fists -> sword -> sword and shield, here only
-	var seen := []
-	for i in 3:
-		_press_key(KEY_F10)
-		await _ticks(3)
-		seen.append([hero.is_sword(), hero.has_shield_equipped()])
-	_check(seen == [[false, false], [true, false], [true, true]], "F10 cycles the gear: %s" % str(seen))
+	# --- F10 no longer changes gear: the I screen is the only switch
+	var before := [Game.story_gear.item_in(eq.WEAPON), Game.story_gear.item_in(eq.SHIELD)]
 	_press_key(KEY_F10)
-	_check(Game.arena_gear.item_in(eq.WEAPON) == eq.SWORD and Game.arena_gear.item_in(eq.SHIELD) == eq.BUCKLER,
-			"F10 in the story leaves the arena's gear alone")
+	await _ticks(3)
+	_check([Game.story_gear.item_in(eq.WEAPON), Game.story_gear.item_in(eq.SHIELD)] == before
+			and Game.arena_gear.item_in(eq.WEAPON) == eq.SWORD and Game.arena_gear.item_in(eq.SHIELD) == eq.BUCKLER,
+			"F10 changes no gear (gear is picked on the I screen only)")
 	Game.reset_story_gear()
 	arena.add_to_group("combat_arena")
 	await _ticks(3)
@@ -689,6 +701,37 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 			"in the arena the block works as before")
 	Input.action_release(&"block")
 	await _ticks(3)
+
+	# --- Dec 15 playtest bug: after fighting with fists, the sword equipped on the I screen
+	# must come back in the hand and cut (it stayed on the back, or didn't show)
+	var inv := get_tree().get_first_node_in_group("inventory_screen")
+	for fists_by: String in ["slot", "attack_set"]:
+		await _place(hero, monster, cam)
+		if fists_by == "slot":
+			inv.open()
+			(inv.slot_buttons[eq.WEAPON] as Button).pressed.emit()  # take the sword off
+			inv.close()
+		else:
+			t.attack_set = "unarmed"  # what the old Q switch left behind
+			Game.arena_gear.unequip(eq.WEAPON)
+		await _ticks(3)
+		await _tap(&"attack")
+		await _ticks(4)
+		var punched := hero.is_punching()
+		await _until_attack_done(hero)
+		await _ticks(3)
+		inv.open()
+		(inv.item_buttons[eq.SWORD] as Button).pressed.emit()  # equip it again
+		inv.close()
+		await _ticks(3)
+		await _tap(&"attack")
+		await _ticks(4)
+		_check(punched and hero.is_sword() and vis.weapon_prop.visible and vis.weapon_drawn and hero.state == Hero.State.ATTACK
+				and vis.current_clip() == StringName(t.sword_combo[0]),
+				"fists (%s) then the sword on the I screen: it shows, is drawn and cuts (%s)" % [fists_by, vis.current_clip()])
+		await _until_attack_done(hero)
+	t.attack_set = "sword"
+	hero.apply_anim_choices()
 
 
 ## Key and mouse events sent through the viewport, as the player's would be.
@@ -801,7 +844,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 		return
 	var t := Game.tuning
 
-	# --- 3-hit combo with buffered input, for both attack sets
+	# --- the combo with buffered input: 3 sword cuts, 2 punches (right, left)
 	for set_name in ["sword", "unarmed"]:
 		t.attack_set = set_name
 		hero.apply_anim_choices()
@@ -824,12 +867,14 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 					shield_ok = false
 				# pressed before the chain window: must be buffered until it opens
 				var i := hero.combo_index
-				if i < 2 and not tapped.has(i) and hero.state_time >= maxf(hero.attack_times(i)[1] - 0.15, 0.0):
+				if i < hero.combo_entries().size() - 1 and not tapped.has(i) and hero.state_time >= maxf(hero.attack_times(i)[1] - 0.15, 0.0):
 					tapped[i] = true
 					await _tap(&"attack")
 			if hero.state == Hero.State.MOVE and k > int(0.3 / tick):
 				break
-		_check(seen.size() == 3, "%s: combo reached hits 1-2-3 with buffered presses (saw %s)" % [set_name, seen.keys()])
+		var hits := 3 if set_name == "sword" else 2
+		_check(seen.size() == hits and hero.combo_entries().size() == hits,
+				"%s: combo reached all %d hits with buffered presses (saw %s)" % [set_name, hits, seen.keys()])
 		_check(monster.hp < hp0, "%s: combo damaged the monster standing in front (hp %.0f -> %.0f)" % [set_name, hp0, monster.hp])
 		_check(drawn_ok, "%s: sword %s while attacking" % [set_name, "in the hand" if set_name == "sword" else "stays on the back"])
 		_check(shield_ok, "%s: shield %s while attacking" % [set_name, "stays on the arm" if set_name == "sword" else "hidden (fists only)"])
@@ -845,12 +890,44 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 		_check(at[0] >= 0.15 and at[0] <= 0.3 and at[3] >= 0.4, "sword hit %d (%s): impact %.2f s after the click (0.15-0.3), lasts %.2f s (>= 0.4)" % [
 				i + 1, hero.combo_entries()[i], at[0], at[3]])
 	t.attack_set = "unarmed"
+	hero.apply_anim_choices()
 	var pt := hero.attack_times(0)
-	var punch_impacts := []
-	for i in 3:
-		punch_impacts.append(hero.attack_times(i)[0])
-	_check(pt[0] >= 0.18 and pt[0] <= 0.32 and punch_impacts[1] >= 0.18 and punch_impacts[2] >= 0.18,
-			"punches are weighty: impact %.2f / %.2f / %.2f s after the click (0.09 / 0.09 / 0.16 before)" % [punch_impacts[0], punch_impacts[1], punch_impacts[2]])
+	var left_at := pt[1] + hero.attack_times(1)[0]  # chained as early as it can be
+	var e0 := hero.visual.clip(hero.combo_entries()[0])
+	var e1 := hero.visual.clip(hero.combo_entries()[1])
+	_check(hero.combo_entries().size() == 2 and String(e0.get("hand", "right")) == "right" and String(e1.get("hand", "right")) == "left",
+			"fists: two punches, right then left (%s, %s)" % [hero.combo_entries()[0], hero.combo_entries()[1]])
+	_check(pt[0] >= 0.2 and pt[0] <= 0.32 and left_at >= 0.4 and left_at <= 0.6,
+			"punches are not rushed: the right lands %.2f s after the click, the chained left %.2f s" % [pt[0], left_at])
+	# --- the fists' combo ends in a short pause before a new one can start
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3(3.5, 0, 3.5)
+	monster.reset_physics_interpolation()
+	await _tap(&"attack")
+	var chained := false
+	for k in 3 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if hero.state == Hero.State.ATTACK and hero.combo_index == 0 and hero.state_time >= pt[1] and not chained:
+			chained = true
+			await _tap(&"attack")
+		if hero.state == Hero.State.ATTACK and hero.combo_index == 1 and hero.state_time >= hero.attack_times(1)[1]:
+			break
+	await _tap(&"attack")  # pressed during the last punch: it doesn't chain into a new combo
+	var restarted_at := -1.0
+	var ended_at := -1.0
+	var tps := float(Engine.physics_ticks_per_second)
+	for k in 3 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if ended_at < 0.0 and hero.state != Hero.State.ATTACK:
+			ended_at = k / tps
+			await _tap(&"attack")  # pressed right as the combo ends: waits out the pause
+		if ended_at >= 0.0 and hero.state == Hero.State.ATTACK:
+			restarted_at = k / tps
+			break
+	var gap := restarted_at - ended_at
+	_check(chained and ended_at >= 0.0 and restarted_at > 0.0 and gap >= t.unarmed_combo_pause - 0.05 and gap <= t.unarmed_combo_pause + 0.1,
+			"fists: after the left punch a new combo waits the %.2f s pause (started %.2f s after the combo ended)" % [t.unarmed_combo_pause, gap])
+	await _until_attack_done(hero)
 	# a punch held into a block: unarmed has no buckler, so no block (D103)
 	hero.apply_anim_choices()
 	await _place(hero, monster, cam)
@@ -1150,10 +1227,11 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 	t.aim_assist_deg = 0.0  # the swing must not turn toward the target
 	var mon_r: float = monster.hurt_capsule()[2]
 	monster.collision_layer = 0
-	for k in 6:
-		var i := k % 3
-		t.attack_set = "sword" if k < 3 else "unarmed"
+	for job: Array in [["sword", 0], ["sword", 1], ["sword", 2], ["unarmed", 0], ["unarmed", 1]]:
+		var i: int = job[1]
+		t.attack_set = job[0]
 		hero.apply_anim_choices()
+		hero.combo_index = i  # the hit shape follows the punching hand of this entry
 		var blade_r: float = hero.hit_shape()[2]
 		var cname := String(hero.combo_entries()[i])
 		var c := hero.visual.clip(StringName(cname))
@@ -1749,13 +1827,11 @@ func _feel_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(walked < 0.02, "blocking, a move key doesn't move the hero (%.3f m)" % walked)
 	_check(pushed < 0.02, "a blocked hit doesn't slide the hero (%.3f m)" % pushed)
 	await _seconds(0.5)
-	# --- Q switches sword <-> unarmed; [ ] change the move speed
+	# --- Q is Crescent, no longer a sword / fists switch; [ ] change the move speed
 	await _place(hero, monster, cam)
-	var set0 := t.attack_set
-	Game._switch_attack_set()
-	var set1 := t.attack_set
-	Game._switch_attack_set()
-	_check(set0 == "sword" and set1 == "unarmed" and t.attack_set == "sword", "Q switches sword -> unarmed -> sword (%s, %s, %s)" % [set0, set1, t.attack_set])
+	_press_key(KEY_Q)
+	_check(t.attack_set == "sword" and not Game.has_method("_switch_attack_set") and not Game.has_method("_cycle_gear"),
+			"Q and F10 no longer switch the attack set or the gear")
 	var sp0 := t.move_speed
 	var ev := InputEventKey.new()
 	ev.physical_keycode = KEY_BRACKETLEFT
@@ -1918,8 +1994,102 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(spawner.spawned.is_empty() and get_tree().get_nodes_in_group("enemy").size() == enemies0,
 			"X clears every spawned monster and leaves the arena's own")
 	_check(get_tree().get_first_node_in_group("enemy") != null, "the arena's own monster is still there")
+	# --- the mix: a count of each type, spawned together, still capped
+	spawner.set_count(12)
+	_check(spawner.count == 12, "the count goes up to %d at once (%d)" % [spawner.MAX_ENEMIES, spawner.count])
+	for i in spawner.KINDS.size():
+		spawner.set_mix(i, 2)
+	var made3: int = spawner.spawn_mix()
+	var kinds_seen := {}
+	for m in spawner.spawned:
+		kinds_seen[m.visual.config_section] = kinds_seen.get(m.visual.config_section, 0) + 1
+	_check(made3 == 8 and kinds_seen.size() == 4 and kinds_seen.values().all(func(n: int) -> bool: return n == 2),
+			"the mix spawns 2 of each of the 4 types at once (%s)" % str(kinds_seen))
+	for i in spawner.KINDS.size():
+		spawner.set_mix(i, 3)
+	var made4: int = spawner.spawn_mix()
+	_check(made4 == spawner.MAX_ENEMIES - enemies0 - 8 and get_tree().get_nodes_in_group("enemy").size() == spawner.MAX_ENEMIES,
+			"a mix past the cap stops at %d enemies (%d more)" % [spawner.MAX_ENEMIES, made4])
+	await _send_key(KEY_X)
+	await _frames(3)
+	for i in spawner.KINDS.size():
+		spawner.set_mix(i, 0)
 	await _send_key(KEY_T)
 	_check(not spawner.visible and not Game.is_mouse_locked(), "T closes it and frees the mouse")
+	await _arena_skill_tests(hero, cam)
+
+
+## The arena is the full QA room: Crescent (Q) and Shield Counter (E) work here too, and the
+## Counter window is tunable (F3 "Counter window", default 1.8 s: 1.5 s before the playtest).
+func _arena_skill_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var t := Game.tuning
+	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+	t.attack_set = "sword"
+	hero.apply_anim_choices()
+	_check(not Game.crossing and hero.reserve != null and hero.get_node_or_null("CrescentWave") != null,
+			"the arena hero has MP and the Crescent wave")
+	_check(is_equal_approx(t.counter_window_time, 1.8) and is_equal_approx(hero.counter_window_time(), 1.8),
+			"the Counter window defaults to 1.8 s (%.2f)" % hero.counter_window_time())
+	# --- Crescent: Q in the arena casts it and the wave hits the monster in front
+	await _place(hero, monster, cam)
+	monster.passive = true
+	monster.global_position = Vector3(0, 0, -2.5)
+	monster.reset_physics_interpolation()
+	hero.aim_override_on = true
+	hero.aim_override = Vector3(0, 0, -2.5)
+	hero.crescent_cd = 0.0
+	hero.reserve.mp = Hero.MP_MAX
+	var hp0 := monster.hp
+	Input.action_press(&"crescent")
+	await _ticks(2)
+	Input.action_release(&"crescent")
+	var cast := hero.state == Hero.State.CRESCENT
+	await _seconds(1.0)
+	_check(cast and monster.hp < hp0 and hero.reserve.mp < Hero.MP_MAX,
+			"Q casts Crescent in the arena and its wave hits (HP %.0f -> %.0f)" % [hp0, monster.hp])
+	hero.aim_override_on = false
+	# --- Shield Counter: a blocked hit opens the window, E inside it counters
+	for case: Array in [[1.0, true], [2.2, false]]:
+		await _place(hero, monster, cam)
+		monster.global_position = Vector3(0, 0, -0.3)
+		monster.reset_physics_interpolation()
+		hero.counter_cd = 0.0
+		Input.action_press(&"block")
+		await _ticks(10)
+		hero.receive_hit(_monster_hit(monster, hero, true))
+		var opened := hero.counter_window
+		Input.action_release(&"block")
+		await _seconds(case[0])
+		Input.action_press(&"counter")
+		await _ticks(3)
+		Input.action_release(&"counter")
+		var countered := hero.state == Hero.State.COUNTER
+		_check(is_equal_approx(opened, 1.8) and countered == case[1],
+				"E %.1f s after a block %s (window %.1f s)" % [case[0], "counters" if case[1] else "is too late", opened])
+		await _seconds(0.6)
+	# --- F3 edits the window live
+	panel.rows["hero:counter_window"].slider.value = 3.0
+	_check(is_equal_approx(hero.counter_window_time(), 3.0), "F3 Counter window sets it to 3.0 s")
+	await _place(hero, monster, cam)
+	monster.global_position = Vector3(0, 0, -0.3)
+	monster.reset_physics_interpolation()
+	hero.counter_cd = 0.0
+	Input.action_press(&"block")
+	await _ticks(10)
+	hero.receive_hit(_monster_hit(monster, hero, true))
+	Input.action_release(&"block")
+	await _seconds(2.2)
+	Input.action_press(&"counter")
+	await _ticks(3)
+	Input.action_release(&"counter")
+	_check(hero.state == Hero.State.COUNTER, "with a 3.0 s window, E 2.2 s after the block still counters")
+	panel.reset_defaults()
+	_check(is_equal_approx(hero.counter_window_time(), 1.8), "Reset Defaults puts it back to 1.8 s")
+	await _seconds(0.6)
+	monster.passive = true
+	hero.hp = hero.max_hp
+	monster.hp = monster.max_hp
 
 
 ## Assets: every model the game spawns must really load (a missing import cache makes

@@ -34,8 +34,9 @@ func _hero_clips(hero: Hero) -> Array:
 
 func _hero_segment(hero: Hero, logical: StringName) -> Callable:
 	if String(logical).begins_with("punch"):
+		var left := String(hero.visual.clip(logical).get("hand", "right")) == "left"
 		return func() -> PackedVector3Array:
-			var s := hero.visual.hand_segment()
+			var s := hero.visual.hand_segment(left)
 			return PackedVector3Array([s[0], s[1]]) if not s.is_empty() else PackedVector3Array()
 	return func() -> PackedVector3Array: return hero.visual.blade_world()
 
