@@ -525,3 +525,6 @@ Wrote orchestrator/implementor-ready plan `Deliverables/design/one_handed_pike_p
 
 ### [CLOSED] status | 2026-12-15 15:32 | claude/pike-weapon | task pike-weapon | id 20261215-153226-claude-pike-weapon
 Starting claude/pike-weapon: add a one-handed pike as a second, separate weapon (sword unchanged), equippable from the I screen, with its own 3-hit attack. Step 1 is a fit check (art/scale/perf/gameplay) reported to Lior before building. Touches config/assets.cfg, hero_moves.cfg, moves.res, equipment/hero/autotest scripts, assets/props/pike. Overlaps Astra brief 04 on moves.res/assets.cfg. One Godot at a time.
+
+### [CLOSED] status | 2026-12-15 15:41 | claude/pike-weapon | task pike-weapon | id 20261215-154155-claude-pike-weapon
+Pike step 1 (fit check) reported to Lior; waiting for answers before building. Nothing committed yet. Worktree Hakuyo-wt/pike-weapon has the raw pike source, tools/prop_cleanup/build_pike.py and a built pike.glb (2,199 tris, 512^2, 0.7 MB, model_report ok). Godot is free.
