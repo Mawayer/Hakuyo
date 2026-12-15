@@ -491,3 +491,6 @@ Reviewed and squash-merged PR 31 (306/306, ba39960) and PR 32 (rebased on main, 
 
 ### [CLOSED] status | 2026-12-15 10:57 | master | task master | id 20261215-105734-master
 Starting claude/playtest-fixes-dec15 (Lior's Dec 15 playtest, mechanics): 2-hit fist combo, remove Cycle gear, sword-after-fists bug, tunable counter window, unblockable slam, arena as QA room (all skills, T spawner counts), drop run_crossing.bat, README/assets.cfg arcs. Touches hero.gd, monster.gd, crossing.gd, controls, spawner, stats panel, README, config. No animation keyframes. One Godot at a time.
+
+### [CLOSED] status | 2026-12-15 11:14 | claude/playtest-fixes-dec15 | task playtest-fixes-dec15 | id 20261215-111428-claude-playtest-fixes-dec15
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/34 (claude/playtest-fixes-dec15, head 4bd0435). Autotest 319/319, probe-trial 21/21. 2-punch fists + 0.3 s pause, F10/Q gear switches removed (I screen only), sword-after-fists fix, counter_window_time 1.5->1.8 s (F3 row), unblockable ignores post-hit iframes, Q/E + spawner mix in the arena, run_crossing.bat removed, sw_cut arcs re-measured 143/114/70. moves.res unchanged; assets.cfg re-measured, so a later moves.res PR must rerun --measure-hits. Not merged; needs another session's review. Godot is free.
