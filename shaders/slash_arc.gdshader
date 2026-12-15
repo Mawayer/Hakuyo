@@ -11,11 +11,18 @@ uniform float glow_strength = 0.75;
 instance uniform float progress : instance_index(0) = 0.0;
 instance uniform vec4 tint : instance_index(1) = vec4(0.95, 0.15, 0.25, 1.0);
 
+instance uniform float traveling : instance_index(2) = 0.0;
+
 void fragment() {
 	float head = progress * 1.35;
 	float a = UV.x;
 	float vis = smoothstep(head - tail_length, head, a) * (1.0 - smoothstep(head, head + 0.05, a));
 	float fade = 1.0 - smoothstep(0.55, 1.0, progress);
+	// The thrown cut is a complete crescent from release, with two tapered tips.
+	if (traveling > 0.5) {
+		vis = smoothstep(0.0, 0.24, min(a, 1.0 - a));
+		fade = 1.0 - smoothstep(0.75, 1.0, progress);
+	}
 	float across = UV.y;
 	float core = smoothstep(0.45, 0.8, across) * (1.0 - smoothstep(0.86, 1.0, across));
 	float glow = sin(across * PI);

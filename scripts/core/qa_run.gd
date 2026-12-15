@@ -856,7 +856,7 @@ func _scn_gaitprobe() -> void:
 		var sp := await _stance_speed_of(hero, 1.0)
 		_release(&"move_right")
 		print("[qa] gait jog_blend %.1f: hero planted foot %.2f m/s at %.2f m/s" % [jb, sp, hero.velocity.length()])
-	Game.tuning.jog_blend = 0.6
+	Game.tuning.jog_blend = 1.0
 	await _reset(Vector3(-3, 0, 2), true)
 	hero.combat_time = 0.0
 	_press(&"move_right")

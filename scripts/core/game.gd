@@ -22,6 +22,8 @@ var quality := Quality.MEDIUM
 var debug_draw := false
 ## True when launched for automated capture/benchmark: no focus-loss pause.
 var automated := false
+## True in the Unwritten Crossing trial (`--crossing`); false in the classic combat arena, the default.
+var crossing := false
 ## Stats edited in the arena panel (F3): slot -> {stat: value}. Memory only, so it lasts
 ## until the game closes, across restarts.
 var arena_stats := {}
@@ -47,6 +49,16 @@ var _perf_timer := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The classic combat arena is the default. The Crossing trial is opt-in (`--crossing`, or its probe).
+	for arg in OS.get_cmdline_user_args():
+		if arg in ["--crossing", "--probe-trial", "--trial-check"]:
+			crossing = true
+	# The test and tooling modes always run the unmodified arena.
+	for arg in OS.get_cmdline_user_args():
+		if arg in ["--classic", "--lab", "--autotest", "--qa", "--bake-moves", "--measure-hits", "--gait-check", "--arena-stats"]:
+			crossing = false
+	if crossing:
+		quality = Quality.LOW
 	_load_tuning()
 	arena_gear.grant(Equipment.SWORD)
 	arena_gear.grant(Equipment.BUCKLER)
@@ -77,6 +89,9 @@ func _ready() -> void:
 		elif arg == "--qa":
 			automated = true
 			add_child.call_deferred(load("res://scripts/core/qa_run.gd").new())
+		elif arg == "--probe-trial" and crossing:
+			automated = true
+			add_child.call_deferred(load("res://tools/crossing_checks.gd").new())
 		elif arg == "--autotest":
 			automated = true
 			var at: Node = load("res://scripts/core/autotest.gd").new()
@@ -218,6 +233,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
+	if crossing and key.physical_keycode in [KEY_Q, KEY_F1, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_F10, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
+		return
 	match key.physical_keycode:
 		KEY_F1:
 			var lab := get_tree().get_first_node_in_group("movement_lab")
@@ -227,7 +244,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_draw = not debug_draw
 			debug_draw_changed.emit(debug_draw)
 		KEY_F3:
-			# the combat arena has the stats panel (with its own perf lines); elsewhere perf only
+			# the combat arena and the Crossing trial have the stats panel (with its own perf lines); elsewhere read-only perf
 			var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 			if panel:
 				_perf_label.visible = false

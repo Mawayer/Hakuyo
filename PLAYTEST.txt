@@ -1,0 +1,72 @@
+HAKUYO    /    PLAYTEST NOTES
+Two ways to play, one project
+
+Launch
+------
+- Combat arena (default): run_game.bat
+- The Unwritten Crossing (standalone dusk-ferry trial): run_crossing.bat
+  or run_game.bat -- --crossing
+- The Crossing starts windowed on Low (0.75 3D scale, native 1080p HUD). Press F4
+  to compare Medium (1.0 3D scale + character outlines) or F11 for fullscreen.
+- If you switch windows, press Esc to resume.
+
+The Crossing: goal (standalone, non-canon trial)
+---------------------------------
+The ferry ledger has lost its name. Defeat each masked echo and walk onto the
+gold seal. Three seals restore the court. Nothing carries over to the campaign.
+
+Controls (Crossing; the arena's keys are in README.md or on H)
+---------------------------------------------------------------
+WASD / Arrows  Move
+Mouse          Aim at the target's feet
+Hold LMB       Chain 3-hit sword combo (close hits restore MP)
+Hold RMB       Guard frontal violet swipes (needs the shield equipped)
+E              Shield Counter (available 1.5 s after blocking; steps in & stuns)
+Q              Crescent ranged wave (costs MP; roll before release to cancel free)
+Space          Roll (use to escape red unblockable toll circles)
+I              Equipment screen (sword required for Q, shield required for E)
+M              Mute / unmute sound
+R              Restart the trial
+F3             Stats panel: shows and EDITS your combat stats live (Crossing and
+               combat arena). Left = hero, right = enemy + FPS / draw calls.
+               Hero: HP, Max HP, Attack scale (damage), Attack speed, Defense,
+               Shield DEF, Crit Rate, Crit Damage, Guard meter, Block angle, Move
+               speed. The readout above the sliders also shows swing times, MP,
+               Crescent / Counter damage and cooldowns, last hit taken / dealt.
+               "Reset Defaults" restores tuning. Session only, never saved.
+H              Controls panel: every key, grouped (movement, combat, game,
+               stats / debug). Toggles on and off; the bottom line only keeps
+               the basics.
+T              (combat arena only) Monster spawner: 1-4 pick a type, , and .
+               change the count (1-8), G spawn, X clear spawned. Mouse works on
+               the panel too. Max 12 enemies. Caster / Summoner / Boss are their
+               own models on the cultist melee AI (placeholder stats).
+F4             Toggle Low / Medium quality
+F11            Toggle fullscreen
+Esc            Pause / resume
+Alt+F4         Exit
+
+Manual Playtest Focus (Not Covered by Autopilot)
+------------------------------------------------
+1. Guard -> E Shield Counter: does the forward step connect reliably after
+   block knockback, and do recovery cancels into roll / slash feel snappy?
+2. Q Crescent: does the aim feel accurate, and is pre-release Space cancel clean?
+3. Close-range readability: does the enemy HP bar stay clear of "Blocked" and
+   damage numbers, and does the 4x4 fade keep the Ward readable when overlapped?
+4. Low (0.75) vs Medium (F4): toggle F3 + F4 to check sharpness and frame pacing.
+5. Gear edge case: press I mid-trial to unequip sword or shield and confirm Q/E
+   prompts and fist fallback behave cleanly.
+
+Arena tools
+-----------
+run_game.bat, then F3 (stats) and T (spawner). Both start closed, so the arena is
+unchanged until you use them. In the Crossing, F3 is the same panel.
+
+Benchmark command (30 s, 1080p Low, VSync off)
+----------------------------------------------
+run_game.bat --resolution 1920x1080 --borderless -- --benchmark --low-only
+run_game.bat --resolution 1920x1080 --borderless -- --crossing --benchmark --low-only
+The first is the arena, the second the Crossing. Each writes benchmark_last.txt.
+
+Blocking needs the shield equipped (D103): with it off on the I screen, RMB and E do
+nothing in both modes.

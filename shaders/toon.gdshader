@@ -25,6 +25,7 @@ uniform float dissolve_edge_width = 0.08;
 uniform float noise_scale = 16.0;
 
 instance uniform float flash : instance_index(0) = 0.0;
+instance uniform float screen_door : instance_index(2) = 0.0;
 instance uniform float dissolve : instance_index(1) = 0.0;
 
 varying vec3 world_normal;
@@ -48,6 +49,15 @@ void vertex() {
 }
 
 void fragment() {
+	if (screen_door > 0.0) {
+		vec2 p = mod(floor(FRAGCOORD.xy), 4.0);
+		vec2 lo = mod(p, 2.0);
+		vec2 hi = floor(p * 0.5);
+		float b0 = mod(lo.x + lo.y, 2.0) * 2.0 + lo.y;
+		float b1 = mod(hi.x + hi.y, 2.0) * 2.0 + hi.y;
+		float threshold = (b0 * 4.0 + b1 + 0.5) / 16.0;
+		if (threshold < screen_door) discard;
+	}
 	vec3 base = (texture(albedo_texture, UV) * albedo_color).rgb;
 	float ndl = dot(normalize(world_normal), normalize(sun_direction));
 	float lit = smoothstep(band_threshold - band_softness, band_threshold + band_softness, ndl);

@@ -70,6 +70,7 @@ func _run() -> void:
 	await _stats_panel_tests(hero, cam)
 	await _weapon_tests(hero, cam)
 	await _inventory_tests(hero, cam)
+	await _playtest_tool_tests(hero, cam)
 	_finish()
 
 
@@ -844,7 +845,11 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 				i + 1, hero.combo_entries()[i], at[0], at[3]])
 	t.attack_set = "unarmed"
 	var pt := hero.attack_times(0)
-	_check(pt[0] < 0.15, "punches stay quick (impact %.2f s)" % pt[0])
+	var punch_impacts := []
+	for i in 3:
+		punch_impacts.append(hero.attack_times(i)[0])
+	_check(pt[0] >= 0.18 and pt[0] <= 0.32 and punch_impacts[1] >= 0.18 and punch_impacts[2] >= 0.18,
+			"punches are weighty: impact %.2f / %.2f / %.2f s after the click (0.09 / 0.09 / 0.16 before)" % [punch_impacts[0], punch_impacts[1], punch_impacts[2]])
 	# a punch held into a block: unarmed has no buckler, so no block (D103)
 	hero.apply_anim_choices()
 	await _place(hero, monster, cam)
@@ -1105,6 +1110,9 @@ func _move_tests(hero: Hero, cam: Camera3D) -> void:
 		foot_path[snappedf(vis.skeleton.get_bone_global_pose(lf).origin.z, 0.5)] = true
 	Input.action_release(&"move_right")
 	_check(absf(top - t.move_speed) < 0.1, "top speed = move_speed %.2f m/s (got %.2f)" % [t.move_speed, top])
+	var step_rate := hero.loco_rate(top)
+	_check(is_equal_approx(t.move_speed, 2.1) and step_rate > 0.7 and step_rate < 1.6,
+			"playtest jog: %.2f m/s (3.0 before), legs step at %.2f x the clips' pace (2.62 x before)" % [t.move_speed, step_rate])
 	_check(foot_path.size() > 6, "legs animate while moving (blend tree running, %d foot positions)" % foot_path.size())
 	_check(String(vis.tree.get("parameters/mode/current_state")) == "loco", "locomotion goes through the walk/run blend")
 	var idle_node := (vis._loco.get_blend_point_node(0) as AnimationNodeBlendTree).get_node(&"calm") as AnimationNodeAnimation
@@ -1826,6 +1834,87 @@ func _stance_speed(a: Node3D, secs: float) -> float:
 			tot += sm[1]
 			cnt += 1
 	return tot / maxf(cnt, 1)
+
+
+## Playtest tools: the T monster spawner and the F3 panel additions.
+func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
+	var spawner := get_tree().get_first_node_in_group("monster_spawner")
+	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+	_check(spawner != null and panel != null, "the arena has the T spawner and the F3 stats panel")
+	if spawner == null or panel == null:
+		return
+	var enemies0 := get_tree().get_nodes_in_group("enemy").size()
+	_check(not spawner.visible and spawner.spawned.is_empty() and enemies0 == 1,
+			"the spawner starts closed and nothing is spawned: the arena is unchanged (%s %d %d)" % [spawner.visible, spawner.spawned.size(), enemies0])
+
+	# --- F3 panel: attack speed is editable, shown, resets; the readout has the combat stats
+	var sw := hero.attack_times(0)[3]
+	panel.rows["hero:attack_speed"].slider.value = 2.0
+	_check(is_equal_approx(hero.attack_speed_mult, 2.0) and is_equal_approx(hero.attack_times(0)[3], sw / 2.0),
+			"F3 attack speed 2x halves the swing time (%.2f -> %.2f s)" % [sw, hero.attack_times(0)[3]])
+	var txt: String = panel._hero_text()
+	for word in ["HP", "Guard", "ATK", "DEF", "Swing", "crit", "move"]:
+		_check(txt.contains(word), "F3 hero readout shows %s" % word)
+	panel.reset_defaults()
+	_check(hero.attack_speed_mult == 1.0 and is_equal_approx(hero.attack_times(0)[3], sw), "Reset Defaults puts attack speed back")
+
+	var keys := get_tree().get_first_node_in_group("controls_panel")
+	_check(keys != null and not keys.visible, "the controls panel exists and starts closed")
+	await _send_key(KEY_H)
+	_check(keys.visible, "H opens the controls panel")
+	var titles := []
+	for g: Array in keys.groups():
+		titles.append(g[0])
+	_check(titles == ["MOVEMENT", "COMBAT", "GAME", "DEBUG / ARENA"], "controls are grouped: %s" % [titles])
+	await _send_key(KEY_H)
+	_check(not keys.visible, "H closes it again")
+
+	# --- spawner: T opens it, pick a type and a count, spawn, cap, clear
+	await _send_key(KEY_T)
+	_check(spawner.visible, "T opens the spawner")
+	await _send_key(KEY_2)
+	_check(spawner.kind_index == 1, "2 picks the Caster")
+	spawner.set_count(3)
+	var made: int = spawner.spawn()
+	await _frames(3)
+	_check(made == 3 and get_tree().get_nodes_in_group("enemy").size() == enemies0 + 3, "spawns 3 of the picked type")
+	var casters := 0
+	for m in spawner.spawned:
+		casters += 1 if m.visual.config_section == "caster" and m.get_meta("kind_label") == "Cultist Caster" else 0
+		_check(m.hp == Game.tuning.monster_max_hp * 0.8 and m.global_position.distance_to(hero.global_position) > 3.0
+				and absf(m.global_position.x) <= Game.tuning.arena_half_extent, "spawned caster: 80%% HP, away from the hero, on the floor")
+	_check(casters == 3, "all three spawned are casters with their own model section")
+	await _send_key(KEY_1)
+	spawner.set_count(1)
+	_check(spawner.spawn() == 1 and spawner.spawned[3].visual.config_section == "monster", "a single Hooded Cultist spawns")
+	await _send_key(KEY_4)
+	spawner.set_count(1)
+	_check(spawner.spawn() == 1 and spawner.spawned[4].max_hp == Game.tuning.monster_max_hp * 5.0, "a Boss spawns")
+	await _send_key(KEY_3)
+	spawner.set_count(8)
+	var made2: int = spawner.spawn()
+	_check(made2 == spawner.MAX_ENEMIES - (enemies0 + 5) and get_tree().get_nodes_in_group("enemy").size() == spawner.MAX_ENEMIES,
+			"spawning stops at %d enemies in total (%d more appeared)" % [spawner.MAX_ENEMIES, made2])
+	_check(spawner.spawn() == 0, "a full arena spawns nothing more")
+	# a spawned monster fights: it notices the hero and takes damage like the original
+	var one: Monster = spawner.spawned[0]
+	hero.hp = hero.max_hp
+	hero.god_mode = true
+	one.passive = false
+	one.global_position = hero.global_position + Vector3(1.0, 0, 0)
+	await _seconds(1.2)
+	_check(one.state != Monster.State.IDLE and one.is_inside_tree(), "a spawned monster wakes up and chases (%s)" % Monster.State.keys()[one.state])
+	var hp1 := one.hp
+	hero._land_hit(one, 0, one.global_position)
+	_check(one.hp < hp1, "a spawned monster takes damage")
+	hero.god_mode = false
+	await _send_key(KEY_X)
+	await _frames(3)
+	_check(spawner.spawned.is_empty() and get_tree().get_nodes_in_group("enemy").size() == enemies0,
+			"X clears every spawned monster and leaves the arena's own")
+	_check(get_tree().get_first_node_in_group("enemy") != null, "the arena's own monster is still there")
+	await _send_key(KEY_T)
+	_check(not spawner.visible and not Game.is_mouse_locked(), "T closes it and frees the mouse")
 
 
 func _check_once(ok: bool, what: String) -> void:

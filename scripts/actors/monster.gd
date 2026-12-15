@@ -42,6 +42,8 @@ var attack_damage_override := -1.0
 var move_speed_override := -1.0
 ## F7 toggles: a passive monster never attacks (still notices and turns).
 var passive := false
+var committed_swipe := false
+var stunned := 0.0
 
 var _knock := Vector3.ZERO
 var _move_vel := Vector3.ZERO
@@ -79,7 +81,7 @@ func _ready() -> void:
 	load_combat_stats()
 	Game.tuning_reloaded.connect(load_combat_stats)
 	telegraph.visible = false
-	_prewarm_frames = 3  # draw the telegraph (shader compile) under the floor for a few frames
+	_prewarm_frames = 3  # compile telegraph shader at load without showing it on screen
 	_apply_telegraph_shape()
 	Game.tuning_reloaded.connect(_apply_telegraph_shape)
 
@@ -214,6 +216,7 @@ func is_attacking() -> bool:
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
 	state_time += delta
+	stunned = maxf(stunned - delta, 0.0)
 	_stagger_immune = maxf(_stagger_immune - delta, 0.0)
 	_spawn_immune = maxf(_spawn_immune - delta, 0.0)
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
@@ -493,8 +496,14 @@ func take_hit(hit: HitInfo) -> void:
 	if hp <= 0.0:
 		_die()
 		return
+	# On later crossings a violet windup resists normal cuts. A counter
+	# guarantees a full stun even if subsequent combo hits would shorten it.
+	if hit.kind == &"counter":
+		stunned = hit.stagger
+	elif stunned > 0.0 or (committed_swipe and is_attacking() and hit.kind == &"combo"):
+		return
 	# stagger unless recently staggered (no stun-lock); finishers always stagger
-	if _stagger_immune <= 0.0 or hit.is_finisher:
+	if _stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"crescent"]:
 		_stagger_time = hit.stagger
 		_set_state(State.HURT)
 	elif state == State.IDLE:
@@ -516,7 +525,7 @@ func _tick_dead(_delta: float) -> void:
 		_dissolve = minf((state_time - start) / 0.9, 1.0)
 		visual.set_dissolve(_dissolve)
 		blob.set_instance_shader_parameter("opacity", 1.0 - _dissolve)
-	if state_time >= t.monster_respawn_delay:
+	if not Game.crossing and state_time >= t.monster_respawn_delay:
 		respawn()
 
 
@@ -548,6 +557,7 @@ func respawn() -> void:
 	rotation.y = facing_yaw
 	reset_physics_interpolation()
 	collision.set_deferred("disabled", false)
+	stunned = 0.0
 	_spawn_immune = t.monster_spawn_immunity
 	_set_state(State.IDLE)
 	visual.cancel_blend()  # appear standing, not getting up from the death pose
@@ -580,7 +590,12 @@ func _update_telegraph(delta: float) -> void:
 	if _prewarm_frames > 0:
 		_prewarm_frames -= 1
 		telegraph.visible = true
-		telegraph.position.y = -0.5 if _prewarm_frames > 0 else 0.03
+		if _prewarm_frames > 0:
+			telegraph.position.y = 0.03 if Game.crossing else -0.5
+			telegraph.scale = Vector3.ONE * 0.001 if Game.crossing else Vector3.ONE
+		else:
+			telegraph.position.y = 0.03
+			telegraph.scale = Vector3.ONE
 		return
 	# visible through the wind-up and until the hand has finished its hit window
 	var show := state == State.WINDUP or (state == State.ATTACK and (_hand_active() or state_time < 0.12))

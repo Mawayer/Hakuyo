@@ -25,8 +25,8 @@ extends Resource
 @export var arena_half_extent := 4.5
 
 @export_group("Movement (F1 Movement Lab edits these live)")
-## Top speed (m/s). 3.0 = a jog.
-@export var move_speed := 3.0
+## Top speed (m/s). 2.1 = a jog (3.0 before the playtest).
+@export var move_speed := 2.1
 ## m/s^2 when speeding up.
 @export var acceleration := 32.0
 ## m/s^2 when stopping.
@@ -37,7 +37,7 @@ extends Resource
 ## Cursor closer than this to the hero = keep the current facing.
 @export var aim_deadzone := 0.4
 ## Leg animation at top speed: 0 = the walk clip, 1 = the run clip, in between = a jog (a mix of both).
-@export_range(0.0, 1.0) var jog_blend := 0.6
+@export_range(0.0, 1.0) var jog_blend := 1.0
 ## Leg animation speed multiplier. 1.0 = feet matched to ground speed; raise for quicker steps.
 @export var loco_anim_rate := 1.0
 ## Animation choices (names of clips in hero.glb).

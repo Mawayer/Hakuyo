@@ -22,10 +22,11 @@ extends CharacterBody3D
 
 signal hp_changed(hp: float, max_hp: float)
 signal combo_changed(count: int)
+signal crescent_released(origin: Vector3, direction: Vector3)
 signal dashed
 signal died
 
-enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK }
+enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER }
 
 const RADIUS := 0.3
 const CHEST_HEIGHT := 0.55
@@ -61,6 +62,20 @@ var aim_override := Vector3.ZERO
 ## Movement Lab open: mouse buttons belong to the panel, not to the hero.
 var mouse_locked := false
 
+const MP_MAX := 30.0
+const CRESCENT_COST := 9.0
+const CRESCENT_CD := 3.0
+class TrialReserve:
+	var mp := MP_MAX
+
+var reserve: TrialReserve
+var crescent_cd := 0.0
+var counter_cd := 0.0
+var counter_window := 0.0
+var counters_landed := 0
+var _cast_direction := Vector3.FORWARD
+var _released := false
+
 var hp := 100.0
 var max_hp := 100.0
 ## Combat stats, loaded from tuning.
@@ -77,6 +92,8 @@ var guard_broken := false
 var _guard_rest := 0.0  ## seconds since the hero last blocked
 ## Session-only edits from the arena stats panel (F3); -1 = follow tuning. Never saved.
 var attack_mult := 1.0
+## Session-only attack speed multiplier from the arena panel (F3); 1 = as tuned.
+var attack_speed_mult := 1.0
 var block_arc_override := -1.0
 var move_speed_override := -1.0
 ## HitInfo.snapshot() of the last hit this hero took and dealt ({} before the first).
@@ -141,6 +158,8 @@ var _arena: Node
 
 
 func _ready() -> void:
+	if Game.crossing:
+		reserve = TrialReserve.new()
 	add_to_group("hero")
 	facing_yaw = deg_to_rad(spawn_yaw_deg)
 	rotation.y = facing_yaw
@@ -206,6 +225,7 @@ func get_arena_stat(stat: String) -> float:
 		"hp": return hp
 		"max_hp": return max_hp
 		"attack": return attack_mult
+		"attack_speed": return attack_speed_mult
 		"defense": return defense
 		"shield_defense": return shield_defense_bonus
 		"crit_rate": return crit_rate
@@ -225,6 +245,7 @@ func set_arena_stat(stat: String, value: float) -> void:
 				hp_changed.emit(hp, max_hp)
 		"max_hp": _set_max_hp(value)
 		"attack": attack_mult = maxf(value, 0.0)
+		"attack_speed": attack_speed_mult = clampf(value, 0.25, 4.0)
 		"defense": defense = maxf(value, 0.0)
 		"shield_defense": shield_defense_bonus = maxf(value, 0.0)
 		"crit_rate": crit_rate = clampf(value, 0.0, 1.0)
@@ -250,6 +271,7 @@ func _set_max_hp(value: float) -> void:
 ## Back to tuning.tres, with full HP and guard.
 func reset_arena_stats() -> void:
 	attack_mult = 1.0
+	attack_speed_mult = 1.0
 	block_arc_override = -1.0
 	move_speed_override = -1.0
 	load_combat_stats()
@@ -282,6 +304,11 @@ func apply_anim_choices() -> void:
 # ================================================================ main loop
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
+	if Game.crossing:
+		counter_cd = maxf(counter_cd - delta, 0.0)
+		counter_window = maxf(counter_window - delta, 0.0)
+		reserve.mp = minf(MP_MAX, reserve.mp + delta * 2.0)
+		crescent_cd = maxf(0.0, crescent_cd - delta)
 	_sync_weapons()
 	_update_aim()
 	move_input = _read_move_input()
@@ -306,6 +333,10 @@ func _physics_process(delta: float) -> void:
 			_tick_dash(delta)
 		State.HURT:
 			_tick_hurt(delta)
+		State.COUNTER:
+			extra = _tick_counter(delta)
+		State.CRESCENT:
+			_tick_crescent(delta)
 		State.GUARD_BREAK:
 			_tick_guard_break(delta)
 		State.DEAD:
@@ -349,7 +380,7 @@ func _process(delta: float) -> void:
 
 ## Takes on a change of gear (a grant, equip, unequip) once no swing is running.
 func _sync_weapons() -> void:
-	if state == State.ATTACK or (_has_sword == Game.has_sword() and _has_shield == Game.has_shield()):
+	if state in [State.ATTACK, State.CRESCENT, State.COUNTER] or (_has_sword == Game.has_sword() and _has_shield == Game.has_shield()):
 		return
 	_has_sword = Game.has_sword()
 	_has_shield = Game.has_shield()
@@ -439,8 +470,15 @@ func _update_aim() -> void:
 
 func _poll_inputs(delta: float) -> void:
 	_buffer_age += delta
-	if Input.is_action_just_pressed("attack") and not _mouse_blocked():
+	var repeat := Game.crossing and Input.is_action_pressed("attack") and _buffer == &"" and not Input.is_action_pressed("block") and state in [State.MOVE,State.ATTACK]
+	if (Input.is_action_just_pressed("attack") or repeat) and not _mouse_blocked():
 		_buffer = &"attack"
+		_buffer_age = 0.0
+	if Game.crossing and Input.is_action_just_pressed("crescent") and not _mouse_blocked():
+		_buffer = &"crescent"
+		_buffer_age = 0.0
+	if Game.crossing and Input.is_action_just_pressed("counter") and not _mouse_blocked():
+		_buffer = &"counter"
 		_buffer_age = 0.0
 	if Input.is_action_just_pressed("dash"):
 		_buffer = &"dash"
@@ -569,7 +607,111 @@ func _try_block() -> bool:
 	return false
 
 
+func _try_counter() -> bool:
+	if _buffer != &"counter" or counter_window <= 0 or counter_cd > 0 or not has_shield_equipped():
+		return false
+	_consume()
+	enter_combat()
+	counter_window = 0.0
+	counter_cd = 4.0
+	state = State.COUNTER
+	state_time = 0.0
+	_move_vel = Vector3.ZERO
+	_released = false
+	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 25.0, 2.3)
+	_lunge_dir = _cast_direction
+	_lunge_left = 0.14
+	_lunge_speed = 0.35 / 0.14
+	visual.play(&"counter", 1.0, 0.0, 0.045)
+	return true
+
+
+func _tick_counter(delta: float) -> Vector3:
+	var pose := visual.clip(&"counter")
+	var lunge := Vector3.ZERO
+	if _lunge_left > 0.0:
+		var frac := minf(delta, _lunge_left) / maxf(delta, 0.0001)
+		lunge = _lunge_dir * minf(_lunge_speed * frac, _lunge_room(delta) / maxf(delta, 0.0001))
+		_lunge_left -= delta
+	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(ATTACK_TURN_DEG) * delta)
+	if not _released and state_time >= float(pose.impact):
+		_released = true
+		var origin := global_position + Vector3.UP * CHEST_HEIGHT
+		Fx.slash(origin, _cast_direction, 1.45, 90, 0.35, Color("ffbe4b"), 0.19)
+		Sfx.play(&"block", global_position)
+		for n in _enemies():
+			var target := n as Monster
+			if not target or not target.can_be_hit(): continue
+			if not CombatMath.in_arc(global_position, _cast_direction, target.global_position, target.hit_radius(), 1.85, 105.0): continue
+			var hit := HitInfo.new()
+			hit.kind = &"counter"
+			hit.attacker = self
+			hit.source_pos = global_position
+			hit.contact = target.global_position + Vector3.UP * CHEST_HEIGHT
+			hit.raw_damage = attack_damages()[0] * 2.0
+			hit.is_crit = randf() < crit_rate
+			hit.crit_multiplier = crit_damage
+			hit.knock_dir = _cast_direction
+			hit.knockback = 3.25
+			hit.hitstop = 0.072
+			hit.shake = 0.45
+			hit.stagger = 1.5
+			target.take_hit(hit)
+			counters_landed += 1
+			record_skill_hit(hit)
+			Fx.enemy_hit(target.global_position, hit)
+			Fx.hit_feel(hit)
+			Fx.ring(target.global_position, 2.1, Color("ffce73"))
+	if state_time > 0.28 and _try_dash():
+		return lunge
+	if state_time > 0.34 and (_try_block() or _try_attack()):
+		return lunge
+	if state_time >= float(pose.end) or (state_time > 0.38 and move_input != Vector3.ZERO):
+		_enter_move()
+	return lunge
+
+
+## Shared hit bookkeeping for Crossing skills (Crescent, Shield Counter).
+func record_skill_hit(hit: HitInfo) -> void:
+	last_hit_dealt = hit.snapshot()
+	combo_count += 1
+	_combo_timer = 1.6
+	combo_changed.emit(combo_count)
+
+
+func _try_crescent() -> bool:
+	if _buffer != &"crescent" or crescent_cd > 0.0 or not reserve or reserve.mp < CRESCENT_COST or not is_sword():
+		return false
+	_consume()
+	enter_combat()
+	state = State.CRESCENT
+	state_time = 0.0
+	_move_vel = Vector3.ZERO
+	_released = false
+	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 15.0, 6.0)
+	visual.play(&"crescent", 1.0, 0.0, 0.055)
+	return true
+
+
+func _tick_crescent(delta: float) -> void:
+	var pose := visual.clip(&"crescent")
+	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(ATTACK_TURN_DEG) * delta)
+	if not _released and state_time >= float(pose.impact):
+		_released = true
+		reserve.mp -= CRESCENT_COST
+		crescent_cd = CRESCENT_CD
+		crescent_released.emit(global_position, _cast_direction)
+	if (not _released or state_time > 0.36) and _try_dash():
+		return
+	if state_time > 0.44 and (_try_block() or _try_attack()):
+		return
+	if state_time >= float(pose.end) or (state_time > 0.51 and move_input != Vector3.ZERO):
+		_enter_move()
+
+
 func _try_attack() -> bool:
+	if _try_counter() or _try_crescent():
+		return true
 	if _buffer != &"attack":
 		return false
 	_consume()
@@ -632,7 +774,7 @@ func _start_dash() -> void:
 
 # ================================================================ states
 func _tick_move(delta: float) -> void:
-	if _try_dash() or _try_block() or _try_attack():
+	if _try_dash() or _try_counter() or _try_block() or _try_attack():
 		return
 	_accelerate(move_input * move_speed(), delta)
 	_turn_toward(move_input, delta)
@@ -664,6 +806,8 @@ func _tick_attack(delta: float) -> Vector3:
 	if not active and _try_dash():
 		return lunge
 	if state_time >= times[1]:
+		if _try_counter() or _try_crescent():
+			return lunge
 		if _buffer == &"attack":
 			_consume()
 			_start_attack(i + 1 if i < 2 else 0)
@@ -680,12 +824,12 @@ func _tick_attack(delta: float) -> Vector3:
 
 func _tick_block(delta: float) -> void:
 	var t := Game.tuning
+	if _try_dash() or _try_counter():
+		return
 	if not _block_held() or not has_shield_equipped():
 		_enter_move()
 		return
 	_hold_block_pose(delta)
-	if _try_dash():
-		return
 	if _try_attack():
 		return
 	_accelerate(move_input * move_speed() * t.block_move_speed_mult, delta)
@@ -806,7 +950,7 @@ func _arr(name: StringName, i: int) -> float:
 func _clip_speed(i: int) -> float:
 	var c := visual.clip(_slash_clip(i))
 	var base := Game.tuning.attack_speed_sword if is_sword() else Game.tuning.attack_speed_unarmed
-	return clampf(float(c.get("speed", 1.0)) * base, 0.05, 8.0)
+	return clampf(float(c.get("speed", 1.0)) * base * attack_speed_mult, 0.05, 8.0)
 
 
 ## Attack timing in seconds after the click: [impact, chain from, move-cancel from, end].
@@ -909,6 +1053,8 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	debug_hits.append(contact)
 	if debug_hits.size() > 8:
 		debug_hits.remove_at(0)
+	if reserve:
+		reserve.mp = minf(MP_MAX, reserve.mp + 1.0)
 	combo_count += 1
 	_combo_timer = 1.6
 	combo_changed.emit(combo_count)
@@ -1026,6 +1172,8 @@ func _block_hit(hit: HitInfo, from_dir: Vector3) -> void:
 	if guard_meter <= 0.001:
 		_break_guard(from_dir)
 		return
+	if Game.crossing and has_shield_equipped():
+		counter_window = 1.5
 	Fx.blocked(global_position + Vector3(0, 1.38, 0))
 	# the shield recoils, then settles back into the held pose
 	var c := visual.clip(&"block")
@@ -1069,11 +1217,19 @@ func _update_anim() -> void:
 	var sp := _move_vel.length()
 	var top := maxf(move_speed(), 0.1)
 	var pos := (1.0 + t.jog_blend) * clampf(sp / top, 0.0, 1.0)
-	var rate := 1.0
-	if sp > 0.2:
-		var ref := walk_ref_speed() if pos <= 1.0 else lerpf(walk_ref_speed(), run_ref_speed(), pos - 1.0)
-		rate = clampf(t.loco_anim_rate * sp / ref, 0.4, 3.0)
-	visual.locomote(pos, rate, 0.15)
+	visual.locomote(pos, loco_rate(sp), 0.15)
+
+
+## Leg animation playback rate at ground speed `sp`: the feet are timed to the ground, so a slower
+## hero steps slower. At top speed this is the jog's step rate (1.0 = the clips' own pace).
+func loco_rate(sp: float) -> float:
+	var t := Game.tuning
+	if sp <= 0.2:
+		return 1.0
+	var top := maxf(move_speed(), 0.1)
+	var pos := (1.0 + t.jog_blend) * clampf(sp / top, 0.0, 1.0)
+	var ref := walk_ref_speed() if pos <= 1.0 else lerpf(walk_ref_speed(), run_ref_speed(), pos - 1.0)
+	return clampf(t.loco_anim_rate * sp / ref, 0.4, 3.0)
 
 
 ## Ground speed the walk clip's feet match at loco speed 1 (it is stretched to the gait cycle).
