@@ -543,3 +543,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/39 updated (head fd63767): pike thrust
 
 ### [CLOSED] status | 2026-12-15 17:36 | claude/pike-weapon | task pike-weapon | id 20261215-173620-claude-pike-weapon
 PR https://github.com/Mawayer/Hakuyo/pull/39 updated (head bec013b): pike combo sped up (1.74 s vs the sword's 1.32 s) with three distinct moves: hip jab, high thrust angled down, piercing stretch (lunge + 3 stabs). Autotest 392 checks, 0 failures; probe 21/21; sword clips unchanged; bake clean. Not merged.
+
+### [CLOSED] status | 2026-12-15 18:03 | claude/pike-weapon | task pike-weapon | id 20261215-180341-claude-pike-weapon
+PR https://github.com/Mawayer/Hakuyo/pull/39 updated (head 3e6976c): pike combat run (pike_run, a lancer's charge) blended in from the guard as the walk becomes a run; opt-in layer in character_visual, so sword/fists unchanged. New --gait-shots review option. Autotest 395 checks, 0 failures; probe 21/21; sword clips unchanged. Not merged.
