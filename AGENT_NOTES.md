@@ -488,3 +488,6 @@ PR A https://github.com/Mawayer/Hakuyo/pull/31 (claude/align-fixes, 306/306: imp
 
 ### [CLOSED] status | 2026-12-15 10:25 | master | task master | id 20261215-102528-master
 Reviewed and squash-merged PR 31 (306/306, ba39960) and PR 32 (rebased on main, 306/306, bake identical; relaxed blade-tip floor 0.05 m and jog hand 0.03 m accepted at the user's request). No branches, worktrees or files deleted. Main folder not touched: it has untracked Deliverables/qa/project_audit_2026-12-15.md (now in main) that must be moved aside before pulling. Godot is free.
+
+### [CLOSED] status | 2026-12-15 10:57 | master | task master | id 20261215-105734-master
+Starting claude/playtest-fixes-dec15 (Lior's Dec 15 playtest, mechanics): 2-hit fist combo, remove Cycle gear, sword-after-fists bug, tunable counter window, unblockable slam, arena as QA room (all skills, T spawner counts), drop run_crossing.bat, README/assets.cfg arcs. Touches hero.gd, monster.gd, crossing.gd, controls, spawner, stats panel, README, config. No animation keyframes. One Godot at a time.
