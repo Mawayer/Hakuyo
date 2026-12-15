@@ -506,3 +506,6 @@ anim-polish-02 ready for review: https://github.com/Mawayer/Hakuyo/pull/35, auto
 
 ### [CLOSED] status | 2026-12-15 12:29 | master | task master | id 20261215-122915-master
 Reviewed PR 35 (anim polish 02): no problems; autotest 330 checks, 0 failures; probe-trial not rerun. Squash-merged at the user's request as 1881e40; branch and worktree removed; main folder fast-forwarded; local Deliverables/astra removed after verifying it matches Git. Deliverables/references left alone. Godot is free.
+
+### [CLOSED] status | 2026-12-15 12:42 | master | task master | id 20261215-124218-master
+PR #36 (remove applied Astra 02 deliverable) reviewed and merged as 2e09c1a at Lior's request (relayed from the session that opened it). Local master fast-forwarded; Deliverables/astra/02-anim-polish gone locally, kept in git at 1881e40. Deliverables/references/ untouched.
