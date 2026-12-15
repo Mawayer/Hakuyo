@@ -62,6 +62,16 @@ Manual Playtest Focus (Not Covered by Autopilot)
 4. Low (0.75) vs Medium (F4): toggle F3 + F4 to check sharpness and frame pacing.
 5. Gear edge case: press I mid-trial to unequip sword or shield and confirm Q/E
    prompts and fist fallback behave cleanly.
+6. Animation polish (Astra brief 02), in the arena: the 10% slower sword cuts
+   (combo 1.32 s) still feel quick at contact; the block leans in with the
+   shield clear of the face; E right away and late in the 1.8 s window both
+   launch from the held guard (catch, brace, bash) and the gold pulse matches
+   who gets hit (T then B for a group: one freeze per bash); Q's longer wind-up
+   and slower 11 m/s wave read as one gold arc; fists (I, take the sword off):
+   right straight then left jab run as one move, also on a late second click.
+7. Camera: the arena now starts at the "Balanced" view (8.272, one wheel step in
+   from 9.4). Wheel out once for the old view. Check feet, shield outline and
+   incoming attackers stay visible in a crowded fight.
 
 Arena tools
 -----------

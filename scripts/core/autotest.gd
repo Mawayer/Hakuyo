@@ -79,6 +79,34 @@ func _run() -> void:
 func _zoom_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var t := Game.tuning
 	var saved: float = rig.zoom_target
+	# --- start view: "Balanced" (Astra brief 02 camera study, Lior's pick), one wheel step in
+	_check(is_equal_approx(t.camera_start_size, 8.272) and is_equal_approx(t.camera_ortho_size, 9.4)
+			and absf(t.camera_start_size - t.camera_ortho_size * (1.0 - t.camera_zoom_step)) < 0.01,
+			"a game starts at the Balanced view 8.272, one step in from the widest 9.4")
+	var cfg := ConfigFile.new()
+	_check(is_equal_approx(rig.start_zoom(cfg), t.camera_start_size), "no saved zoom: start at camera_start_size")
+	cfg.set_value("camera", "zoom_size", 5.6)
+	_check(is_equal_approx(rig.start_zoom(cfg), t.camera_start_size), "a zoom saved before the start size changed is not used")
+	cfg.set_value("camera", "zoom_start", t.camera_start_size)
+	_check(is_equal_approx(rig.start_zoom(cfg), 5.6), "a zoom saved against this start size is kept")
+	rig.zoom_target = t.camera_start_size
+	rig.zoom_by(0.0)
+	hero.global_position = Vector3.ZERO
+	hero.velocity = Vector3.ZERO
+	hero.reset_physics_interpolation()
+	await _seconds(1.5)
+	_check(absf(cam.size - 8.272) < 0.02, "the camera is at the start view (%.3f)" % cam.size)
+	var vis := get_viewport().get_visible_rect().grow(-20.0)
+	var floor_ok := true
+	for c in [Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)]:
+		floor_ok = floor_ok and vis.has_point(cam.unproject_position(c * t.arena_half_extent))
+	_check(floor_ok, "at the start view, with the hero in the middle, all four floor corners are on screen")
+	var worst_start := 0.0
+	for p in [Vector3(2, 0, 0), Vector3(-2.5, 0, 1.5), Vector3(0, 0, -3), Vector3(3.5, 0, 3.5), Vector3(-4, 0, -4), Vector3(4, 0, -4)]:
+		Input.warp_mouse(get_viewport().get_screen_transform() * cam.unproject_position(p))
+		await _frames(4)
+		worst_start = maxf(worst_start, Vector2(hero.aim_point.x - p.x, hero.aim_point.z - p.z).length())
+	_check(worst_start < 0.15, "mouse aim exact at the start view (worst error %.3f m)" % worst_start)
 	rig.zoom_by(-30.0)
 	await _seconds(0.8)
 	_check(absf(cam.size - t.camera_ortho_size) < 0.02, "zoom out stops at the widest view (%.2f)" % cam.size)
@@ -2031,6 +2059,22 @@ func _arena_skill_tests(hero: Hero, cam: Camera3D) -> void:
 			"the arena hero has MP and the Crescent wave")
 	_check(is_equal_approx(t.counter_window_time, 1.8) and is_equal_approx(hero.counter_window_time(), 1.8),
 			"the Counter window defaults to 1.8 s (%.2f)" % hero.counter_window_time())
+	# --- Astra brief 02 timing: 10% slower cuts, later Crescent release, slower wave
+	var cuts := [hero.visual.clip(&"sw_cut1"), hero.visual.clip(&"sw_cut2"), hero.visual.clip(&"sw_cut3")]
+	_check(is_equal_approx(float(cuts[0].chain), 0.33) and is_equal_approx(float(cuts[1].chain), 0.33)
+			and is_equal_approx(float(cuts[2].chain), 0.484) and is_equal_approx(float(cuts[2].end), 0.66)
+			and is_equal_approx(float(cuts[0].end), 0.495),
+			"sword cuts chain at 0.33 / 0.33 / 0.484 s: the queued combo ends at 1.32 s")
+	var cres := hero.visual.clip(&"crescent")
+	_check(is_equal_approx(float(cres.impact), 0.35) and is_equal_approx(float(cres.end), 0.7654)
+			and is_equal_approx(load("res://scripts/actors/crescent_wave.gd").SPEED, 11.0)
+			and is_equal_approx(load("res://scripts/crossing/crossing.gd").SPEED, 11.0),
+			"Crescent releases at 0.350 s and its wave travels 11 m/s (arena and Crossing)")
+	_check(String(hero.visual.clip(&"punch1").clip) == "right_straight" and String(hero.visual.clip(&"punch_left").clip) == "left_jab"
+			and hero.visual.has_clip(&"punch1") and hero.visual.has_clip(&"punch_left"),
+			"the fists' combo is the hand-made right straight and left jab")
+	_check(float(hero.visual.clip(&"counter").end) <= hero.counter_window_time(),
+			"the Counter (%.2f s) fits inside its 1.8 s window" % float(hero.visual.clip(&"counter").end))
 	# --- Crescent: Q in the arena casts it and the wave hits the monster in front
 	await _place(hero, monster, cam)
 	monster.passive = true

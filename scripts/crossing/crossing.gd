@@ -5,7 +5,7 @@ const PLATE = preload("res://assets/environment/crossing.png")
 const GROUND = preload("res://shaders/crossing.gdshader")
 const SEAL = preload("res://shaders/seal.gdshader")
 const MAX_RANGE := 6.0
-const SPEED := 14.0
+const SPEED := 11.0  # m/s; 6 m in 0.545 s (Astra brief 02: was 14)
 const HALF_WIDTH := 0.6
 const DANGER_RADIUS := 1.62
 const INK_HP := [255.0, 310.0, 360.0]
@@ -135,7 +135,7 @@ func _process(_delta: float) -> void:
 	if not _album: return
 	if stage == Stage.WAIT and clock>0.55: _photo("01-opening")
 	if stage == Stage.DUEL:
-		if hero.state == Hero.State.CRESCENT and hero.state_time > 0.36: _photo("02-crescent")
+		if hero.state == Hero.State.CRESCENT and hero.state_time > 0.431: _photo("02-crescent")
 		if warning > 0.15 and warning < 0.62 and absf(apart.x)>0.45: _photo("04-toll")
 		if hero.state == Hero.State.COUNTER and hero.state_time > 0.285: _photo("03-counter")
 	if stage == Stage.LETTER and age > 0.8: _photo("05-seal")
@@ -249,10 +249,7 @@ func _cast(origin: Vector3, dir: Vector3) -> void:
 	wave_left = MAX_RANGE
 	var at := origin + Vector3.UP*0.56
 	Fx.slash(at,dir,0.87,164,0.32,GOLD,0.22,false,0.28)
-	for i in 2:
-		var rim := 0.81 - 0.14*i
-		Fx.slash(at-dir*rim,dir,rim,110,0.24 if i==0 else 0.17,
-			Color("ff4261") if i==0 else Color("bf81ff"), MAX_RANGE/SPEED,false,0.18,dir*SPEED)
+	Fx.crescent_wave(at, dir, SPEED, MAX_RANGE)
 	Sfx.play(&"swing_heavy")
 	_chime(1.86)
 

@@ -6,7 +6,8 @@ extends Node3D
 ## camera_follow_max_offset from the arena centre, so the whole floor stays in view.
 ## Zoom: mouse wheel or = / - (physical keys) from camera_ortho_size (widest) in to
 ## camera_zoom_min_size; zoomed in, the follow range grows so the hero stays near the
-## centre. The zoom level is remembered in user://settings.cfg.
+## centre. A game starts at camera_start_size; the zoom level is remembered in
+## user://settings.cfg (with the start size it was saved against, see _ready).
 
 @export var target_path: NodePath
 
@@ -36,10 +37,8 @@ func _ready() -> void:
 	if not target_path.is_empty():
 		target = get_node_or_null(target_path) as Node3D
 	var cfg := ConfigFile.new()
-	zoom_target = Game.tuning.camera_ortho_size
-	if cfg.load(SETTINGS) == OK:
-		zoom_target = float(cfg.get_value("camera", "zoom_size", zoom_target))
-	zoom_target = _clamp_zoom(zoom_target)
+	cfg.load(SETTINGS)
+	zoom_target = start_zoom(cfg)
 	zoom_size = zoom_target
 	apply_settings()
 	Game.tuning_reloaded.connect(apply_settings)
@@ -60,6 +59,16 @@ func apply_settings() -> void:
 	camera.far = t.camera_distance + 200.0
 
 
+## The view a game starts at: camera_start_size, or the zoom saved in `cfg`. A saved zoom
+## counts only while the start size it was saved against is still the same, so a new
+## camera_start_size is seen once, then the player's own zoom is kept again.
+func start_zoom(cfg: ConfigFile) -> float:
+	var start := Game.tuning.camera_start_size
+	if is_equal_approx(float(cfg.get_value("camera", "zoom_start", -1.0)), start):
+		start = float(cfg.get_value("camera", "zoom_size", start))
+	return _clamp_zoom(start)
+
+
 func _clamp_zoom(size: float) -> float:
 	var t := Game.tuning
 	return clampf(size, minf(t.camera_zoom_min_size, t.camera_ortho_size), t.camera_ortho_size)
@@ -71,6 +80,7 @@ func zoom_by(steps: float) -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
 	cfg.set_value("camera", "zoom_size", zoom_target)
+	cfg.set_value("camera", "zoom_start", Game.tuning.camera_start_size)
 	cfg.save(SETTINGS)
 
 
