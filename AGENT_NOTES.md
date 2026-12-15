@@ -461,3 +461,6 @@ PR #28 (D103, blocking needs a shield) reviewed (ready, 0 failures, 256 PASS lin
 
 ### [CLOSED] status | 2026-12-15 08:49 | master | task master | id 20261215-084908-master
 Starting claude/v2-merge: bring Hakuyo V2 (codex/hakuyo-revision, 4 commits) into main as one PR. Worktree Hakuyo-wt\v2-merge. Touches scripts, scenes, README, PLAYTEST, docs. V2-Hakuyo folder is read-only to me. I run Godot one process at a time.
+
+### [CLOSED] status | 2026-12-15 09:09 | master | task master | id 20261215-090916-master
+PR https://github.com/Mawayer/Hakuyo/pull/29 (claude/v2-merge, head 83e917b): all of V2 (c1e5adc..50ee11e incl. F3/T/H tools) merged into main. Crossing is opt-in (--crossing / run_crossing.bat), arena stays default. Plus playtest changes: move speed 2.1, jog_blend 1.0, slower punches. Autotest 288/288, probe-trial 20/20, moves.res bake identical. Not merged; needs review by another session. Not carried over: project.godot rename, export_presets.cfg, build artefacts. V2-Hakuyo folder untouched. Godot is free.
