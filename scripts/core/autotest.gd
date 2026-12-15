@@ -71,6 +71,7 @@ func _run() -> void:
 	await _weapon_tests(hero, cam)
 	await _inventory_tests(hero, cam)
 	await _playtest_tool_tests(hero, cam)
+	_asset_tests()
 	_finish()
 
 
@@ -1881,6 +1882,7 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	var casters := 0
 	for m in spawner.spawned:
 		casters += 1 if m.visual.config_section == "caster" and m.get_meta("kind_label") == "Cultist Caster" else 0
+		_check(not m.visual.is_placeholder, "spawned caster wears the real Caster model, not a capsule")
 		_check(m.hp == Game.tuning.monster_max_hp * 0.8 and m.global_position.distance_to(hero.global_position) > 3.0
 				and absf(m.global_position.x) <= Game.tuning.arena_half_extent, "spawned caster: 80%% HP, away from the hero, on the floor")
 	_check(casters == 3, "all three spawned are casters with their own model section")
@@ -1890,6 +1892,7 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	await _send_key(KEY_4)
 	spawner.set_count(1)
 	_check(spawner.spawn() == 1 and spawner.spawned[4].max_hp == Game.tuning.monster_max_hp * 5.0, "a Boss spawns")
+	_check(not spawner.spawned[4].visual.is_placeholder, "the Boss wears the real boss model, not a capsule")
 	await _send_key(KEY_3)
 	spawner.set_count(8)
 	var made2: int = spawner.spawn()
@@ -1915,6 +1918,28 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(get_tree().get_first_node_in_group("enemy") != null, "the arena's own monster is still there")
 	await _send_key(KEY_T)
 	_check(not spawner.visible and not Game.is_mouse_locked(), "T closes it and frees the mouse")
+
+
+## Assets: every model the game spawns must really load (a missing import cache makes
+## the game fall back to capsules or fail to parse a script, and nothing else notices),
+## and every script that preloads art must compile.
+func _asset_tests() -> void:
+	for section in ["hero", "monster"]:
+		var scene := AssetConfig.load_resource(section, "model") as PackedScene
+		_check(scene != null, "model '%s' loads from the import cache (no placeholder fallback)" % section)
+	for id in ["cultist_caster", "cultist_summoner", "boss_dungeon_1"]:
+		var path := "res://assets/characters/%s/%s.glb" % [id, id]
+		_check(load(path) is PackedScene, "%s loads from the import cache (the T spawner would fall back to a capsule)" % path)
+	for path in ["res://assets/environment/crossing.png", "res://assets/sfx/ferry_bell.wav", "res://assets/sfx/ferry_dusk.wav"]:
+		_check(load(path) != null, "%s loads from the import cache" % path)
+	for path in ["res://scripts/crossing/crossing.gd", "res://scripts/core/game.gd", "res://scripts/actors/hero.gd", "res://scripts/actors/monster.gd"]:
+		var s := load(path) as GDScript
+		_check(s != null and s.can_instantiate(), "%s compiles" % path)
+	for m in get_tree().get_nodes_in_group("enemy"):
+		var v = m.get("visual")
+		_check(v == null or not v.is_placeholder, "enemy %s uses its real model, not a placeholder" % m.name)
+	var hv = get_tree().get_first_node_in_group("hero").get("visual")
+	_check(hv != null and not hv.is_placeholder, "the hero uses its real model, not a placeholder")
 
 
 func _check_once(ok: bool, what: String) -> void:

@@ -406,6 +406,8 @@ func save_screenshot(path: String = "") -> Error:
 		DirAccess.make_dir_recursive_absolute(SCREENSHOT_DIR)
 		var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 		path = "%s/shot_%s.png" % [SCREENSHOT_DIR, stamp]
+	else:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var err := img.save_png(path)
 	if err == OK:
 		print("[Game] Screenshot saved: %s" % ProjectSettings.globalize_path(path))

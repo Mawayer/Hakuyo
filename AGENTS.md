@@ -8,7 +8,7 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
 - **Hakuyō** (Godot project name `ChibiValley`): a Godot **4.8** game, renderer **GL Compatibility**, GDScript only.
 - Repo: `github.com/Mawayer/Hakuyo`. Integration branch: **`main`**.
 - Design source of truth: `docs/Hakuyo-game-design.md`. Plan: `docs/Hakuyo-project-plan.md`.
-  Until they are merged into `main`, the only copies are untracked files in the main folder: read them there, and don't edit them without the user's say-so.
+  Both are in `main`; change them only with the user's say-so.
 - **Performance budget:** `docs/PERF_BUDGET.md`. Before you make, add or wire in a model, or raise the number of enemies, check against it (`tools/perf/model_report.gd`, `tools/perf/stress_test.gd`) and put the results in the PR.
 - Run the game: `run_game.bat`. Options go after `--` (see `README.md`).
 - **Autotests:** `tools/run_autotest.ps1`. It runs the game with `--autotest` in the worktree it's in and exits 0 only if every check passes.
@@ -51,6 +51,16 @@ Astra is outside the repo's git flow, set up like Antigravity but with GitHub ac
 - The one exception to writing files there: the Claude reviewer writes its feedback into `AntigravityInbox/`, where Antigravity reads it. Astra (ChatGPT) writes into `Deliverables/astra/` there too.
 - `master` only ever moves forward to `origin/main` (`git pull --ff-only`), done by the user after a merge. It never has commits of its own.
 - Antigravity works there for now, in `Deliverables/`, and reads `AntigravityInbox/` there. Both folders are untracked in the main folder, so **they are not backed up until a reviewer commits them** (see "Antigravity's files" below).
+
+## Deliverables lifecycle: the local folder holds only what awaits a decision
+
+`Deliverables/` in the main folder (Antigravity's and Astra's work) is a waiting room, and Git is the archive. Every deliverable ends in one of three states:
+
+1. **Applied:** the PR that puts the deliverable into the game also commits that deliverable's folder (or files), so Git keeps a copy.
+2. **Merged:** once that PR is merged, the folder is removed from the local `Deliverables/` folder (in a follow-up commit or at the next cleanup). Git history keeps it. Check first that the committed copy matches (`git diff --no-index --ignore-cr-at-eol`).
+3. **Rejected:** a deliverable that is not used gets a short note saying why, in the PR or in the agent notes, and is then removed the same way (commit it first if the user wants the record, otherwise just remove it).
+
+So `Deliverables/` should hold only work still waiting for a decision. Nothing is deleted without the user approving the list.
 
 ## Antigravity's files: how they get committed
 

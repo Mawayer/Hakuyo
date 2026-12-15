@@ -20,6 +20,7 @@ assets/_scratch/
 
 # Local captures, logs and run results
 screenshots/
+Deliverables/qa/screenshots*/
 *.log
 benchmark_last.txt
 combat_screenshot.png

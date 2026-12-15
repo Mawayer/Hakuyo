@@ -76,3 +76,8 @@ Game-ready files (Blender 5.2 headless: clips merged as NLA tracks, origin at th
 This round: 336 credits (16 images × 9 = 144; meshes 90; rigs 15; clips 57; props 30). Balance went from 609 to 273.
 
 Running total: 637 credits.
+
+## Parked assets (imported, not wired yet)
+
+These are approved and kept on purpose; no script or scene uses them until Area 1 is built (Neon's audit of 2026-12-15 flagged them as orphans):
+`assets/environment/floor_dusk.png`, `assets/environment/backdrop_dusk.png` (the `[environment]` paths in `config/assets.cfg` are empty), `assets/portraits/portrait_maiden.png`, `assets/characters/old_haru/old_haru.glb`, `assets/characters/shrine_maiden/shrine_maiden.glb`.

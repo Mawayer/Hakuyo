@@ -28,7 +28,7 @@ func _input(event: InputEvent) -> void:
 static func groups() -> Array:
 	var trial: bool = Game.crossing
 	var move: Array = [["WASD / Arrows", "Move"], ["Mouse", "Aim"], ["Space", "Roll"]]
-	var combat: Array = [["LMB (hold)", "Sword combo, 3 hits"], ["RMB (hold)", "Block (needs the shield equipped)"]]
+	var combat: Array = [[("LMB (hold)" if trial else "LMB"), "Sword combo, 3 hits"], ["RMB (hold)", "Block (needs the shield equipped)"]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"], ["F12", "Screenshot"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"]]
 	var title := "STATS"
@@ -41,7 +41,7 @@ static func groups() -> Array:
 	else:
 		move.append(["Wheel", "Zoom"])
 		combat.append(["Q", "Sword <-> fists"])
-		game.append(["R", "Restart (after death)"])
+		game.append(["Enter / F5", "Restart (after death)"])
 		title = "DEBUG / ARENA"
 		extra.append(["T", "Monster spawner"])
 		extra.append(["F1", "Movement Lab"])

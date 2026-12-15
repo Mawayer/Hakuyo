@@ -1,5 +1,7 @@
 # Hakuyō Deliverables Index
 
+**Status, 2026-12-15:** the Wave 1 and Wave 2 files in the table below were reviewed and their decisions recorded in `AntigravityInbox/04_decisions.md` and `09_open_questions_settled.md`. The `Needs Claude review` column is the state when each row was written (2026-12-13) and is kept as the record. Newer files are listed under "Later deliverables" at the end.
+
 All assistant outputs live in this folder for Claude's review. Nothing here has been moved into the game folders. All code references target **`HEAD 104a2b3` (Revision 4)**.
 
 | Deliverable | Task | Description | Status |
@@ -25,3 +27,12 @@ All assistant outputs live in this folder for Claude's review. Nothing here has 
 - **2026-12-13 (Wave 1 last fixes N1–N2 from `06_r1_r7_review.md`):** Fixed `questions.md` row in `Deliverables/README.md` to accurately list Decided, Partly decided, Closed (Q19 wording note), and Proposal (incl. Q2, Q15, Q20) statuses (N1); relabelled the 6-slot Chapter 1 subset in `Deliverables/tools/balance_model.py:348` to `Decided (04_decisions D5)` and regenerated `Deliverables/balance_report.md` (N2). Marked N1 & N2 `Needs Claude review`.
 - **2026-12-13 (Wave 1 fixes R1–R7 from `05_wave1_fixes_review.md`):** Applied R1 (`01_understanding.md`), R2 (`conflicts.md`), R3 (`questions.md`), R4 (`data_schema.md`, `block_gauge_spec.md`, `command_layer_design.md`, `constants_inventory.md`, `README.md`), R5 (dynamic housekeeping note in `balance_model.py` + regenerated no-BOM `balance_report.md`), and R6/R7 (`validate_data.py` `_provenance` coverage + Decided D5–D9 checks + regenerated `data_draft/README.md`); verified both scripts pass (`python -B -I`) plus 16/16 R6/R7 negative tests. All deliverables marked `Needs Claude review`.
 - **2026-12-13 (`04_decisions.md` D1–D10 + Wave 1 fixes + Wave 2 complete):** Applied all `03_wave1_review.md` fixes and user decisions `D1`–`D10` (`04_decisions.md`) across Tasks 1, 2, 3, 4, and 8 against `HEAD 104a2b3`; completed cleared Wave 2 Tasks 5, 6, 7, 9, and 10; marked every deliverable `Needs Claude review`.
+
+## Later deliverables (after 2026-12-13)
+
+| File | What it is |
+| --- | --- |
+| `content/story_consistency_check.md`, `content/area1_plan_v2.md`, `content/fresh_eyes_review.md` | Story and Area 1 review documents. |
+| `design/creative_review_assessment.md`, `design/boss_differentiation.md`, `design/playtest_fixes_spec.md`, `design/quest_rework.md` | Design write-ups; decisions from them are in `docs/Hakuyo-game-design.md`. |
+| `qa/sword_combat_qa.md`, `qa/sword_combat_recheck.md`, `qa/project_audit_2026-12-15.md` | Neon's QA reports. The audit's fixes are in the PR from `claude/align-fixes`. Screenshots stay untracked. |
+| `astra/` | Output of Astra (ChatGPT) for the briefs in `AstraInbox/`; each folder has a `NOTES.md`. |
