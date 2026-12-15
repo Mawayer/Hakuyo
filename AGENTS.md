@@ -20,28 +20,35 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
 |---|---|---|
 | Claude Code session | Files its task needs, inside its own worktree. Appends to the agent notes. | Another agent's worktree, the main folder, `main` directly |
 | Antigravity | `Deliverables/` only, plus appending to the agent notes | Everything else. It reads its tasks from `AntigravityInbox/`. It never runs git. |
-| ChatGPT (animation helper) | Nothing in the repo. It only sees a brief from `ChatGPTInbox/` and the files pasted with it. The user saves its answer under `Deliverables/chatgpt/<brief>/` | Everything. It has no repo access and never runs git. A Claude Code session applies its output. |
+| Astra (ChatGPT) | `Deliverables/astra/NN-name/` only, in `C:\AI PROJECTS 2027\ChibiValley`. It reads the repo on GitHub (`Mawayer/Hakuyo`, `main`). | Everything else. It never runs git, opens PRs or edits game code, config, scenes or assets, even though it can reach GitHub. Its tasks are the briefs in `AstraInbox/`. |
 | Claude reviewer | `AntigravityInbox/`, its review on the PR (a PR comment), and the commits of Antigravity's files on `antigravity/<wave>` | Code it is reviewing, unless the review asks for a fix. It never merges. |
 | The user (Lior) | Anything. **Only the user merges PRs into `main`** and updates the main folder. | |
 
 Only the user decides open design questions. Agents propose answers and label them as proposals.
 
-## ChatGPT: complex animation work
+## The team and who owns what
 
-The user also has a ChatGPT that is good at fiddly animation work (hand-keyed moves, poses, timing). It is a helper outside the repo, set up like Antigravity but simpler:
+- **Claude** (Claude Code sessions) runs the whole team and owns mechanics and functionality. It writes the game code, applies what the others deliver, tests it, and runs the branch, PR and review flow below.
+- **Neon** is the critic and tester: it reviews, runs tests and checks all kinds of functionality, and reports what it finds.
+- **Astra (ChatGPT)** is the animator and asset creator (and can make maps). Its tasks are briefs in `AstraInbox/`; its output goes to `Deliverables/astra/`. Astra can use Meshy for 3D assets, but spending credits needs the user's approval in chat (see "Commits").
+- **Antigravity** keeps the role described in this file (`Deliverables/`, `AntigravityInbox/`). Where it overlaps Neon's or Astra's, the user decides who does what.
 
-- Tasks are briefs in `ChatGPTInbox/NN-name.md`, each listing the repo files to paste into ChatGPT, since it cannot see the repo. `ChatGPTInbox/README.md` explains the flow.
-- Its answers are saved by the user, unchanged, under `Deliverables/chatgpt/NN-name/`. They are proposals, never final.
-- It never runs git and never edits game code, config or assets. A Claude Code session applies an accepted answer on its own `claude/<task>` branch (re-bake and re-measure where the brief says so, autotests, PR). The usual review and merge gate applies, and the author of the PR does not review it.
-- Writing a brief or applying a deliverable is an ordinary Claude Code task: its own branch and worktree, a status note when you start and when you finish.
-- Spend no Meshy or Nano Banana credits for a brief without the user's approval in chat.
+## Astra (ChatGPT): animation and assets
+
+Astra is outside the repo's git flow, set up like Antigravity but with GitHub access:
+
+- It **reads code and assets from GitHub** (`Mawayer/Hakuyo`, branch `main`). Each brief lists the exact paths to read there. Anything not yet merged into `main` is invisible to it, so a brief that needs unmerged files must say so and give them another way.
+- Its **only local folder is `C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\`**. It writes only there, in `NN-name/` subfolders matching its brief, and never anywhere else in the repo.
+- It **never runs git or opens PRs**, even though it has GitHub, and never edits game code. Its output is a proposal until a Claude Code session applies it.
+- A Claude Code session applies an accepted deliverable on its own `claude/<task>` branch (re-bake and re-measure where the brief says so, autotests, PR). Like Antigravity's files, `Deliverables/astra/` in the main folder is untracked until a session **copies** (never moves) what it needs into its worktree and commits it with the change that uses it. The usual review and merge gate applies, and the author of the PR does not review it.
+- `AstraInbox/README.md` also says what to do when Astra cannot reach GitHub.
 
 ## The main folder
 
 `C:\AI PROJECTS 2027\ChibiValley` belongs to the user. Its local branch is `master`, which tracks `origin/main`.
 
 - No agent commits, stashes, resets, checks out, cleans or pushes there. Code work happens in a worktree (`tools/new_task.ps1`).
-- The one exception to writing files there: the Claude reviewer writes its feedback into `AntigravityInbox/`, where Antigravity reads it.
+- The one exception to writing files there: the Claude reviewer writes its feedback into `AntigravityInbox/`, where Antigravity reads it. Astra (ChatGPT) writes into `Deliverables/astra/` there too.
 - `master` only ever moves forward to `origin/main` (`git pull --ff-only`), done by the user after a merge. It never has commits of its own.
 - Antigravity works there for now, in `Deliverables/`, and reads `AntigravityInbox/` there. Both folders are untracked in the main folder, so **they are not backed up until a reviewer commits them** (see "Antigravity's files" below).
 

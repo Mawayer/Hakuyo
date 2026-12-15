@@ -1,6 +1,6 @@
 # Brief 01: sword grip, sword cuts, Shield Counter, Crescent
 
-You are helping with the combat animation of a small Godot 4.8 action game (a chibi knight, 1.16 m tall, fighting masked cultists). The hero's moves are not recorded clips: they are written by hand as **key poses in a text file**, and a tool turns them into animation. You cannot see the game or run anything. Your job is to write better key poses **in the exact text format below**, so they can be pasted straight into the game's file. Spend no credits and generate no images or models: text and numbers only.
+You are Astra, the animator on a small team making a Godot 4.8 action game (a chibi knight, 1.16 m tall, fighting masked cultists). The hero's moves are not recorded clips: they are written by hand as **key poses in a text file**, and a tool turns them into animation. You cannot run the game. Your job is to write better key poses **in the exact text format below**, so they can be pasted straight into the game's file. Spend no credits and generate no images or models: text and numbers only.
 
 ## What to improve (playtest notes)
 
@@ -9,14 +9,17 @@ You are helping with the combat animation of a small Godot 4.8 action game (a ch
 3. **Shield Counter** needs a **completely new, much nicer look** (a shield-bash counter: the hero has just blocked, then answers).
 4. **Crescent** (a sword move that sends out a ranged wave) needs **work to look better**.
 
-## Files to give ChatGPT
+## Paths to read on GitHub
 
-Paste or upload these with this brief. ChatGPT cannot see the repo, so all of them are needed:
+Read these from the GitHub repo `Mawayer/Hakuyo`, branch `main` (if you cannot reach GitHub, ask the user to paste them):
 
-1. `config/hero_moves.cfg` (whole file, 234 lines): every move written as key poses, in the format described below. This is the file you are improving.
-2. `tools/pose_baker.gd`: the first 60 lines only (the comment block at the top that defines every key field). Pasting the whole file is also fine. It is the format's reference.
-3. `config/assets.cfg`: the whole file, or at least the lines from `[hero]` to `[environment]`: the clip timing table (`clips={...}`) and the props `[prop_sword]` and `[prop_buckler]` (how the sword and shield sit in the hands), plus the `hand_curl` line.
-4. Optional, if the person running this brief has them: two or three screenshots of the current game (hero idle with the sword out, and mid-swing). The current look is described in words below, but a picture helps for the grip.
+1. `config/hero_moves.cfg`, the whole file (234 lines): every move written as key poses, in the format described below. This is the file you are improving.
+2. `tools/pose_baker.gd`, the first 60 lines (the comment block at the top that defines every key field; read the rest only if you need it). It is the format's reference.
+3. `config/assets.cfg`, from `[hero]` to `[environment]`: the clip timing table (`clips={...}`), the props `[prop_sword]` and `[prop_buckler]` (how the sword and shield sit in the hands) and the `hand_curl` line.
+4. Optional: `scripts/actors/hero.gd` (functions `_try_counter`, `_tick_counter`, `_try_crescent`, `_tick_crescent`, `attack_times`) for exactly how the game uses the timings.
+5. Optional, if the user can attach them: two or three screenshots of the current game (hero idle with the sword out, and mid-swing). The look is described in words below, but a picture helps for the grip.
+
+You may only write in `C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\01-sword-and-special-anims\`. Do not edit anything else, and do not run git or open pull requests.
 
 ## How the moves are defined (the format)
 
@@ -94,7 +97,7 @@ with `feet=[` steps in at 0.09 to 0.163 and back by 0.45 `]`. Gameplay: the shie
 
 ## Output format
 
-Reply with these three files (as separate code blocks or attachments, each clearly named). The person running this brief saves them under `Deliverables/chatgpt/01-sword-and-special-anims/`.
+Reply with these three files (as separate code blocks or attachments, each clearly named). Write them in `C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\01-sword-and-special-anims\` (or, if you cannot write files, give them in chat under those names and the user will save them there).
 
 1. **`moves_patch.cfg`**: the **complete replacement sections**, in exactly the `config/hero_moves.cfg` syntax, for every move you change, each preceded by a `;` comment saying what it is. Include the full `keys=[ ... ]` list **and** the full `feet=[ ... ]` list for each (never "unchanged" or "as before": a section is replaced whole). Do not include moves you do not change. Order: `[move_combat_idle]` (if you change it), `[move_sword_cut1]`, `[move_sword_cut2]`, `[move_sword_cut3]`, `[move_counter]`, `[move_crescent]`. Vectors as `Vector3(x, y, z)`, times in seconds with at most 3 decimals, one key per line, valid for the existing parser (copy the style of the current file). If the new combat idle changes the guard pose, also state what the shield block (`[move_shield_block]`) and `[clip_hurt]` need, and include replacements for them if their keys must change (`[clip_hurt]` takes its arm pose from the idle automatically, so it may need nothing).
 2. **`assets_patch.md`**: only if something outside `hero_moves.cfg` must change. For each change give the file, the section, the exact old line and the exact new line (the clip timing table in `config/assets.cfg`: `impact`, `chain`, `move_cancel`, `end` for `sw_cut1`, `sw_cut2`, `sw_cut3`, `counter`, `crescent`; and, only if the grip cannot be fixed by the hand's pose alone, `offset_position` / `offset_rotation_deg` of `[prop_sword]`). Leave out the measured fields (`hit_start`, `hit_end`, `reach`, `arc_deg`, `arc_center_deg`, `reach_angle_deg`, `height`, `sweep`): the game's measuring tool regenerates them. If nothing outside `hero_moves.cfg` changes, write "No changes" in this file.
