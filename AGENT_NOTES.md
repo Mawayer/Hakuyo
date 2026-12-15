@@ -540,3 +540,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/39 updated (head 90a83cf) after Lior's
 
 ### [CLOSED] status | 2026-12-15 17:08 | claude/pike-weapon | task pike-weapon | id 20261215-170804-claude-pike-weapon
 PR https://github.com/Mawayer/Hakuyo/pull/39 updated (head fd63767): pike thrusts re-animated from a TERA Lancer reference video. New pike_guard combat idle (pike level at the hip, shield up); thrusts slide along the pike's own line (turn under 1 deg while hitting, no bake warnings); hit 3 keeps the lunge and 3 stabs. Autotest 391 checks, 0 failures; probe 21/21; sword clips unchanged. Not merged.
+
+### [CLOSED] status | 2026-12-15 17:36 | claude/pike-weapon | task pike-weapon | id 20261215-173620-claude-pike-weapon
+PR https://github.com/Mawayer/Hakuyo/pull/39 updated (head bec013b): pike combo sped up (1.74 s vs the sword's 1.32 s) with three distinct moves: hip jab, high thrust angled down, piercing stretch (lunge + 3 stabs). Autotest 392 checks, 0 failures; probe 21/21; sword clips unchanged; bake clean. Not merged.
