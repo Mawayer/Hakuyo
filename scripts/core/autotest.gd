@@ -573,11 +573,17 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	Game.reset_story_gear()
 	await _place(hero, monster, cam)
 	hero._iframes = 0.0
+	hero.combat_time = 0.0
 	Input.action_press(&"block")
 	await _ticks(10)
+	var meter := hero.guard_meter
+	var stayed := hero.state == Hero.State.MOVE and not hero.in_combat()
 	var r := hero.receive_hit(_monster_hit(monster, hero))
-	_check(r == &"blocked" and not vis.weapon_prop.visible and not vis.shield_shown and hero.shield_disc().is_empty(),
-			"bare fists still block, with no buckler (%s)" % r)
+	_check(stayed and r == &"hit" and is_equal_approx(hero.guard_meter, meter),
+			"fists only: the block button does nothing and the hit lands (%s)" % r)
+	var shown_hud := get_tree().get_first_node_in_group("hud")
+	_check(not shown_hud._guard_bar.visible and not shown_hud._hint.text.contains("block"),
+			"no shield: the HUD hides the guard bar and the block hint")
 	Input.action_release(&"block")
 	TimeManager.clear_all()
 
@@ -595,6 +601,15 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 			and not vis.shield_shown and hero.effective_defense() == hero.defense,
 			"attack draws the sword and cuts (%s), no shield" % vis.current_clip())
 	await _until_attack_done(hero)
+	await _place(hero, monster, cam)
+	hero._iframes = 0.0
+	Input.action_press(&"block")
+	await _ticks(10)
+	stayed = hero.state == Hero.State.MOVE
+	r = hero.receive_hit(_monster_hit(monster, hero))
+	_check(stayed and r == &"hit", "sword only: still no block (%s)" % r)
+	Input.action_release(&"block")
+	TimeManager.clear_all()
 
 	# --- the shield
 	await _place(hero, monster, cam)
@@ -602,6 +617,20 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	await _ticks(3)
 	_check(vis.shield_shown and hero.has_shield_equipped() and hero.effective_defense() == hero.defense + hero.shield_defense_bonus,
 			"shield granted: equipped, shown, adds its Defense (%.0f)" % hero.effective_defense())
+	hero._iframes = 0.0
+	Input.action_press(&"block")
+	await _ticks(10)
+	stayed = hero.state == Hero.State.BLOCK
+	r = hero.receive_hit(_monster_hit(monster, hero))
+	_check(stayed and r == &"blocked" and shown_hud._guard_bar.visible and shown_hud._hint.text.contains("RMB block"),
+			"shield equipped: the block works, the guard bar and hint show (%s)" % r)
+	TimeManager.clear_all()
+	Game.story_gear.unequip(eq.SHIELD)
+	await _ticks(3)
+	_check(hero.state != Hero.State.BLOCK, "taking the shield off ends the block, button still held")
+	Input.action_release(&"block")
+	Game.story_gear.equip(eq.BUCKLER)
+	await _ticks(3)
 
 	# --- unequip and equip
 	Game.story_gear.unequip(eq.SHIELD)
@@ -623,6 +652,16 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	await _until_attack_done(hero)
 	await _ticks(3)
 	_check(vis.shield_shown, "and back after it")
+	await _tap(&"attack")
+	await _frames(2)
+	Input.action_press(&"block")
+	for k in 120:
+		await get_tree().physics_frame
+		if hero.state == Hero.State.BLOCK:
+			break
+	_check(hero.state == Hero.State.BLOCK and vis.shield_shown, "shield, no sword: a punch chains into a block")
+	Input.action_release(&"block")
+	await _ticks(3)
 	Game.story_gear.equip(eq.SWORD)
 	await _ticks(3)
 	_check(hero.is_sword() and vis.weapon_prop.visible, "equipping the sword again brings it back")
@@ -641,6 +680,13 @@ func _weapon_tests(hero: Hero, cam: Camera3D) -> void:
 	arena.add_to_group("combat_arena")
 	await _ticks(3)
 	_check(hero.is_sword() and hero.has_shield_equipped() and vis.weapon_prop.visible, "back in the arena: fully armed")
+	await _place(hero, monster, cam)
+	Input.action_press(&"block")
+	await _ticks(10)
+	_check(hero.state == Hero.State.BLOCK and get_tree().get_first_node_in_group("hud")._guard_bar.visible,
+			"in the arena the block works as before")
+	Input.action_release(&"block")
+	await _ticks(3)
 
 
 ## Key and mouse events sent through the viewport, as the player's would be.
@@ -799,20 +845,19 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	t.attack_set = "unarmed"
 	var pt := hero.attack_times(0)
 	_check(pt[0] < 0.15, "punches stay quick (impact %.2f s)" % pt[0])
-	# a punch held into a block: unarmed has no buckler, the block is a bare-fist guard
-	# (it still guards its frontal arc)
+	# a punch held into a block: unarmed has no buckler, so no block (D103)
 	hero.apply_anim_choices()
 	await _place(hero, monster, cam)
 	await _tap(&"attack")
 	await _frames(2)
 	var punch_hid := hero.is_punching() and not hero.visual.shield_shown
 	Input.action_press(&"block")
+	var blocked_bare := false
 	for k in 120:
 		await get_tree().physics_frame
-		if hero.state == Hero.State.BLOCK:
-			break
-	_check(punch_hid and hero.state == Hero.State.BLOCK and not hero.visual.shield_shown and hero.shield_disc().is_empty(),
-			"unarmed: no buckler in a punch or in a block chained from it (state %s)" % Hero.State.keys()[hero.state])
+		blocked_bare = blocked_bare or hero.state == Hero.State.BLOCK
+	_check(punch_hid and not blocked_bare and not hero.visual.shield_shown and hero.shield_disc().is_empty(),
+			"unarmed: a punch doesn't chain into a block (state %s)" % Hero.State.keys()[hero.state])
 	Input.action_release(&"block")
 	await _frames(3)
 	t.attack_set = "sword"

@@ -1,6 +1,6 @@
 # Hakuyō game design
 
-Dec 13, 2026 · Lior. Updated Dec 14, 2026 to decisions D1 to D102. Numbers such as (D89) point to `AntigravityInbox/04_decisions.md`, which has the wording and who decided.
+Dec 13, 2026 · Lior. Updated Dec 14, 2026 to decisions D1 to D103. Numbers such as (D89) point to `AntigravityInbox/04_decisions.md`, which has the wording and who decided.
 
 Hakuyō (白葉, "white leaf") is a single-player, MMO-ready 2.5D chibi action RPG in the style of Lunarium, with a darker retelling of the Lanttia story. This doc is the single source of truth for what the game is; where another doc disagrees, this one wins. The project folder and codename stay ChibiValley.
 
@@ -115,7 +115,7 @@ Chapter 1 is one Japan-inspired island: a hub shrine, three linked combat areas 
 | Scene | Type | Monsters | Hero level | Content |
 | --- | --- | --- | --- | --- |
 | Haru's Landing (hub shrine) | Enemy-free | None | 1 | Old Haru, his shop, the first quests, Kintsugi mending |
-| Area 1: Pine Shore | Combat area | Tier A | 1 to 4 | 5 story steps, 8 side requests; fists, block and dodge, then the sword in story quest 2; Haru's fine gives the first quests |
+| Area 1: Pine Shore | Combat area | Tier A | 1 to 4 | 5 story steps, 8 side requests; fists and dodge, then the sword in story quest 2; no block until the shield (D103); Haru's fine gives the first quests |
 | Dungeon 1: Tide Cave | Dungeon | Tier A, boss 1 | 4 to 5 | Shiori the healer, who gives the shield before the boss; the clear gives the first readable Leaf |
 | Area 2: Mist Terraces | Combat area | Tier B | 5 to 7 | 5 story steps, 8 side requests |
 | Dungeon 2: Sunken Temple | Dungeon | Tier B, boss 2 | 7 to 8 | Boss 2; no companion |
@@ -172,7 +172,7 @@ Keys are bound by physical position, so they work on any keyboard layout. Key re
 ### Weapons and how the hero gets them
 
 - **Decided:** the hero starts with fists only. He earns the sword at Pine Shore Shrine in story quest 2 (D82, D100), and Shiori gives him the shield at the Tide Cave shrine before the Dungeon 1 boss (D82).
-- **Decided:** the sword and the shield are items in the weapon and shield slots. Each shows and works only while equipped: with no sword he fights with fists and no sword appears anywhere, not even on his back; with no shield no buckler shows, and he still blocks with bare fists (D91).
+- **Decided:** the sword and the shield are items in the weapon and shield slots. Each shows and works only while equipped: with no sword he fights with fists and no sword appears anywhere, not even on his back; with no shield no buckler shows, and he cannot block (D91, D103).
 - **Decided:** fists are the starting kit, a three-punch combo at 0.7×, 0.85× and 1.7× the weapon hit, against the sword's 1×, 1.2× and 2.4× (D33).
 - **Decided, not built:** Boss 3 takes the sword away for a short phase, and the hero fights with fists to get it back (D102).
 
@@ -196,7 +196,8 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 
 ### Block
 
-- **Decided, built:** the right mouse button raises the buckler, or both fists without a shield (D91), and covers a fixed 120° arc in front, 60° on each side (D84). The hero stands still while blocking and is not knocked back.
+- **Decided, built:** the right mouse button raises the buckler and covers a fixed 120° arc in front, 60° on each side (D84). The hero stands still while blocking and is not knocked back.
+- **Decided, built:** blocking needs a shield in the shield slot. With fists only, or the sword alone, the button does nothing and the guard meter bar is hidden (D103).
 - **Decided, built:** the guard meter. A blocked hit takes its full damage (after crit and Defense) from the meter, and HP takes nothing. The meter equals max HP (a tuning multiplier, 1.0 now, lets shield tiers raise it later). It starts refilling 2 s after the hero stops blocking and is full about 4 s later.
 - **Decided, built:** emptying the meter breaks the guard: a 0.5 s stagger in which the hero cannot act, and no blocking again until the meter is back to 30%. While the meter is empty, hits go to HP.
 - **Decided:** the boss's red ground slam cannot be blocked; it goes through a raised shield and has to be dodged.

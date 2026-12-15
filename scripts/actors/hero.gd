@@ -563,7 +563,7 @@ func _try_dash() -> bool:
 
 
 func _try_block() -> bool:
-	if _block_held() and not guard_broken:
+	if _block_held() and has_shield_equipped() and not guard_broken:
 		_enter_block()
 		return true
 	return false
@@ -680,7 +680,7 @@ func _tick_attack(delta: float) -> Vector3:
 
 func _tick_block(delta: float) -> void:
 	var t := Game.tuning
-	if not _block_held():
+	if not _block_held() or not has_shield_equipped():
 		_enter_move()
 		return
 	_hold_block_pose(delta)
@@ -769,7 +769,7 @@ func is_punching() -> bool:
 
 
 ## A shield is equipped and in use: Q's "unarmed" debug set leaves it off too.
-## Blocking works without one, bare-fisted.
+## Only this can block: fists, or the sword alone, can't (D103).
 func has_shield_equipped() -> bool:
 	return _has_shield and Game.tuning.attack_set != "unarmed"
 
