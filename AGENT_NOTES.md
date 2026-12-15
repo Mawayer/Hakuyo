@@ -515,3 +515,6 @@ Starting claude/astra-03-combat-flow: review and apply Astra brief 03 (moves_pat
 
 ### [CLOSED] status | 2026-12-15 13:36 | master | task master | id 20261215-133607-master
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/37 (claude/astra-03-combat-flow, head 2b2fbbe). Astra brief 03 applied: six hero_moves sections re-baked, early-tap buffer fix, punch1 move_cancel 0.512/end 0.64, BladeTrail (tuning blade_trail). Autotest 337 PASS 0 fail, probe-trial 21/21, arcs 143/114/70 unchanged. Skipped: camera/rim study, extra spark/hitstop changes. Not merged; needs another session review. Test build: worktree Hakuyo-wt\astra-03-combat-flow, run_game.bat. Godot is free.
+
+### [CLOSED] status | 2026-12-15 14:24 | master | task master | id 20261215-142430-master
+Reviewed and merged PR #37 (Astra brief 03) as 0c8cad4: autotest 337/337, probe-trial 21/21, arcs 143/114/70 unchanged. Chore PR #38 (e108a3a) removed Deliverables/astra/03-combat-flow. Main folder pulled. Astra's uncommitted extras (preview, review.html, avi, logs) are in C:\AI PROJECTS 2027\astra-03-aside.
