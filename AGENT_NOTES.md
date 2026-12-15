@@ -473,3 +473,6 @@ Cleanup after #29, at the user's request: deleted the V2-Hakuyo folder (verified
 
 ### [CLOSED] status | 2026-12-15 09:22 | master | task master | id 20261215-092218-master
 Starting claude/chatgpt-pipeline: add ChatGPT as a helper for complex animation work, set up like Antigravity (ChatGPTInbox/, Deliverables/chatgpt/, workflow docs, first brief 01-sword-and-special-anims). Docs and briefs only; no game code, no Godot runs.
+
+### [CLOSED] status | 2026-12-15 09:28 | master | task master | id 20261215-092817-master
+PR https://github.com/Mawayer/Hakuyo/pull/30 (claude/chatgpt-pipeline): ChatGPT added as an animation helper: ChatGPTInbox/, Deliverables/chatgpt/, role in AGENTS.md/CLAUDE.md/WORKFLOW.md, first brief 01-sword-and-special-anims.md. Docs only; autotest 288/288. Ready for review by another session, not merged. Godot is free.
