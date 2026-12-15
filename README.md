@@ -26,7 +26,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 319 automatic checks (gear: fists, sword, shield, the equipment screen, the arena skills (Crescent, Shield Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 330 automatic checks (gear: fists, sword, shield, the equipment screen, the arena skills (Crescent, Shield Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--crossing` | Launches The Unwritten Crossing trial instead of the combat arena (Low quality, painted ferry court). It is set aside (no launcher of its own since the Dec 15 playtest) but kept and still tested. `--classic` is the default and is accepted for clarity. |
 | `--probe-trial` | Headless check of the Crossing (21 checks: equipment and controls keys, F3 panel, no block without a shield, Q/E/Space, the red toll through a raised shield, idle fall, R restart). Implies `--crossing`; run it with `--headless --fixed-fps 60`. |
 | `--crossing --autopilot --trial-check --album` | The autopilot plays the Crossing without god mode and fails unless it wins; `--album` saves normal-zoom screenshots to `build/`. |
@@ -56,10 +56,10 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Mouse | Aim |
 | Left mouse | Attack: 3-hit sword combo (press again during a swing to chain; presses are buffered). The first attack draws the sword. With no sword equipped: 2 punches, right then left, then a short pause (`unarmed_combo_pause`, 0.3 s) before a new combo |
 | Right mouse (hold) | Shield block (needs the shield equipped): the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP), the feet stay planted, and the shield recoils. The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |
-| Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). Remembered between runs. The camera follows the hero further when zoomed in |
+| Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
 | Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll. It passes through the monster without pushing it; a roll that ends inside the monster eases the hero out (the monster stays put). Nothing cuts a roll short: an attack or block pressed during it starts as the roll ends (if pressed in its last 0.25 s). 0.45 s cooldown (the pip under the HP bar) |
-| Q | **Crescent** (sword only): a gold wave that travels up to 6 m and hits the first enemy it meets for 2.2x hit 1's damage. Costs 9 MP (30 max, refills 2 a second), 3 s cooldown; a roll before it leaves cancels it for free |
-| E | **Shield Counter** (shield only): within the **Counter window** after a blocked hit (`counter_window_time`, 1.8 s; F3 "Counter window" edits it live), a shield bash for 2x hit 1's damage that staggers 1.5 s. 4 s cooldown |
+| Q | **Crescent** (sword only): released 0.35 s after the press, a gold wave (one bright leading edge and a short fading trail) that travels up to 6 m at 11 m/s and hits the first enemy it meets for 2.2x hit 1's damage. Costs 9 MP (30 max, refills 2 a second), 3 s cooldown; a roll before it leaves cancels it for free |
+| E | **Shield Counter** (shield only): within the **Counter window** after a blocked hit (`counter_window_time`, 1.8 s; F3 "Counter window" edits it live), a shield bash for 2x hit 1's damage that staggers 1.5 s: the hero catches behind the rim, braces, and bashes at 0.18 s (0.45 s in all). A gold pulse shows its real hit area (105 degrees, 1.85 m); hit-stop and shake come once per bash, even into a group, and not on a miss. 4 s cooldown |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |
@@ -83,7 +83,7 @@ The move set: the **combo**, the **roll**, the **shield block**, **Crescent** (Q
 
 **Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (4 s): the sword is in the hand and standing still plays the combat idle (`combat_idle`, hand-made: sword held out to the right side, tip a little up, shield up). Moving in the stance, the legs walk / run while the upper body keeps the combat idle's guard (sword held out to the side). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
 
-**Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left (143 degrees), a backhand return cut left to right (114 degrees), then a leaping cleave (70 degrees) with a step in. Hits 1 and 2 land 0.20 s after the click and take 0.45 s; the finisher lands at 0.28 s and takes 0.60 s (at `attack_speed_sword` 1.0). *Fists* (the weapon slot empty on the I screen) is two punches, right then left, with fist hitboxes: a right straight (`punch1`) that lands 0.25 s after the click, chained from 0.34 s into a left blow (`punch_left`, the left-hand end of clip `punch3`) that lands 0.14 s later, so the pair runs as one move; after the left, a new combo waits `unarmed_combo_pause` (0.3 s). `attack_speed_unarmed` scales both. Tests and tools can still punch with the sword equipped (`attack_set = "unarmed"`); equipping the sword on the I screen sets the sword set again. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
+**Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left (143 degrees), a backhand return cut left to right (114 degrees), then a leaping cleave (70 degrees) with a step in. Hits 1 and 2 land 0.22 s after the click, chain from 0.33 s and take 0.495 s; the finisher lands at 0.28 s, is back in guard by 0.484 s and takes 0.66 s, so a queued combo runs 1.32 s (at `attack_speed_sword` 1.0; 10% slower than before Astra brief 02). *Fists* (the weapon slot empty on the I screen) is two punches, right then left, with fist hitboxes: a right straight (`punch1`, hand-made clip `right_straight`) that lands 0.25 s after the click, chained from 0.34 s into a left jab (`punch_left`, hand-made clip `left_jab`, which starts on the straight's chain pose) that lands 0.14 s later and snaps back to the fist guard, so the pair runs as one move; after the left, a new combo waits `unarmed_combo_pause` (0.3 s). `attack_speed_unarmed` scales both. Tests and tools can still punch with the sword equipped (`attack_set = "unarmed"`); equipping the sword on the I screen sets the sword set again. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
 
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases, then **winds up for 0.7 s** while a violet sector fills on the floor. It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window). When it dies: slow motion, dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
@@ -150,12 +150,12 @@ Measured (blade tip from the hero's centre, before the lunge):
 
 | Swing | Hit window (clip s) | Tip reach | Notes |
 |---|---|---|---|
-| sw_cut1 (sword hit 1) | 0.133-0.250 | 0.78 m | flat forehand cut, right to left (143 degrees), belly/chest height |
-| sw_cut2 (sword hit 2) | 0.150-0.267 | 0.79 m | backhand return cut, left to right (114 degrees), a little lower |
-| sw_cut3 (finisher) | 0.183-0.300 | 0.79 m | leaping cleave (70 degrees) in front, with a step in |
+| sw_cut1 (sword hit 1) | 0.150-0.267 | 0.78 m | flat forehand cut, right to left (143 degrees), belly/chest height |
+| sw_cut2 (sword hit 2) | 0.167-0.283 | 0.79 m | backhand return cut, left to right (114 degrees), a little lower |
+| sw_cut3 (finisher) | 0.217-0.333 | 0.79 m | leaping cleave (70 degrees) in front, with a step in |
 | sw_tri1-3 / sw_overhead / sw_across / sw_backcut / sw_chop | see `assets.cfg` | 0.54-0.80 m | earlier Meshy cuts, still in the Lab |
-| punch1 / punch_left | 0.700-0.800 / 1.175-1.450 | 0.45 / 0.46 m | right fist / left fist, the fists' two punches |
-| punch2 / punch3 | 0.433-0.542 / 1.042-1.250 | 0.47 m | right fist, no longer in the combo |
+| punch1 / punch_left | 0.175-0.267 / 0.042-0.133 | 0.45 / 0.45 m | right straight / left jab (hand-made), the fists' two punches |
+| punch2 / punch3 | 0.433-0.542 / 1.042-1.250 | 0.47 m | the model's own punches, no longer in the combo |
 | monster swipe | 0.225-0.408 | 0.47 m (0.92 m with the lunge) | left mitten sweeps from its left to its right |
 
 The autotest proves it in the running game, for the three sword cuts and the two punches. For each swing it first swings with nothing in range and records where the blade really went. Then it checks four placements:
@@ -178,7 +178,8 @@ Current movement and camera values:
 
 | Value | Default | Effect |
 |---|---|---|
-| `camera_ortho_size` | 9.4 | View height in metres (smaller = closer). The hero is about 10.9% of the screen height (measured at 1080p). |
+| `camera_ortho_size` | 9.4 | View height in metres at the widest zoom (smaller = closer). The hero is about 10.9% of the screen height there (measured at 1080p). |
+| `camera_start_size` | 8.272 | View height a game starts at: "Balanced" from Astra's camera study (brief 02), Lior's pick, one wheel step in from 9.4 (was 9.4). A saved zoom is used only if it was saved against this same start size. |
 | `camera_follow_max_offset` | 1.1 | How far the camera drifts from the arena centre at the widest zoom (the whole floor stays visible). Zoomed in, it grows up to `arena_half_extent`. |
 | `camera_zoom_min_size` / `camera_zoom_step` | 4.0 / 0.12 | Closest zoom (view height in m) and how much one wheel step zooms. |
 | `combat_stance_time` | 4.0 | Seconds of combat stance after the last attack, block or hit. |
@@ -273,7 +274,7 @@ Made with Meshy from the concept images (full log with task ids and prompts in `
 | Sword (right hand) | ~2k | - |
 | Buckler (left hand, made from a text prompt: dark metal, red ring) | ~2k | - |
 
-**Hand-made moves.** The Meshy sword and block clips were made for normal proportions; on the chibi body they twisted, crouched and swung the arms past the big head. So the sword cuts and the shield block are built here from key poses. `config/hero_moves.cfg` lists, per move, keys with a time and an ease, and for each key the right-hand position and blade direction, the shield's centre and facing, and the body (hips drop, step, spine twist, lean, head turn), all in the hero's own space in metres. `tools/pose_baker.gd` (`--bake-moves`) solves each key on the real skeleton: two-bone IK for each arm with an elbow hint, the hand turned so the real blade (the same line the hitbox uses) points along the key's blade direction and the real buckler faces where asked, the forearm sharing the wrist's twist, the legs kept on the combat stance's feet. Every move starts and ends on the combat stance pose. It samples at 60 fps and writes an AnimationLibrary that the game merges into the model's clips. `--verify` showed every key solved exactly (blade 0° off, shield within 2 cm).
+**Hand-made moves.** The Meshy sword and block clips were made for normal proportions; on the chibi body they twisted, crouched and swung the arms past the big head. So the sword cuts, the shield block, Counter, Crescent and the fists (guard, right straight, left jab; Astra brief 02) are built here from key poses. `config/hero_moves.cfg` lists, per move, keys with a time and an ease, and for each key the right-hand position and blade direction, the shield's centre and facing, and the body (hips drop, step, spine twist, lean, head turn), all in the hero's own space in metres. `tools/pose_baker.gd` (`--bake-moves`) solves each key on the real skeleton: two-bone IK for each arm with an elbow hint, the hand turned so the real blade (the same line the hitbox uses) points along the key's blade direction and the real buckler faces where asked, the forearm sharing the wrist's twist, the legs kept on the combat stance's feet. Every move starts and ends on the combat stance pose. It samples at 60 fps and writes an AnimationLibrary that the game merges into the model's clips. `--verify` showed every key solved exactly (blade 0° off, shield within 2 cm).
 
 Nothing from the planned clip list is missing. All clips play in place: root motion is removed at load and the code moves the characters, so distances always match the tuning values. The roll plays its tumble (0.25-1.6 s of the clip) stretched to the roll time plus recovery, the hurt clip to the hurt time, and attack clips play at their set's speed (timing from the clip entries in `assets.cfg`).
 
@@ -336,14 +337,14 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 
 ## Acceptance checklist
 
-Checked automatically (`--autotest`, 306 checks, all passing) or by the benchmark:
+Checked automatically (`--autotest`, 330 checks, all passing) or by the benchmark:
 
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets
 - [x] Sword blows land 0.15-0.3 s after the click; punches land 0.23 to 0.39 s after the click
 - [x] Combat stance: an attack at nothing draws the sword and switches to the combat idle; it runs out back to calm with the sword on the back; a monster's wind-up draws it; unarmed never takes the sword out
 - [x] Block raises the shield and holds that pose (within its breathing sway)
-- [x] Zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
+- [x] The game starts at the Balanced view (8.272) with the whole floor on screen and exact mouse aim; zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
 - [x] Plain block: a hit from the front is blocked (it comes off the guard meter, not HP) with no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
 - [x] Arc blocking with the real swipe: facing it or turned 45° = blocked; turned 100° = hit; back to it = hit
