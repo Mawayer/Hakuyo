@@ -7,7 +7,7 @@ V2 was built in a separate checkout (`Inkbound Vale\V2-Hakuyo`, branch `codex/ha
 | Command | What you get |
 |---|---|
 | `run_game.bat` | The classic combat arena. The default, and what `--autotest`, `--qa` and the other tooling run. |
-| `run_crossing.bat` (or `run_game.bat -- --crossing`) | The Unwritten Crossing: the standalone dusk-ferry trial. Starts on Low. |
+| `run_game.bat -- --crossing` | The Unwritten Crossing: the standalone dusk-ferry trial. Starts on Low. (`run_crossing.bat` was removed after the Dec 15 playtest: the Crossing is set aside.) |
 
 `Game.crossing` (`scripts/core/game.gd`) is the switch. `--crossing`, `--probe-trial` and `--trial-check` turn it on; `--classic`, `--lab`, `--autotest`, `--qa`, `--bake-moves`, `--measure-hits`, `--gait-check` and `--arena-stats` force it off. Crescent, Shield Counter, hold-LMB and the trial HUD are gated on it, so the arena plays as before.
 
