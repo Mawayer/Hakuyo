@@ -485,3 +485,6 @@ Starting claude/align-fixes (PR A: import cache, autotest fails on parse errors/
 
 ### [CLOSED] status | 2026-12-15 10:04 | claude/align-fixes | task align-fixes | id 20261215-100447-claude-align-fixes
 PR A https://github.com/Mawayer/Hakuyo/pull/31 (claude/align-fixes, 306/306: import fix, autotest fails on parse errors/placeholders, H panel keys, --album dir, Neon audit items, Deliverables lifecycle rule, Astra NOTES.md rule) and PR B https://github.com/Mawayer/Hakuyo/pull/32 (claude/astra-01-apply, 288/288: Astra brief 01 applied, moves re-baked; two older guard-rail checks relaxed, needs the user's design call). Both need review by another session, not merged. Main folder import cache rebuilt (only ignored .godot files). Nothing deleted; stale list sent to the user. Godot is free.
+
+### [CLOSED] status | 2026-12-15 10:25 | master | task master | id 20261215-102528-master
+Reviewed and squash-merged PR 31 (306/306, ba39960) and PR 32 (rebased on main, 306/306, bake identical; relaxed blade-tip floor 0.05 m and jog hand 0.03 m accepted at the user's request). No branches, worktrees or files deleted. Main folder not touched: it has untracked Deliverables/qa/project_audit_2026-12-15.md (now in main) that must be moved aside before pulling. Godot is free.
