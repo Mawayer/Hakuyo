@@ -1521,6 +1521,7 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 		# Astra brief 01: the cuts finish low (a real downward strike), so the floor is 5 cm, not the hips (0.4 m)
 		_check(low >= 0.05, "%s: the blade tip never reaches the floor (lowest %.2f m at %.2f s)" % [entry, low, low_t])
 		prev = _sword_pose(vis, inv, clip_name, float(c.get("chain", length)))
+	_lancer_pike_pose_checks(vis, inv)
 	ap.speed_scale = 1.0
 	ap.stop()
 	ap.active = false
@@ -1600,8 +1601,48 @@ func _sword_pose(vis: CharacterVisual, inv: Transform3D, clip_name: String, ct: 
 	var arms := {}
 	for n in ARM_BONES:
 		arms[n] = vis.skeleton.get_bone_pose_rotation(vis.skeleton.find_bone(n))
+	# the weapon's grip-to-butt part against the head (a ball between Head and head_end)
+	var ha := vis.bone_world("Head")
+	var hb := vis.bone_world("head_end")
+	var butt := vis.butt_world()
+	var head := Hitbox.seg_seg_dist(grip, butt, ha.lerp(hb, 0.5), ha.lerp(hb, 0.5)) - ha.distance_to(hb) * 0.5
 	return {"hand": a.call(grip), "blade": (a.call(bw[1]) - a.call(bw[0])).normalized(), "tip": a.call(bw[1]), "gap": gap,
-			"shield": shield, "arms": arms}
+			"shield": shield, "arms": arms, "butt": a.call(butt), "head": head}
+
+
+## The Lancer's moves are baked with the pike in the hand (hero_moves.cfg weapon="prop_pike").
+## With the pike: its guard points ahead, and in every Lancer move both ends stay off the
+## floor, the butt (0.36 m behind the hand) stays out of the head and the pike off the shield.
+func _lancer_pike_pose_checks(vis: CharacterVisual, inv: Transform3D) -> void:
+	var ap := vis.anim_player
+	_check(vis.set_weapon(&"prop_pike") and vis.weapon_section == &"prop_pike", "the hero carries a pike prop for the Lancer")
+	vis.set_weapon_drawn(true)
+	var worst := 0.0
+	for clip_name in ["knight_ready", "knight_run", "knight_step", "knight_impact", "knight_rush", "knight_jab1", "knight_jab2", "knight_jab3"]:
+		if not ap.has_animation(clip_name):
+			_check(false, "Lancer clip %s is baked" % clip_name)
+			continue
+		var length := ap.get_animation(clip_name).length
+		var low := INF
+		var lowb := INF
+		var head := INF
+		var gap := INF
+		var ct := 0.0
+		while ct <= length + 0.0001:
+			var p := _sword_pose(vis, inv, clip_name, ct)
+			low = minf(low, (p.tip as Vector3).y)
+			lowb = minf(lowb, (p.butt as Vector3).y)
+			head = minf(head, p.head)
+			gap = minf(gap, p.gap)
+			if clip_name == "knight_ready":  # a lancer's guard: the pike ahead (actor space +Z)
+				worst = maxf(worst, rad_to_deg((p.blade as Vector3).angle_to(Vector3(0, 0, 1))))
+			ct += 1.0 / 60.0
+		_check(low >= 0.05 and lowb >= 0.05, "%s with the pike: both ends stay off the floor (tip %.2f m, butt %.2f m)" % [clip_name, low, lowb])
+		_check(head > 0.0, "%s with the pike: the butt stays out of the head (%.3f m)" % [clip_name, head])
+		_check(gap >= 0.02, "%s with the pike: the pike stays clear of the shield (closest %.3f m)" % [clip_name, gap])
+	_check(worst <= 20.0, "Lancer guard: the pike points ahead the whole loop (at most %.0f deg off)" % worst)
+	vis.set_weapon(&"prop_sword")
+	_check(vis.weapon_section == &"prop_sword", "the sword is back in the hand after the pike checks")
 
 
 const ARM_BONES := ["RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"]

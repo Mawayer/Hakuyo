@@ -45,10 +45,17 @@ var _xf_dur := 0.0
 # hitbox geometry (see hitbox.gd)
 var blade_base_local := Vector3.ZERO  ## in the weapon holder's space
 var blade_tip_local := Vector3.ZERO
+## The weapon's far end behind the grip (the pike's butt; a sword's pommel), holder space.
+var butt_local := Vector3.ZERO
 var weapon_holder: Node3D  ## holder node of the weapon prop (sword) in the hand, if any
 var sheath_holder: Node3D  ## where the weapon rests when put away (on the back), if any
 var weapon_prop: Node3D
 var weapon_drawn := true
+## The active weapon's prop section (assets.cfg), e.g. prop_sword or prop_pike.
+var weapon_section := &""
+## Every weapon prop this character carries: section -> [holder, prop, bone, blade base,
+## blade tip, sheath holder, butt]. Only the active one (set_weapon) is shown.
+var _weapons := {}
 var _idle_node: AnimationNodeBlendTree
 ## Bones the combat upper-body layer takes from the combat idle (legs and hips keep walking).
 const UPPER_BODY_BONES := ["Spine01", "Spine", "neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
@@ -63,21 +70,27 @@ var full_scale := Vector3.ZERO
 var twins := false
 
 func fit_twins(enabled: bool) -> void:
-	if weapon_holder == null: return
+	# the paired blades are always swords: the sword's own holder, prop and back mount, even
+	# while another weapon (the Lancer's pike) is the one in use
+	var sword: Array = _weapons.get(&"prop_sword", [])
+	var holder: Node3D = sword[0] if not sword.is_empty() else weapon_holder
+	var prop: Node3D = sword[1] if not sword.is_empty() else weapon_prop
+	var sheath: Node3D = sword[5] if not sword.is_empty() else sheath_holder
+	if holder == null: return
 	if full_scale == Vector3.ZERO:
-		full_scale = weapon_holder.scale
+		full_scale = holder.scale
 	twins = enabled
-	weapon_holder.scale = full_scale * (0.8 if twins else 1.0)
+	holder.scale = full_scale * (0.8 if twins else 1.0)
 	if twins and not twin_holder:
 		twin_holder = Node3D.new()
 		twin_holder.name = "OffhandSword"
 		_shield_holder.get_parent().add_child(twin_holder)
-		twin_holder.transform = weapon_holder.transform
+		twin_holder.transform = holder.transform
 		twin_holder.position.x = 0.0342 / absf(skeleton.global_basis.get_scale().x)
-		twin_prop = weapon_prop.duplicate()
+		twin_prop = prop.duplicate()
 		twin_holder.add_child(twin_prop)
 		# Both slots follow the animated spine. Stagger their depth at the crossing.
-		var mount := sheath_holder.get_parent() as Node3D
+		var mount := sheath.get_parent() as Node3D
 		var scale_inv := 1.0 / maxf(absf(mount.global_basis.get_scale().x),0.00001)
 		for sign_x in [1.0,-1.0]:
 			var slot := Node3D.new()
@@ -373,6 +386,33 @@ func set_weapon_shown(on: bool) -> void:
 		weapon_prop.visible = on
 
 
+## Makes another of the character's weapon props (an assets.cfg prop_* section) the one in
+## use: in the hand or on the back as the current one was, shown if weapons are shown. The
+## blade line (hitbox, trail) follows. False if there is no such weapon.
+func set_weapon(section: StringName) -> bool:
+	if not _weapons.has(section):
+		return false
+	if section == weapon_section:
+		return true
+	if weapon_prop:
+		weapon_prop.visible = false
+		if weapon_prop.get_parent() != weapon_holder:  # park it in its own hand holder
+			weapon_prop.get_parent().remove_child(weapon_prop)
+			weapon_holder.add_child(weapon_prop)
+	var w: Array = _weapons[section]
+	weapon_section = section
+	weapon_holder = w[0]
+	weapon_prop = w[1]
+	_weapon_bone = w[2]
+	blade_base_local = w[3]
+	blade_tip_local = w[4]
+	sheath_holder = w[5]
+	butt_local = w[6]
+	set_weapon_drawn(weapon_drawn)
+	set_weapon_shown(weapon_shown)
+	return true
+
+
 ## Shows or hides the shield prop (the punches are fists only). Hidden, it also has no
 ## hit disc. No-op for a character without a shield.
 func set_shield_shown(on: bool) -> void:
@@ -554,6 +594,13 @@ func blade_world() -> PackedVector3Array:
 		return PackedVector3Array()
 	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(_weapon_bone) * weapon_holder.transform
 	return PackedVector3Array([xf * blade_base_local, xf * blade_tip_local])
+
+
+## The weapon's butt end (behind the hand) in world space for the current pose.
+func butt_world() -> Vector3:
+	if weapon_holder == null or _weapon_bone < 0:
+		return Vector3.ZERO
+	return skeleton.global_transform * skeleton.get_bone_global_pose(_weapon_bone) * weapon_holder.transform * butt_local
 
 
 ## The sword's blade where the sword really is: in the hand (= blade_world()) or, put
@@ -973,22 +1020,26 @@ func _attach_props() -> void:
 			if (hxf.basis * _shield_normal_local).dot(hxf * _shield_center_local - chest) < 0.0:
 				_shield_normal_local = -_shield_normal_local
 		if AssetConfig.get_value(section, "weapon", false):
-			weapon_holder = holder
-			weapon_prop = prop
-			_weapon_bone = skeleton.find_bone(bone)
 			_measure_blade(prop, holder, float(AssetConfig.get_value(section, "blade_from", 0.22)))
+			var sheath: Node3D = null
 			var sb := String(AssetConfig.get_value(section, "sheath_bone", ""))
 			if skeleton.find_bone(sb) >= 0:
 				var satt := BoneAttachment3D.new()
 				satt.name = "Sheath_" + section
 				satt.bone_name = sb
 				skeleton.add_child(satt)
-				sheath_holder = Node3D.new()
-				satt.add_child(sheath_holder)
+				sheath = Node3D.new()
+				satt.add_child(sheath)
 				var sinv := 1.0 / maxf(satt.global_basis.get_scale().x, 0.000001)
-				sheath_holder.position = (AssetConfig.get_value(section, "sheath_offset_position", Vector3.ZERO) as Vector3) * sinv
-				sheath_holder.rotation_degrees = AssetConfig.get_value(section, "sheath_rotation_deg", Vector3.ZERO)
-				sheath_holder.scale = holder.scale
+				sheath.position = (AssetConfig.get_value(section, "sheath_offset_position", Vector3.ZERO) as Vector3) * sinv
+				sheath.rotation_degrees = AssetConfig.get_value(section, "sheath_rotation_deg", Vector3.ZERO)
+				sheath.scale = holder.scale
+			_weapons[section] = [holder, prop, skeleton.find_bone(bone), blade_base_local, blade_tip_local, sheath, butt_local]
+			prop.visible = false
+	# the first weapon section (prop_sword) is in use until set_weapon picks another
+	for section in _weapons:
+		set_weapon(section)
+		break
 
 
 ## Blade = the prop mesh's longest axis, from the grip side (origin) to the far end.
@@ -1010,8 +1061,10 @@ func _measure_blade(prop: Node3D, holder: Node3D, from: float) -> void:
 	var tip := Vector3.ZERO
 	tip[axis] = hi if absf(hi) >= absf(lo) else lo  # the far end from the grip
 	blade_tip_local = tip
+	butt_local = Vector3.ZERO
+	butt_local[axis] = lo if absf(hi) >= absf(lo) else hi
 	blade_base_local = tip * from
-	print("[Visual] %s weapon blade: %.2f m long (holder space axis %d)" % [config_section,
+	print("[Visual] %s weapon blade %s: %.2f m long (holder space axis %d)" % [config_section, holder.get_parent().name,
 		(holder.global_basis * (blade_tip_local - blade_base_local)).length(), axis])
 
 

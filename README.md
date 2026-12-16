@@ -26,7 +26,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 330 automatic checks (gear: fists, sword, shield, the equipment screen, the arena skills (Crescent, Shield Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 364 automatic checks (gear: fists, sword, shield, the Lancer's pike poses, the equipment screen, the arena skills (Crescent, Shield Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--crossing` | Launches The Unwritten Crossing trial instead of the combat arena (Low quality, painted ferry court). It is set aside (no launcher of its own since the Dec 15 playtest) but kept and still tested. `--classic` is the default and is accepted for clarity. |
 | `--probe-trial` | Headless check of the Crossing (21 checks: equipment and controls keys, F3 panel, no block without a shield, Q/E/Space, the red toll through a raised shield, idle fall, R restart). Implies `--crossing`; run it with `--headless --fixed-fps 60`. |
 | `--crossing --autopilot --trial-check --album` | The autopilot plays the Crossing without god mode and fails unless it wins; `--album` saves normal-zoom screenshots to `build/`. |
@@ -35,7 +35,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
 | `--measure-hits --block-shots=<dir>` | F2 frames of the monster's swipe at a blocking hero: facing it (stopped at the shield) and turned away (hits the body). |
 | `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70° in one frame. Run `--measure-hits` afterwards. |
-| `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block). |
+| `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the Lancer's pike). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
 | `--qa` | QA harness (`scripts/core/qa_run.gd`, about 15 min): scripted sweeps of every move, transition, input timing, block angle, hit angle, the floor warning, the AI, death and frame rates, plus a soak and a random-input run. Every physics tick it checks invariants and animation (pops, self-clipping, foot sliding). Findings go to `qa_last.txt`; see `docs/QA_REPORT.md`. Options: `--qa-only=moves,telegraph,...`, `--qa-soak=S`, `--qa-monkey=S`, `--qa-shots=<dir>` |
 | `--qa --qa-only=gaitcal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; re-run it after changing a gait clip. |
@@ -45,6 +45,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--debug` | Starts with the hitbox view on (same as F2). |
 | `--lab` | Starts with the Movement Lab open (same as F1). |
 | `--low` | Starts in Low quality (same as F4). |
+| `--pike` | The class arena starts on the Lancer (pike and shield) instead of fists. |
 
 ## Arena classes (Astra briefs 04 and 06)
 
@@ -53,8 +54,10 @@ The arena starts in **class mode**, on fists. `1` / `2` / `3` switch Fists / Lan
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
 | Fists | 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
-| Lancer | 3 thrusts | Backstep, 1.5 s cooldown | **RMB** hold to guard (guard meter). **Q** Aegis Reversal within 1.8 s of a blocked hit (jump and slam the shield rim, golden shockwave, 5 s cooldown). **E** Rush with a shield hit (5 s) |
+| Lancer | 3 pike thrusts | Backstep, 1.5 s cooldown | **RMB** hold to guard (guard meter). **Q** Aegis Reversal within 1.8 s of a blocked hit (jump and slam the shield rim, golden shockwave, 5 s cooldown). **E** Rush with a shield hit (5 s) |
 | Swordsman | 4 alternating cuts | Roll, two charges, one back every 2.25 s | **Q** Crosscut, **E** Rush (3 s), **R** dual-sword Spin Sweep (MP). No block or guard meter |
+
+The Lancer fights with a **pike** (1.1 m, `assets.cfg` `[prop_pike]`, model `assets/props/pike/`), the Swordsman with the sword. Its moves (`knight_*` in `hero_moves.cfg`) are baked with the pike in the hand (`weapon="prop_pike"`), so the pike points where the sword used to; out of combat it rides on the back. `--measure-hits` prints how far the pike reaches in each Lancer thrust.
 
 Rolls pass through enemies and stop at solid terrain; Rush stops at enemies and obstacles; area attacks respect solid cover. `tools/run_autotest.ps1` also runs the class checks (`--class-check`).
 

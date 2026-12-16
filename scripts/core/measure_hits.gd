@@ -91,11 +91,48 @@ func _run() -> void:
 				return PackedVector3Array([s[0], s[1]]) if not s.is_empty() else PackedVector3Array(),
 			hold)
 	_results[["monster", &"attack"]] = r
+	_lancer_reach(hero)
 	if _arg("--measure-shots=") != "":
 		await _shots(hero, monster, _arg("--measure-shots="))
 	if _arg("--measure-dump=") == "" or _arg("--measure-write") != "":
 		_write_config()
 	get_tree().quit(0)
+
+
+## The Lancer's thrusts (knight_jab1-3) with its pike in the hand: how far the pike's tip
+## reaches from the hero's centre inside each hit window (Hero.CLASS_CLIPS: impact -2 to +3
+## frames). Printed only; the class "reach" for them is set in hero.gd (_class_clips).
+func _lancer_reach(hero: Hero) -> void:
+	var vis := hero.visual
+	var ap := vis.anim_player
+	vis.set_weapon(&"prop_pike")
+	vis.tree.active = false
+	ap.active = true
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	var inv := hero.global_transform.affine_inverse()
+	for n in ["knight_jab1", "knight_jab2", "knight_jab3"]:
+		if not ap.has_animation(n):
+			continue
+		var imp: float = float(Hero.CLASS_CLIPS[n][0])
+		ap.play(n, 0.0)
+		ap.speed_scale = 0.0
+		var far := 0.0
+		var lo := 99.0
+		var f := imp - 2.0
+		while f <= imp + 3.0 + 0.001:
+			ap.seek(f / 60.0, true)
+			var tip := inv * vis.blade_world()[1]
+			far = maxf(far, Vector2(tip.x, tip.z).length())
+			lo = minf(lo, tip.y)
+			f += 0.5
+		print("[measure] Lancer %s with the pike: tip reaches %.2f m (lowest %.2f m) in its hit window" % [n, far, lo])
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
+	vis.set_weapon(&"prop_sword")
 
 
 ## Visual check: poses each clip across its hit window with the F2 view on and saves
@@ -200,6 +237,9 @@ func _review_clips(hero: Hero, monster: Monster, names: String, dir: String) -> 
 	hero.set_process(false)
 	var vis := hero.visual
 	vis.set_weapon_drawn(true)
+	for anim_name in names.split(","):  # the Lancer's clips are reviewed with its pike in the hand
+		vis.set_weapon(&"prop_pike" if anim_name.begins_with("knight_") else &"prop_sword")
+		break
 	var ap := vis.anim_player
 	var step := float(_arg("--review-step=")) if _arg("--review-step=") != "" else 0.1
 	Game.tuning.camera_ortho_size = float(_arg("--review-zoom=")) if _arg("--review-zoom=") != "" else 3.0
@@ -350,6 +390,8 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 	hero.global_position = Vector3.ZERO
 	Game.tuning.camera_ortho_size = float(_arg("--review-zoom=")) if _arg("--review-zoom=") != "" else 2.4
 	var vis := hero.visual
+	if _arg("--pose-weapon=") != "":  # e.g. prop_pike: the stance, back and block with the pike
+		vis.set_weapon(StringName(_arg("--pose-weapon=")))
 	if _arg("--pose-block=") != "":  # compare another block clip (e.g. the old block_guard)
 		var bt: Dictionary = AssetConfig.get_value("hero", "block_clips", {})
 		vis.override_clip(&"block", _arg("--pose-block="), bt.get(_arg("--pose-block="), {}))

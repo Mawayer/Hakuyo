@@ -151,6 +151,8 @@ var solid_body := true
 ## The two slots filled or empty, copied from Game between swings so one never changes sets mid-way.
 var _has_sword := false
 var _has_shield := false
+## The equipped weapon's prop section (prop_sword, prop_pike), or &"" without one.
+var _weapon := &""
 var _hit_set := {}
 var _slash_done := false
 var _lunge_dir := Vector3.ZERO
@@ -214,9 +216,10 @@ func _ready() -> void:
 	Game.debug_draw_changed.connect(func(on: bool) -> void: aim_marker.visible = on)
 	block_shield.material_override = Game.make_toon_material(null, Color(0.3, 0.28, 0.32))
 	block_shield.visible = false
-	_blade_radius = float(AssetConfig.get_value("prop_sword", "blade_radius", 0.05))
 	_has_sword = Game.has_sword()
 	_has_shield = Game.has_shield()
+	_weapon = Game.weapon_prop()
+	_apply_weapon()
 	apply_anim_choices()
 	Game.tuning_reloaded.connect(apply_anim_choices)
 	visual.set_weapon_drawn(false)
@@ -240,7 +243,7 @@ func _ready() -> void:
 
 
 	if Game.class_mode() and _arena:
-		switch_class(Role.FISTS)
+		switch_class(Game.start_class)
 
 
 func load_combat_stats() -> void:
@@ -471,11 +474,20 @@ func _process(delta: float) -> void:
 ## Takes on a change of gear (a grant, equip, unequip) once no swing is running.
 func _sync_weapons() -> void:
 	if role != Role.LEGACY: return
-	if state in [State.ATTACK, State.CRESCENT, State.COUNTER] or (_has_sword == Game.has_sword() and _has_shield == Game.has_shield()):
+	if state in [State.ATTACK, State.CRESCENT, State.COUNTER] or (_has_sword == Game.has_sword()
+			and _has_shield == Game.has_shield() and _weapon == Game.weapon_prop()):
 		return
 	_has_sword = Game.has_sword()
 	_has_shield = Game.has_shield()
+	_weapon = Game.weapon_prop()
+	_apply_weapon()
 	apply_anim_choices()
+
+
+## Puts the equipped weapon's prop in use (hand or back), with its blade's hit radius.
+func _apply_weapon() -> void:
+	if _weapon != &"" and visual.set_weapon(_weapon):
+		_blade_radius = float(AssetConfig.get_value(_weapon, "blade_radius", 0.05))
 
 
 # ================================================================ combat stance
@@ -1239,6 +1251,11 @@ func is_sword() -> bool:
 	return _has_sword and (role != Role.LEGACY or Game.tuning.attack_set != "unarmed")
 
 
+## The weapon in hand is the pike: the Lancer's (its thrusts are knight_jab1-3).
+func is_pike() -> bool:
+	return is_sword() and _weapon == &"prop_pike"
+
+
 ## True in the short wait after a roll before the sword tucked for it is back in the hand.
 func sword_redraw_pending() -> bool:
 	return _roll_tucked and _redraw_wait > 0.0
@@ -1711,6 +1728,9 @@ var _travelled := 0.0
 var _step_total := 0.0
 var _step_safe := 0.0
 var _step_distance := 0.0
+## How far the Lancer's pike reaches in its thrusts (m from the hero's centre): --measure-hits
+## prints 1.04 / 1.05 / 1.06 for knight_jab1-3 (0.87 when the Lancer held the sword).
+const LANCER_REACH := 1.05
 const ICE := Color("74e9ff")
 const SILVER := Color("dcfcff")
 const CLASS_CLIPS := {
@@ -1772,8 +1792,11 @@ func switch_class(next: int) -> void:
 	_combat_stride = false
 	_has_sword = role != Role.FISTS
 	_has_shield = role == Role.LANCER
-	if _has_sword: Game.equip_item(Game.Equipment.SWORD)
+	# the Lancer fights with the pike, the Swordsman with the sword
+	if _has_sword: Game.equip_item(Game.Equipment.PIKE if role == Role.LANCER else Game.Equipment.SWORD)
 	else: Game.gear().unequip(Game.Equipment.WEAPON)
+	_weapon = Game.weapon_prop()
+	_apply_weapon()
 	if _has_shield: Game.equip_item(Game.Equipment.BUCKLER)
 	else: Game.gear().unequip(Game.Equipment.SHIELD)
 	apply_anim_choices()
@@ -1795,7 +1818,7 @@ func _class_clips() -> void:
 		var t: Array = CLASS_CLIPS[n]
 		visual.override_clip(n,n,{"start":0.0,"impact":t[0]/60.0,"chain":t[1]/60.0,"move_cancel":t[2]/60.0,
 			"end":t[3]/60.0,"hit_start":(t[0]-2.0)/60.0,"hit_end":(t[0]+3.0)/60.0,
-			"reach":0.78 if n.begins_with("twin") else 0.87,"arc_deg":128.0 if n.begins_with("twin") else 55.0})
+			"reach":0.78 if n.begins_with("twin") else LANCER_REACH,"arc_deg":128.0 if n.begins_with("twin") else 55.0})
 	for n in ["twin_cross","twin_rush","knight_step","knight_rush","twin_impact","knight_impact"]:
 		visual.override_clip(n,n)
 	visual.override_clip(&"spin","twin_spin" if twin else "spin_sweep")
