@@ -119,7 +119,7 @@ Never push to `main` or `master` directly.
 .\tools\cleanup_merged.ps1 -Remove    # remove that list, after the user has seen it
 ```
 
-It counts a branch as merged only when a merged PR covers everything on it, keeps folders with uncommitted files, and reports (never removes) what is still in `Deliverables/`.
+It counts a branch as merged only when a merged PR covers everything on it and its merge commit is in `origin/main`, keeps folders with uncommitted files, and reports (never removes) what is still in `Deliverables/`.
 
 Old agent notes can be moved out of the live file in the same way:
 

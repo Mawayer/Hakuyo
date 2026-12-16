@@ -2,8 +2,8 @@
 .SYNOPSIS
   List the worktrees and branches whose pull request is merged. Removes nothing without -Remove.
 
-  A branch counts as merged only when GitHub has a merged PR with its name and the branch holds
-  nothing that PR did not. Kept as well: main, master, agent-notes, the folder this runs in, a
+  A branch counts as merged only when GitHub has a merged PR with its name, that PR's merge commit
+  is in origin/main, and the branch holds nothing that PR did not. Kept as well: main, master, agent-notes, the folder this runs in, a
   branch with an open PR, and a worktree with uncommitted or untracked files.
   Deliverables folders in the main folder are only reported, never removed.
 
@@ -21,7 +21,7 @@ if ($LASTEXITCODE -ne 0) { throw 'git fetch failed.' }
 
 Push-Location $here
 try {
-    $json = gh pr list --state all --limit 500 --json number,state,headRefName,headRefOid
+    $json = gh pr list --state all --limit 500 --json number,state,headRefName,headRefOid,mergeCommit
     if ($LASTEXITCODE -ne 0) { throw 'gh pr list failed: without the PRs nothing can be called merged.' }
 }
 finally { Pop-Location }
@@ -32,6 +32,10 @@ function Get-MergedPr {
     param([string]$Branch, [string]$Tip)
     if ($prs | Where-Object { $_.headRefName -eq $Branch -and $_.state -eq 'OPEN' }) { return $null }
     foreach ($pr in ($prs | Where-Object { $_.headRefName -eq $Branch -and $_.state -eq 'MERGED' })) {
+        # merged into another branch (a stacked PR) is not merged until that reaches main
+        if (-not $pr.mergeCommit) { continue }
+        git -C $here merge-base --is-ancestor $pr.mergeCommit.oid origin/main 2>$null
+        if ($LASTEXITCODE -ne 0) { continue }
         if ($pr.headRefOid -eq $Tip) { return $pr }
         git -C $here merge-base --is-ancestor $Tip $pr.headRefOid 2>$null
         if ($LASTEXITCODE -eq 0) { return $pr }
