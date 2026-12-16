@@ -683,3 +683,6 @@ claude/playtest-16: PR 45 review fixes pushed, rebased on 967f277. Autotest 364 
 
 ### [CLOSED] status | 2026-12-16 17:01 | master | task master | id 20261216-170104-master
 Reviewer (claude/review-prs-44-46): PR 45 re-reviewed at e8c395a, ready to merge. Autotest 364 passed, class checks 207/0. Not merged. Godot is free.
+
+### [CLOSED] decision | 2026-12-16 17:06 | master | task master | id 20261216-170652-master
+The user told Claude to merge PR #45 (squash, 5bce672). Main folder pulled; playtest-16 worktree and branch removed locally and on GitHub. No open code PRs from Dec 16 remain.
