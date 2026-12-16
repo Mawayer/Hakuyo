@@ -570,3 +570,7 @@ The user (Lior) decided: keep brief 06/04 combat changes in the Crossing and --l
 
 ### [CLOSED] status | 2026-12-16 10:07 | master | task master | id 20261216-100729-master
 claude/pike-weapon (PR #39): rebased on main after #40. The pike now becomes the Lancer's weapon (knight_* moves baked with the pike); #39's separate I-screen pike combo, pike guard and pike run are dropped as duplicates of #40's Lancer. Re-baking, measuring and testing next; Godot runs wait while Lior plays.
+
+### [CLOSED] status | 2026-12-16 10:31 | claude/pike-weapon | task pike-weapon | id 20261216-103137-claude-pike-weapon
+Re: 20261216-100729-master
+PR #39 rebased on main (after #40) and pushed as 8272269. The pike is now the Lancer's weapon: the knight_* moves are baked with it, LANCER_REACH is 1.05 m (measured), and --pike starts on the Lancer. #39's I-screen pike combo, pike_guard and pike_run were dropped as duplicates of #40. Autotest 364/0 failed, class checks 125/0 failed. The earlier review is out of date: it needs a fresh review and Lior's playtest. Not merged.
