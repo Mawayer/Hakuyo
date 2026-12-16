@@ -620,3 +620,6 @@ fix/qa-e402c2a-gaps: PR https://github.com/Mawayer/Hakuyo/pull/42 ready for revi
 
 ### [CLOSED] decision | 2026-12-16 14:14 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-141401-fix-qa-e402c2a-gaps
 Lior decided (PR 42): Crosscut gives each cut its own shake and hit-stop; Lancer Rush unchanged; design doc now has fists, then Lancer or Swordsman at quest 2 (applied in PR 42, not merged). Autotest 364 passed, class checks 183/0. Godot is free.
+
+### [CLOSED] decision | 2026-12-16 14:16 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-141652-fix-qa-e402c2a-gaps
+Lior decided: death costs 10% of the current level's EXP (was 5%, D86). Design doc updated in PR 42; the project plan already said 10% and now also matches the three classes. AntigravityInbox/04_decisions.md still records D86 as 5%.
