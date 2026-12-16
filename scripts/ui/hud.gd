@@ -19,7 +19,6 @@ var _hp_bar: Bar
 var _guard_bar: GuardBar
 ## The scene's controls line, which lists the block only while there is a shield.
 @onready var _hint: Label = get_node("../UI/Hint")
-@onready var _hint_text := _hint.text
 var _mon_bar: Bar
 var _mon_panel: Control
 var _dash_pip: DashPip
@@ -153,7 +152,6 @@ func _ready() -> void:
 		_note_t = 2.0)
 
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
-	if not Game.class_mode(): add_sibling.call_deferred(preload("res://scripts/ui/inventory_screen.gd").new())
 	add_sibling.call_deferred(preload("res://scripts/ui/controls_panel.gd").new())  # H
 	_bind.call_deferred()
 	_add_stats_panel.call_deferred()
@@ -189,34 +187,30 @@ func _process(_delta: float) -> void:
 		_hp_bar.set_value(hero.hp / hero.max_hp)
 		var shield := hero.has_shield_equipped()  # no shield, no block (D103)
 		_guard_bar.visible = shield
-		var hint := _hint_text if shield else _hint_text.replace("RMB block · E counter · ", "")
-		if not hero.is_sword():
-			hint = hint.replace("Q spin · ", "")  # Spin is a sword skill
-		if hero.role != Hero.Role.LEGACY:
-			var color := [Color.WHITE,Color("f6dfc5"),Color("ffda88"),Hero.ICE][hero.role] as Color
-			if _role_name.get_theme_color("font_color") != color:
-				_role_name.add_theme_color_override("font_color",color)
-				_skills.add_theme_color_override("font_color",color)
-			_role_name.text = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
-			hint = "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn"
-			var rush := "Ready" if hero.rush_cd <= 0 else "%.1fs" % hero.rush_cd
-			match hero.role:
-				Hero.Role.FISTS:
-					_skills.text = "LMB   Fist Combo: right, left, rising finish"
-				Hero.Role.LANCER:
-					var aegis := "Ready FAST" if hero.combo_q_ready() else "Ready"
-					if hero.counter_cd > 0.0: aegis = "%.1fs" % hero.counter_cd
-					_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nRMB  Guard" % [aegis, rush]
-				Hero.Role.SWORDSMAN:
-					var q := ("Ready FAST" if hero.combo_q_ready() else "Ready") if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
-					var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
-					if hero.r_cd <= 0.0 and hero.reserve.mp < hero.flow.spin_cost: sweep = "Low MP"
-					_skills.text = "Q  Twin Cross   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    MP  %d" % [q, rush, sweep, roundi(hero.reserve.mp)]
+		var color := [Color.WHITE,Color("f6dfc5"),Color("ffda88"),Hero.ICE][hero.role] as Color
+		if _role_name.get_theme_color("font_color") != color:
+			_role_name.add_theme_color_override("font_color",color)
+			_skills.add_theme_color_override("font_color",color)
+		_role_name.text = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
+		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn"
+		var rush := "Ready" if hero.rush_cd <= 0 else "%.1fs" % hero.rush_cd
+		match hero.role:
+			Hero.Role.FISTS:
+				_skills.text = "LMB   Fist Combo: right, left, rising finish"
+			Hero.Role.LANCER:
+				var aegis := "Ready FAST" if hero.combo_q_ready() else "Ready"
+				if hero.counter_cd > 0.0: aegis = "%.1fs" % hero.counter_cd
+				_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nRMB  Guard" % [aegis, rush]
+			Hero.Role.SWORDSMAN:
+				var q := ("Ready FAST" if hero.combo_q_ready() else "Ready") if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
+				var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
+				if hero.r_cd <= 0.0 and hero.reserve.mp < hero.flow.spin_cost: sweep = "Low MP"
+				_skills.text = "Q  Twin Cross   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    MP  %d" % [q, rush, sweep, roundi(hero.reserve.mp)]
 		if _hint.text != hint:
 			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
 				Game.tuning.guard_reblock_frac)
-		var caption: String = ["SPACE  roll","SPACE  roll","SPACE  step back","SPACE  dash"][hero.role]
+		var caption: String = ["","SPACE  roll","SPACE  step back","SPACE  dash"][hero.role]
 		var cooling := hero.dash_cooldown_frac()
 		var pips := hero.role == Hero.Role.SWORDSMAN
 		if pips:
@@ -224,7 +218,7 @@ func _process(_delta: float) -> void:
 			caption = "SPACE  dash  %d/%d" % [hero.rolls, hero.max_rolls()]
 			if hero.roll_wait() > 0.0:
 				caption += "   %.1fs" % (ceilf(hero.roll_wait() * 10.0) * 0.1)
-		elif hero.role != Hero.Role.LEGACY and hero.roll_wait() > 0.0:
+		elif hero.roll_wait() > 0.0:
 			caption += "   %.1fs" % (ceilf(hero.roll_wait() * 10.0) * 0.1)
 		_charges.visible = pips
 		if _dash_pip.bar_hidden != pips:

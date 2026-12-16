@@ -29,20 +29,7 @@ var mouse_facing := false
 ## is cast. Off: skills go the facing way too (WASD only).
 var cast_to_cursor := true
 
-## Set by a tool that loads the arena itself and needs the sword-and-buckler hero (stress_test.gd).
-var legacy := false
-
-## True where the arena runs the test classes (1 / 2 / 3: fists, Lancer, Swordsman). `--legacy`,
-## the Movement Lab and stress_test.gd keep the sword-and-buckler loadout.
-func class_mode() -> bool:
-	if legacy:
-		return false
-	for arg in OS.get_cmdline_user_args():
-		if arg in ["--legacy", "--lab"]:
-			return false
-	return true
-
-## The class the arena starts on in class mode: 1 fists (default), 2 Lancer (`--pike`), 3 Swordsman.
+## The class the arena starts on: 1 fists (default), 2 Lancer (`--pike`), 3 Swordsman.
 var start_class := 1
 
 ## Stats edited in the arena panel (F3): slot -> {stat: value}. Memory only, so it lasts
@@ -75,8 +62,7 @@ func _ready() -> void:
 			mouse_facing = true
 	_load_tuning()
 	arena_gear.grant(Equipment.SWORD)
-	if class_mode():
-		arena_gear.grant(Equipment.PIKE, false)  # the Lancer's weapon (switch_class equips it)
+	arena_gear.grant(Equipment.PIKE, false)  # the Guardian's weapon (switch_class equips it)
 	arena_gear.grant(Equipment.BUCKLER)
 	outline_material = ShaderMaterial.new()
 	outline_material.shader = OUTLINE_SHADER
@@ -202,16 +188,9 @@ func grant_item(id: StringName) -> void:
 	story_gear.grant(id)
 
 
-## The I screen's equip: puts an owned item in its slot. Equipping a weapon also ends a
-## punches-only attack set left by a tool, so the hero fights with it at once (the sword
-## used to stay on his back after the old Q fists switch: Dec 15 playtest).
+## Puts an owned item in its slot.
 func equip_item(id: StringName) -> bool:
-	if not gear().equip(id):
-		return false
-	if Equipment.PROP_OF.has(id):
-		tuning.attack_set = "sword"
-		_sync_lab()
-	return true
+	return gear().equip(id)
 
 
 ## A new game: nothing owned, both slots empty.

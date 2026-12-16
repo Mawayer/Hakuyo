@@ -43,21 +43,18 @@ func _place(sword: bool, shield: bool, spots: Array) -> void:
 	h._combo_rest = 0.0
 	h._consume()
 	h._iframes = 0.0
-	h._dash_cd = 0
 	h.rolls = h.max_rolls()
 	h._roll_t = 0.0
 	h.r_cd = 0
 	h.rush_cd = 0
 	h.counter_cd = 0
 	h.crescent_cd = 0
-	h.counter_window = 0
 	h.reserve.mp = 30
 	h.reset_physics_interpolation()
 	var weapon := Game.Equipment.PIKE if shield else Game.Equipment.SWORD  # the Lancer's is the pike
 	for pair in [[sword,weapon,Game.Equipment.WEAPON],[shield,Game.Equipment.BUCKLER,Game.Equipment.SHIELD]]:
 		if pair[0]: Game.equip_item(pair[1])
 		else: Game.gear().unequip(pair[2])
-	h._sync_weapons()
 	h.apply_anim_choices()
 	h.enter_combat()
 	for i in foes.size():
@@ -117,7 +114,6 @@ func _run() -> void:
 		e.damaged.connect(_damaged.bind(i))
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	for key in Hero.FLOW_DEFAULTS:
-		if key == "slam_evade": continue  # legacy only, hidden in class mode
 		var row: Dictionary = panel.rows.get("hero:" + key, {})
 		if row.is_empty():
 			_assert(false, "F3 row " + key)
@@ -169,7 +165,6 @@ func _run() -> void:
 	await _hitstop_checks()
 	await _empty_arc_checks()
 	await _cross_feel_checks()
-	_tool_checks()
 	await _cover_tests()
 	await _switch_checks()
 	TimeManager.clear_all()
@@ -362,7 +357,7 @@ func _lancer_checks() -> void:
 		info.knock_dir = Vector3.BACK
 		h.receive_hit(info)
 		await _ticks(2)
-	_assert(absf(h.guard_meter - 50.0) < 0.5 and h.counter_window == 0, "20 + 20 + 10 leaves 50 guard: " + str(h.guard_meter))
+	_assert(absf(h.guard_meter - 50.0) < 0.5, "20 + 20 + 10 leaves 50 guard: " + str(h.guard_meter))
 	h.guard_meter = 1.0
 	_hit(foes[0])
 	_assert(h.guard_broken and h.state == Hero.State.GUARD_BREAK, "guard break")
@@ -803,12 +798,6 @@ func _cross_feel_checks() -> void:
 	_assert(samples == {0:2} and stops.size() == 2 and stops[0] <= 0.025 and stops[1] > 0.035,
 			"Crosscut: each cut has its own hit-stop %s %s" % [samples, stops])
 	_assert(shakes.size() == 2 and shakes[0] <= 0.12 and shakes[1] > 0.2, "Crosscut: each cut has its own shake " + str(shakes))
-
-func _tool_checks() -> void:
-	Game.legacy = true
-	var legacy := not Game.class_mode()
-	Game.legacy = false
-	_assert(legacy and Game.class_mode(), "a tool can ask for the sword-and-buckler hero (stress_test.gd)")
 
 func _panel_checks() -> void:
 	var keys := []

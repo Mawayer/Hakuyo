@@ -3,11 +3,10 @@ extends CharacterBody3D
 ## Player character. Logic runs on the XZ plane; facing is a yaw where the
 ## actor's -Z is "forward". The Visual child holds the model (CharacterVisual).
 ##
-## Moves: combo (LMB: 3 sword cuts, or 3 punches right-left-rise with fists), dash (Space, the
-## dodge), shield block (hold RMB), Spin Sweep (Q, sword) and Shield Counter (E, after a block).
-## States: MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK. Feel values come from Game.tuning;
-## attack timing comes from the clip entries in assets.cfg (start / impact / end).
-## Cancel priority: Dash > Block > Attack (see README "What cancels what").
+## Three classes (1 / 2 / 3): the Wanderer's fists and roll; the Guardian's pike, shield
+## block, Step Back, Shieldquake and Breakthrough; the Duelist's twin blades, dashes, Twin
+## Cross, Passing Cut and Blade Spiral. Feel values come from Game.tuning and flow; attack
+## timing comes from the clip entries in assets.cfg (start / impact / end) and CLASS_CLIPS.
 ##
 ## Guard meter: a blocked hit comes off the meter, not HP. It refills a while after the
 ## hero stops blocking. Emptying it staggers the hero, and the shield stays down until
@@ -17,9 +16,8 @@ extends CharacterBody3D
 ## While it runs the sword is in the hand and the idle is the combat idle; when it runs
 ## out the hero relaxes and the sword goes back on the back.
 ##
-## Hits are exact: the sword blade (a segment from the real sword mesh, following the
-## hand bone), or the fist for the unarmed set, is swept tick to tick against each
-## enemy's body capsule (Hips to head_end), only inside the clip's measured hit window.
+## A basic attack is an area attack: everyone in the class's arc and reach is hit once,
+## inside the clip's hit window (see _sweep_area).
 
 signal hp_changed(hp: float, max_hp: float)
 signal combo_changed(count: int)
@@ -37,8 +35,6 @@ const ATTACK_TURN_DEG := 2400.0
 ## next pose (idle, block, a cut) blends in from the roll's low arm, and a sword in the hand
 ## at once pointed at the floor for a frame or two (sword QA recheck).
 const ROLL_REDRAW_DELAY := 0.1
-## Hits 2-3 draw their slash crescent this much (m) under the blade's measured height.
-const SLASH_DROP := 0.09
 ## An attack's step forward stops this far (m) short of touching a monster in its path.
 const LUNGE_STOP_GAP := 0.06
 ## Easing a hero out of a monster after a roll ended inside it (m/s).
@@ -69,7 +65,6 @@ const FLOW_DEFAULTS := {
 	"sword_pause": 0.25,
 	"fist_pause": 0.25,
 	"fist_hits": 3.00,
-	"target_cap": 1.00,
 	"front_arc": 180.00,
 	"spin_radius": 1.55,
 	"spin_cd": 3.00,
@@ -80,7 +75,6 @@ const FLOW_DEFAULTS := {
 	"slam_travel": 0.68,
 	"slam_power": 2.00,
 	"slam_stop": 0.10,
-	"slam_evade": 1.00,
 	"fist_reach": 0.15,
 	"q_combo_rate": 1.00,
 	"q_slow_rate": 0.70,
@@ -93,8 +87,6 @@ const FLOW_DEFAULTS := {
 	"sword_arc": 150.0
 }
 var flow := FLOW_DEFAULTS.duplicate()
-var _block_source: Node3D
-var _block_dir := Vector3.ZERO
 var _spin_mp := 0.0
 var _struck := {}
 var _felt := false
@@ -106,11 +98,7 @@ class TrialReserve:
 var reserve: TrialReserve
 var crescent_cd := 0.0
 var counter_cd := 0.0
-## Seconds left to trigger Shield Counter (E) after a blocked hit (0 = closed).
-var counter_window := 0.0
-## Session-only Counter window length from the stats panel (F3); -1 = tuning.counter_window_time.
-var counter_window_override := -1.0
-## Recovery gate after the last hit in either attack set.
+## Recovery gate after the last hit of a sword or fist combo.
 var _combo_rest := 0.0
 var counters_landed := 0
 var _cast_direction := Vector3.FORWARD
@@ -149,10 +137,10 @@ var combat_time := 0.0
 ## F2 debug: blade [base, tip] pairs of the current/last swing, and contact points.
 var debug_sweep := PackedVector3Array()
 var debug_hits := PackedVector3Array()
-## Autotest only: false takes the body off the hero layer, so it can't bump a monster's lunge.
+## Tests only: false takes the body off the hero layer, so it can't bump a monster's lunge.
 var solid_body := true
 
-## The two slots filled or empty, copied from Game between swings so one never changes sets mid-way.
+## What the class holds: a weapon, and the Guardian's shield.
 var _has_sword := false
 var _has_shield := false
 ## The equipped weapon's prop section (prop_sword, prop_pike), or &"" without one.
@@ -177,13 +165,11 @@ var _move_vel := Vector3.ZERO
 var _knock := Vector3.ZERO
 var _buffer := &""
 var _buffer_age := 99.0
-var _dash_cd := 0.0
 var _dash_dir := Vector3.FORWARD
 var _iframes := 0.0
 var _combo_timer := 0.0
 var _hurt_time := 0.3
 var _flash := 0.0
-var _prev_blade := PackedVector3Array()
 var _pending_sweep := []
 ## The sword's blade-following ribbon (BladeTrail), drawn while a cut's hit window is open.
 var _blade_trail: BladeTrail
@@ -220,10 +206,6 @@ func _ready() -> void:
 	Game.debug_draw_changed.connect(func(on: bool) -> void: aim_marker.visible = on)
 	block_shield.material_override = Game.make_toon_material(null, Color(0.3, 0.28, 0.32))
 	block_shield.visible = false
-	_has_sword = Game.has_sword()
-	_has_shield = Game.has_shield()
-	_weapon = Game.weapon_prop()
-	_apply_weapon()
 	apply_anim_choices()
 	Game.tuning_reloaded.connect(apply_anim_choices)
 	visual.set_weapon_drawn(false)
@@ -240,13 +222,7 @@ func _ready() -> void:
 	_travel_probe.shape = _landing_volume
 	_travel_probe.collision_mask = 1 | 4
 	_travel_probe.margin = 0.002
-	# the sword's trails, also while he has fists only: no hitch on the first cut he gets
-	for i in Game.tuning.sword_combo.size():
-		var c := visual.clip(StringName(Game.tuning.sword_combo[i]))
-		Fx.warm_arc(c.get("reach", 1.3), c.get("arc_deg", 140.0), 0.6 if i == 2 else 0.45)
-
-
-	if Game.class_mode() and _arena:
+	if _arena:
 		switch_class(Game.start_class)
 
 
@@ -275,11 +251,6 @@ func move_speed() -> float:
 	return move_speed_override if move_speed_override >= 0.0 else Game.tuning.move_speed
 
 
-## How long after a blocked hit Shield Counter (E) can still be triggered (s).
-func counter_window_time() -> float:
-	return counter_window_override if counter_window_override >= 0.0 else Game.tuning.counter_window_time
-
-
 ## Damage of the three hits of the current set, before crit and the target's defense.
 func attack_damages() -> PackedFloat32Array:
 	if role == Role.SWORDSMAN:
@@ -303,7 +274,6 @@ func get_arena_stat(stat: String) -> float:
 		"guard_mult": return guard_mult
 		"block_arc": return block_arc()
 		"move_speed": return move_speed()
-		"counter_window": return counter_window_time()
 	push_error("[Hero] unknown stat %s" % stat)
 	return 0.0
 
@@ -329,7 +299,6 @@ func set_arena_stat(stat: String, value: float) -> void:
 			refresh_guard_max()
 		"block_arc": block_arc_override = clampf(value, 0.0, 360.0)
 		"move_speed": move_speed_override = maxf(value, 0.0)
-		"counter_window": counter_window_override = clampf(value, 0.0, 5.0)
 		_: push_error("[Hero] unknown stat %s" % stat)
 
 
@@ -350,7 +319,6 @@ func reset_arena_stats() -> void:
 	attack_speed_mult = 1.0
 	block_arc_override = -1.0
 	move_speed_override = -1.0
-	counter_window_override = -1.0
 	load_combat_stats()
 	_set_max_hp(Game.tuning.hero_max_hp)
 	if state != State.DEAD:
@@ -360,31 +328,12 @@ func reset_arena_stats() -> void:
 		hp_changed.emit(hp, max_hp)
 
 
-## Applies the idle / run / dash clips chosen in tuning (the Movement Lab changes them live).
+## Shows what the class holds and applies its clips (again after a tuning reload).
 func apply_anim_choices() -> void:
-	visual.set_weapon_shown(_has_sword)  # without the sword it isn't even on his back
+	visual.set_weapon_shown(_has_sword)  # without a sword it isn't even on the back
 	_show_shield()
-	if not visual.has_anims():
-		return
-	var t := Game.tuning
-	if role != Role.LEGACY:
+	if visual.has_anims():
 		_class_clips()
-		return
-	var solo := is_sword() and not has_shield_equipped()
-	visual.solo_arm(solo)
-	visual.set_loco_clip(0, "solo_idle_calm" if solo and t.hero_idle_clip == "idle_calm" else t.hero_idle_clip)
-	visual.set_loco_clip(1, "solo_walk" if solo else "walk")
-	for n in ["sword_cut1", "sword_cut2", "sword_cut3", "spin_sweep"]:
-		var logical := "spin" if n == "spin_sweep" else "sw_cut" + String(n).right(1)
-		visual.override_clip(StringName(logical), ("solo_" if solo else "") + String(n))
-	visual.set_combat_idle_clip("solo_combat_idle" if solo else (t.hero_combat_idle_clip if is_sword() else t.hero_unarmed_idle_clip))
-	visual.set_loco_clip(2, "solo_run" if solo and t.hero_run_clip == "run" else t.hero_run_clip)
-	visual.set_weapon_drawn(combat_time > 0.0 and is_sword())
-	var dash_table: Dictionary = AssetConfig.get_value("hero", "dash_clips", {})
-	visual.override_clip(&"dash", t.hero_dash_clip, dash_table.get(t.hero_dash_clip, {}))
-	var block_table: Dictionary = AssetConfig.get_value("hero", "block_clips", {})
-	if block_table.has(t.hero_block_clip):
-		visual.override_clip(&"block", t.hero_block_clip, block_table[t.hero_block_clip])
 
 
 # ================================================================ main loop
@@ -393,15 +342,12 @@ func _physics_process(delta: float) -> void:
 	counter_cd = maxf(counter_cd - delta, 0.0)
 	rush_cd = maxf(0.0,rush_cd-delta)
 	r_cd = maxf(0.0,r_cd-delta)
-	counter_window = maxf(counter_window - delta, 0.0)
 	reserve.mp = minf(MP_MAX, reserve.mp + delta * 2.0)
 	crescent_cd = maxf(0.0, crescent_cd - delta)
 	_combo_rest = maxf(_combo_rest - delta, 0.0)
-	_sync_weapons()
 	move_input = _read_move_input()
 	_update_aim()
 	_poll_inputs(delta)
-	_dash_cd = maxf(_dash_cd - delta, 0.0)
 	_tick_rolls(delta)
 	_iframes = maxf(_iframes - delta, 0.0)
 	_combo_timer -= delta
@@ -473,19 +419,6 @@ func _process(delta: float) -> void:
 		visual.set_flash(_flash * Game.tuning.flash_scale)
 
 
-## Takes on a change of gear (a grant, equip, unequip) once no swing is running.
-func _sync_weapons() -> void:
-	if role != Role.LEGACY: return
-	if state in [State.ATTACK, State.CRESCENT, State.COUNTER] or (_has_sword == Game.has_sword()
-			and _has_shield == Game.has_shield() and _weapon == Game.weapon_prop()):
-		return
-	_has_sword = Game.has_sword()
-	_has_shield = Game.has_shield()
-	_weapon = Game.weapon_prop()
-	_apply_weapon()
-	apply_anim_choices()
-
-
 ## Puts the equipped weapon's prop in use (hand or back), with its blade's hit radius.
 func _apply_weapon() -> void:
 	if _weapon != &"" and visual.set_weapon(_weapon):
@@ -529,22 +462,19 @@ static func yaw_of(dir: Vector3) -> float:
 
 
 func is_invulnerable() -> bool:
-	if _iframes > 0.0 or (_airborne() and flow.slam_evade > 0.5):
+	if _iframes > 0.0:
 		return true
 	return _evading()
 
 
-## A roll covers its whole length, recovery included, and so does the Lancer's backstep.
+## A roll covers its whole length, recovery included, and so does the Guardian's backstep.
 func _evading() -> bool:
 	return state == State.DASH
 
 
 ## 0 = dash ready, 1 = just used (for the HUD).
 func dash_cooldown_frac() -> float:
-	if role != Role.LEGACY:
-		return 0.0 if rolls > 0 else clampf(1.0 - _roll_t / roll_period(), 0.0, 1.0)
-	var total := Game.tuning.dash_cooldown + Game.tuning.dash_duration
-	return clampf(_dash_cd / maxf(total, 0.01), 0.0, 1.0)
+	return 0.0 if rolls > 0 else clampf(1.0 - _roll_t / roll_period(), 0.0, 1.0)
 
 
 ## Body hurtbox: [bottom, top, radius] in world space, following the animation.
@@ -724,31 +654,19 @@ func _enemies() -> Array[Node]:
 ## ROLL_REDRAW_DELAY after it, if the combat stance is still on. An attack or block that
 ## starts in that wait (enter_combat) also waits for it: only the prop waits, the blade's
 ## hit line follows the hand all the time.
-func _tuck_sword_for_roll(delta: float) -> void:
-	if role == Role.SWORDSMAN:
-		# both swords stow for the tuck and are back on the tick the roll ends
-		if state == State.DASH:
-			_redraw_wait = ROLL_REDRAW_DELAY  # enter_combat() leaves them stowed meanwhile
-			if visual.weapon_drawn:
-				visual.set_weapon_drawn(false)
-				_roll_tucked = true
-		else:
-			_redraw_wait = 0.0
-			if _roll_tucked:
-				_roll_tucked = false
-				visual.set_weapon_drawn(true)
+func _tuck_sword_for_roll(_delta: float) -> void:
+	if role != Role.SWORDSMAN:
 		return
-	if role != Role.LEGACY: return
+	# both swords stow for the tuck and are back on the tick the roll ends
 	if state == State.DASH:
-		_redraw_wait = ROLL_REDRAW_DELAY
+		_redraw_wait = ROLL_REDRAW_DELAY  # enter_combat() leaves them stowed meanwhile
 		if visual.weapon_drawn:
 			visual.set_weapon_drawn(false)
 			_roll_tucked = true
-		return
-	_redraw_wait = maxf(_redraw_wait - delta, 0.0)
-	if _roll_tucked and _redraw_wait == 0.0:
-		_roll_tucked = false
-		if in_combat() and is_sword():
+	else:
+		_redraw_wait = 0.0
+		if _roll_tucked:
+			_roll_tucked = false
 			visual.set_weapon_drawn(true)
 
 
@@ -760,7 +678,7 @@ func _enter_move() -> void:
 
 ## Dash has top priority; returns true if a dash started.
 func _try_dash() -> bool:
-	if _buffer != &"dash" or (_dash_cd > 0.0 if role == Role.LEGACY else rolls <= 0):
+	if _buffer != &"dash" or rolls <= 0:
 		return false
 	_consume()
 	_start_dash()
@@ -781,49 +699,12 @@ func _try_counter() -> bool:
 			if _buffer == &"counter": return _start_skill(true)
 		Role.SWORDSMAN:
 			if _buffer == &"counter": return _start_skill(true)
-		Role.LEGACY:
-			if _buffer == &"counter": return _try_aegis()
 	return false
-
-
-## The sword-and-buckler hero's jump counter (E), after a blocked hit.
-func _try_aegis() -> bool:
-	if counter_window <= 0 or counter_cd > 0 or not has_shield_equipped():
-		return false
-	_finish_pause()
-	_consume()
-	enter_combat()
-	counter_window = 0.0
-	counter_cd = flow.slam_cd
-	state = State.COUNTER
-	state_time = 0.0
-	_move_vel = Vector3.ZERO
-	_released = false
-	_cast_direction = _block_dir
-	if is_instance_valid(_block_source) and _block_source.is_inside_tree():
-		var towards := CombatMath.flat(_block_source.global_position - global_position)
-		if towards.length_squared() > 0.0001:
-			_cast_direction = towards.normalized()
-	if not Game.mouse_facing and Game.cast_to_cursor:
-		_turn_to_cursor()
-		_cast_direction = aim_dir
-	if _cast_direction.is_zero_approx():
-		_cast_direction = forward()
-	_lunge_dir = _cast_direction
-	_lunge_left = 0.35
-	_lunge_speed = flow.slam_travel / _lunge_left
-	# The animation tree consumes a physics tick on the initial seek. Align the rim with damage.
-	visual.play(&"counter", 1.0, get_physics_process_delta_time(), 0.045)
-	return true
-
-
-func _airborne() -> bool:
-	return role == Role.LEGACY and state == State.COUNTER and state_time >= 7.0 / 60.0 and state_time < 31.0 / 60.0
 
 
 ## The class Rush skills and Aegis Impact can't be staggered or pushed; damage still lands.
 func _resists_interrupt() -> bool:
-	return role != Role.LEGACY and state in [State.RUSH, State.COUNTER]
+	return state in [State.RUSH, State.COUNTER]
 
 
 # Keep the landing envelope clear even if an enemy enters it after takeoff.
@@ -928,34 +809,7 @@ func _tick_aegis(delta: float) -> Vector3:
 
 
 func _tick_counter(delta: float) -> Vector3:
-	if role != Role.LEGACY:
-		return _tick_aegis(delta)
-	var pose := visual.clip(&"counter")
-	var lunge := Vector3.ZERO
-	if _airborne() and _lunge_left > 0.0:
-		var step := minf(_lunge_left, delta)
-		var request := _lunge_speed * step
-		var advance := minf(_aegis_step(request), _lunge_room(delta)) if request > 0.0 else 0.0
-		lunge = _lunge_dir * advance / maxf(delta, 0.0001)
-		_lunge_left = 0.0 if advance < request - 0.00001 else _lunge_left - step
-	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1200.0) * delta)
-	if not _released and state_time + 0.000001 >= float(pose.impact):
-		_released = true
-		_struck.clear()
-		_felt = false
-		_stopped = false
-		var center := global_position
-		_special.land(center, flow.slam_radius)
-		Sfx.play(&"block", center)
-		Sfx.play(&"swing_heavy")
-		_radial(true, TAU)
-	if state_time >= 0.65 and _try_dash():
-		return lunge
-	if state_time >= 0.73 and (_try_block() or _try_attack()):
-		return lunge
-	if state_time >= float(pose.end) or (state_time >= 0.78 and move_input != Vector3.ZERO):
-		_enter_move()
-	return lunge
+	return _tick_aegis(delta)
 
 
 # Distance to the body edge defines inclusion. Every actor can be struck once per cast.
@@ -1024,21 +878,17 @@ func record_skill_hit(hit: HitInfo) -> void:
 	combo_changed.emit(combo_count)
 
 
-## Q (and the Swordsman's R). The "crescent" input ID and the CRESCENT state keep their old names.
+## The Duelist's Q (Twin Cross) and R (Blade Spiral). The "crescent" input ID and the CRESCENT
+## state keep their old names.
 func _try_spin() -> bool:
-	match role:
-		Role.SWORDSMAN:
-			if _buffer == &"crescent": return _start_skill(false)
-			if _buffer == &"skill_r": return _try_sweep()
-		Role.LEGACY:
-			if _buffer == &"crescent":
-				return _try_sweep()
+	if role == Role.SWORDSMAN:
+		if _buffer == &"crescent": return _start_skill(false)
+		if _buffer == &"skill_r": return _try_sweep()
 	return false
 
 
 func _try_sweep() -> bool:
-	var cooling := r_cd if role == Role.SWORDSMAN else crescent_cd
-	if cooling > 0.0 or not reserve or reserve.mp < float(flow.spin_cost) or not is_sword():
+	if r_cd > 0.0 or not reserve or reserve.mp < float(flow.spin_cost) or not is_sword():
 		return false
 	_finish_pause()
 	_consume()
@@ -1067,17 +917,13 @@ func _tick_spin(_delta: float) -> void:
 	if not _released and state_time >= start:
 		_released = true
 		reserve.mp = maxf(0.0, reserve.mp - _spin_mp)
-		if role == Role.SWORDSMAN:
-			r_cd = flow.spin_cd
-		else:
-			crescent_cd = flow.spin_cd
+		r_cd = flow.spin_cd
 		Sfx.play(&"swing_heavy")
 		_special.release(global_position, flow.spin_radius)
 	if _released and state_time < 0.591:
 		var progress := clampf((state_time - start) / (0.536 - start), 0.0, 1.0)
 		_radial(false, progress * TAU)
-		if role == Role.SWORDSMAN:
-			_draw_twin_trails(true, true)
+		_draw_twin_trails(true, true)
 	if (not _released or state_time >= 0.62) and _try_dash():
 		return
 	if state_time >= 0.67 and (_try_block() or _try_attack()):
@@ -1107,7 +953,6 @@ func _start_attack(i: int) -> void:
 	_left_trail.clear()
 	_hit_set.clear()
 	_slash_done = false
-	_prev_blade = PackedVector3Array()
 	debug_sweep.resize(0)
 	if _blade_trail:
 		_blade_trail.clear()  # a new swing never joins the old one's ribbon
@@ -1147,13 +992,12 @@ func _enter_block() -> void:
 
 
 func _start_dash() -> void:
-	if role != Role.LEGACY:
-		if rolls >= max_rolls():
-			_roll_t = 0.0  # the first charge spent starts the recharge; the next one keeps it running
-		rolls -= 1
-		if role == Role.LANCER:
-			_backstep()
-			return
+	if rolls >= max_rolls():
+		_roll_t = 0.0  # the first charge spent starts the recharge; the next one keeps it running
+	rolls -= 1
+	if role == Role.LANCER:
+		_backstep()
+		return
 	_finish_pause()
 	var t := Game.tuning
 	state = State.DASH
@@ -1161,8 +1005,6 @@ func _start_dash() -> void:
 	combo_index = 0
 	_dash_dir = move_input.normalized() if move_input.length_squared() > 0.01 else (forward() if Game.mouse_facing else aim_dir)
 	facing_yaw = yaw_of(_dash_dir)
-	if role == Role.LEGACY:
-		_dash_cd = t.dash_cooldown + t.dash_duration
 	_move_vel = Vector3.ZERO
 	visual.play(&"dash", visual.speed_to_fit(&"dash", t.dash_duration + t.dash_recovery), -1.0, 0.03)
 	Fx.dash(global_position, _dash_dir, t.dash_distance, t.dash_duration)
@@ -1187,8 +1029,6 @@ func roll_wait() -> float:
 
 
 func _tick_rolls(delta: float) -> void:
-	if role == Role.LEGACY:
-		return
 	var most := max_rolls()
 	rolls = mini(rolls, most)
 	if rolls >= most:
@@ -1270,10 +1110,7 @@ func _finish_pause() -> void:
 
 
 func _tick_block(delta: float) -> void:
-	var t := Game.tuning
-	var planted := role == Role.LANCER
-	if planted:
-		_guard_toward_cursor(delta) # first, so a skill or backstep from the guard uses it
+	_guard_toward_cursor(delta) # first, so a skill or backstep from the guard uses it
 	if _try_dash() or _try_counter():
 		return
 	if not _block_held() or not has_shield_equipped():
@@ -1282,12 +1119,8 @@ func _tick_block(delta: float) -> void:
 	_hold_block_pose(delta)
 	if _try_attack():
 		return
-	if planted:
-		_move_vel = Vector3.ZERO
-		_knock = Vector3.ZERO
-		return
-	_accelerate(move_input * move_speed() * t.block_move_speed_mult, delta)
-	_turn_toward(aim_dir, delta)
+	_move_vel = Vector3.ZERO
+	_knock = Vector3.ZERO
 
 
 ## The Lancer's guard stands still and turns after the mouse cursor, whatever the aim mode;
@@ -1369,19 +1202,16 @@ func _break_guard(from_dir: Vector3) -> void:
 	visual.play(&"hurt", visual.speed_to_fit(&"hurt", maxf(t.guard_break_stagger, 0.15)), -1.0, 0.04)
 	Fx.guard_break(global_position + Vector3(0, 1.5, 0))
 	var spark_at := global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
-	if Game.class_mode():
-		Fx.shield_sparks(spark_at, from_dir)
-	else:
-		Fx.sparks(spark_at, from_dir, Fx.COLOR_GOLD, 1.8)
+	Fx.shield_sparks(spark_at, from_dir)
 	Fx.ring(global_position, 1.3, Fx.COLOR_GOLD, 0.35)
 	Fx.shake(0.4)
 	Sfx.play(&"hurt")
 
 
 # ================================================================ offence
-## Fighting with the sword: it is equipped and the attack set (Q) is not "unarmed".
+## Fighting with a blade or pike rather than fists.
 func is_sword() -> bool:
-	return _has_sword and (role != Role.LEGACY or Game.tuning.attack_set != "unarmed")
+	return _has_sword
 
 
 ## The weapon in hand is the pike: the Lancer's (its thrusts are knight_jab1-3).
@@ -1399,10 +1229,9 @@ func is_punching() -> bool:
 	return state == State.ATTACK and not is_sword()
 
 
-## A shield is equipped and in use: Q's "unarmed" debug set leaves it off too.
-## Only this can block: fists, or the sword alone, can't (D103).
+## Only a shield can block: fists, or swords alone, can't (D103).
 func has_shield_equipped() -> bool:
-	return _has_shield and (role == Role.LANCER or Game.tuning.attack_set != "unarmed")
+	return _has_shield
 
 
 ## The buckler is out of the way during a punch (fists only) and back as soon as it ends.
@@ -1414,19 +1243,16 @@ func effective_defense() -> float:
 	return defense + (shield_defense_bonus if has_shield_equipped() else 0.0)
 
 
-## The clip entries of the current attack set (assets.cfg hero clips): three sword cuts, or
-## the fists' punches (attack_sets "unarmed": right, left, rising right).
+## The clip entries of the class's combo (assets.cfg hero clips; the fists' punches are
+## attack_sets "unarmed": right, left, rising right).
 func combo_entries() -> PackedStringArray:
 	if role == Role.LANCER: return PackedStringArray(["knight_jab1","knight_jab2","knight_jab3"])
 	if role == Role.SWORDSMAN: return PackedStringArray(["twin_cut1","twin_cut2","twin_cut3","twin_cut4"])
-	if not is_sword():
-		var sets: Dictionary = AssetConfig.get_value("hero", "attack_sets", {})
-		var u: Array = sets.get("unarmed", [])
-		if u.size() == 3 and flow.fist_hits < 2.5:
-			return PackedStringArray(u.slice(0, 2))
-		return PackedStringArray(u) if u.size() in [2, 3] else PackedStringArray(["punch1", "punch_left"])
-	var sc := Game.tuning.sword_combo
-	return sc if sc.size() == 3 else PackedStringArray(["sw_cut1", "sw_cut2", "sw_cut3"])
+	var sets: Dictionary = AssetConfig.get_value("hero", "attack_sets", {})
+	var u: Array = sets.get("unarmed", [])
+	if u.size() == 3 and flow.fist_hits < 2.5:
+		return PackedStringArray(u.slice(0, 2))
+	return PackedStringArray(u) if u.size() in [2, 3] else PackedStringArray(["punch1", "punch_left"])
 
 
 func _slash_clip(i: int) -> StringName:
@@ -1495,20 +1321,15 @@ func hit_shape() -> Array:
 ## Sweeps the blade (or fist) from its last pose to this one against every enemy body.
 func _front_targets(i: int, fallback := false) -> Array[Monster]:
 	var ranked: Array[Monster] = []
-	var limit := maxi(1, int(flow.target_cap)) if role == Role.LEGACY else 1000 # a class hits them all
-	if _hit_set.size() >= limit:
-		return ranked
 	var c := visual.clip(_slash_clip(i))
 	var reach := 1.5 if fallback else float(c.get("reach", 0.8)) + (0.05 if is_sword() else 0.09)
 	if role == Role.FISTS:
 		reach += float(flow.fist_reach)
-	var arc := 140.0 if fallback else float(c.get("arc_deg", 140.0))
-	if role != Role.LEGACY:
-		arc = attack_arc()
+	var arc := attack_arc()
 	var aim := forward().rotated(Vector3.UP, _aim_off)
 	for e in _enemies():
 		var m := e as Monster
-		if not m or not m.can_be_hit() or _hit_set.has(m.get_instance_id()) or (role != Role.LEGACY and _covered(m)):
+		if not m or not m.can_be_hit() or _hit_set.has(m.get_instance_id()) or _covered(m):
 			continue
 		var d := CombatMath.flat(m.global_position - global_position)
 		if d.length_squared() > 0.00001 and d.angle_to(aim) > deg_to_rad(float(flow.front_arc) * 0.5) + 0.00001:
@@ -1519,8 +1340,6 @@ func _front_targets(i: int, fallback := false) -> Array[Monster]:
 		while slot < ranked.size() and global_position.distance_squared_to(ranked[slot].global_position) <= d.length_squared():
 			slot += 1
 		ranked.insert(slot, m)
-		if ranked.size() > limit - _hit_set.size():
-			ranked.pop_back()
 	return ranked
 
 
@@ -1556,21 +1375,8 @@ func _sweep_blade(i: int, active: bool) -> void:
 	if active and debug_sweep.size() < SWEEP_LOG * 2:
 		debug_sweep.append(blade[0])
 		debug_sweep.append(blade[1])
-	if active and role != Role.LEGACY:
+	if active:
 		_sweep_area(i)
-	elif active and not _prev_blade.is_empty():
-		for e in _front_targets(i):
-			var n := e as Node3D
-			var id := n.get_instance_id()
-			if _hit_set.has(id) or not n.can_be_hit():
-				continue
-			var cap: Array = n.hurt_capsule()
-			var contact: Variant = Hitbox.sweep(_prev_blade[0], _prev_blade[1], blade[0], blade[1], float(shape[2]),
-					cap[0], cap[1], cap[2])
-			if contact != null:
-				_hit_set[id] = true
-				_land_hit(n, i, contact)
-	_prev_blade = blade
 
 
 ## Placeholder model only (no sword): plain reach/arc check.
@@ -1612,22 +1418,18 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 				_reward_combo()
 	last_hit_dealt = hit.snapshot()
 	var first := not _felt
-	if role == Role.LEGACY:
-		Fx.hit_feel(hit)
-	else:
-		_feel_cast(hit)
-	if role in [Role.LANCER,Role.SWORDSMAN]: _class_sparks(hit)
-	elif role == Role.FISTS: Fx.number(target.global_position + Vector3.UP*1.1,hit.damage,hit.is_crit)
-	else: Fx.enemy_hit(target.global_position,hit)
+	_feel_cast(hit)
+	if role == Role.FISTS: Fx.number(target.global_position + Vector3.UP*1.1,hit.damage,hit.is_crit)
+	else: _class_sparks(hit)
 	if not is_sword():
 		Fx.fist_impact(contact if contact != Vector3.ZERO else target.global_position + Vector3(0, 0.55, 0),
 				hit.knock_dir, hit.is_finisher)
-	if first or role == Role.LEGACY:
+	if first:
 		Sfx.play(&"hit_crit" if hit.is_crit or hit.is_finisher else &"hit")
 	debug_hits.append(contact)
 	if debug_hits.size() > 8:
 		debug_hits.remove_at(0)
-	if reserve and (role == Role.LEGACY or _hit_set.size() == 1):
+	if reserve and _hit_set.size() == 1:
 		reserve.mp = minf(MP_MAX, reserve.mp + 1.0) # per swing, not per monster
 	combo_count += 1
 	_combo_timer = 1.6
@@ -1642,35 +1444,13 @@ func _reward_combo() -> void:
 		crescent_cd *= float(flow.cross_combo_cd)
 
 
-## Slash trail drawn along the swing's measured shape (reach, arc, height, direction).
-## Punches draw none: a fist hit gets its impact burst where it lands (_land_hit).
+## The swing's sound, and the pike's streak. Punches draw no trail: a fist hit gets its
+## impact burst where it lands (_land_hit); the Duelist's trails follow the blades.
 func _spawn_slash(i: int) -> void:
 	if role == Role.LANCER:
 		_pike_streak(forward())
-		Sfx.play(&"swing_heavy" if i == 2 else &"swing")
-		return
-	if role == Role.SWORDSMAN:
-		Sfx.play(&"swing_heavy" if i == 3 else &"swing")
-		return
-	var finisher := i == 2
-	if not is_sword():
-		Sfx.play(&"swing")
-		return
-	var c := visual.clip(_slash_clip(i))
-	var col := Fx.COLOR_FINISHER if finisher else Fx.COLOR_RED
-	var reach: float = c.get("reach", 1.3)
-	var arc: float = c.get("arc_deg", 140.0)
-	var dir := forward().rotated(Vector3.UP, deg_to_rad(float(c.get("arc_center_deg", 0.0))))
-	var height: float = c.get("height", CHEST_HEIGHT)
-	# cuts 2-3 lean into the blow: the crescent, tilted to the camera, rode above the blade
-	# (over the hair) at the measured height (QA recheck)
-	if i > 0:
-		height -= SLASH_DROP
-	var span := float(c.get("hit_end", 0.3)) - float(c.get("hit_start", 0.1))
-	var life := clampf(span / maxf(_clip_speed(i), 0.05), 0.08, 0.4) + 0.12
-	Fx.slash(global_position + Vector3(0, height, 0), dir, reach, arc, 0.6 if finisher else 0.45, col, life,
-			float(c.get("sweep", 1.0)) < 0.0)
-	Sfx.play(&"swing_heavy" if finisher else &"swing")
+	var finisher := i == (3 if role == Role.SWORDSMAN else 2)
+	Sfx.play(&"swing_heavy" if finisher and role != Role.FISTS else &"swing")
 
 
 ## Block plays up to its "hold" frame, then holds that pose with a slight breathing sway
@@ -1703,7 +1483,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 		return &"evaded"
 	# an unblockable hit (the red slam / toll) is dodged only by rolling: the short
 	# invulnerability after being hit doesn't save the hero from it, nor does a raised shield
-	if _evading() or (_airborne() and flow.slam_evade > 0.5) or (_iframes > 0.0 and not hit.unblockable):
+	if _evading() or (_iframes > 0.0 and not hit.unblockable):
 		return &"evaded"
 	enter_combat()  # a hit taken restarts the combat stance
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
@@ -1767,10 +1547,6 @@ func _block_hit(hit: HitInfo, from_dir: Vector3) -> void:
 		return
 	if role == Role.LANCER:
 		_q_window = float(flow.q_window) # a block readies the fast Aegis Impact, like a combo
-	if has_shield_equipped() and role == Role.LEGACY:
-		counter_window = counter_window_time()
-		_block_source = hit.attacker
-		_block_dir = from_dir
 	Fx.blocked(global_position + Vector3(0, 1.38, 0))
 	# the shield recoils, then settles back into the held pose
 	var c := visual.clip(&"block")
@@ -1849,7 +1625,7 @@ func walk_ref_speed() -> float:
 
 func run_ref_speed() -> float:
 	var refs: Dictionary = AssetConfig.get_value("hero", "run_ref_speeds", {})
-	return float(refs.get(Game.tuning.hero_run_clip, 1.87)) * visual.gait_scale(2)
+	return float(refs.get("run", 1.87)) * visual.gait_scale(2)
 
 
 ## Simple procedural poses so the primitive stand-in reads without animations.
@@ -1885,9 +1661,10 @@ func _update_placeholder_pose() -> void:
 	visual.position.y = visual.pivot_height + bob
 
 
-# Brief 06. The preview switches only the arena loadout. Story progression stays separate.
-enum Role { LEGACY, FISTS, LANCER, SWORDSMAN }
-var role := Role.LEGACY
+# Brief 06. The arena switches only the arena loadout. Story progression stays separate.
+## The ids keep the older words: FISTS = Wanderer, LANCER = Guardian, SWORDSMAN = Duelist.
+enum Role { FISTS = 1, LANCER, SWORDSMAN }
+var role := Role.FISTS
 ## Space charges left (class loadouts), and the time run towards the next one.
 var rolls := 1
 var _roll_t := 0.0
@@ -1930,7 +1707,7 @@ const CLASS_CLIPS := {
 }
 
 func _unhandled_input(event: InputEvent) -> void:
-	if role == Role.LEGACY or not event is InputEventKey or not event.pressed or event.echo: return
+	if not event is InputEventKey or not event.pressed or event.echo: return
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if spawner and spawner.visible: return
 	var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
@@ -1939,12 +1716,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func switch_class(next: int) -> void:
-	if not Game.class_mode() or next < 1 or next > 3: return
-	role = next
+	if next < Role.FISTS or next > Role.SWORDSMAN: return
+	role = next as Role
 	rolls = max_rolls()
 	_roll_t = 0.0
 	r_cd = 0.0
-	counter_window = 0.0
 	_block_latched = Input.is_action_pressed("block")
 	_combo_timer = 0.0
 	_chain_stages.clear()
@@ -1971,9 +1747,7 @@ func switch_class(next: int) -> void:
 	_redraw_wait = 0.0
 	_lunge_left = 0.0
 	_combo_rest = 0.0
-	_dash_cd = 0.0
 	_iframes = 0.0
-	counter_window = 0.0
 	counter_cd = 0.0
 	crescent_cd = 0.0
 	guard_broken = false

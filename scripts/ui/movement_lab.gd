@@ -20,12 +20,9 @@ const SLIDERS := [
 	["dash_distance", "Dash distance (m)", 1.0, 5.0, 0.05, "%.2f"],
 	["dash_duration", "Dash time (s)", 0.1, 0.5, 0.01, "%.2f"],
 	["dash_recovery", "Dash recovery (s)", 0.0, 0.3, 0.01, "%.2f"],
-	["dash_cooldown", "Dash cooldown (s)", 0.0, 1.5, 0.01, "%.2f"],
 ]
 const PICKERS := [
-	# [property, label, prefix filter or fixed list]
-	["hero_idle_clip", "Idle (calm, sword on the back)", "idle"],
-	["hero_run_clip", "Run clip (the jog mixes walk + this)", ["run", "run2", "run3"]],
+	# [property, label, clip names]
 	["hero_dash_clip", "Dash clip", ["dash_a", "dash_b", "roll"]],
 ]
 const COMBAT_SLIDERS := [
@@ -33,11 +30,6 @@ const COMBAT_SLIDERS := [
 	["attack_speed_unarmed", "Punch speed", 0.5, 1.6, 0.01, "%.2f"],
 	["combat_stance_time", "Combat stance (s)", 1.0, 10.0, 0.1, "%.1f"],
 ]
-const COMBAT_PICKERS := [
-	["hero_combat_idle_clip", "Combat idle (sword drawn)", "idle"],
-	["hero_block_clip", "Block clip", "@block_clips"],
-]
-
 var hero: Hero
 var _panel: PanelContainer
 var _sliders := {}
@@ -57,7 +49,7 @@ func _ready() -> void:
 	visible = false
 	for row in SLIDERS:
 		_start_values[row[0]] = Game.tuning.get(row[0])
-	for row in PICKERS + COMBAT_PICKERS:
+	for row in PICKERS:
 		_start_values[row[0]] = Game.tuning.get(row[0])
 	for row in COMBAT_SLIDERS:
 		_start_values[row[0]] = Game.tuning.get(row[0])
@@ -119,9 +111,6 @@ func _build() -> void:
 			Color(0.85, 0.8, 0.9), true))
 	for row in COMBAT_SLIDERS:
 		combat_tab.add_child(_slider_row(row))
-	combat_tab.add_child(HSeparator.new())
-	for row in COMBAT_PICKERS:
-		combat_tab.add_child(_picker_row(row))
 	if "--lab-combat" in OS.get_cmdline_user_args():
 		tabs.current_tab = 1
 	box.add_child(HSeparator.new())
@@ -179,19 +168,8 @@ func _picker_row(row: Array) -> Control:
 	v.add_child(_label(row[1], 15, Color(0.95, 0.92, 1.0)))
 	var ob := OptionButton.new()
 	ob.focus_mode = Control.FOCUS_NONE
-	var items: Array = []
-	var raw_clips := true
-	if row[2] is Array:
-		items = row[2]
-		raw_clips = row[0] != "attack_set"
-	elif String(row[2]) == "@block_clips":
-		items = (AssetConfig.get_value("hero", "block_clips", {}) as Dictionary).keys()
-	elif hero:
-		for n in hero.visual.animation_names():
-			if n.begins_with(row[2]) or (row[0] == "hero_combat_idle_clip" and n == "combat_idle"):
-				items.append(n)
-	for it in items:
-		if not raw_clips or hero == null or hero.visual.anim_player == null or hero.visual.anim_player.has_animation(it):
+	for it: String in row[2]:
+		if hero == null or hero.visual.anim_player == null or hero.visual.anim_player.has_animation(it):
 			ob.add_item(it)
 	ob.item_selected.connect(func(i: int) -> void:
 		Game.tuning.set(row[0], ob.get_item_text(i))
@@ -274,9 +252,6 @@ func values_text() -> String:
 		lines.append("%s = %s" % [row[0], row[5] % Game.tuning.get(row[0])])
 	for row in PICKERS:
 		lines.append("%s = \"%s\"" % [row[0], Game.tuning.get(row[0])])
-	lines.append("attack_set = \"%s\"" % Game.tuning.attack_set)
-	lines.append("hero_combat_idle_clip = \"%s\"" % Game.tuning.hero_combat_idle_clip)
-	lines.append("hero_block_clip = \"%s\"" % Game.tuning.hero_block_clip)
 	return "\n".join(lines)
 
 

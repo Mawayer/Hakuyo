@@ -415,8 +415,7 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 	for j in jobs:
 		# guard_*: the unarmed set (bare fists, no buckler)
 		var unarmed := String(j[0]).begins_with("guard")
-		Game.tuning.attack_set = "unarmed" if unarmed else "sword"
-		hero.apply_anim_choices()
+		_hold_weapon(hero, unarmed)
 		hero.facing_yaw = deg_to_rad(float(j[1]))
 		hero.rotation.y = hero.facing_yaw
 		vis.set_weapon_drawn(j[2])
@@ -440,7 +439,7 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 		var cx := img.get_width() / 2
 		var cy := img.get_height() / 2 - 40
 		img.get_region(Rect2i(cx - 300, cy - 380, 600, 640)).save_png(dir.path_join("pose_%s.png" % j[0]))
-	Game.tuning.attack_set = "sword"
+	_hold_weapon(hero, false)
 
 
 ## Close-ups of the hands (--hand-shots=<dir>): the sword grip and the left hand in the
@@ -463,14 +462,12 @@ func _hand_shots(hero: Hero, monster: Monster, dir: String) -> void:
 	cam.far = 10.0
 	add_child(cam)
 	cam.make_current()
-	var t := Game.tuning
 	var jobs := [["combat_idle", &"", 0.0, "RightHand", "sword"], ["block", &"block", 0.12, "RightHand", "sword"],
 			["cut1", &"sw_cut1", 0.2, "RightHand", "sword"], ["guard_right", &"", 0.0, "RightHand", "unarmed"],
 			["guard_left", &"", 0.0, "LeftHand", "unarmed"], ["shield_hand", &"", 0.0, "LeftHand", "sword"]]
 	for j in jobs:
-		t.attack_set = j[4]
-		hero.apply_anim_choices()
 		var sword: bool = j[4] == "sword"
+		_hold_weapon(hero, not sword)
 		vis.set_weapon_drawn(sword)
 		vis.set_shield_shown(sword)
 		vis.set_combat_idle(true, true)
@@ -505,8 +502,15 @@ func _hand_shots(hero: Hero, monster: Monster, dir: String) -> void:
 			var hh := img.get_height()
 			img.get_region(Rect2i((img.get_width() - hh) / 2, 0, hh, hh)).save_png(dir.path_join("hand_%s_%s.png" % [j[0], side[0]]))
 		print("[hand] %s done" % j[0])
-	t.attack_set = "sword"
+	_hold_weapon(hero, false)
 	cam.queue_free()
+
+
+## Unarmed stances are the Wanderer's; the rest the Guardian's with the sword (see _run).
+func _hold_weapon(hero: Hero, unarmed: bool) -> void:
+	hero.switch_class(Hero.Role.FISTS if unarmed else Hero.Role.LANCER)
+	if not unarmed:
+		hero.visual.set_weapon(&"prop_sword")
 
 
 ## Close-ups of the hero standing in each idle clip (for comparing idles).

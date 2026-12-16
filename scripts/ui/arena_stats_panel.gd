@@ -12,7 +12,6 @@ const HERO_ROWS := [
 	["sword_pause", "Blade end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
 	["fist_pause", "Fist end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
 	["fist_hits", "Fist hits", 2, 3, 1, 1.0, "%.0f"],
-	["target_cap", "Normal targets", 1, 6, 1, 1.0, "%.0f"],
 	["front_arc", "Front cone", 30, 180, 5, 1.0, "%.2f °"],
 	["fists_roll_cd", "Wanderer roll recharge", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["sword_roll_cd", "Duelist dash recharge", 0.5, 10, 0.25, 1.0, "%.2f s"],
@@ -41,7 +40,6 @@ const HERO_ROWS := [
 	["lancer_arc", "Thrust arc", 20, 180, 5, 1.0, "%.0f °"],
 	["sword_arc", "Blade Combo arc", 20, 180, 5, 1.0, "%.0f °"],
 	["q_window", "Q combo window", 0, 4.0, 0.1, 1.0, "%.1f s"],
-	["slam_evade", "Counter air evade", 0, 1, 1, 1.0, "%.0f"],
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
 	["attack", "Attack scale", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
@@ -53,7 +51,6 @@ const HERO_ROWS := [
 	["guard_mult", "Guard meter", 0.25, 5.0, 0.25, 1.0, "%.2fx"],
 	["block_arc", "Block angle", 0.0, 180.0, 5.0, 1.0, "%.0f°"],
 	["move_speed", "Move speed", 1.0, 6.0, 0.1, 1.0, "%.1f"],
-	["counter_window", "Counter window", 0.2, 4.0, 0.1, 1.0, "%.1f s"],
 ]
 const ENEMY_ROWS := [
 	["hp", "HP", 0.0, 5000.0, 5.0, 1.0, "%.0f"],
@@ -202,15 +199,12 @@ func _state_name() -> String:
 func _hero_text() -> String:
 	var lines := PackedStringArray()
 	lines.append("HP %.1f / %.1f" % [hero.hp, hero.max_hp])
-	if hero.role in [Hero.Role.LANCER,Hero.Role.LEGACY]: lines.append("Guard %.1f / %.1f%s" % [hero.guard_meter, hero.guard_max, "  (BROKEN)" if hero.guard_broken else ""])
+	if hero.role == Hero.Role.LANCER: lines.append("Guard %.1f / %.1f%s" % [hero.guard_meter, hero.guard_max, "  (BROKEN)" if hero.guard_broken else ""])
 	var clip := String(hero.visual.current_clip())
-	if hero.role == Hero.Role.LEGACY:
-		var anim := "idle / run blend" if clip == "" else "%s %.2fs" % [clip, hero.visual.current_time()]
-		lines.append("%s | %s" % [("SPIN" if hero.state == Hero.State.CRESCENT else Hero.State.keys()[hero.state]), anim])
-	else: # display names only: state and clip ids are the code's own
-		var timed := "" if clip == "" else " | %.2fs" % hero.visual.current_time()
-		lines.append(_state_name() + timed)
-	if hero.role in [Hero.Role.LANCER,Hero.Role.LEGACY]: lines.append("Shield %s | blocking %s | arc %.0f°" % ["on" if hero.has_shield_equipped() else "off",
+	# display names only: state and clip ids are the code's own
+	var timed := "" if clip == "" else " | %.2fs" % hero.visual.current_time()
+	lines.append(_state_name() + timed)
+	if hero.role == Hero.Role.LANCER: lines.append("Shield %s | blocking %s | arc %.0f°" % ["on" if hero.has_shield_equipped() else "off",
 			"yes" if hero.state == Hero.State.BLOCK else "no", hero.block_arc()])
 	var atk := hero.attack_damages()
 	var hits := hero.combo_entries().size()
@@ -230,10 +224,6 @@ func _hero_text() -> String:
 		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:
 		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs" % [hero.counter_cd, " (combo speed)" if hero.combo_q_ready() else "", hero.rush_cd])
-	elif hero.reserve:
-		lines.append("MP %.0f/%.0f | Spin %.0f dmg (cd %.1f) | Counter %.0f dmg (cd %.1f, window %.1f s)" % [
-				hero.reserve.mp, Hero.MP_MAX, atk[0] * float(hero.flow.spin_power), hero.crescent_cd, atk[0] * float(hero.flow.slam_power), hero.counter_cd,
-				hero.counter_window])
 	lines.append("Taken: " + hit_text(hero.last_hit_taken))
 	lines.append("Dealt: " + hit_text(hero.last_hit_dealt))
 	return "\n".join(lines)
@@ -321,11 +311,7 @@ func _build() -> void:
 	box.add_child(hero_readout)
 	box.add_child(HSeparator.new())
 	for row in HERO_ROWS:
-		if Game.class_mode() and row[0] in ["counter_window", "slam_evade"]:
-			continue  # the sword-and-buckler hero's counter only
-		var control := _stat_row("hero", row)
-		if Game.class_mode() and row[0] == "target_cap": control.hide()
-		box.add_child(control)
+		box.add_child(_stat_row("hero", row))
 	var foot := HBoxContainer.new()
 	foot.add_child(_button("Full HP", func() -> void: set_stat("hero", "hp", hero.max_hp)))
 	foot.add_child(_button("Reset Defaults", reset_defaults))
