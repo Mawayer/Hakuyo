@@ -36,10 +36,10 @@ gold seal. Three seals restore the court. Nothing carries over to the campaign.
 Controls (Crossing; the arena's keys are in README.md or on H)
 ---------------------------------------------------------------
 WASD / Arrows  Move
-Mouse          Aim at the target's feet
+               (you attack the way you face; F10: old mouse aim)
 Hold LMB       Chain 3-hit sword combo (close hits restore MP)
 Hold RMB       Guard frontal violet swipes (needs the shield equipped)
-E              Aegis Reversal (within 1.8 s of a blocked hit: jump and slam the
+E              Jump counter (within 1.8 s of a blocked hit: jump and slam the
                shield down; stuns foes around you)
 Q              Crescent ranged wave (costs MP; roll before release to cancel free)
 Space          Roll (use to escape red unblockable toll circles)

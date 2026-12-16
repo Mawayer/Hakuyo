@@ -494,6 +494,7 @@ func take_hit(hit: HitInfo) -> void:
 	_flash = 1.0
 	_knock = hit.knock_dir * hit.knockback
 	if hp <= 0.0:
+		hit.killed = true
 		_die()
 		return
 	# On later crossings a violet windup resists normal cuts. A counter
@@ -503,7 +504,7 @@ func take_hit(hit: HitInfo) -> void:
 	elif stunned > 0.0 or (committed_swipe and is_attacking() and hit.kind == &"combo"):
 		return
 	# stagger unless recently staggered (no stun-lock); finishers always stagger
-	if _stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin", &"crescent"]:
+	if hit.stagger > 0.0 and (_stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin", &"crescent"]):
 		_stagger_time = hit.stagger
 		_set_state(State.HURT)
 	elif state == State.IDLE:
@@ -514,7 +515,6 @@ func _die() -> void:
 	collision.set_deferred("disabled", true)
 	_dissolve = 0.0
 	_set_state(State.DEAD)
-	TimeManager.request(&"monster_death", 0.35, 0.45, TimeManager.PRIO_DEATH)
 	died.emit()
 
 

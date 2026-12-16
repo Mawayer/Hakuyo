@@ -205,12 +205,11 @@ func _process(_delta: float) -> void:
 				Hero.Role.FISTS:
 					_skills.text = "LMB   Right, left, rising finish"
 				Hero.Role.LANCER:
-					var aegis := "Block first"
+					var aegis := "Ready FAST" if hero.combo_q_ready() else "Ready"
 					if hero.counter_cd > 0.0: aegis = "%.1fs" % hero.counter_cd
-					elif hero.counter_window > 0.0: aegis = "%.1fs OPEN" % hero.counter_window
-					_skills.text = "Q  Aegis   %s    E  Rush   %s\nRMB  Guard" % [aegis, rush]
+					_skills.text = "Q  Aegis Impact   %s    E  Rush   %s\nRMB  Guard" % [aegis, rush]
 				Hero.Role.SWORDSMAN:
-					var q := "Ready" if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
+					var q := ("Ready FAST" if hero.combo_q_ready() else "Ready") if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
 					var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
 					if hero.r_cd <= 0.0 and hero.reserve.mp < hero.flow.spin_cost: sweep = "Low MP"
 					_skills.text = "Q  Crosscut   %s    E  Rush   %s\nR  Spin Sweep   %s    MP  %d" % [q, rush, sweep, roundi(hero.reserve.mp)]

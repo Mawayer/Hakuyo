@@ -148,7 +148,7 @@ func _run() -> void:
 		# the weapon in the hand while baking (blade line, clearance checks): weapon="prop_pike"
 		if vis.set_weapon(StringName(cfg.get_value(section, "weapon", "prop_sword"))):
 			_measure_blade()
-		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop, anim_name == "counter"))
+		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop, anim_name in ["counter", "knight_aegis"]))
 		_resting = false
 		_fixed_grip = 0.0
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
@@ -851,7 +851,7 @@ func _check_hands(t: float) -> void:
 		_clear_min("shield-disc-head", Hitbox.point_disc_dist(hc, sd[0], sd[1], sd[2]) - hr, t)
 
 
-func _shield_probe(f: int) -> void:
+func _shield_probe(f: float) -> void:
 	var holder := vis._shield_holder
 	var xf := sk.global_transform * sk.get_bone_global_pose(vis._shield_bone) * holder.transform
 	var low := Vector3.UP * 10.0
@@ -937,5 +937,12 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := fa
 		for i in tracks:
 			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
 		anim.position_track_insert_key(pos_tr, t, sk.get_bone_pose_position(hips))
+	# the Aegis rim between the baked frames of its landing hold, as playback draws it
+	if _baking == "knight_aegis" and "--verify" in OS.get_cmdline_user_args() and vis._shield_holder:
+		for f in range(31, 37):
+			for i in tracks:
+				sk.set_bone_pose_rotation(i, anim.rotation_track_interpolate(tracks[i], (f + 0.5) / FPS))
+			sk.set_bone_pose_position(hips, anim.position_track_interpolate(pos_tr, (f + 0.5) / FPS))
+			_shield_probe(f + 0.5)
 	_reset()
 	return anim

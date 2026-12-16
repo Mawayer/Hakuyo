@@ -27,7 +27,7 @@ func _input(event: InputEvent) -> void:
 ## [title, [[keys, what], ...]] for this mode.
 static func groups() -> Array:
 	var trial: bool = Game.crossing
-	var move: Array = [["WASD / Arrows", "Move"], ["Mouse", "Aim"], ["Space", "Roll"]]
+	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Also aims: attacks and skills go where you face"], ["F10", "Old mouse aim on / off"], ["Space", "Roll"]]
 	var combat: Array = [[("LMB (hold)" if trial else "LMB"), "3-hit sword or fist combo, nearest frontal enemy"],
 			["RMB (hold)", "Block (needs the shield equipped)"]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"], ["F12", "Screenshot"]]
@@ -52,15 +52,15 @@ static func groups() -> Array:
 		extra.append(["F9", "Respawn monsters"])
 		extra.append(["[  ]", "Move speed - / +"])
 	if Game.class_mode():
-		move[2] = ["Space", "Roll (fists, swords) / backstep (Lancer)"]
+		move[3] = ["Space", "Roll (fists, swords) / backstep (Lancer)"]
 		combat = [["1 / 2 / 3", "Fists / Lancer / Swordsman · close T first"],
 			["LMB", "Single target · 3 punches / 3 thrusts / 4 cuts"],
 			["Fists", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
 			["Lancer  RMB", "Hold to block · shield and guard meter"],
-			["Lancer  Q", "Aegis Reversal, after a block"],
-			["Lancer  E", "Rush into a shield hit"],
+			["Lancer  Q", "Aegis Impact: jump slam, faster after a 3-hit combo"],
+			["Lancer  E", "Rush: charge, then 3 thrusts on the enemy"],
 			["Swords  Space", "Roll: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
-			["Swords  Q / E / R", "Crosscut / Rush / Spin Sweep (MP)"]]
+			["Swords  Q / E / R", "Crosscut (faster after a combo) / Rush slash / Spin (MP)"]]
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], [title, extra]]
 
 
