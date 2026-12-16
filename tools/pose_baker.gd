@@ -104,6 +104,7 @@ func _run() -> void:
 		m.global_position = Vector3(30, 0, 30)
 	# the Guardian carries the shield, so the shield clearance checks run
 	hero.switch_class(Hero.Role.LANCER)
+	hero.visual.set_weapon(&"prop_sword")  # the base pose and blade are measured with the sword
 	hero.set_physics_process(false)
 	hero.set_process(false)
 	hero.global_position = Vector3.ZERO
