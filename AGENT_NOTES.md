@@ -558,3 +558,6 @@ Updated all three files in `Deliverables/design/lore-class-choice/` for Lior's D
 
 ### [CLOSED] status | 2026-12-16 09:16 | master | task master | id 20261216-091659-master
 Started claude/class-combat-06 (Astra brief 06: fists/lancer/swordsman class combat). Touches config/hero_moves.cfg, moves.res, hero.gd, character_visual.gd, hud, panels, pose_baker, autotest. Overlaps PR 39 (pike); not touching it. One Godot at a time.
+
+### [CLOSED] status | 2026-12-16 09:34 | claude/class-combat-06 | task class-combat-06 | id 20261216-093405-claude-class-combat-06
+PR https://github.com/Mawayer/Hakuyo/pull/40 ready for review (claude/class-combat-06): Astra brief 06 class combat, plus brief 04 which was never merged. Autotest 0 failures, class check 119/0, probe 21/21. Not merged. Whichever of PR 39 (pike) and PR 40 merges second needs a fresh --bake-moves and --measure-hits.
