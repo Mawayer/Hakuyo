@@ -650,3 +650,6 @@ The user told Claude to merge PR #42; squash-merged into main as 467eb79 and the
 
 ### [CLOSED] status | 2026-12-16 15:17 | master | task master | id 20261216-151742-master
 Started claude/pike-clip (apply Astra 08 pike patch: hero_moves.cfg, moves.res). Next: claude/playtest-16 (Lior's Dec 16 gameplay notes). One Godot at a time.
+
+### [CLOSED] status | 2026-12-16 15:21 | chore/cleanup-dec16 | task cleanup-dec16 | id 20261216-152106-chore-cleanup-dec16
+User-approved cleanup done: removed six merged worktrees and branches plus backup/pike-weapon-pre-rebase (was af70112), and deleted Hakuyo-backup, deliverables-aside, astra-03-aside and Hakuyo-preview. Cleanup PR opened from chore/cleanup-dec16 (worktree cleanup-dec16), not merged; merge it with a merge commit. claude/pike-clip was left untouched; Godot not started.
