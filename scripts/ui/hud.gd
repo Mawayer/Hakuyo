@@ -8,6 +8,8 @@ const MON_COLOR := Color(0.62, 0.26, 0.95)
 const GUARD_COLOR := Color(0.55, 0.75, 0.98)
 const GUARD_BROKEN_COLOR := Color(0.85, 0.6, 0.3)
 
+var _role_name: Label
+var _skills: Label
 var _note: Label
 var _note_t := 0.0
 var hero: Hero
@@ -55,6 +57,16 @@ func _ready() -> void:
 	_dash_pip.position = Vector2(146, 84)
 	_dash_pip.size = Vector2(150, 34)
 	root.add_child(_dash_pip)
+	_role_name = Label.new()
+	_skills = Label.new()
+	for badge in [_role_name,_skills]:
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.add_theme_font_size_override("font_size",19)
+		badge.add_theme_color_override("font_outline_color",Color("241c31"))
+		badge.add_theme_constant_override("outline_size",6)
+		root.add_child(badge)
+	_role_name.position = Vector2(147,10)
+	_skills.position = Vector2(147,114)
 
 	# --- combo (right)
 	_combo_label = Label.new()
@@ -135,7 +147,7 @@ func _ready() -> void:
 		_note_t = 2.0)
 
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
-	add_sibling.call_deferred(preload("res://scripts/ui/inventory_screen.gd").new())
+	if not Game.class_preview(): add_sibling.call_deferred(preload("res://scripts/ui/inventory_screen.gd").new())
 	add_sibling.call_deferred(preload("res://scripts/ui/controls_panel.gd").new())  # H
 	_bind.call_deferred()
 	_add_stats_panel.call_deferred()
@@ -174,11 +186,36 @@ func _process(_delta: float) -> void:
 		_guard_bar.visible = shield
 		var hint := _hint_text if shield else _hint_text.replace("RMB block · E counter · ", "")
 		if not hero.is_sword():
-			hint = hint.replace("Q crescent · ", "")  # Crescent is a sword skill
+			hint = hint.replace("Q spin · ", "")  # Spin is a sword skill
+		if hero.role != Hero.Role.LEGACY:
+			var q := "Ready" if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
+			var rush := "Ready" if hero.rush_cd<=0 else "%.1fs" % hero.rush_cd
+			var color := [Color.WHITE,Color("f6dfc5"),Color("ffda88"),Hero.ICE][hero.role] as Color
+			if _role_name.get_theme_color("font_color") != color:
+				_role_name.add_theme_color_override("font_color",color)
+				_skills.add_theme_color_override("font_color",color)
+			_role_name.text = ["","01   FISTS","02   LANCER","03   SWORDSMAN"][hero.role]
+			hint = "1 Fists   ·   2 Lancer   ·   3 Swordsman     |     WASD move   ·   LMB attack   ·   H controls   ·   F3 stats   ·   T spawn"
+			match hero.role:
+				Hero.Role.FISTS:
+					_skills.text = "LMB   Right, left, rising finish"
+				Hero.Role.LANCER:
+					if hero.rush_cd <= 0.0: rush = "%.1fs OPEN" % hero.counter_window if hero.counter_window>0 else "Block first"
+					if hero.crescent_cd<=0.0 and hero.reserve.mp < hero.flow.spin_cost: q = "Low MP"
+					_skills.text = "Q  Spin   %s    E  Rush   %s    MP  %d\nRMB  Guard" % [q,rush,roundi(hero.reserve.mp)]
+				Hero.Role.SWORDSMAN:
+					var guard := "Ready" if hero.cross_block_cd <= 0 else "%.1fs" % hero.cross_block_cd
+					_skills.text = "Q  Crosscut   %s    E  Rush   %s\nRMB  Block   %s" % [q,rush,guard] + ("     LMB  RIPOSTE  %.1fs" % hero.riposte_time if hero.riposte_time>0.0 else "")
 		if _hint.text != hint:
 			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
 				Game.tuning.guard_reblock_frac)
+		var caption: String = ["SPACE  roll","SPACE  Dash","SPACE  Backstep","SPACE  Flash"][hero.role]
+		if hero.role in [Hero.Role.SWORDSMAN,Hero.Role.LANCER] and hero._dash_cd > 0:
+			caption += "   %.1fs" % (ceilf(hero._dash_cd * 10.0)*0.1)
+		if _dash_pip.caption != caption:
+			_dash_pip.caption = caption
+			_dash_pip.queue_redraw()
 		_dash_pip.cooldown = hero.dash_cooldown_frac()
 		var dead := hero.state == Hero.State.DEAD
 		if dead:
@@ -292,6 +329,7 @@ class GuardBar extends Control:
 ## Dash readiness: a capsule pip that empties when used and refills over the cooldown,
 ## with a "SPACE  roll" caption. Flashes when it becomes ready again.
 class DashPip extends Control:
+	var caption := "SPACE  roll"
 	var cooldown := 0.0  # 1 = just used, 0 = ready
 	var _flash := 0.0
 	var _was_ready := true
@@ -335,8 +373,8 @@ class DashPip extends Control:
 		if _flash > 0.0:
 			draw_rect(bar.grow(2), Color(1, 1, 1, 0.6 * _flash), false, 2.0)
 		var font := ThemeDB.fallback_font
-		draw_string_outline(font, Vector2(66, 19), "SPACE  roll", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.2, 0.1, 0.22))
-		draw_string(font, Vector2(66, 19), "SPACE  roll", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 1))
+		draw_string_outline(font, Vector2(66, 19), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.2, 0.1, 0.22))
+		draw_string(font, Vector2(66, 19), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 1))
 
 
 ## Portrait placeholder: a tiny drawn chibi face (silver hair, red scarf).

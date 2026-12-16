@@ -28,14 +28,14 @@ func _input(event: InputEvent) -> void:
 static func groups() -> Array:
 	var trial: bool = Game.crossing
 	var move: Array = [["WASD / Arrows", "Move"], ["Mouse", "Aim"], ["Space", "Roll"]]
-	var combat: Array = [[("LMB (hold)" if trial else "LMB"), "Sword combo, 3 hits (no sword: 2 punches)"],
+	var combat: Array = [[("LMB (hold)" if trial else "LMB"), "3-hit sword or fist combo, nearest frontal enemy"],
 			["RMB (hold)", "Block (needs the shield equipped)"]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"], ["F12", "Screenshot"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"]]
 	var title := "STATS"
 	combat.append(["I", "Equipment: sword, shield (the only gear switch)"])
-	combat.append(["E", "Shield Counter (%.1f s after a block)" % Game.tuning.counter_window_time])
-	combat.append(["Q", "Crescent wave (sword, costs MP)"])
+	combat.append(["E", "Jump Counter · block a hit, then slam nearby foes"])
+	combat.append(["Q", "Spin Sweep · all targets around you (sword, MP)"])
 	if trial:
 		game.append(["R", "Restart"])
 		game.append(["M", "Mute sound"])
@@ -51,6 +51,15 @@ static func groups() -> Array:
 		extra.append(["F8", "God mode"])
 		extra.append(["F9", "Respawn monsters"])
 		extra.append(["[  ]", "Move speed - / +"])
+	if Game.class_preview():
+		move[2] = ["Space","Dash / backstep / flash"]
+		combat = [["1 / 2 / 3","Fists / Lancer / Swordsman · close T first"],
+			["LMB","Single target · 3 punches / 3 thrusts / 4 cuts"],
+			["2   RMB","Hold to block · shield and guard meter"],
+			["2   Q / E","Spin Sweep / shield hit after guard"],
+			["3   Q / E","Crosscut / Rush and strike first foe"],
+			["3   RMB","Cross block · one hit, 5 s cooldown"],
+			["3   Space","Flash · perfect timing opens riposte"]]
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], [title, extra]]
 
 

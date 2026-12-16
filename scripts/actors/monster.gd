@@ -503,7 +503,7 @@ func take_hit(hit: HitInfo) -> void:
 	elif stunned > 0.0 or (committed_swipe and is_attacking() and hit.kind == &"combo"):
 		return
 	# stagger unless recently staggered (no stun-lock); finishers always stagger
-	if _stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"crescent"]:
+	if _stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin"]:
 		_stagger_time = hit.stagger
 		_set_state(State.HURT)
 	elif state == State.IDLE:

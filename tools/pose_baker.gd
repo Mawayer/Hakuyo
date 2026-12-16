@@ -142,7 +142,7 @@ func _run() -> void:
 		var loop: bool = cfg.get_value(section, "loop", false)
 		_resting = anim_name != rest_move
 		_fixed_grip = float(cfg.get_value(section, "grip", 0.0))
-		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop))
+		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop, anim_name == "counter"))
 		_resting = false
 		_fixed_grip = 0.0
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
@@ -454,11 +454,21 @@ func _pose(p: Dictionary) -> void:
 	var wf := _dir_to_sk(p.face)
 	var across := _dir_to_sk(p.get("shield_across", SHIELD_ACROSS))
 	var lb := _basis_for(shield_n_h, larm_h, wf, across - wf * across.dot(wf))
+	if _baking.begins_with("twin_"):
+		# In these sections face and shield_across drive blade and edge on the second sword.
+		lb = _basis_for(blade_h, edge_h, wf, across)
 	var hand_target := _to_sk(p.lhand) if p.has("lhand") else _to_sk(p.shield) - lb * shield_c_h
 	_ik(bone["LeftArm"], bone["LeftForeArm"], lhand, hand_target, _dir_to_sk(p.lelbow), true)
 	_untwist(bone["LeftForeArm"], lhand)
 	_set_global_basis(lhand, lb)
 	_share_twist(bone["LeftForeArm"], lhand)
+	# World-up lift and an unwrapped turn on the solved body preserve the hand targets.
+	var yaw := deg_to_rad(float(p.get("yaw", 0.0)))
+	if not is_zero_approx(yaw):
+		_rot_global(hips, Quaternion(up, yaw))
+	var rise := float(p.get("lift", 0.0))
+	if rise != 0.0:
+		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) + sk.global_basis.inverse() * Vector3.UP * rise)
 	if _recording:
 		_memo.append([p.hand, (p.blade as Vector3).normalized(), best, _last_roll.duplicate()])
 
@@ -478,7 +488,7 @@ func _resolve(keys: Array) -> Array:
 	for k in keys.size():
 		var src: Dictionary = keys[k]
 		var r := {}
-		for f in ["hand", "blade", "edge", "elbow", "shield", "face", "lelbow", "drop", "step", "twist", "lean", "head",
+		for f in ["hand", "blade", "edge", "elbow", "shield", "face", "lelbow", "drop", "step", "twist", "lean", "head", "yaw", "lift",
 				"lfoot", "rfoot", "shield_across", "lhand"]:
 			var v: Variant = src.get(f, null)
 			if typeof(v) == TYPE_STRING and v == "base":
@@ -492,7 +502,7 @@ func _resolve(keys: Array) -> Array:
 			if v == null:
 				# body offsets the base pose doesn't have are zero there; without this the
 				# first key lacked them and they jumped in at the second key (a pop)
-				if f in ["drop", "step", "twist", "lean", "head"]:
+				if f in ["drop", "step", "twist", "lean", "head", "yaw", "lift"]:
 					v = 0.0
 				elif f in ["lfoot", "rfoot"]:
 					v = Vector3.ZERO
@@ -522,7 +532,7 @@ func _resolve(keys: Array) -> Array:
 ## then cover the whole way in the last segment: the shield crossed from the hip to the
 ## front tuck in 30 ms.) Blade and edge are always held: they go with the grip.
 func _fill_between(src: Array, out: Array) -> void:
-	for f in ["hand", "elbow", "shield", "face", "lelbow", "drop", "step", "twist", "lean", "head",
+	for f in ["hand", "elbow", "shield", "face", "lelbow", "drop", "step", "twist", "lean", "head", "yaw", "lift",
 			"lfoot", "rfoot", "shield_across", "lhand"]:
 		var i := 0
 		for k in range(1, out.size()):
@@ -610,7 +620,7 @@ func _clear_min(k: String, d: float, t: float) -> void:
 ## Clearance of the posed frame at clip time t (world space; the hero stands at the origin).
 func _check_clear(t: float) -> void:
 	var bw := vis.blade_world()
-	var sd := vis.shield_disc()
+	var sd := vis.shield_disc() if not _baking.begins_with("twin_") and _baking != "bare_dash" else []
 	var xf := sk.global_transform
 	var grip := xf * _g(bone["RightHand"]).origin
 	var fore := xf * _g(bone["RightForeArm"]).origin
@@ -620,6 +630,18 @@ func _check_clear(t: float) -> void:
 	var hr := ha.distance_to(hb) * 0.5
 	var hips := xf * _g(bone["Hips"]).origin
 	var chest := xf * _g(bone["Spine"]).origin
+	if _baking.begins_with("twin_"):
+		var holder := vis.weapon_holder.transform
+		holder.basis = holder.basis.scaled(Vector3.ONE * 0.8)
+		for side in ["LeftHand","RightHand"]:
+			if side == "LeftHand": holder.origin.x = 0.0342 / absf(xf.basis.get_scale().x)
+			else: holder.origin = vis.weapon_holder.transform.origin
+			var tx := xf * _g(bone[side]) * holder
+			var a := tx * vis.blade_base_local
+			var b := tx * vis.blade_tip_local
+			_clear_min(side+"-face",Hitbox.seg_seg_dist(a,b,hc,hc)-hr,t)
+			_clear_min("tip-floor",b.y,t)
+		return
 	if bw.size() == 2:
 		_clear_min("blade-head", Hitbox.seg_seg_dist(bw[0], bw[1], hc, hc) - hr, t)
 		_clear_min("blade-body", Hitbox.seg_seg_dist(bw[0], bw[1], hips, chest) - TORSO_R, t)
@@ -634,7 +656,7 @@ func _check_clear(t: float) -> void:
 
 func _clear_report(anim_name: String) -> void:
 	var parts := []
-	for k in ["sword-shield", "arm-shield", "blade-head", "blade-body", "shield-head", "shield-body",
+	for k in ["LeftHand-face","RightHand-face","tip-floor","sword-shield", "arm-shield", "blade-head", "blade-body", "shield-head", "shield-body",
 			"lefthand-head", "righthand-head", "buckler-head", "shield-disc-head"]:
 		if _clear.has(k):
 			parts.append("%s %+.3f@%.3f" % [k, _clear[k][0], _clear[k][1]])
@@ -773,7 +795,10 @@ func _bake_clip(cfg: ConfigFile, section: String) -> Animation:
 		_clear = saved
 		for n in bones_held:
 			var b: int = bone[n]
-			sk.set_bone_pose_rotation(b, sk.get_bone_pose_rotation(b).slerp(held[n], w))
+			var weight := w
+			if cfg.has_section_key(section, "relax"):
+				weight *= 1.0 if both and n in ["RightHand","LeftHand"] else (0.85 if n == "LeftHand" else float(cfg.get_value(section, "relax")))
+			sk.set_bone_pose_rotation(b, sk.get_bone_pose_rotation(b).slerp(held[n], weight))
 		_check_hands(t)
 		if both:
 			_check_clear(t)  # the sword is in the hand for this one
@@ -814,7 +839,22 @@ func _check_hands(t: float) -> void:
 		_clear_min("shield-disc-head", Hitbox.point_disc_dist(hc, sd[0], sd[1], sd[2]) - hr, t)
 
 
-func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
+func _shield_probe(f: int) -> void:
+	var holder := vis._shield_holder
+	var xf := sk.global_transform * sk.get_bone_global_pose(vis._shield_bone) * holder.transform
+	var low := Vector3.UP * 10.0
+	var reach := 0.0
+	for mi: MeshInstance3D in holder.find_children("*","MeshInstance3D",true,false):
+		var tx := xf * holder.global_transform.affine_inverse() * mi.global_transform
+		for i in mi.mesh.get_surface_count():
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			for v in verts:
+				var pt := _to_actor_w(tx * v)
+				if pt.y < low.y: low = pt
+				reach = maxf(reach,pt.z)
+	print("[rim] ",f," ",low," forward ",reach, " center ",_to_actor_w(vis.shield_disc()[0]))
+
+func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := false) -> Animation:
 	var keys := _resolve(raw_keys)
 	var feet := []
 	if not raw_feet.is_empty():
@@ -842,6 +882,29 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
 	var pos_tr := anim.add_track(Animation.TYPE_POSITION_3D)
 	anim.track_set_path(pos_tr, NodePath(_track_prefix + "Hips"))
 	var frames := int(ceil(length * FPS))
+	# Solve the hands at authored beats. Interpolate the resulting joint rotations
+	# across fast changes of elbow plane instead of rolling the wrist at a singularity.
+	var arm_keys := {}
+	if _baking.begins_with("twin_") or _baking.begins_with("knight_jab") or _baking in ["knight_spin","knight_impact"]:
+		for key in keys:
+			_pose(key)
+			for n in ["LeftArm","LeftForeArm","LeftHand","RightArm","RightForeArm","RightHand"]:
+				var idx: int = bone[n]
+				if not arm_keys.has(idx): arm_keys[idx] = []
+				arm_keys[idx].append(sk.get_bone_pose_rotation(idx))
+		for idx in arm_keys:
+			var rotations: Array[Quaternion] = []
+			var j := 0
+			for f in frames + 1:
+				var time := minf(f / float(FPS),length)
+				while j < keys.size()-2 and time > float(keys[j+1].t): j += 1
+				var u := inverse_lerp(float(keys[j].t),float(keys[j+1].t),time)
+				rotations.append(arm_keys[idx][j].slerp(arm_keys[idx][j+1],u))
+			for pass_id in (12 if _baking in ["twin_rush","twin_impact"] else 6 if _baking in ["twin_cut2","twin_cut3","twin_riposte","twin_dodge"] else 3):
+				var prior := rotations.duplicate()
+				for f in range(1,frames):
+					rotations[f] = prior[f].slerp(prior[f-1].slerp(prior[f+1],0.5),0.46)
+			arm_keys[idx] = rotations
 	for f in frames + 1:
 		var t := minf(float(f) / FPS, length)
 		var p := _sample(keys, t)
@@ -852,9 +915,13 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
 		_recording = true
 		_pose(p)
 		_recording = false
+		for idx in arm_keys:
+			sk.set_bone_pose_rotation(idx, arm_keys[idx][f])
 		_check_flip(t)
 		_check_joints(t)
 		_check_clear(t)
+		if check_rim and "--verify" in OS.get_cmdline_user_args() and vis._shield_holder:
+			_shield_probe(f)
 		for i in tracks:
 			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
 		anim.position_track_insert_key(pos_tr, t, sk.get_bone_pose_position(hips))
