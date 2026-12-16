@@ -137,7 +137,7 @@ How the jog works: legs blend from idle to walk to run with speed. At top speed 
 Combat arena only. The left column is the hero, the right one the enemy (pick one, or "Apply edits to all"), with the performance lines above it. The game keeps running: clicks on a panel belong to it, clicks elsewhere attack and block.
 
 - **Readouts:** HP, guard meter, state and clip, block, attack / Defense, and the last hit taken and dealt (raw, after Defense, what reached HP or the guard meter, crit, blocked).
-- **Hero:** HP, max HP, attack scale, attack speed (a multiplier on swing and combo speed), Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed, **Counter window** (how long after a blocked hit E can counter; default 1.8 s; hidden in the class arena).
+- **Hero:** HP, max HP, attack scale, attack speed (a multiplier on swing and combo speed), Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed.
 - **Enemy:** HP, max HP, attack, Defense, Crit Rate, Crit Damage, move speed; respawn and passive buttons.
 - **Session only:** nothing is written to `config/tuning.tres`. Edits survive a restart and F6, and are gone when the game closes. **Reset Defaults** goes back to the tuning values.
 - While the Movement Lab (F1) is open, the enemy column is hidden so the two don't overlap.

@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Movement Lab (F1): tune the hero's movement and combat live while running around.
-## Two tabs: Movement (speed, jog, dash) and Combat (attack set, combo clips, attack
-## speed, combat stance, block and combat idle clips).
+## Two tabs: Movement (speed, jog, dash and the dodge clip) and Combat (attack speeds and
+## combat stance).
 ## Sliders and pickers write straight into Game.tuning, so every change is felt at
 ## once. While the lab is open the monster is passive; clicks on the panel belong to it,
 ## clicks elsewhere attack / block as usual. WASD and Space still move and dash the hero.

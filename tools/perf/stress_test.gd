@@ -80,6 +80,7 @@ func _run() -> void:
 		main.add_child(v)
 
 	_bot = load("res://scripts/core/benchmark.gd").new()
+	_bot.set("keep_class", true)
 	root.add_child(_bot)
 	physics_frame.connect(_aim_at_nearest)
 

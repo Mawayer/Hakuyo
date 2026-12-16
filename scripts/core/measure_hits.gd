@@ -415,7 +415,8 @@ func _pose_shots(hero: Hero, monster: Monster, dir: String) -> void:
 	for j in jobs:
 		# guard_*: the unarmed set (bare fists, no buckler)
 		var unarmed := String(j[0]).begins_with("guard")
-		_hold_weapon(hero, unarmed)
+		var armed := StringName(_arg("--pose-weapon=")) if _arg("--pose-weapon=") != "" else &"prop_sword"
+		_hold_weapon(hero, unarmed, armed)
 		hero.facing_yaw = deg_to_rad(float(j[1]))
 		hero.rotation.y = hero.facing_yaw
 		vis.set_weapon_drawn(j[2])
@@ -506,11 +507,11 @@ func _hand_shots(hero: Hero, monster: Monster, dir: String) -> void:
 	cam.queue_free()
 
 
-## Unarmed stances are the Wanderer's; the rest the Guardian's with the sword (see _run).
-func _hold_weapon(hero: Hero, unarmed: bool) -> void:
+## Unarmed stances are the Wanderer's; the rest the Guardian's with `weapon` (see _run).
+func _hold_weapon(hero: Hero, unarmed: bool, weapon := &"prop_sword") -> void:
 	hero.switch_class(Hero.Role.FISTS if unarmed else Hero.Role.LANCER)
 	if not unarmed:
-		hero.visual.set_weapon(&"prop_sword")
+		hero.visual.set_weapon(weapon)
 
 
 ## Close-ups of the hero standing in each idle clip (for comparing idles).
