@@ -39,8 +39,8 @@ WASD / Arrows  Move
 Mouse          Aim at the target's feet
 Hold LMB       Chain 3-hit sword combo (close hits restore MP)
 Hold RMB       Guard frontal violet swipes (needs the shield equipped)
-E              Shield Counter (available 1.8 s after blocking, F3 "Counter
-               window" tunes it; steps in & stuns)
+E              Aegis Reversal (within 1.8 s of a blocked hit: jump and slam the
+               shield down; stuns foes around you)
 Q              Crescent ranged wave (costs MP; roll before release to cancel free)
 Space          Roll (use to escape red unblockable toll circles)
 I              Equipment screen (sword required for Q, shield required for E)
