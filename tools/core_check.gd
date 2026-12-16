@@ -996,17 +996,28 @@ func _attack_tests(hero: Hero) -> void:
 			await _tap(&"attack")
 			if moving:
 				Input.action_press(&"move_right")
+			var left_at := -1.0 # hit 3's time when the hero left it
 			for k in int(4.0 * tps):
 				await get_tree().physics_frame
 				if hero.state == Hero.State.ATTACK:
 					var i := hero.combo_index
 					seen[i] = true
-					# pressed before the chain window: it must be kept until the window opens
-					if i < 2 and not tapped.has(i) and hero.state_time >= maxf(hero.attack_times(i)[1] - 0.15, 0.0):
+					if i == 2:
+						left_at = hero.state_time
+					# standing: pressed before the chain window, so it must be kept until it opens.
+					# Walking: pressed late, so the window has to be still open with the key held
+					var at := hero.attack_times(i)
+					# (the left jab lets a walker go the moment it can chain: no late window there)
+					var from := at[1] + (0.04 if moving and at[2] > at[1] + 0.07 else -0.15)
+					if i < 2 and not tapped.has(i) and hero.state_time >= maxf(from, 0.0):
 						tapped[i] = true
 						await _tap(&"attack")
 				elif seen.size() == 3:
 					break
+			if moving:
+				var third := hero.attack_times(2) # [hit, chain, move cancel, end]
+				_check(hero.state == Hero.State.MOVE and third[2] < third[3] - 0.02 and absf(left_at - third[2]) < 0.03,
+						"%s: with a move key held hit 3 lets go early (left at %.2f s, move cancel %.2f, end %.2f)" % [who, left_at, third[2], third[3]])
 			Input.action_release(&"move_right")
 			_check(seen.size() == 3 and monster.hp < hp0, "%s: clicks chain all three hits%s (saw %s)" % [who, " with a move key held" if moving else "", seen.keys()])
 			await _seconds(1.0)
