@@ -816,6 +816,22 @@ func _panel_checks() -> void:
 	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[0][1]:
 		keys.append(row[0])
 	_assert(keys.count("F10") == 1 and keys.count("Space") == 1, "H panel lists F10 and Space once each " + str(keys))
+	# the F3 readout names what the hero does, never a state or clip id
+	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+	var was_role := h.role
+	var leaks := []
+	for role: int in [1, 2, 3]:
+		h.switch_class(role)
+		for state: int in Hero.State.values():
+			h.state = state as Hero.State
+			for clip: StringName in [&"", &"knight_aegis", &"twin_cross"]:
+				if clip != &"": h.visual.play(clip)
+				var text: String = panel._hero_text()
+				for id in ["knight_", "twin_", "RUSH", "CROSS", "COUNTER", "CRESCENT", "MOVE |", "Lancer", "Swordsman"]:
+					if text.contains(id) and not leaks.has(id): leaks.append(id)
+	h.switch_class(was_role)
+	h._enter_move()
+	_assert(leaks.is_empty(), "F3 readout shows no internal names " + str(leaks))
 
 func _crossing_panel_check() -> void:
 	var was := Game.crossing

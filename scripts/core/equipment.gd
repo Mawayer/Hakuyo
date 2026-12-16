@@ -10,7 +10,7 @@ const SWORD := &"item_t1_weapon_sword"
 const PIKE := &"item_t1_weapon_pike"
 const BUCKLER := &"item_t1_shield_buckler"
 const SLOT_OF := {SWORD: WEAPON, PIKE: WEAPON, BUCKLER: SHIELD}
-const NAMES := {SWORD: "Sword", PIKE: "Pike", BUCKLER: "Buckler"}
+const NAMES := {SWORD: "Sword", PIKE: "Guardian's Pike", BUCKLER: "Kite Shield"}
 ## Each weapon's prop section in config/assets.cfg (its model, grip, blade and back position).
 const PROP_OF := {SWORD: &"prop_sword", PIKE: &"prop_pike"}
 
