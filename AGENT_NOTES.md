@@ -732,3 +732,6 @@ Reviewer (claude/review-prs-47-49): PR 48 ready (merge commit), PR 49 ready afte
 
 ### [CLOSED] decision | 2026-12-16 19:12 | master | task master | id 20261216-191203-master
 The user told Claude to merge PRs #48 (merge commit, 80fc954), #49 (squash, a0a40a5, after its check passed on main) and #50 (squash, 752db31). Main folder pulled; test-quick, test-core, test-ci and class-names worktrees and branches removed locally and on GitHub. No open PRs.
+
+### [CLOSED] status | 2026-12-16 19:21 | master | task master | id 20261216-192116-master
+PRs 48-50 merged. PR 51 (tooling: Godot lock, seeded worktrees, cleanup, note archive, decisions log) ready for review by another session: https://github.com/Mawayer/Hakuyo/pull/51. CI green. Not merged. Godot is free.
