@@ -40,8 +40,7 @@ func class_mode() -> bool:
 	if crossing or legacy:
 		return false
 	for arg in OS.get_cmdline_user_args():
-		if arg in ["--legacy", "--autotest", "--qa", "--lab", "--bake-moves", "--measure-hits", "--gait-check",
-				"--benchmark", "--autopilot"]:
+		if arg in ["--legacy", "--autotest", "--qa", "--lab"]:
 			return false
 	return true
 

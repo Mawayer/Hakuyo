@@ -37,6 +37,8 @@ var _frames := PackedFloat32Array()
 var _count := 0
 var _peak_draws := 0
 var _peak_tris := 0
+## Set by a tool that picked the class itself (stress_test.gd --class=).
+var keep_class := false
 var _last_us := 0
 var _report := []
 
@@ -81,6 +83,9 @@ func _bind() -> bool:
 		_rig = get_tree().get_first_node_in_group("camera_rig")
 		if _hero:
 			_hero.aim_override_on = true
+			# the autopilot blocks, so in the arena it plays the Guardian (unless a tool picked a class)
+			if _hero.role == Hero.Role.FISTS and not keep_class:
+				_hero.switch_class(Hero.Role.LANCER)
 	return _hero != null and _monster != null and _rig != null
 
 
