@@ -647,3 +647,6 @@ PR #42 https://github.com/Mawayer/Hakuyo/pull/42 : reviewed ready to merge at 8a
 
 ### [CLOSED] decision | 2026-12-16 15:03 | master | task master | id 20261216-150345-master
 The user told Claude to merge PR #42; squash-merged into main as 467eb79 and the main folder fast-forwarded. The four review nits are left for later. Branch fix/qa-e402c2a-gaps and its worktree are still there.
+
+### [CLOSED] status | 2026-12-16 15:17 | master | task master | id 20261216-151742-master
+Started claude/pike-clip (apply Astra 08 pike patch: hero_moves.cfg, moves.res). Next: claude/playtest-16 (Lior's Dec 16 gameplay notes). One Godot at a time.
