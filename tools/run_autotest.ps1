@@ -48,7 +48,7 @@ if (-not $godot) {
 function Test-ImportCurrent {
     param([string]$Root)
     if (-not (Test-Path (Join-Path $Root '.godot'))) { return 'no .godot cache' }
-    $skip = '\\(\.godot|\.git|assets\\_scratch|assets\\_rejected)\\'
+    $skip = '[\\/](\.godot|\.git|assets[\\/]_scratch|assets[\\/]_rejected)[\\/]'
     $imports = Get-ChildItem -Path $Root -Recurse -Filter '*.import' -File -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch $skip }
     foreach ($f in $imports) {
