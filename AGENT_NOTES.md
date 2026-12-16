@@ -720,3 +720,6 @@ PR 47 merged. PR 48 fixed per review (core 207/0) and retargeted to main; PR 49 
 
 ### [CLOSED] status | 2026-12-16 18:13 | master | task master | id 20261216-181352-master
 Ready for review by another session: PR 48 (fixed, on main), PR 49 (updated, CI green; merge after 48), PR 50 (new display names Wanderer/Guardian/Duelist). Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-16 18:28 | master | task master | id 20261216-182842-master
+Reviewer (claude/review-prs-47-49): PR 48 changes needed, two small (move_cancel check lost in core_check; models pass can still hang). PR 49 ready after 48. PR 50 changes needed (F3 readout shows old state/clip ids; PLAYTEST.txt, README.md:108, design doc:202 still use old names). Reviews posted on the PRs. Nothing merged or deleted. Godot is free.
