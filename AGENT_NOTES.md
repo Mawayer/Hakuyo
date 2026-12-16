@@ -603,3 +603,6 @@ PR #41: review must-fix (H panel F10 row) pushed. Autotest 364 passed, class che
 
 ### [CLOSED] status | 2026-12-16 12:47 | claude/playtest-07 | task playtest-07 | id 20261216-124753-claude-playtest-07
 Reviewer (claude/review-pr41, posted from the playtest-07 folder): PR #41 at 0634e90, must-fix resolved, class checks 167/0. Ready to merge after Lior's playtest. Not merged, nothing pushed to the branch.
+
+### [CLOSED] decision | 2026-12-16 13:06 | master | task master | id 20261216-130614-master
+The user (Lior) playtested PR #41 and told the reviewer session (review-pr41) to merge it. Squash-merged as e402c2a. Main folder pulled and imported; the game starts with no errors. The committed brief07 deliverables replaced the untracked local copies. Open nice-to-haves are in the PR review. Branch claude/playtest-07 and its worktree are still there.
