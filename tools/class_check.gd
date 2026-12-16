@@ -167,6 +167,7 @@ func _run() -> void:
 	_panel_checks()
 	await _hitstop_checks()
 	await _empty_arc_checks()
+	await _cross_feel_checks()
 	_tool_checks()
 	await _cover_tests()
 	await _switch_checks()
@@ -644,6 +645,28 @@ func _empty_arc_checks() -> void:
 		await _ticks(1)
 		if h._special.mode == &"cross" and h._special.age > 0.32 and h._special.mesh.get_surface_count() == 0: late += 1
 	_assert(drew and late > 0 and h._special.second_age < 0.0, "an interrupted Crosscut draws, then ends on empty frames " + str(late))
+
+## Each Crosscut cut freezes and shakes with its own values (the second is the heavier one).
+func _cross_feel_checks() -> void:
+	await _place(true, false, [Vector3(0,0,-1.0)])
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	TimeManager.clear_all()
+	rig.trauma = 0.0
+	Input.action_press("crescent")
+	var stops := [] # seconds of each new hit-stop request
+	var shakes := []
+	var last := -1
+	for i in 120:
+		await get_tree().physics_frame
+		if i == 2: Input.action_release("crescent")
+		var r: Dictionary = TimeManager._requests.get(&"hitstop", {})
+		if not r.is_empty() and r.until_us != last:
+			last = r.until_us
+			stops.append((r.until_us - Time.get_ticks_usec()) / 1000000.0)
+			shakes.append(rig.trauma / Game.tuning.shake_scale)
+	_assert(samples == {0:2} and stops.size() == 2 and stops[0] <= 0.025 and stops[1] > 0.035,
+			"Crosscut: each cut has its own hit-stop %s %s" % [samples, stops])
+	_assert(shakes.size() == 2 and shakes[0] <= 0.12 and shakes[1] > 0.2, "Crosscut: each cut has its own shake " + str(shakes))
 
 func _tool_checks() -> void:
 	Game.legacy = true

@@ -1010,8 +1010,8 @@ func _radial(slam: bool, angle: float) -> void:
 		_feel_cast(hit)
 
 
-## Hit feel for an area skill: shake and zoom punch once per cast, and one hit-stop, from the
-## first target that survives its hit (a kill pauses nothing).
+## Hit feel for an area strike: shake and zoom punch once per strike (a cast, or each Crosscut
+## cut), and one hit-stop, from the first target that survives it (a kill pauses nothing).
 func _feel_cast(hit: HitInfo) -> void:
 	if not _felt:
 		_felt = true
@@ -2252,6 +2252,8 @@ func _draw_twin_trails(right: bool,left: bool) -> void:
 func _twin_strike(second: bool) -> void:
 	Sfx.play(&"swing_heavy" if second else &"swing")
 	_special.cross_cut(global_position,_cast_direction,second)
+	_felt = false # each of the two cuts has its own shake and hit-stop
+	_stopped = false
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
 		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.42,106.0): continue
