@@ -738,3 +738,6 @@ PRs 48-50 merged. PR 51 (tooling: Godot lock, seeded worktrees, cleanup, note ar
 
 ### [CLOSED] status | 2026-12-16 19:25 | master | task master | id 20261216-192500-master
 Reviewer (claude/review-pr51): PR 51 changes needed: cleanup_merged.ps1 counts a PR merged into a non-main branch as merged and would delete it. Lock and note archive checked fine. Review posted on the PR. Nothing merged or deleted. Godot is free.
+
+### [CLOSED] status | 2026-12-16 19:37 | master | task master | id 20261216-193725-master
+PR 51 review fix pushed (cleanup counts a PR as merged only when its merge commit is in main), CI green. Ready for re-review. Not merged. Godot is free.
