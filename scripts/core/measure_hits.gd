@@ -58,6 +58,12 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	monster.passive = true
+	# the Guardian with the full-size sword in place of the pike: the sword clips, the punches and
+	# the shield are all there (the Duelist's twin blades are drawn smaller)
+	hero.switch_class(Hero.Role.LANCER)
+	hero.visual.set_weapon(&"prop_sword")
+	for i in 3:
+		await get_tree().process_frame
 	if _arg("--idle-shots=") != "":
 		await _idle_shots(hero, monster, _arg("--idle-shots="))
 		get_tree().quit(0)

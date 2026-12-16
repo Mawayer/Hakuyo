@@ -81,6 +81,9 @@ func _bind() -> bool:
 		_rig = get_tree().get_first_node_in_group("camera_rig")
 		if _hero:
 			_hero.aim_override_on = true
+			# the autopilot blocks, so in the arena it plays the Guardian (unless a tool picked a class)
+			if _hero.role == Hero.Role.FISTS:
+				_hero.switch_class(Hero.Role.LANCER)
 	return _hero != null and _monster != null and _rig != null
 
 
