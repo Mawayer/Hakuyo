@@ -567,3 +567,6 @@ Reviewed PR #40 (brief 06) at d450169: ready to merge, no must-fixes. Autotests 
 
 ### [CLOSED] decision | 2026-12-16 09:44 | claude/review-pr40 | task merge-pr40 | id 20261216-094435-claude-review-pr40
 The user (Lior) decided: keep brief 06/04 combat changes in the Crossing and --legacy as they are, and told this session to merge PR #40. Merged as d6989d3; main folder pulled and imported, run_game.bat starts cleanly. PR #39 (pike) now needs a rebase, --bake-moves and --measure-hits before it merges. Old untracked 04/06 copies (with their evidence logs) are in C:\AI PROJECTS 2027\deliverables-aside.
+
+### [CLOSED] status | 2026-12-16 10:07 | master | task master | id 20261216-100729-master
+claude/pike-weapon (PR #39): rebased on main after #40. The pike now becomes the Lancer's weapon (knight_* moves baked with the pike); #39's separate I-screen pike combo, pike guard and pike run are dropped as duplicates of #40's Lancer. Re-baking, measuring and testing next; Godot runs wait while Lior plays.
