@@ -697,3 +697,6 @@ Key findings:
 
 ### [CLOSED] status | 2026-12-16 17:27 | master | task master | id 20261216-172716-master
 Started the test audit plan (Lior's OK): claude/test-quick (PR 1: headless class check, quick check), then core check, then CI. One Godot at a time.
+
+### [CLOSED] status | 2026-12-16 17:46 | master | task master | id 20261216-174657-master
+Test audit plan applied, ready for review by another session, merge in order: PR 47 (headless class check, quick check), PR 48 (core + window checks replace the legacy autotest), PR 49 (CI, green). Full run is now class 207/0, core 162/0, view 27/0. Not merged, nothing deleted. Godot is free.
