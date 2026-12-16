@@ -614,3 +614,6 @@ Results: **18/19 checklist PASS** (`PT-01`–`PT-18`, with `PT-16` code-verified
 
 ### [CLOSED] status | 2026-12-16 13:30 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-133003-fix-qa-e402c2a-gaps
 Started fix/qa-e402c2a-gaps (Neon QA Part 3 code gaps): hero.gd, fx.gd, monster.gd, special_arcs.gd, class_check.gd, stress_test.gd, arena_stats_panel.gd, ledger.gd, README.md. One Godot at a time.
+
+### [CLOSED] status | 2026-12-16 13:50 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-135034-fix-qa-e402c2a-gaps
+fix/qa-e402c2a-gaps: PR https://github.com/Mawayer/Hakuyo/pull/42 ready for review (Neon QA Part 3 code gaps). Autotest 364 passed, class checks 181/0. Not merged. Godot is free.
