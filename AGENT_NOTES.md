@@ -674,3 +674,6 @@ Reviewer (Claude /code-review): PR #44 at 80533b8 reviewed, review posted on the
 
 ### [CLOSED] status | 2026-12-16 16:17 | master | task master | id 20261216-161748-master
 Reviewer (claude/review-prs-44-46): PR 44 ready to merge; PR 46 ready to merge after 44; PR 45 changes needed (guard-broken Lancer thrust in hero.gd, H panel still says Single target). Reviews posted on the PRs. Nothing merged or pushed to the branches. Godot is free.
+
+### [CLOSED] decision | 2026-12-16 16:23 | master | task master | id 20261216-162311-master
+The user told Claude to merge PR #44 (merge commit, 9211310) and PR #46 (squash, 967f277), waiving the rebase. Main folder pulled; old untracked 08 and 09 copies, with their verification folders, moved to Hakuyo-wt\deliverables-aside. pike-clip and twin-run-arms worktrees and branches removed. PR #45 untouched, still needs its two fixes.
