@@ -4,14 +4,20 @@ Two ways to play, one project
 Launch
 ------
 - Combat arena (default, the full QA test room): run_game.bat
-  Every skill (combo, roll, block, Q Crescent, E Shield Counter), all gear on
-  the I screen (take the sword off to fight with fists: 2 punches, right then
-  left), and the T spawner with every monster type in chosen counts.
+  Three classes on 1 / 2 / 3 (below), and the T spawner with every monster type
+  in chosen counts. The older sword-and-buckler hero with the I screen:
+  run_game.bat -- --legacy
 - The Unwritten Crossing (standalone dusk-ferry trial, set aside since the
   Dec 15 playtest, no launcher of its own): run_game.bat -- --crossing
 - The Crossing starts windowed on Low (0.75 3D scale, native 1080p HUD). Press F4
   to compare Medium (1.0 3D scale + character outlines) or F11 for fullscreen.
 - If you switch windows, press Esc to resume.
+
+Arena classes (Astra brief 06): what to try
+- 1 / 2 / 3 switch Fists / Lancer / Swordsman. Press H for each class's keys.
+- Swordsman: Space twice (two roll charges, pips under the HP bar), then R.
+- Lancer: hold RMB to take a hit, then Q within 1.8 s; try E at a wall.
+- Run with swords while enemies are near, then walk until they are sheathed.
 
 Combat flow pass (Astra brief 03): what to try in the arena
 - Tap LMB twice quickly, right after the first click: you always get two swings
@@ -33,8 +39,8 @@ WASD / Arrows  Move
 Mouse          Aim at the target's feet
 Hold LMB       Chain 3-hit sword combo (close hits restore MP)
 Hold RMB       Guard frontal violet swipes (needs the shield equipped)
-E              Shield Counter (available 1.8 s after blocking, F3 "Counter
-               window" tunes it; steps in & stuns)
+E              Aegis Reversal (within 1.8 s of a blocked hit: jump and slam the
+               shield down; stuns foes around you)
 Q              Crescent ranged wave (costs MP; roll before release to cancel free)
 Space          Roll (use to escape red unblockable toll circles)
 I              Equipment screen (sword required for Q, shield required for E)

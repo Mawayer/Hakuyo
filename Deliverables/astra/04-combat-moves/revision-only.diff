@@ -1,0 +1,771 @@
+--- a/tools/pose_baker.gd
++++ b/tools/pose_baker.gd
+@@ -142,7 +142,7 @@
+ 		var loop: bool = cfg.get_value(section, "loop", false)
+ 		_resting = anim_name != rest_move
+ 		_fixed_grip = float(cfg.get_value(section, "grip", 0.0))
+-		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop))
++		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop, anim_name == "counter"))
+ 		_resting = false
+ 		_fixed_grip = 0.0
+ 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
+@@ -824,7 +824,22 @@
+ 		_clear_min("shield-disc-head", Hitbox.point_disc_dist(hc, sd[0], sd[1], sd[2]) - hr, t)
+ 
+ 
+-func _bake(raw_keys: Array, raw_feet: Array = [], loop := false) -> Animation:
++func _shield_probe(f: int) -> void:
++	var holder := vis._shield_holder
++	var xf := sk.global_transform * sk.get_bone_global_pose(vis._shield_bone) * holder.transform
++	var low := Vector3.UP * 10.0
++	var reach := 0.0
++	for mi: MeshInstance3D in holder.find_children("*","MeshInstance3D",true,false):
++		var tx := xf * holder.global_transform.affine_inverse() * mi.global_transform
++		for i in mi.mesh.get_surface_count():
++			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
++			for v in verts:
++				var pt := _to_actor_w(tx * v)
++				if pt.y < low.y: low = pt
++				reach = maxf(reach,pt.z)
++	print("[rim] ",f," ",low," forward ",reach, " center ",_to_actor_w(vis.shield_disc()[0]))
++
++func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := false) -> Animation:
+ 	var keys := _resolve(raw_keys)
+ 	var feet := []
+ 	if not raw_feet.is_empty():
+@@ -865,6 +880,8 @@
+ 		_check_flip(t)
+ 		_check_joints(t)
+ 		_check_clear(t)
++		if check_rim and "--verify" in OS.get_cmdline_user_args() and vis._shield_holder:
++			_shield_probe(f)
+ 		for i in tracks:
+ 			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
+ 		anim.position_track_insert_key(pos_tr, t, sk.get_bone_pose_position(hips))
+--- a/config/hero_moves.cfg
++++ b/config/hero_moves.cfg
+@@ -294,23 +294,23 @@
+ {"t": 0.7833333, "lfoot": Vector3(0, 0, 0), "rfoot": Vector3(0, 0, 0)}
+ ]
+ 
+-; Aegis Reversal. Keep the catch low, spring from the shield, buckle on landing at frame 31.
++; Aegis Reversal. Raise the shield, drive its rim down at frame 31 and compress behind it.
+ [move_counter]
+ grip=1
+ keys=[
+ {"t": 0.000, "ease": "inout", "hand": Vector3(0.229, 0.384, 0.023), "blade": Vector3(0.43, 0.17, 0.887), "edge": Vector3(0.08, -0.985, 0.15), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -19.0, "lean": 10.5, "drop": 0.076, "shield": Vector3(-0.014, 0.49, 0.34), "face": Vector3(-0.025, 0.028, 1), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
+-{"t": 0.065, "ease": "out", "hand": Vector3(0.234, 0.356, 0.006), "blade": Vector3(0.43, 0.17, 0.887), "edge": Vector3(0.08, -0.985, 0.15), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -23.0, "lean": 13.0, "drop": 0.095, "shield": Vector3(-0.026, 0.466, 0.316), "face": Vector3(-0.04, 0.07, 1), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
+-{"t": 0.1166667, "ease": "inout", "hand": Vector3(0.226, 0.336, -0.008), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -29.0, "lean": 16.0, "drop": 0.114, "shield": Vector3(-0.045, 0.43, 0.31), "face": Vector3(-0.07, 0.15, 0.985), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
+-{"t": 0.185, "ease": "in", "hand": Vector3(0.242, 0.435, -0.02), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -22.0, "lean": 4.0, "drop": 0.035, "shield": Vector3(-0.083, 0.511, 0.29), "face": Vector3(-0.135, 0.26, 0.96), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.146},
+-{"t": 0.280, "ease": "linear", "hand": Vector3(0.239, 0.496, -0.048), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -10.0, "lean": -7.0, "drop": 0.064, "shield": Vector3(-0.16, 0.514, 0.25), "face": Vector3(-0.37, 0.12, 0.91), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.414},
+-{"t": 0.3416667, "ease": "out", "hand": Vector3(0.265, 0.474, -0.043), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -4.0, "lean": -8.0, "drop": 0.083, "shield": Vector3(-0.197, 0.498, 0.23), "face": Vector3(-0.458, 0.01, 0.89), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.473},
+-{"t": 0.390, "ease": "in", "hand": Vector3(0.275, 0.45, -0.015), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -13.0, "lean": 2.0, "drop": 0.082, "shield": Vector3(-0.156, 0.514, 0.251), "face": Vector3(-0.347, -0.24, 0.9), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.435},
+-{"t": 0.465, "ease": "linear", "hand": Vector3(0.253, 0.409, 0.002), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -26.0, "lean": 17.0, "drop": 0.039, "shield": Vector3(-0.098, 0.404, 0.306), "face": Vector3(-0.235, -0.51, 0.835), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.194},
+-{"t": 0.5166667, "ease": "linear", "hand": Vector3(0.226, 0.309, -0.013), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -31.0, "lean": 27.0, "drop": 0.127, "shield": Vector3(-0.077, 0.222, 0.292), "face": Vector3(-0.08, -0.756, 0.65), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
+-{"t": 0.550, "ease": "out", "hand": Vector3(0.223, 0.298, -0.016), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -30.0, "lean": 28.0, "drop": 0.14, "shield": Vector3(-0.078, 0.203, 0.291), "face": Vector3(-0.08, -0.75, 0.655), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
+-{"t": 0.615, "ease": "inout", "hand": Vector3(0.245, 0.307, -0.018), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -28.0, "lean": 24.0, "drop": 0.122, "shield": Vector3(-0.095, 0.254, 0.286), "face": Vector3(-0.08, -0.643, 0.76), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
+-{"t": 0.705, "ease": "in", "hand": Vector3(0.242, 0.378, 0.01), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -21.0, "lean": 14.0, "drop": 0.07, "shield": Vector3(-0.091, 0.392, 0.265), "face": Vector3(-0.124, -0.265, 0.957), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
+-{"t": 0.793, "ease": "linear", "hand": Vector3(0.231, 0.433, 0.032), "blade": Vector3(0.634, 0.085, 0.769), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -13.0, "lean": 6.0, "drop": 0.029, "shield": Vector3(-0.144, 0.493, 0.209), "face": Vector3(-0.225, -0.016, 0.975), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
++{"t": 0.065, "ease": "out", "hand": Vector3(0.234, 0.356, 0.006), "blade": Vector3(0.784, 0.15, 0.60), "edge": Vector3(0.08, -0.985, 0.15), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -23.0, "lean": 13.0, "drop": 0.095, "shield": Vector3(-0.051, 0.448, 0.29), "face": Vector3(-0.08, 0.17, 0.99), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
++{"t": 0.1166667, "ease": "inout", "hand": Vector3(0.226, 0.336, -0.008), "blade": Vector3(0.941, 0.162, 0.29), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -29.0, "lean": 16.0, "drop": 0.114, "shield": Vector3(-0.062, 0.406, 0.284), "face": Vector3(-0.125, 0.18, 0.98), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
++{"t": 0.185, "ease": "in", "hand": Vector3(0.242, 0.435, -0.02), "blade": Vector3(0.997, 0.07, -0.07), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -22.0, "lean": 4.0, "drop": 0.035, "shield": Vector3(-0.117, 0.519, 0.281), "face": Vector3(-0.28, 0.25, 0.91), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.146},
++{"t": 0.280, "ease": "linear", "hand": Vector3(0.239, 0.496, -0.048), "blade": Vector3(0.89, 0.175, -0.426), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -10.0, "lean": -7.0, "drop": 0.064, "shield": Vector3(-0.219, 0.562, 0.235), "face": Vector3(-0.53, 0.22, 0.83), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.414},
++{"t": 0.3416667, "ease": "out", "hand": Vector3(0.265, 0.474, -0.043), "blade": Vector3(0.89, 0.175, -0.426), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -4.0, "lean": -8.0, "drop": 0.083, "shield": Vector3(-0.249, 0.589, 0.222), "face": Vector3(-0.63, 0.18, 0.76), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.473},
++{"t": 0.390, "ease": "in", "hand": Vector3(0.275, 0.45, -0.015), "blade": Vector3(0.89, 0.175, -0.426), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -13.0, "lean": 3, "drop": 0.062, "shield": Vector3(-0.212, 0.515, 0.239), "face": Vector3(-0.53, 0.09, 0.83), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.435},
++{"t": 0.465, "ease": "linear", "hand": Vector3(0.253, 0.409, 0.002), "blade": Vector3(0.943, 0.09, -0.32), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -26.0, "lean": 21, "drop": 0.096, "shield": Vector3(-0.154, 0.363, 0.271), "face": Vector3(-0.33, 0.01, 0.944), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.194},
++{"t": 0.5166667, "ease": "linear", "hand": Vector3(0.226, 0.309, -0.013), "blade": Vector3(0.943, 0.09, -0.32), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -31.0, "lean": 39, "drop": 0.211, "shield": Vector3(-0.137, 0.177, 0.244), "face": Vector3(-0.285, -0.06, 0.952), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
++{"t": 0.550, "ease": "out", "hand": Vector3(0.223, 0.298, -0.016), "blade": Vector3(0.943, 0.09, -0.32), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -30.0, "lean": 41, "drop": 0.219, "shield": Vector3(-0.138, 0.189, 0.246), "face": Vector3(-0.285, -0.02, 0.952), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
++{"t": 0.615, "ease": "inout", "hand": Vector3(0.245, 0.307, -0.018), "blade": Vector3(0.943, 0.09, -0.32), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -28.0, "lean": 37, "drop": 0.192, "shield": Vector3(-0.142, 0.19, 0.251), "face": Vector3(-0.302, 0.15, 0.945), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
++{"t": 0.705, "ease": "in", "hand": Vector3(0.242, 0.378, 0.01), "blade": Vector3(0.997, 0.07, -0.07), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -21.0, "lean": 14.0, "drop": 0.07, "shield": Vector3(-0.145, 0.341, 0.271), "face": Vector3(-0.309, 0.155, 0.939), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
++{"t": 0.793, "ease": "linear", "hand": Vector3(0.231, 0.433, 0.032), "blade": Vector3(0.941, 0.162, 0.29), "edge": Vector3(0.08, -0.99, 0.05), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -13.0, "lean": 6.0, "drop": 0.029, "shield": Vector3(-0.166, 0.467, 0.216), "face": Vector3(-0.293, 0.08, 0.95), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0},
+ {"t": 0.8833333, "ease": "out", "hand": Vector3(0.22, 0.435, 0.045), "blade": Vector3(0.3, 0.18, 0.94), "edge": Vector3(0.055, -0.984, 0.17), "elbow": Vector3(0.62, -0.55, -0.55), "twist": -8.0, "lean": 4.0, "drop": 0.015, "shield": Vector3(-0.18, 0.52, 0.17), "face": Vector3(-0.28, 0.06, 0.96), "shield_across": Vector3(1, 0.15, 0), "lelbow": Vector3(-0.9, -0.4, -0.1), "lift": 0.0}
+ ]
+ feet=[
+@@ -320,10 +320,11 @@
+ {"t": 0.293, "lfoot": Vector3(0.042, 0.157, 0.11), "rfoot": Vector3(-0.038, 0.085, -0.074)},
+ {"t": 0.350, "lfoot": Vector3(0.048, 0.16, 0.112), "rfoot": Vector3(-0.044, 0.1, -0.06)},
+ {"t": 0.440, "lfoot": Vector3(0.005, 0.066, 0.124), "rfoot": Vector3(-0.018, 0.047, -0.08)},
+-{"t": 0.5166667, "lfoot": Vector3(-0.034, 0, 0.109), "rfoot": Vector3(0.029, 0, -0.077)},
+-{"t": 0.621, "lfoot": Vector3(-0.034, 0, 0.109), "rfoot": Vector3(0.029, 0, -0.077)},
+-{"t": 0.687, "lfoot": Vector3(-0.034, 0, 0.109), "rfoot": Vector3(0.014, 0.033, -0.04)},
+-{"t": 0.730, "lfoot": Vector3(-0.034, 0, 0.109), "rfoot": Vector3(0, 0, 0)},
++{"t": 0.5166667, "lfoot": Vector3(-0.034, 0.019, 0.073), "rfoot": Vector3(0.029, 0.047, -0.077)},
++{"t": 0.550, "lfoot": Vector3(-0.034, 0, 0.078), "rfoot": Vector3(0.029, 0, -0.077)},
++{"t": 0.621, "lfoot": Vector3(-0.034, 0, 0.078), "rfoot": Vector3(0.029, 0, -0.077)},
++{"t": 0.687, "lfoot": Vector3(-0.034, 0, 0.078), "rfoot": Vector3(0.014, 0.033, -0.04)},
++{"t": 0.730, "lfoot": Vector3(-0.034, 0, 0.078), "rfoot": Vector3(0, 0, 0)},
+ {"t": 0.794, "lfoot": Vector3(-0.018, 0.047, 0.059), "rfoot": Vector3(0, 0, 0)},
+ {"t": 0.854, "lfoot": Vector3(0, 0, 0), "rfoot": Vector3(0, 0, 0)},
+ {"t": 0.8833333, "lfoot": Vector3(0, 0, 0), "rfoot": Vector3(0, 0, 0)}
+--- a/scripts/actors/hero.gd
++++ b/scripts/actors/hero.gd
+@@ -175,6 +175,9 @@
+ var _pending_sweep := []
+ ## The sword's blade-following ribbon (BladeTrail), drawn while a cut's hit window is open.
+ var _blade_trail: BladeTrail
++var _special := preload("res://scripts/actors/special_arcs.gd").new()
++var _landing_volume := CylinderShape3D.new()
++var _travel_probe := PhysicsShapeQueryParameters3D.new()
+ var _ghost_dir := Vector3.ZERO
+ var _blade_radius := 0.05
+ 
+@@ -216,6 +219,13 @@
+ 	_blade_trail = BladeTrail.new()
+ 	_blade_trail.name = "BladeTrail"
+ 	add_child(_blade_trail)
++	add_child(_special)
++	# Reserve space for the extended buckler as well as the 30 cm body.
++	_landing_volume.radius = 0.48
++	_landing_volume.height = 1.4
++	_travel_probe.shape = _landing_volume
++	_travel_probe.collision_mask = 1 | 4
++	_travel_probe.margin = 0.002
+ 	# the sword's trails, also while he has fists only: no hitch on the first cut he gets
+ 	for i in Game.tuning.sword_combo.size():
+ 		var c := visual.clip(StringName(Game.tuning.sword_combo[i]))
+@@ -702,7 +712,8 @@
+ 	_lunge_dir = _cast_direction
+ 	_lunge_left = 0.35
+ 	_lunge_speed = flow.slam_travel / _lunge_left
+-	visual.play(&"counter", 1.0, 0.0, 0.045)
++	# The animation tree consumes a physics tick on the initial seek. Align the rim with damage.
++	visual.play(&"counter", 1.0, get_physics_process_delta_time(), 0.045)
+ 	return true
+ 
+ 
+@@ -710,20 +721,34 @@
+ 	return state == State.COUNTER and state_time >= 7.0 / 60.0 and state_time < 31.0 / 60.0
+ 
+ 
++# Keep the landing envelope clear even if an enemy enters it after takeoff.
++func _aegis_step(request: float) -> float:
++	var world := get_world_3d().direct_space_state
++	_travel_probe.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * 0.72)
++	_travel_probe.motion = Vector3.ZERO
++	if not world.intersect_shape(_travel_probe, 1).is_empty():
++		return 0.0
++	_travel_probe.motion = _lunge_dir * request
++	var safe := world.cast_motion(_travel_probe)
++	return maxf(0.0, request * safe[0] - (0.003 if safe[0] < 1.0 else 0.0))
++
++
+ func _tick_counter(delta: float) -> Vector3:
+ 	var pose := visual.clip(&"counter")
+ 	var lunge := Vector3.ZERO
+ 	if _airborne() and _lunge_left > 0.0:
+ 		var step := minf(_lunge_left, delta)
+-		lunge = _lunge_dir * minf(_lunge_speed * step, _lunge_room(delta)) / maxf(delta, 0.0001)
+-		_lunge_left -= step
++		var request := _lunge_speed * step
++		var advance := minf(_aegis_step(request), _lunge_room(delta)) if request > 0.0 else 0.0
++		lunge = _lunge_dir * advance / maxf(delta, 0.0001)
++		_lunge_left = 0.0 if advance < request - 0.00001 else _lunge_left - step
+ 	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1200.0) * delta)
+-	if not _released and state_time >= float(pose.impact):
++	if not _released and state_time + 0.000001 >= float(pose.impact):
+ 		_released = true
+ 		_struck.clear()
+ 		_felt = false
+ 		var center := global_position
+-		Fx.ring(center, flow.slam_radius * 2.0, Color("ffc66b"), 0.35, 2.0)
++		_special.land(center, flow.slam_radius)
+ 		Sfx.play(&"block", center)
+ 		Sfx.play(&"swing_heavy")
+ 		_radial(true, TAU)
+@@ -751,6 +776,12 @@
+ 			var swept := fposmod(yaw_of(out) - yaw_of(_cast_direction) + 1.83, TAU)
+ 			if swept > angle + atan2(target.hit_radius(), maxf(0.001, d.length())):
+ 				continue
++		# Only scenery blocks a radial hit. A covered target can emerge mid-spin.
++		var height := Vector3.UP * (0.24 if slam else 0.51)
++		var query := PhysicsRayQueryParameters3D.create(global_position + height, target.global_position + height, 1)
++		query.hit_from_inside = true
++		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
++			continue
+ 		_struck[target.get_instance_id()] = true
+ 		var hit := HitInfo.new()
+ 		hit.kind = &"counter" if slam else &"spin"
+@@ -769,7 +800,9 @@
+ 		if slam:
+ 			counters_landed += 1
+ 		record_skill_hit(hit)
+-		Fx.enemy_hit(hit.contact, hit)
++		if _special.draw_effects:
++			_special.burst(hit.contact)
++			Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
+ 		if not _felt:
+ 			_felt = true
+ 			Fx.hit_feel(hit)
+@@ -799,6 +832,7 @@
+ 	_spin_mp = flow.spin_cost
+ 	if _blade_trail:
+ 		_blade_trail.clear()
++	_special.wind_up()
+ 	visual.play(&"spin", 1.0, 0.0, 0.055)
+ 	return true
+ 
+@@ -811,16 +845,9 @@
+ 		reserve.mp = maxf(0.0, reserve.mp - _spin_mp)
+ 		crescent_cd = flow.spin_cd
+ 		Sfx.play(&"swing_heavy")
+-		Fx.ring(global_position, flow.spin_radius * 2.0, Color("ffd684"), 0.46, 1.0)
++		_special.release(global_position, flow.spin_radius)
+ 	if _released and state_time < 0.591:
+ 		var progress := clampf((state_time - start) / (0.536 - start), 0.0, 1.0)
+-		var blade := visual.blade_world()
+-		if _blade_trail and blade.size() >= 2:
+-			_blade_trail.color = Color("ffcf67")
+-			var ray := CombatMath.flat(blade[1] - global_position).normalized()
+-			var tip := global_position + ray * float(flow.spin_radius)
+-			tip.y = blade[1].y
+-			_blade_trail.add(blade[0], tip)
+ 		_radial(false, progress * TAU)
+ 	if (not _released or state_time >= 0.62) and _try_dash():
+ 		return
+--- a/tools/astra_film.gd
++++ b/tools/astra_film.gd
+@@ -81,7 +81,7 @@
+ 		if i == 7: Input.action_press(key)
+ 		if i == 10 and key != "block": Input.action_release(key)
+ 		if id == "block" and i == 37: _block_hit()
+-		if id == "counter" and i == 1: _block_hit()
++		if key == "counter" and i == 1: _block_hit()
+ 		await _step(1)
+ 		await _save(id,i)
+ 	Input.action_release(key)
+@@ -102,6 +102,10 @@
+ 	get_window().size = Vector2i(1024, 576)
+ 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path))
+ 	set_process(true)
++	if "--revision" in OS.get_cmdline_user_args():
++		await _revision()
++		get_tree().quit()
++		return
+ 	await _place(true,true)
+ 	cam.size = 3.0
+ 	await _action("spin","crescent",63)
+@@ -149,3 +153,50 @@
+ 		await _save("legacy",i)
+ 	print("[04] film complete")
+ 	get_tree().quit()
++
++func _revision() -> void:
++	dir = Vector3(-0.47, 0, 0.88).normalized()
++	var other := preload("res://scenes/monster.tscn").instantiate() as Monster
++	get_tree().current_scene.add_child(other)
++	other.set_physics_process(false)
++	other.set_process(false)
++	other.global_position = Vector3(-1.39,0,-1.68)
++	other.rotation.y = Hero.yaw_of(-other.global_position)
++	other.telegraph.visible = true
++	other.telegraph.position.y = 0.03
++	other.telegraph.scale = Vector3.ONE
++	other.telegraph.set_instance_shader_parameter("progress",0.74)
++	m.collision.disabled = false
++	m.visible = true
++	m.passive = true
++	m._spawn_immune = 0
++	for id in ["spin","counter","close","arena-spin","arena-counter","solo-spin"]:
++		TimeManager.clear_all()
++		var spin: bool = id.ends_with("spin")
++		var wide: bool = id.begins_with("arena")
++		var close: bool = id == "close"
++		h._special.draw_effects = not close
++		m.hp = 1000
++		m._set_state(Monster.State.IDLE)
++		m.telegraph.visible = false
++		await _place(true,id != "solo-spin")
++		cam.size = Game.tuning.camera_start_size if wide else (3.48 if spin else 3.12)
++		other.visible = wide
++		m.visible = id != "spin" and id != "solo-spin"
++		m.global_position = dir * (6.0 if not m.visible else (0.695 if close else (1.31 if spin else 1.57)))
++		m.rotation.y = Hero.yaw_of(-dir)
++		m.reset_physics_interpolation()
++		anchor = dir * (0.0 if spin else (0.28 if close else 0.65))
++		if wide:
++			m.telegraph.visible = false
++			m.telegraph.position.y = 0.03
++			m.telegraph.set_instance_shader_parameter("progress",0.74)
++		if spin:
++			await _action(id, "crescent",65)
++		else:
++			Input.action_press("block")
++			await _step(16)
++			await _action(id,"counter",84)
++			Input.action_release("block")
++		await _step(30)
++	print("[04] revision complete")
+--- a/tools/astra_check.gd
++++ b/tools/astra_check.gd
+@@ -166,9 +166,132 @@
+ 	_assert(samples == {0:1,1:1,2:1,3:1},"E radius centered at landing " + str(samples))
+ 	await _ticks(60)
+ 	_assert(samples.size() == 4 and h.state != Hero.State.COUNTER,"E recovers")
++	await _cover_tests()
+ 	# Headless fixed-fps outruns the audio mixer. Leave time for the last two one-shots to drain.
+ 	var deadline := Time.get_ticks_msec() + 1400
+ 	while Time.get_ticks_msec() < deadline:
+ 		await get_tree().process_frame
+ 	print("[04] checks ",tests," failed ",failed)
+ 	get_tree().quit(1 if failed else 0)
++
++func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
++	var b := StaticBody3D.new()
++	b.collision_layer = 1
++	b.collision_mask = 0
++	var c := CollisionShape3D.new()
++	var volume := BoxShape3D.new()
++	volume.size = size
++	c.shape = volume
++	b.add_child(c)
++	b.position = at
++	add_child(b)
++	return b
++
++func _launch_e() -> void:
++	Input.action_press("block")
++	await _ticks(21)
++	_assert(_hit(foes[0]) == &"blocked","catch with collisions")
++	Input.action_release("block")
++	await _tap("counter")
++
++func _verify_pose(label: String) -> void:
++	var gaps := 0
++	var first := -1.0
++	var deepest := 1.0
++	var at_hit := 1.0
++	var vis := h.visual
++	var fx := h._special
++	var points: PackedVector3Array = fx.buckler.points
++	var sk := vis.skeleton
++	var check := PhysicsShapeQueryParameters3D.new()
++	check.shape = fx.buckler
++	check.collision_mask = 5
++	while h.state == Hero.State.COUNTER:
++		var xf := (sk.global_transform * sk.get_bone_global_pose(vis._shield_bone)).orthonormalized()
++		check.transform = xf
++		if not h.get_world_3d().direct_space_state.intersect_shape(check,1).is_empty(): gaps += 1
++		if h.state_time > 0.46 and h.state_time < 0.6:
++			var low := 1.0
++			for p in points:
++				low = minf(low,(xf*p).y)
++			deepest = minf(deepest,low)
++			if h._released and first < 0.0:
++				first = h.state_time
++				at_hit = low
++		await get_tree().physics_frame
++	_assert(gaps == 0 and points.size()>0,label+" shield stays clear, overlapping ticks "+str(gaps))
++	_assert(first >= 0.516 and first < 0.518,label+" impact clock "+str(first))
++	_assert(deepest >= -0.002 and at_hit < 0.009,label+" floor at hit %.5f minimum %.5f" % [at_hit,deepest])
++
++func _cover_tests() -> void:
++	for e in foes:
++		e.collision.disabled = false
++		e.visible = true
++	await _place(true,true,[])
++	var wall := _wall(Vector3(0,0.8,-0.9),Vector3(0.62,1.6,0.04))
++	for large in [false,true]:
++		h.flow.spin_radius = 3.0 if large else 1.55
++		h.flow.slam_radius = 3.0 if large else 1.85
++		h.flow.slam_travel = 1.8 if large else 0.68
++		var group := [Vector3(0,0,-1.4),Vector3(1.4,0,0),Vector3(-0.92,0,0),Vector3(-1.72,0,0)]
++		await _place(true,large,group)
++		await _tap("crescent")
++		await _ticks(94)
++		print("[cover] Q bounds ",h._special.origin," wall ", wall.position," ",h._special._clip(0)," / ",h._special._clip(PI))
++		_assert(samples == {1:1,2:1,3:1},"Q pillar blocks only covered foe, two in line hit "+str(samples))
++		_assert(absf(h._special._clip(0) - (h._special.origin.z + 0.862)) < 0.03 and h._special._clip(PI) > 1.5,"Q visual cut at cover")
++		await _place(true,true,group)
++		await _launch_e()
++		await _verify_pose("wall "+str(large))
++		print("[cover] E bounds ",h._special._clip(0)," / ",h._special._clip(PI))
++		_assert(samples == {1:1,2:1,3:1},"E pillar blocks only covered foe "+str(samples))
++		_assert(h._special._clip(0) < 0.55 and h._special._clip(PI)>1.8,"E wave cut at cover")
++		_assert(h.position.z > -0.41 and h.position.z < -0.36,"E stops in front of 4 cm wall "+str(h.position))
++	await _place(true,true,[Vector3(0,0,-1.4)])
++	await _tap("crescent")
++	await _ticks(45)
++	_assert(samples.is_empty() and h._struck.is_empty() and not h._felt and h.crescent_cd > 0.0,"blocked Q spent once with no feedback")
++	foes[0].global_position = Vector3(-1.32,0,-1.4)
++	await _ticks(43)
++	_assert(samples == {0:1},"Q target emerges into the active sweep "+str(samples))
++	var side := _wall(Vector3(-0.38,0.8,0),Vector3(0.04,1.6,2.6))
++	wall.global_position.z = -0.37
++	await _place(true,true,[Vector3(0,0,-1.2)])
++	await _launch_e()
++	await _verify_pose("corner")
++	_assert(samples.is_empty() and h._struck.is_empty() and not h._felt and h.counter_cd > 0.0 and absf(h.position.z)<0.01,"corner stops E, no blocked feedback")
++	side.queue_free()
++	wall.queue_free()
++	await _ticks(3)
++	await _place(true,true,[Vector3(0,0,-0.695)])
++	await _launch_e()
++	await _verify_pose("close")
++	_assert(samples == {0:1} and absf(h.position.z)<0.01,"point blank in place, one hit")
++	await _place(true,true,[Vector3(0,0,-2.95)])
++	await _launch_e()
++	await _ticks(19)
++	for i in 8:
++		foes[0].global_position.z = minf(h.global_position.z - 0.73, foes[0].global_position.z + 0.33)
++		await _ticks(1)
++	var stop := h.position.z
++	foes[0].global_position.z = -3.0
++	await _ticks(47)
++	_assert(stop < -0.08 and stop > -0.88 and absf(stop-h.position.z)<0.001,"closing enemy stops travel with no catch-up "+str(stop))
++	await _place(true,true,[Vector3(0,0,-3.1)])
++	await _launch_e()
++	await _ticks(77)
++	_assert(absf(h.position.z+1.8)<0.01 and samples == {0:1},"open maximum travel "+str(h.position))
++	h.flow = Hero.FLOW_DEFAULTS.duplicate()
++	await _place(true,true,[Vector3(0,0,-1.57)])
++	await _launch_e()
++	await _verify_pose("default")
++	_assert(absf(h.position.z+0.68) < 0.01,"free default travel")
++	await _place(true,true,[])
++	var thin := _wall(Vector3(0,0.75,-0.51),Vector3(1.5,1.5,0.015))
++	await _place(true,true,[Vector3(0,0,-1.35)])
++	print("[thin] ",h.position," ",foes[0].position," ",thin.global_position)
++	await _tap("crescent")
++	await _ticks(96)
++	print("[thin] ",samples,h._special._clip(0),h._special.origin)
++	_assert(samples.is_empty() and absf(h._special._clip(0) - h._special.origin.z - 0.4845)<0.015 and absf(h._special.origin.z)<0.01, "thin solid fully covers Q from center")
++	thin.queue_free()
+--- a/scripts/core/fx.gd
++++ b/scripts/core/fx.gd
+@@ -226,13 +226,12 @@
+ 
+ 
+ # ================================================================ rings / sparks
+-func ring(pos: Vector3, size: float, color: Color, life := 0.35, skill := 0.0) -> void:
++func ring(pos: Vector3, size: float, color: Color, life := 0.35) -> void:
+ 	var i := _ring_next
+ 	_ring_next = (_ring_next + 1) % RING_POOL
+ 	var r := _rings[i]
+ 	# set whole (a fist impact turns its ring to face the camera)
+ 	r.global_transform = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)), Vector3(pos.x, 0.04, pos.z))
+-	r.set_instance_shader_parameter("skill", skill)
+ 	r.set_instance_shader_parameter("tint", color)
+ 	r.set_instance_shader_parameter("progress", 0.0)
+ 	_ring_t[i] = 0.0
+@@ -276,7 +275,6 @@
+ 	r.global_transform = Transform3D(b.scaled(Vector3(size, 1.0, size)), pos + to_cam * 0.12)
+ 	var tint := COLOR_WHITE.lerp(COLOR_GOLD, 0.35 if big else 0.15)
+ 	tint.a = 0.75 if big else 0.6  # additive: a full-strength ring hid the fighters
+-	r.set_instance_shader_parameter("skill", 0.0)
+ 	r.set_instance_shader_parameter("tint", tint)
+ 	r.set_instance_shader_parameter("progress", 0.0)
+ 	_ring_t[i] = 0.0
+--- a/shaders/ring.gdshader
++++ b/shaders/ring.gdshader
+@@ -5,7 +5,6 @@
+ instance uniform float progress : instance_index(0) = 0.0;
+ instance uniform vec4 tint : instance_index(1) = vec4(1.0, 0.3, 0.4, 1.0);
+ 
+-instance uniform float skill : instance_index(2) = 0.0;
+ void fragment() {
+ 	float r = length(UV - 0.5) * 2.0;           // 0 centre, 1 edge
+ 	float radius = mix(0.15, 1.0, 1.0 - pow(1.0 - progress, 3.0));
+@@ -15,23 +14,4 @@
+ 	float fade = 1.0 - smoothstep(0.5, 1.0, progress);
+ 	ALBEDO = tint.rgb;
+ 	ALPHA = clamp((ring + disc) * fade * tint.a, 0.0, 1.0);
+-	if (skill > 0.5) {
+-		vec2 p = (UV - 0.5) * 2.0;
+-		float a = atan(p.y, p.x + 0.00001);
+-		float t = progress;
+-		float hit = step(1.5, skill);
+-		float edge = mix(0.95, 0.12 + 0.83 * (1.0 - pow(1.0-t, 3.7)), hit);
+-		float band = 1.0 - smoothstep(0.008, 0.034, abs(r-edge));
+-		float halo = 1.0 - smoothstep(0.015, 0.115, abs(r-edge));
+-		float rim = 1.0 - smoothstep(0.002, 0.012, abs(r-edge+0.064));
+-		float crest = pow(0.5 + 0.5 * cos(a * 3.0 + t * 16.0), 3.0);
+-		float motion = mix(0.24 + 0.76 * crest, 1.0, hit);
+-		float glints = pow(max(0.0, cos(16.0*a)), 26.0);
+-		float length_var = 0.19 + 0.10 * cos(7.0*a);
+-		float rays = glints * smoothstep(edge-length_var,edge,r) * (1.0-smoothstep(edge,edge+0.024,r));
+-		float echo = 1.0-smoothstep(0.0,0.016,abs(r-edge*0.68));
+-		float pulse = hit * (rays * 0.95 + echo * 0.37) * (1.0-t);
+-		ALBEDO = mix(vec3(1.0,0.36,0.024),vec3(1.0,0.78,0.33),band);
+-		ALPHA = clamp((motion * (0.51*band + 0.20*halo + 0.27*rim) + pulse) * (1.0 - smoothstep(0.57, 1.0, t)),0.0,0.91);
+-	}
+ }
+--- /dev/null
++++ b/scripts/actors/special_arcs.gd
+@@ -0,0 +1,277 @@
++extends MeshInstance3D
++## One translucent mesh for the two specials. World space, driven by the pose clock.
++const N := 128
++const GOLD := Color("ffc251")
++const IVORY := Color("fffbd9")
++const FIRE := Color("ff811c")
++var surface := ImmediateMesh.new()
++var ink := StandardMaterial3D.new()
++var bounds := PackedFloat32Array()
++var mode := &""
++var age := 0.0
++var origin := Vector3.ZERO
++var radius := 1.0
++var rim := Vector3.ZERO
++var trail_angle := 0.0
++var swept := 0.0
++var hits: Array[Vector3] = []
++var times: Array[float] = []
++var draw_effects := true
++var buckler := ConvexPolygonShape3D.new()
++var contact := PhysicsShapeQueryParameters3D.new()
++var tuck := Vector3.ZERO
++var h: Hero
++
++func _ready() -> void:
++	h = get_parent() as Hero
++	process_physics_priority = 80
++	top_level = true
++	global_transform = Transform3D.IDENTITY
++	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
++	mesh = surface
++	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
++	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
++	ink.vertex_color_use_as_albedo = true
++	ink.vertex_color_is_srgb = true
++	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
++	ink.cull_mode = BaseMaterial3D.CULL_DISABLED
++	ink.render_priority = 19
++	bounds.resize(N)
++	# The prop mesh lives in hand space. Cache its hull once, with scale baked in.
++	var holder := h.visual._shield_holder
++	if holder == null: return
++	var points := PackedVector3Array()
++	for mi: MeshInstance3D in holder.find_children("*", "MeshInstance3D", true, false):
++		var local := holder.transform * holder.global_transform.affine_inverse() * mi.global_transform
++		for i in mi.mesh.get_surface_count():
++			var vs: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
++			for v in vs:
++				points.append(local * v * h.visual.skeleton.global_basis.get_scale().x)
++	if not points.is_empty():
++		buckler.points = points
++		contact.shape = buckler
++		contact.margin = 0.004
++		contact.collision_mask = 1 | 4
++
++func _fit_pose(delta: float) -> void:
++	var vis := h.visual
++	if h.state != Hero.State.COUNTER or not contact.shape:
++		if tuck != Vector3.ZERO:
++			tuck = tuck.move_toward(Vector3.ZERO, delta * 1.5)
++			vis.position = Vector3.UP * vis.position.y + tuck
++		return
++	var sk := vis.skeleton
++	var tx := (sk.global_transform * sk.get_bone_global_pose(vis._shield_bone)).orthonormalized()
++	tx.origin -= h.global_basis * tuck
++	# Retract the stance by the minimum distance needed to clear the hand-held prop.
++	var space := get_world_3d().direct_space_state
++	var shift := Vector3.ZERO
++	var center: Vector3 = vis.shield_disc()[0] - h.global_basis * tuck
++	var back := CombatMath.flat(h.global_position - center).normalized()
++	for i in 20:
++		contact.transform = tx.translated(shift)
++		if space.intersect_shape(contact, 1).is_empty(): break
++		shift += back * 0.01
++	var desired := h.global_basis.inverse() * shift
++	tuck = desired if desired.length() >= tuck.length() else tuck.move_toward(desired, delta * 1.6)
++	vis.position = Vector3.UP * vis.position.y + tuck
++
++func burst(p: Vector3) -> void:
++	hits.append(p)
++	times.append(age)
++
++func _bursts() -> void:
++	for j in hits.size():
++		var t := (age - times[j]) / 0.17
++		if t > 1.0: continue
++		for i in 13:
++			var d := (_dir(TAU*i/13) + Vector3.UP*(0.28 + sin(i*3.9))).normalized()
++			var p := hits[j] + d*(0.055+t*(0.21+0.14*sin(i*4.23)))
++			_spark(p, d*0.15*(1.0-t),0.021*(1.0-t),IVORY if i%3 else GOLD,1.0-t)
++
++func wind_up() -> void:
++	mode = &"charge"
++	age = 0.0
++
++func _limit(at: Vector3, reach: float, height: float) -> void:
++	hits.clear()
++	times.clear()
++	origin = at
++	radius = reach
++	var start := origin + Vector3.UP * height
++	var ray := PhysicsRayQueryParameters3D.create(start, start, 1)
++	ray.hit_from_inside = true
++	var space := get_world_3d().direct_space_state
++	for i in N:
++		ray.to = start + _dir(TAU * i / N) * radius
++		var result := space.intersect_ray(ray)
++		bounds[i] = radius if result.is_empty() else maxf(0.0, start.distance_to(result.position) - 0.018)
++
++func release(at: Vector3, reach: float) -> void:
++	mode = &"spin"
++	age = 0.0
++	swept = 0.0
++	_limit(at, reach, 0.51)
++	var blade := h.visual.blade_world()
++	trail_angle = Hero.yaw_of(blade[1] - origin) if blade.size() > 1 else h.facing_yaw
++
++func land(at: Vector3, reach: float) -> void:
++	mode = &"land"
++	age = 0.0
++	_limit(at, reach, 0.24)
++
++func _dir(a: float) -> Vector3:
++	return Vector3(-sin(a), 0, -cos(a))
++
++func _clip(a: float) -> float:
++	var j := floori(a * N / TAU)
++	return minf(bounds[posmod(j, N)], bounds[posmod(j + 1, N)])
++
++func _v(p: Vector3, c: Color, alpha: float) -> void:
++	surface.surface_set_color(Color(c, clampf(alpha, 0.0, 1.0)))
++	surface.surface_add_vertex(p)
++
++func _strip(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, fade: float, edge: float) -> void:
++	_v(a,col,fade)
++	_v(b,col,edge)
++	_v(c,col,fade)
++	_v(c,col,fade)
++	_v(b,col,edge)
++	_v(d,col,edge)
++
++func _spark(p: Vector3, velocity: Vector3, size: float, col: Color, alpha: float) -> void:
++	var tip := p + velocity
++	var side := velocity.normalized().cross(Vector3(0.42,0.62,0.66)).normalized() * size
++	_v(p - side,col,alpha)
++	_v(p + side,col,alpha)
++	_v(tip,col,alpha * 0.12)
++
++func _ring(r: float, width: float, col: Color, opacity: float) -> void:
++	for i in N:
++		var a := TAU * i / N
++		var b := TAU * (i + 1) / N
++		if minf(_clip(a),_clip(b)) < r - 0.002: continue
++		var p := origin + Vector3.UP * 0.034
++		var inner := maxf(0.0,r-width)
++		_strip(p+_dir(a)*inner,p+_dir(a)*r,p+_dir(b)*inner,p+_dir(b)*r,col,0.0,opacity)
++
++func _charge() -> void:
++	var blade := h.visual.blade_world()
++	if blade.size() < 2: return
++	var k := smoothstep(0.0,0.18,age)
++	var end: Vector3 = blade[0].lerp(blade[1], k)
++	var offset := Vector3.UP * (0.009 + 0.025*k)
++	_strip(blade[0]-offset,blade[0]+offset,end-offset,end+offset,GOLD,k*0.75,k)
++	for i in 6:
++		_spark(end,_dir(i*TAU/6)*k*0.10,0.012,IVORY,k)
++
++func _spin() -> void:
++	var blade := h.visual.blade_world()
++	var y := 0.48
++	if blade.size() > 1 and age < 0.41:
++		var next := Hero.yaw_of(blade[1]-origin)
++		var step := angle_difference(trail_angle,next)
++		swept = minf(PI, swept + absf(step))
++		trail_angle += step
++		y = clampf(blade[1].y - origin.y,0.28,0.69)
++	var fade := 1.0 - smoothstep(0.35,0.535,age)
++	_ring(radius,0.027,GOLD,fade * 0.26)
++	var span := maxf(0.024, swept * fade)
++	var root := 0.75 if blade.size() < 2 else clampf(CombatMath.flat(blade[1] - origin).length(),0.43,0.86)
++	# Feather both sides of a white core. Two fine detached wind lines peel off the wake.
++	for band in 5:
++		var old_a := Vector3.ZERO
++		var old_b := Vector3.ZERO
++		var old_bound := 0.0
++		for i in 65:
++			var u := i / 64.0
++			var a := trail_angle - span * u - (0.22 if band > 2 else 0.0)
++			var limit := _clip(a)
++			var d := _dir(a)
++			var taper := pow(1.0-u,0.72)
++			var r := lerpf(root, radius * (0.952 - 0.10*u*u), 1.0-pow(1.0-minf(u*3.7,1.0),3.0))
++			var w := 0.026 + 0.36 * taper * (0.34 + 0.66*smoothstep(0.0,0.18,u))
++			var v := y - 0.15 * u + sin(u*PI)*0.062
++			var lo := r - 1.71*w
++			var hi := r
++			var col := Color("f13e1f").lerp(Color("ff871f"),taper)
++			var power := 1.0
++			var inside := 0.0
++			match band:
++				1:
++					lo = r - 0.28*w
++					hi = r + 0.024*w
++					col = GOLD.lerp(IVORY,minf(1.0,taper*1.6))
++					power = 1.0
++					inside = 0.92
++				2:
++					lo = minf(radius,r + 0.41*w)
++					hi = r
++					col = Color("ff581b")
++					power = 0.95
++				3,4:
++					hi = r * (1.06 if band == 3 else 0.73)
++					lo = hi - 0.034*taper
++					v += (0.074 if band == 3 else -0.093) * sin(u*PI)
++					col = IVORY
++					power = 0.83*sin(PI*u)
++			var base := origin + Vector3.UP*v
++			var inner := base + d * minf(lo,limit)
++			var outer := base + d * minf(hi,limit)
++			if i > 0 and absf(old_bound-limit) < 0.14 and limit > 0.18:
++				_strip(old_a,old_b,inner,outer,col,inside*fade*taper,power*fade*sqrt(taper))
++			old_a = inner
++			old_b = outer
++			old_bound = limit
++	if swept < 0.18: return
++	for i in 19:
++		var u := fposmod(i*0.618 + age*1.7,1.0)
++		var a := trail_angle - u*span
++		var d := _dir(a)
++		var r := radius * (0.64 + 0.33*fposmod(i*0.414,1.0))
++		if r + 0.045 > _clip(a): continue
++		var p := origin + d*r + Vector3.UP*(y+0.21*sin(i*12.1 + age*6.0))
++		_spark(p, d.cross(Vector3.UP)*(0.04 + 0.14*u)*fade + Vector3.UP*0.013,0.009,IVORY,fade*sin(u*PI))
++
++func _land() -> void:
++	if age == 0.0:
++		var disc := h.visual.shield_disc()
++		rim = disc[0] if not disc.is_empty() else origin
++		rim.y = origin.y + 0.035
++	var t := clampf(age/0.37,0.0,1.0)
++	var r := 0.22 + (radius - 0.22) * (1.0 - pow(1.0-t,2.8))
++	var fade := 1.0 - smoothstep(0.28,1.0,t)
++	_ring(r,0.34,Color("ff741e"),0.83*fade)
++	_ring(r,0.086,IVORY,fade)
++	_ring(r*0.85,0.035,GOLD,fade*0.79)
++	for i in 32:
++		var a := TAU*i/32
++		var d := _dir(a)
++		var p := origin + d*r + Vector3.UP*0.04
++		if r > 0.3 and r <= _clip(a):
++			_spark(p,-d*(0.09+0.19*absf(sin(i*17.13))),0.029,GOLD,fade)
++		if i % 2 == 0: continue
++		var k := 0.5 + 0.5*sin(i*137.2)
++		var v := d * (0.14 + k*0.23) + Vector3.UP*(0.08+k*0.24)
++		var particle := rim + v*(0.2 + age*4.2) - Vector3.UP*age*age*5.0
++		if particle.y >= 0.02 and CombatMath.flat(particle-origin).length() < _clip(Hero.yaw_of(particle-origin)):
++			_spark(particle,v*0.51,0.022,IVORY,fade)
++		if age < 0.105 and (rim+d*0.26-origin).length() < _clip(Hero.yaw_of(rim+d*0.26-origin)):
++			_spark(rim,d*0.26 + Vector3.UP*0.047,0.047,IVORY,1.0-age/0.105)
++
++func _physics_process(delta: float) -> void:
++	_fit_pose(delta)
++	if mode == &"": return
++	surface.clear_surfaces()
++	if (mode == &"charge" and h.state != Hero.State.CRESCENT) or (mode == &"land" and age > 0.37) or (mode == &"spin" and age > 0.535):
++		mode = &""
++		return
++	if draw_effects:
++		surface.surface_begin(Mesh.PRIMITIVE_TRIANGLES,ink)
++		match mode:
++			&"charge": _charge()
++			&"spin": _spin()
++			&"land": _land()
++		_bursts()
++		surface.surface_end()
++	age += delta

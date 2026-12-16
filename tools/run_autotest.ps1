@@ -69,23 +69,32 @@ if ($stale) {
 }
 
 Write-Host "[autotest] $godot --path $project $ExtraArgs -- --autotest"
-# If Godot fails to start, $LASTEXITCODE keeps its old value: preset it to a failure.
-$global:LASTEXITCODE = 1
-# Godot exits 0 even when a script fails to parse or a resource fails to load, so the
-# output is scanned too: those lines fail the run.
-$bad = New-Object System.Collections.Generic.List[string]
-& $godot --path $project @ExtraArgs -- --autotest 2>&1 | ForEach-Object {
-    $line = "$_"
-    Write-Host $line
-    if ($line -match 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading resource|Cannot open file|\[autotest\] FAIL') { $bad.Add($line) }
+# Two passes, one after the other: the sword-and-buckler hero (--autotest), then the arena's test
+# classes (--class-check). Godot exits 0 even when a script fails to parse or a resource fails to
+# load, so the output is scanned too: those lines fail the run.
+function Invoke-Pass {
+    param([string]$Label, [string[]]$GodotArgs)
+    Write-Host "[autotest] $Label pass: $godot --path $project $GodotArgs"
+    # If Godot fails to start, $LASTEXITCODE keeps its old value: preset it to a failure.
+    $global:LASTEXITCODE = 1
+    $bad = New-Object System.Collections.Generic.List[string]
+    & $godot --path $project @GodotArgs 2>&1 | ForEach-Object {
+        $line = "$_"
+        Write-Host $line
+        if ($line -match 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading resource|Cannot open file|\[autotest\] FAIL|\[06\] FAIL') { $bad.Add($line) }
+    }
+    $code = $LASTEXITCODE
+    if ($code -eq 0 -and $bad.Count -gt 0) {
+        Write-Host "[autotest] FAIL: Godot exited 0 but logged $($bad.Count) error line(s):"
+        $bad | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
+        $code = 4
+    }
+    return $code
 }
-$code = $LASTEXITCODE
 
-if ($code -eq 0 -and $bad.Count -gt 0) {
-    Write-Host "[autotest] FAIL: Godot exited 0 but logged $($bad.Count) error line(s):"
-    $bad | Select-Object -First 15 | ForEach-Object { Write-Host "  $_" }
-    $code = 4
-}
+$code = Invoke-Pass -Label 'game' -GodotArgs ($ExtraArgs + @('--', '--autotest'))
+$classCode = Invoke-Pass -Label 'class' -GodotArgs ($ExtraArgs + @('--fixed-fps', '60', '--', '--class-check'))
+if ($code -eq 0) { $code = $classCode }
 if ($code -eq 0) { Write-Host '[autotest] PASS: all checks passed.' }
 else { Write-Host "[autotest] FAIL: exit code $code. Read the output above." }
 exit $code

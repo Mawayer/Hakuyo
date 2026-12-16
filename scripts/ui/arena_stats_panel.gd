@@ -9,6 +9,29 @@ extends CanvasLayer
 const WIDTH := 340.0
 ## [stat, label, min, max, step, shown = value * scale, format]
 const HERO_ROWS := [
+	["sword_pause", "Sword end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
+	["fist_pause", "Fist end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
+	["fist_hits", "Fist hits", 2, 3, 1, 1.0, "%.0f"],
+	["target_cap", "Normal targets", 1, 6, 1, 1.0, "%.0f"],
+	["front_arc", "Front cone", 30, 180, 5, 1.0, "%.2f °"],
+	["fists_roll_cd", "Fists roll recharge", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["sword_roll_cd", "Sword roll recharge", 0.5, 10, 0.25, 1.0, "%.2f s"],
+	["sword_rolls", "Sword roll charges", 1, 3, 1, 1.0, "%.0f"],
+	["backstep_cd", "Backstep CD", 0.5, 10, 0.25, 1.0, "%.2f s"],
+	["cross_cd", "Crosscut CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["twin_rush_cd", "Sword rush CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["rush_cd", "Lancer rush CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["rush_range", "Rush range", 1, 6, 0.1, 1.0, "%.1f m"],
+	["spin_radius", "Spin radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
+	["spin_cd", "Spin cooldown", 0, 10, 0.25, 1.0, "%.2f s"],
+	["spin_cost", "Spin MP", 0, 30, 1, 1.0, "%.0f"],
+	["spin_power", "Spin damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
+	["slam_radius", "Aegis radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
+	["slam_cd", "Aegis cooldown", 0, 12, 0.25, 1.0, "%.2f s"],
+	["slam_travel", "Aegis travel", 0, 1.8, 0.05, 1.0, "%.2f m"],
+	["slam_power", "Aegis damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
+	["slam_stop", "Aegis hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
+	["slam_evade", "Aegis air evade", 0, 1, 1, 1.0, "%.0f"],
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
 	["attack", "Attack scale", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
@@ -20,7 +43,7 @@ const HERO_ROWS := [
 	["guard_mult", "Guard meter", 0.25, 5.0, 0.25, 1.0, "%.2fx"],
 	["block_arc", "Block angle", 0.0, 180.0, 5.0, 1.0, "%.0f°"],
 	["move_speed", "Move speed", 1.0, 6.0, 0.1, 1.0, "%.1f"],
-	["counter_window", "Counter window", 0.2, 4.0, 0.1, 1.0, "%.1f s"],
+	["counter_window", "Aegis window", 0.2, 4.0, 0.1, 1.0, "%.1f s"],
 ]
 const ENEMY_ROWS := [
 	["hp", "HP", 0.0, 5000.0, 5.0, 1.0, "%.0f"],
@@ -150,11 +173,11 @@ static func hit_text(h: Dictionary) -> String:
 func _hero_text() -> String:
 	var lines := PackedStringArray()
 	lines.append("HP %.1f / %.1f" % [hero.hp, hero.max_hp])
-	lines.append("Guard %.1f / %.1f%s" % [hero.guard_meter, hero.guard_max, "  (BROKEN)" if hero.guard_broken else ""])
+	if hero.role in [Hero.Role.LANCER,Hero.Role.LEGACY]: lines.append("Guard %.1f / %.1f%s" % [hero.guard_meter, hero.guard_max, "  (BROKEN)" if hero.guard_broken else ""])
 	var clip := String(hero.visual.current_clip())
 	var anim := "idle / run blend" if clip == "" else "%s %.2fs" % [clip, hero.visual.current_time()]
-	lines.append("%s | %s" % [Hero.State.keys()[hero.state], anim])
-	lines.append("Shield %s | blocking %s | arc %.0f°" % ["on" if hero.has_shield_equipped() else "off",
+	lines.append("%s | %s" % [("SPIN" if hero.state == Hero.State.CRESCENT else Hero.State.keys()[hero.state]), anim])
+	if hero.role in [Hero.Role.LANCER,Hero.Role.LEGACY]: lines.append("Shield %s | blocking %s | arc %.0f°" % ["on" if hero.has_shield_equipped() else "off",
 			"yes" if hero.state == Hero.State.BLOCK else "no", hero.block_arc()])
 	var atk := hero.attack_damages()
 	var hits := hero.combo_entries().size()
@@ -164,13 +187,19 @@ func _hero_text() -> String:
 		atk_text.append("%.0f" % atk[i])
 		swing.append("%.2f" % hero.attack_times(i)[3])
 	lines.append("ATK %s (%s) | DEF %.0f (%.0f+%.0f)" % [" / ".join(atk_text),
-			"sword" if hero.is_sword() else "fists", hero.effective_defense(), hero.defense,
+			"twin" if hero.role == Hero.Role.SWORDSMAN else ("sword" if hero.is_sword() else "fists"), hero.effective_defense(), hero.defense,
 			hero.effective_defense() - hero.defense])
 	lines.append("Swing %s s | crit %.0f%% x%.2f | move %.1f m/s" % [" / ".join(swing), hero.crit_rate * 100.0,
 			hero.crit_damage, hero.move_speed()])
-	if hero.reserve:
-		lines.append("MP %.0f/%.0f | Crescent %.0f dmg (cd %.1f) | Counter %.0f dmg (cd %.1f, window %.1f s)" % [
-				hero.reserve.mp, Hero.MP_MAX, atk[0] * 2.2, hero.crescent_cd, atk[0] * 2.0, hero.counter_cd,
+	if hero.role == Hero.Role.SWORDSMAN:
+		lines.append("Rolls %d/%d | Q %.1fs | Rush %.1fs | Spin %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.reserve.mp])
+	elif hero.role == Hero.Role.FISTS:
+		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
+	elif hero.role == Hero.Role.LANCER:
+		lines.append("Aegis CD %.1fs, window %.1fs | Rush CD %.1fs" % [hero.counter_cd, hero.counter_window, hero.rush_cd])
+	elif hero.reserve:
+		lines.append("MP %.0f/%.0f | Spin %.0f dmg (cd %.1f) | Counter %.0f dmg (cd %.1f, window %.1f s)" % [
+				hero.reserve.mp, Hero.MP_MAX, atk[0] * float(hero.flow.spin_power), hero.crescent_cd, atk[0] * float(hero.flow.slam_power), hero.counter_cd,
 				hero.counter_window])
 	lines.append("Taken: " + hit_text(hero.last_hit_taken))
 	lines.append("Dealt: " + hit_text(hero.last_hit_dealt))
@@ -244,14 +273,16 @@ func mouse_on_panels() -> bool:
 
 # ================================================================ layout
 func _build() -> void:
-	var left := _column(Vector2(16, 148), 880.0, "HERO")
+	var left := _column(Vector2(16, 174), 854.0, "HERO")
 	_left = left[0]
 	var box: VBoxContainer = left[1]
 	hero_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
 	box.add_child(hero_readout)
 	box.add_child(HSeparator.new())
 	for row in HERO_ROWS:
-		box.add_child(_stat_row("hero", row))
+		var control := _stat_row("hero", row)
+		if Game.class_mode() and row[0] == "target_cap": control.hide()
+		box.add_child(control)
 	var foot := HBoxContainer.new()
 	foot.add_child(_button("Full HP", func() -> void: set_stat("hero", "hp", hero.max_hp)))
 	foot.add_child(_button("Reset Defaults", reset_defaults))

@@ -53,6 +53,8 @@ var _num_next := 0
 var _last_us := 0
 
 var _rig: Node
+const SHIELD_SPARK := preload("res://assets/fx/guard_spark.svg")
+var _shield_sparks: CPUParticles3D
 
 
 func _ready() -> void:
@@ -125,6 +127,22 @@ func _ready() -> void:
 		p.local_coords = false
 		add_child(p)
 		_sparks.append(p)
+
+	var star := spark_mat.duplicate() as StandardMaterial3D
+	star.albedo_texture = SHIELD_SPARK
+	star.no_depth_test = false
+	var star_mesh := QuadMesh.new()
+	star_mesh.size = Vector2(0.11, 0.11)
+	star_mesh.material = star
+	_shield_sparks = _sparks[0].duplicate() as CPUParticles3D
+	_shield_sparks.mesh = star_mesh
+	_shield_sparks.amount = 10
+	_shield_sparks.lifetime = 0.24
+	_shield_sparks.spread = 50.0
+	_shield_sparks.initial_velocity_min = 1.6
+	_shield_sparks.initial_velocity_max = 3.8
+	_shield_sparks.color = Color(1.0, 0.86, 0.55, 0.8)
+	add_child(_shield_sparks)
 
 	for i in NUMBER_POOL:
 		var l := Label3D.new()
@@ -223,6 +241,7 @@ func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, wid
 	mi.set_instance_shader_parameter("traveling", 1.0 if velocity != Vector3.ZERO else 0.0)
 	_slash_vel[i] = velocity
 	mi.visible = true
+	if Game.class_mode(): mi.reset_physics_interpolation()
 
 
 # ================================================================ rings / sparks
@@ -244,6 +263,7 @@ func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0) -> void:
 	var p := _sparks[_spark_next]
 	_spark_next = (_spark_next + 1) % SPARK_POOL
 	p.global_position = pos
+	if Game.class_mode(): p.reset_physics_interpolation()
 	var d := CombatMath.flat(dir).normalized()
 	if d == Vector3.ZERO:
 		d = Vector3.FORWARD
@@ -252,6 +272,18 @@ func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0) -> void:
 	p.initial_velocity_min = 2.5 * strength
 	p.initial_velocity_max = 6.0 * strength
 	p.color = color
+	p.restart()
+
+
+## A hit on the raised shield. The shared sparks are untextured additive quads drawn over
+## everything, which read as white squares flickering on the shield; these are soft pale gold
+## stars that the shield and body can hide.
+func shield_sparks(pos: Vector3, dir: Vector3) -> void:
+	var p := _shield_sparks
+	p.global_position = pos
+	p.reset_physics_interpolation()
+	var d := CombatMath.flat(dir).normalized()
+	p.direction = ((d if d != Vector3.ZERO else Vector3.FORWARD) + Vector3(0, 0.55, 0)).normalized()
 	p.restart()
 
 
@@ -330,6 +362,7 @@ func streak(origin: Vector3, dir: Vector3, length: float, width: float, color: C
 	mi.set_instance_shader_parameter("traveling", 0.0)
 	_slash_vel[i] = Vector3.ZERO
 	mi.visible = true
+	if Game.class_mode(): mi.reset_physics_interpolation()
 
 
 func spawn_puff(pos: Vector3) -> void:
@@ -372,6 +405,8 @@ func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8,
 	_num_t[i] = 0.0
 	_num_life[i] = life
 	l.visible = true
+	# Reused damage labels must start at the new contact on the first rendered frame.
+	if Game.class_mode(): l.reset_physics_interpolation()
 
 
 # ================================================================ hit feel

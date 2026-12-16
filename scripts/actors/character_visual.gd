@@ -54,6 +54,75 @@ var _idle_node: AnimationNodeBlendTree
 const UPPER_BODY_BONES := ["Spine01", "Spine", "neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
 		"RightShoulder", "RightArm", "RightForeArm", "RightHand"]
 var _upper_anim: AnimationNodeAnimation
+var _upper_filter: AnimationNodeBlend2
+var _solo := false
+var twin_holder: Node3D
+var twin_prop: Node3D
+var back_pair: Array[Node3D] = []
+var full_scale := Vector3.ZERO
+var twins := false
+
+func fit_twins(enabled: bool) -> void:
+	if weapon_holder == null: return
+	if full_scale == Vector3.ZERO:
+		full_scale = weapon_holder.scale
+	twins = enabled
+	weapon_holder.scale = full_scale * (0.8 if twins else 1.0)
+	if twins and not twin_holder:
+		twin_holder = Node3D.new()
+		twin_holder.name = "OffhandSword"
+		_shield_holder.get_parent().add_child(twin_holder)
+		twin_holder.transform = weapon_holder.transform
+		twin_holder.position.x = 0.0342 / absf(skeleton.global_basis.get_scale().x)
+		twin_prop = weapon_prop.duplicate()
+		twin_holder.add_child(twin_prop)
+		# Both slots follow the animated spine. Stagger their depth at the crossing.
+		var mount := sheath_holder.get_parent() as Node3D
+		var scale_inv := 1.0 / maxf(absf(mount.global_basis.get_scale().x),0.00001)
+		for sign_x in [1.0,-1.0]:
+			var slot := Node3D.new()
+			slot.name = "UpperBlade" if sign_x > 0 else "LowerBlade"
+			mount.add_child(slot)
+			slot.position = Vector3(0.145*sign_x,0.157,-0.148-0.019*sign_x)*scale_inv
+			slot.rotation_degrees = Vector3(0,0,128.0*sign_x)
+			slot.scale = full_scale * 0.8
+			back_pair.append(slot)
+	if twin_holder:
+		twin_holder.visible = twins
+		twin_prop.visible = twins
+		if not twins and twin_prop.get_parent() != twin_holder:
+			twin_prop.reparent(twin_holder,false)
+
+func left_blade() -> PackedVector3Array:
+	if not twins or not twin_holder: return PackedVector3Array()
+	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(_shield_bone) * twin_holder.transform
+	return PackedVector3Array([xf * blade_base_local, xf * blade_tip_local])
+
+var _gait_mode := -1
+
+func gait_arms(enabled: bool) -> void:
+	if _gait_mode == int(enabled): return
+	_gait_mode = int(enabled)
+	var walk := anim_player.get_animation("walk")
+	for i in walk.get_track_count():
+		var path := walk.track_get_path(i)
+		if path.get_subname_count() and UPPER_BODY_BONES.has(String(path.get_subname(0))):
+			_upper_filter.set_filter_path(path, not enabled)
+
+
+
+func solo_arm(on: bool) -> void:
+	_gait_mode = -1
+	_solo = on
+	if not _upper_filter or not anim_player.has_animation("walk"):
+		return
+	var walk := anim_player.get_animation("walk")
+	for i in walk.get_track_count():
+		var path := walk.track_get_path(i)
+		if path.get_subname_count() > 0 and String(path.get_subname(0)) in ["LeftArm","LeftForeArm","LeftHand","LeftShoulder"]:
+			_upper_filter.set_filter_path(path, not on)
+	set_fist(not weapon_drawn)
+
 var _idle_mix := 0.0
 var _idle_mix_target := 0.0
 var idle_fade_time := 0.25
@@ -287,7 +356,11 @@ func set_weapon_drawn(drawn: bool) -> void:
 	set_fist(not drawn)
 	if weapon_prop == null or sheath_holder == null:
 		return
-	var to := weapon_holder if drawn else sheath_holder
+	var to := weapon_holder if drawn else (back_pair[0] if twins else sheath_holder)
+	if twins:
+		var offhand := twin_holder if drawn else back_pair[1]
+		if twin_prop.get_parent() != offhand:
+			twin_prop.reparent(offhand,false)
 	if weapon_prop.get_parent() != to:
 		weapon_prop.get_parent().remove_child(weapon_prop)
 		to.add_child(weapon_prop)
@@ -492,7 +565,7 @@ func sword_world() -> PackedVector3Array:
 	var b := skeleton.find_bone(att.bone_name) if att else -1
 	if b < 0:
 		return PackedVector3Array()
-	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(b) * sheath_holder.transform
+	var xf := skeleton.global_transform * skeleton.get_bone_global_pose(b) * (back_pair[0] if twins else sheath_holder).transform
 	return PackedVector3Array([xf * blade_base_local, xf * blade_tip_local])
 
 
@@ -549,25 +622,33 @@ func _curl_hands() -> void:
 		if mi == null or mi.skin == null or not (mi.mesh is ArrayMesh):
 			continue
 		var src := mi.mesh as ArrayMesh
-		var meshes := [ArrayMesh.new(), ArrayMesh.new()]
+		var meshes := [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
 		for s in src.get_surface_count():
 			var arr := src.surface_get_arrays(s)
 			var grip := [arr[Mesh.ARRAY_VERTEX], arr[Mesh.ARRAY_NORMAL]]
 			var fist := grip.duplicate()
+			var twin := grip.duplicate()
+			var solo := grip.duplicate()
+			var stowed := grip.duplicate()
 			for hand: String in curl:
 				var c: Dictionary = curl[hand]
+				twin = _curl_one(mi.skin, arr, hand, c, u, 0.032, twin[0], twin[1])
+				var radius := 0.073 if hand == "LeftHand" else float(c.get("grip", 0.0))
+				solo = _curl_one(mi.skin, arr, hand, c, u, radius, solo[0], solo[1])
+				stowed = _curl_one(mi.skin, arr, hand, c, u, 0.073, stowed[0], stowed[1])
 				grip = _curl_one(mi.skin, arr, hand, c, u, float(c.get("grip", 0.0)), grip[0], grip[1])
 				fist = _curl_one(mi.skin, arr, hand, c, u, float(c.get("fist", 0.0)), fist[0], fist[1])
 			arr[Mesh.ARRAY_TANGENT] = null  # the toon shader uses no normal map
 			var flags := src.surface_get_format(s) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-			for k in 2:
-				arr[Mesh.ARRAY_VERTEX] = grip[0] if k == 0 else fist[0]
-				arr[Mesh.ARRAY_NORMAL] = grip[1] if k == 0 else fist[1]
+			var variants := [grip, fist, solo, stowed, twin]
+			for k in 5:
+				arr[Mesh.ARRAY_VERTEX] = variants[k][0]
+				arr[Mesh.ARRAY_NORMAL] = variants[k][1]
 				var m: ArrayMesh = meshes[k]
 				m.add_surface_from_arrays(src.surface_get_primitive_type(s), arr, [], {}, flags)
 				m.surface_set_material(s, src.surface_get_material(s))
 				m.surface_set_name(s, src.surface_get_name(s))
-		_hand_meshes.append([mi, meshes[0], meshes[1]])
+		_hand_meshes.append([mi, meshes[0], meshes[1], meshes[2], meshes[3], meshes[4]])
 	set_fist(not weapon_drawn)
 
 
@@ -647,7 +728,8 @@ func _curl_one(skin: Skin, arr: Array, hand: String, cfg: Dictionary, u: float, 
 func set_fist(on: bool) -> void:
 	for e in _hand_meshes:
 		var mi: MeshInstance3D = e[0]
-		var m: Mesh = e[2] if on else e[1]
+		var m: Mesh = (e[4] if on else e[3]) if _solo else (e[2] if on else e[1])
+		if twins: m = e[4] if on else e[5]
 		if mi.mesh != m:
 			mi.mesh = m
 
@@ -707,7 +789,7 @@ func _load_clips() -> void:
 	var table: Variant = AssetConfig.get_value(config_section, "clips", {})
 	if typeof(table) != TYPE_DICTIONARY:
 		return
-	_clips = table
+	_clips = table.duplicate(true)
 	for logical in _clips:
 		var c: Dictionary = _clips[logical]
 		if not anim_player.has_animation(c.clip):
@@ -772,6 +854,7 @@ func _build_tree() -> void:
 	_upper_anim.animation = (_idle_node.get_node(&"combat") as AnimationNodeAnimation).animation
 	var upper_blend := AnimationNodeBlend2.new()
 	upper_blend.filter_enabled = true
+	_upper_filter = upper_blend
 	var ref_name: String = _clips[&"walk"].clip if has_clip(&"walk") else ""
 	if ref_name != "" and anim_player.has_animation(ref_name):
 		var ref := anim_player.get_animation(ref_name)

@@ -24,6 +24,18 @@ var debug_draw := false
 var automated := false
 ## True in the Unwritten Crossing trial (`--crossing`); false in the classic combat arena, the default.
 var crossing := false
+
+## True where the arena runs the test classes (1 / 2 / 3: fists, Lancer, Swordsman). The Crossing,
+## `--legacy` and the tests and tools built on the sword-and-buckler hero keep that loadout.
+func class_mode() -> bool:
+	if crossing:
+		return false
+	for arg in OS.get_cmdline_user_args():
+		if arg in ["--legacy", "--autotest", "--qa", "--lab", "--bake-moves", "--measure-hits", "--gait-check",
+				"--benchmark", "--autopilot"]:
+			return false
+	return true
+
 ## Stats edited in the arena panel (F3): slot -> {stat: value}. Memory only, so it lasts
 ## until the game closes, across restarts.
 var arena_stats := {}
@@ -80,6 +92,10 @@ func _ready() -> void:
 			var bm: Node = load("res://scripts/core/benchmark.gd").new()
 			bm.set("measure", arg == "--benchmark")
 			add_child.call_deferred(bm)
+		elif arg in ["--class-check", "--class-film"]:
+			automated = true
+			var runner := "res://tools/class_check.gd" if arg == "--class-check" else "res://tools/class_film.gd"
+			add_child.call_deferred(load(runner).new())
 		elif arg == "--measure-hits" or arg == "--gait-check":
 			automated = true
 			add_child.call_deferred(load("res://scripts/core/measure_hits.gd").new())

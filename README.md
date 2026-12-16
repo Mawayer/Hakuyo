@@ -46,6 +46,18 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--lab` | Starts with the Movement Lab open (same as F1). |
 | `--low` | Starts in Low quality (same as F4). |
 
+## Arena classes (Astra briefs 04 and 06)
+
+The arena starts in **class mode**, on fists. `1` / `2` / `3` switch Fists / Lancer / Swordsman (close the T spawner first). There is no I screen in class mode. The table under "Controls" describes the sword-and-buckler hero, which `run_game.bat -- --legacy` and the Crossing still use, with two changes: **E** is now Aegis Reversal instead of Shield Counter, and **Q** in the `--legacy` arena is Spin Sweep (the Crossing keeps Crescent).
+
+| Class | Basic attack | Space | Skills |
+|---|---|---|---|
+| Fists | 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
+| Lancer | 3 thrusts | Backstep, 1.5 s cooldown | **RMB** hold to guard (guard meter). **Q** Aegis Reversal within 1.8 s of a blocked hit (jump and slam the shield rim, golden shockwave, 5 s cooldown). **E** Rush with a shield hit (5 s) |
+| Swordsman | 4 alternating cuts | Roll, two charges, one back every 2.25 s | **Q** Crosscut, **E** Rush (3 s), **R** dual-sword Spin Sweep (MP). No block or guard meter |
+
+Rolls pass through enemies and stop at solid terrain; Rush stops at enemies and obstacles; area attacks respect solid cover. `tools/run_autotest.ps1` also runs the class checks (`--class-check`).
+
 ## Controls
 
 Keys are bound by **physical position**, so they work the same on any keyboard layout (for example Hebrew).

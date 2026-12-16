@@ -872,7 +872,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 		return
 	var t := Game.tuning
 
-	# --- the combo with buffered input: 3 sword cuts, 2 punches (right, left)
+	# --- the combo with buffered input: 3 sword cuts or three punches
 	for set_name in ["sword", "unarmed"]:
 		t.attack_set = set_name
 		hero.apply_anim_choices()
@@ -900,7 +900,7 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 					await _tap(&"attack")
 			if hero.state == Hero.State.MOVE and k > int(0.3 / tick):
 				break
-		var hits := 3 if set_name == "sword" else 2
+		var hits := 3
 		_check(seen.size() == hits and hero.combo_entries().size() == hits,
 				"%s: combo reached all %d hits with buffered presses (saw %s)" % [set_name, hits, seen.keys()])
 		_check(monster.hp < hp0, "%s: combo damaged the monster standing in front (hp %.0f -> %.0f)" % [set_name, hp0, monster.hp])
@@ -953,8 +953,8 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 	var left_at := pt[1] + hero.attack_times(1)[0]  # chained as early as it can be
 	var e0 := hero.visual.clip(hero.combo_entries()[0])
 	var e1 := hero.visual.clip(hero.combo_entries()[1])
-	_check(hero.combo_entries().size() == 2 and String(e0.get("hand", "right")) == "right" and String(e1.get("hand", "right")) == "left",
-			"fists: two punches, right then left (%s, %s)" % [hero.combo_entries()[0], hero.combo_entries()[1]])
+	_check(hero.combo_entries().size() == 3 and hero.combo_entries()[2] == "punch_rise" and String(e0.get("hand", "right")) == "right" and String(e1.get("hand", "right")) == "left",
+			"fists: right then left then uppercut (%s, %s)" % [hero.combo_entries()[0], hero.combo_entries()[1]])
 	_check(pt[0] >= 0.2 and pt[0] <= 0.32 and left_at >= 0.4 and left_at <= 0.6,
 			"punches are not rushed: the right lands %.2f s after the click, the chained left %.2f s" % [pt[0], left_at])
 	# --- the fists' combo ends in a short pause before a new one can start
@@ -970,7 +970,9 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 			await _tap(&"attack")
 		if hero.state == Hero.State.ATTACK and hero.combo_index == 1 and hero.state_time >= hero.attack_times(1)[1]:
 			break
-	await _tap(&"attack")  # pressed during the last punch: it doesn't chain into a new combo
+	await _tap(&"attack")  # the third punch follows the jab
+	await _ticks(5)
+	_check(hero.combo_index == 2 and hero.visual.current_clip() == &"punch_rise", "jab links into rising right")
 	var restarted_at := -1.0
 	var ended_at := -1.0
 	var tps := float(Engine.physics_ticks_per_second)
@@ -983,8 +985,8 @@ func _combat_tests(hero: Hero, cam: Camera3D) -> void:
 			restarted_at = k / tps
 			break
 	var gap := restarted_at - ended_at
-	_check(chained and ended_at >= 0.0 and restarted_at > 0.0 and gap >= t.unarmed_combo_pause - 0.05 and gap <= t.unarmed_combo_pause + 0.1,
-			"fists: after the left punch a new combo waits the %.2f s pause (started %.2f s after the combo ended)" % [t.unarmed_combo_pause, gap])
+	_check(chained and ended_at >= 0.0 and restarted_at > 0.0 and gap >= float(hero.flow.fist_pause) - 0.05 and gap <= float(hero.flow.fist_pause) + 0.1,
+			"fists: after the uppercut a new combo waits the %.2f s pause (started %.2f s after the combo ended)" % [float(hero.flow.fist_pause), gap])
 	await _until_attack_done(hero)
 	# a punch held into a block: unarmed has no buckler, so no block (D103)
 	hero.apply_anim_choices()
@@ -2085,8 +2087,8 @@ func _arena_skill_tests(hero: Hero, cam: Camera3D) -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	t.attack_set = "sword"
 	hero.apply_anim_choices()
-	_check(not Game.crossing and hero.reserve != null and hero.get_node_or_null("CrescentWave") != null,
-			"the arena hero has MP and the Crescent wave")
+	_check(not Game.crossing and hero.reserve != null and hero.get_node_or_null("CrescentWave") == null and hero.visual.has_clip(&"spin"),
+			"the arena hero has MP and Spin Sweep, no wave")
 	_check(is_equal_approx(t.counter_window_time, 1.8) and is_equal_approx(hero.counter_window_time(), 1.8),
 			"the Counter window defaults to 1.8 s (%.2f)" % hero.counter_window_time())
 	# --- Astra brief 02 timing: 10% slower cuts, later Crescent release, slower wave
@@ -2095,20 +2097,19 @@ func _arena_skill_tests(hero: Hero, cam: Camera3D) -> void:
 			and is_equal_approx(float(cuts[2].chain), 0.484) and is_equal_approx(float(cuts[2].end), 0.66)
 			and is_equal_approx(float(cuts[0].end), 0.495),
 			"sword cuts chain at 0.33 / 0.33 / 0.484 s: the queued combo ends at 1.32 s")
-	var cres := hero.visual.clip(&"crescent")
-	_check(is_equal_approx(float(cres.impact), 0.35) and is_equal_approx(float(cres.end), 0.7654)
-			and is_equal_approx(load("res://scripts/actors/crescent_wave.gd").SPEED, 11.0)
-			and is_equal_approx(load("res://scripts/crossing/crossing.gd").SPEED, 11.0),
-			"Crescent releases at 0.350 s and its wave travels 11 m/s (arena and Crossing)")
+	var spin := hero.visual.clip(&"spin")
+	_check(is_equal_approx(float(spin.impact), 11.0/60.0) and is_equal_approx(float(spin.end), 47.0/60.0)
+			and is_equal_approx(float(hero.visual.clip(&"counter").impact), 31.0/60.0),
+			"Q starts on frame 11 and E lands on frame 31")
 	_check(String(hero.visual.clip(&"punch1").clip) == "right_straight" and String(hero.visual.clip(&"punch_left").clip) == "left_jab"
 			and hero.visual.has_clip(&"punch1") and hero.visual.has_clip(&"punch_left"),
 			"the fists' combo is the hand-made right straight and left jab")
 	_check(float(hero.visual.clip(&"counter").end) <= hero.counter_window_time(),
 			"the Counter (%.2f s) fits inside its 1.8 s window" % float(hero.visual.clip(&"counter").end))
-	# --- Crescent: Q in the arena casts it and the wave hits the monster in front
+	# --- Q can hit a nearby enemy directly behind the hero
 	await _place(hero, monster, cam)
 	monster.passive = true
-	monster.global_position = Vector3(0, 0, -2.5)
+	monster.global_position = Vector3(0, 0, 1.25)
 	monster.reset_physics_interpolation()
 	hero.aim_override_on = true
 	hero.aim_override = Vector3(0, 0, -2.5)
@@ -2121,7 +2122,7 @@ func _arena_skill_tests(hero: Hero, cam: Camera3D) -> void:
 	var cast := hero.state == Hero.State.CRESCENT
 	await _seconds(1.0)
 	_check(cast and monster.hp < hp0 and hero.reserve.mp < Hero.MP_MAX,
-			"Q casts Crescent in the arena and its wave hits (HP %.0f -> %.0f)" % [hp0, monster.hp])
+			"Q casts Spin Sweep behind the hero (HP %.0f -> %.0f)" % [hp0, monster.hp])
 	hero.aim_override_on = false
 	# --- Shield Counter: a blocked hit opens the window, E inside it counters
 	for case: Array in [[1.0, true], [2.2, false]]:
@@ -2141,7 +2142,7 @@ func _arena_skill_tests(hero: Hero, cam: Camera3D) -> void:
 		var countered := hero.state == Hero.State.COUNTER
 		_check(is_equal_approx(opened, 1.8) and countered == case[1],
 				"E %.1f s after a block %s (window %.1f s)" % [case[0], "counters" if case[1] else "is too late", opened])
-		await _seconds(0.6)
+		await _seconds(0.95)
 	# --- F3 edits the window live
 	panel.rows["hero:counter_window"].slider.value = 3.0
 	_check(is_equal_approx(hero.counter_window_time(), 3.0), "F3 Counter window sets it to 3.0 s")
