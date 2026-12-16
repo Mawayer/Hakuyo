@@ -644,3 +644,6 @@ Reviewer (Claude /code-review): PR #42 at 8a966ec reviewed, review posted on the
 
 ### [CLOSED] status | 2026-12-16 14:58 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-145857-fix-qa-e402c2a-gaps
 PR #42 https://github.com/Mawayer/Hakuyo/pull/42 : reviewed ready to merge at 8a966ec; added doc fix e132463 (arena speed 2.1); autotest PASS (364 game + 184 class). Waiting for the user to merge.
+
+### [CLOSED] decision | 2026-12-16 15:03 | master | task master | id 20261216-150345-master
+The user told Claude to merge PR #42; squash-merged into main as 467eb79 and the main folder fast-forwarded. The four review nits are left for later. Branch fix/qa-e402c2a-gaps and its worktree are still there.
