@@ -656,3 +656,6 @@ User-approved cleanup done: removed six merged worktrees and branches plus backu
 
 ### [CLOSED] decision | 2026-12-16 15:25 | master | task master | id 20261216-152516-master
 The user told Claude to merge PR #43 with a merge commit and waive the autotests (documents only). Merged as 9c486c7, main folder pulled, the two leftover QA folders (with their screenshots) removed, cleanup-dec16 worktree and branch deleted. claude/pike-clip and astra 09 untouched.
+
+### [CLOSED] status | 2026-12-16 15:26 | claude/pike-clip | task pike-clip | id 20261216-152645-claude-pike-clip
+claude/pike-clip: PR https://github.com/Mawayer/Hakuyo/pull/44 open (Astra brief 08). Autotest 364 passed, class checks 184/0. Needs a reviewer. Now starting claude/playtest-16 (hero.gd, class_check.gd, arena_stats_panel.gd, design doc).
