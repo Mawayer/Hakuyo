@@ -86,4 +86,4 @@ These are approved and kept on purpose; no script or scene uses them until Area 
 
 ## Guard spark
 
-`assets/fx/guard_spark.svg`: the four-point star for hits on the raised shield. Hand-written SVG from Astra brief 06 (`Deliverables/astra/06-class-skills/roll-and-guard`); no credits spent.
+`assets/fx/guard_spark.svg`: the four-point star for hits on the raised shield. Hand-written SVG from Astra brief 06 (`Deliverables/astra/06-class-skills/roll-and-guard`, now in Git history); no credits spent.

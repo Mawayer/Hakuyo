@@ -46,4 +46,4 @@ Astra's folder in `Deliverables/astra/` is a waiting room (full rule: `AGENTS.md
 
 | File | What it asks for | Status |
 |---|---|---|
-| `01-sword-and-special-anims.md` | New sword grip and combat idle, the three sword cuts as real strikes, a new Shield Counter, a better Crescent | Done: output in `Deliverables/astra/01-sword-and-special-anims/`; applied by PR `claude/astra-01-apply` |
+| `01-sword-and-special-anims.md` | New sword grip and combat idle, the three sword cuts as real strikes, a new Shield Counter, a better Crescent | Done: output in `Deliverables/astra/01-sword-and-special-anims/`; applied by PR `claude/astra-01-apply` (brief and output are in Git history) |
