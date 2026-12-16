@@ -26,7 +26,8 @@ extends Node
 ## A move with `loop=true` is baked as a looping clip (e.g. the combat idle); its last key
 ## should repeat its first so the loop has no seam.
 ## A move with `weapon="prop_pike"` is baked (and its clearance checked) with that weapon
-## in the hand instead of the sword (the pike's thrusts); both hold the blade on one axis.
+## in the hand instead of the sword (the Lancer's knight_* moves); both hold the blade on
+## one axis. A [clip_*] section takes `weapon=` too.
 ## A move with `grip=1` (or -1) keeps the right hand that way round on the blade direction:
 ## for a bare fist, where "blade" is the thumb's side and "edge" the knuckles, which (unlike
 ## a two-edged blade's edges) must not swap.
@@ -159,6 +160,8 @@ func _run() -> void:
 			continue
 		var clip_name := String(section).substr(5)
 		_baking = clip_name
+		if vis.set_weapon(StringName(cfg.get_value(section, "weapon", "prop_sword"))):
+			_measure_blade()
 		lib.add_animation(StringName(clip_name), _bake_clip(cfg, section))
 		_clear_report(clip_name)
 	var err := ResourceSaver.save(lib, out)

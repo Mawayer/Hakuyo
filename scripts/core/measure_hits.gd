@@ -27,7 +27,7 @@ func _hero_clips(hero: Hero) -> Array:
 	var out := []
 	var table: Dictionary = AssetConfig.get_value("hero", "clips", {})
 	for k in table:
-		if String(k).begins_with("sw_") or String(k).begins_with("pk_") or String(k).begins_with("punch"):
+		if String(k).begins_with("sw_") or String(k).begins_with("punch"):
 			out.append(StringName(k))
 	return out
 
@@ -38,11 +38,7 @@ func _hero_segment(hero: Hero, logical: StringName) -> Callable:
 		return func() -> PackedVector3Array:
 			var s := hero.visual.hand_segment(left)
 			return PackedVector3Array([s[0], s[1]]) if not s.is_empty() else PackedVector3Array()
-	# the pike's thrusts (pk_*) are measured with the pike in the hand, the cuts with the sword
-	var weapon := &"prop_pike" if String(logical).begins_with("pk_") else &"prop_sword"
-	return func() -> PackedVector3Array:
-		hero.visual.set_weapon(weapon)
-		return hero.visual.blade_world()
+	return func() -> PackedVector3Array: return hero.visual.blade_world()
 
 var _results := {}
 
@@ -95,11 +91,48 @@ func _run() -> void:
 				return PackedVector3Array([s[0], s[1]]) if not s.is_empty() else PackedVector3Array(),
 			hold)
 	_results[["monster", &"attack"]] = r
+	_lancer_reach(hero)
 	if _arg("--measure-shots=") != "":
 		await _shots(hero, monster, _arg("--measure-shots="))
 	if _arg("--measure-dump=") == "" or _arg("--measure-write") != "":
 		_write_config()
 	get_tree().quit(0)
+
+
+## The Lancer's thrusts (knight_jab1-3) with its pike in the hand: how far the pike's tip
+## reaches from the hero's centre inside each hit window (Hero.CLASS_CLIPS: impact -2 to +3
+## frames). Printed only; the class "reach" for them is set in hero.gd (_class_clips).
+func _lancer_reach(hero: Hero) -> void:
+	var vis := hero.visual
+	var ap := vis.anim_player
+	vis.set_weapon(&"prop_pike")
+	vis.tree.active = false
+	ap.active = true
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	var inv := hero.global_transform.affine_inverse()
+	for n in ["knight_jab1", "knight_jab2", "knight_jab3"]:
+		if not ap.has_animation(n):
+			continue
+		var imp: float = float(Hero.CLASS_CLIPS[n][0])
+		ap.play(n, 0.0)
+		ap.speed_scale = 0.0
+		var far := 0.0
+		var lo := 99.0
+		var f := imp - 2.0
+		while f <= imp + 3.0 + 0.001:
+			ap.seek(f / 60.0, true)
+			var tip := inv * vis.blade_world()[1]
+			far = maxf(far, Vector2(tip.x, tip.z).length())
+			lo = minf(lo, tip.y)
+			f += 0.5
+		print("[measure] Lancer %s with the pike: tip reaches %.2f m (lowest %.2f m) in its hit window" % [n, far, lo])
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
+	vis.set_weapon(&"prop_sword")
 
 
 ## Visual check: poses each clip across its hit window with the F2 view on and saves
@@ -124,7 +157,7 @@ func _shots(hero: Hero, monster: Monster, dir: String) -> void:
 		var vis: CharacterVisual = actor.visual
 		var r: Dictionary = _results[["hero" if actor == hero else "monster", job[1]]]
 		if actor == hero:
-			vis.set_weapon_drawn(String(job[1]).begins_with("sw_") or String(job[1]).begins_with("pk_"))
+			vis.set_weapon_drawn(String(job[1]).begins_with("sw_"))
 		var ap := vis.anim_player
 		vis.tree.active = false
 		ap.active = true
@@ -204,8 +237,8 @@ func _review_clips(hero: Hero, monster: Monster, names: String, dir: String) -> 
 	hero.set_process(false)
 	var vis := hero.visual
 	vis.set_weapon_drawn(true)
-	for anim_name in names.split(","):  # pike clips are reviewed with the pike in the hand
-		vis.set_weapon(&"prop_pike" if anim_name.begins_with("pike_") else &"prop_sword")
+	for anim_name in names.split(","):  # the Lancer's clips are reviewed with its pike in the hand
+		vis.set_weapon(&"prop_pike" if anim_name.begins_with("knight_") else &"prop_sword")
 		break
 	var ap := vis.anim_player
 	var step := float(_arg("--review-step=")) if _arg("--review-step=") != "" else 0.1
@@ -561,19 +594,6 @@ func _measure(actor: Node3D, vis: CharacterVisual, logical: StringName, segment:
 	while b < last_k and speed[b + 1] >= peak * POST_FRACTION and (not outward_only or radial.call(b + 1) >= radial.call(b) - 0.002):
 		b += 1
 	var peak_k := ki
-	# a multi-hit move (the pike's piercing stretch): its stabs are authored as "hits"
-	# sub-windows, so the hit spans them all; each stab must reach out (printed)
-	if c.has("hits"):
-		var hits: Array = c.hits
-		a = clampi(int(round(float(hits[0][0]) * RATE)), 0, n - 1)
-		b = clampi(int(round(float(hits[-1][1]) * RATE)), a, n - 1)
-		var line := ""
-		for w: Array in hits:
-			var far := 0.0
-			for k in range(clampi(int(round(float(w[0]) * RATE)), 0, n - 1), clampi(int(round(float(w[1]) * RATE)), 0, n - 1) + 1):
-				far = maxf(far, Vector2(tips[k].x, tips[k].z).length())
-			line += " %.2f" % far
-		print("[measure] %-8s %-7s stabs reach (m):%s" % [actor.name, logical, line])
 	# shape of the cut inside [a, b]
 	var reach := 0.0
 	var reach_k := a

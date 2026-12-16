@@ -46,5 +46,4 @@ func resolve(target_def: float, blocked := false) -> void:
 ## The numbers of a resolved hit, kept as an actor's last hit taken / dealt.
 func snapshot() -> Dictionary:
 	return {"raw": raw_damage, "after_def": after_defense_damage, "final": damage,
-			"guard": guard_damage, "is_crit": is_crit, "was_blocked": was_blocked,
-			"finisher": is_finisher, "knockback": knockback}
+			"guard": guard_damage, "is_crit": is_crit, "was_blocked": was_blocked}

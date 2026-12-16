@@ -36,6 +36,9 @@ func class_mode() -> bool:
 			return false
 	return true
 
+## The class the arena starts on in class mode: 1 fists (default), 2 Lancer (`--pike`), 3 Swordsman.
+var start_class := 1
+
 ## Stats edited in the arena panel (F3): slot -> {stat: value}. Memory only, so it lasts
 ## until the game closes, across restarts.
 var arena_stats := {}
@@ -73,7 +76,8 @@ func _ready() -> void:
 		quality = Quality.LOW
 	_load_tuning()
 	arena_gear.grant(Equipment.SWORD)
-	arena_gear.grant(Equipment.PIKE, false)  # in the bag: swap it in on the I screen
+	if class_mode():
+		arena_gear.grant(Equipment.PIKE, false)  # the Lancer's weapon (switch_class equips it)
 	arena_gear.grant(Equipment.BUCKLER)
 	outline_material = ShaderMaterial.new()
 	outline_material.shader = OUTLINE_SHADER
@@ -86,8 +90,8 @@ func _ready() -> void:
 			_cli_screenshot_delay = float(arg.get_slice("=", 1))
 		elif arg == "--low":
 			quality = Quality.LOW
-		elif arg == "--pike":  # the arena starts with the pike in hand instead of the sword
-			arena_gear.equip(Equipment.PIKE)
+		elif arg == "--pike":  # the arena starts on the Lancer (pike and shield) instead of fists
+			start_class = 2
 		elif arg == "--debug":
 			debug_draw = true
 		elif arg == "--benchmark" or arg == "--autopilot":

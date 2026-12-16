@@ -1,7 +1,7 @@
 extends RefCounted
 ## What one hero owns and has on. Only the weapon and shield slots exist so far: two weapons
-## (the sword and the pike) and one shield, equipped on the equipment screen (I); the other
-## slots and bags come with plan row 18.
+## (the sword, and the pike that only the arena's Lancer class uses) and one shield, equipped
+## on the equipment screen (I); the other slots and bags come with plan row 18.
 ## Item ids are those of Deliverables/data_draft/items.json.
 
 const WEAPON := &"weapon"

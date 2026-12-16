@@ -70,21 +70,27 @@ var full_scale := Vector3.ZERO
 var twins := false
 
 func fit_twins(enabled: bool) -> void:
-	if weapon_holder == null: return
+	# the paired blades are always swords: the sword's own holder, prop and back mount, even
+	# while another weapon (the Lancer's pike) is the one in use
+	var sword: Array = _weapons.get(&"prop_sword", [])
+	var holder: Node3D = sword[0] if not sword.is_empty() else weapon_holder
+	var prop: Node3D = sword[1] if not sword.is_empty() else weapon_prop
+	var sheath: Node3D = sword[5] if not sword.is_empty() else sheath_holder
+	if holder == null: return
 	if full_scale == Vector3.ZERO:
-		full_scale = weapon_holder.scale
+		full_scale = holder.scale
 	twins = enabled
-	weapon_holder.scale = full_scale * (0.8 if twins else 1.0)
+	holder.scale = full_scale * (0.8 if twins else 1.0)
 	if twins and not twin_holder:
 		twin_holder = Node3D.new()
 		twin_holder.name = "OffhandSword"
 		_shield_holder.get_parent().add_child(twin_holder)
-		twin_holder.transform = weapon_holder.transform
+		twin_holder.transform = holder.transform
 		twin_holder.position.x = 0.0342 / absf(skeleton.global_basis.get_scale().x)
-		twin_prop = weapon_prop.duplicate()
+		twin_prop = prop.duplicate()
 		twin_holder.add_child(twin_prop)
 		# Both slots follow the animated spine. Stagger their depth at the crossing.
-		var mount := sheath_holder.get_parent() as Node3D
+		var mount := sheath.get_parent() as Node3D
 		var scale_inv := 1.0 / maxf(absf(mount.global_basis.get_scale().x),0.00001)
 		for sign_x in [1.0,-1.0]:
 			var slot := Node3D.new()

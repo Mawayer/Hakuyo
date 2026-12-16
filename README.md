@@ -26,7 +26,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 392 automatic checks (gear: fists, sword, pike, shield, the equipment screen, the arena skills (Crescent, Shield Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 364 automatic checks (gear: fists, sword, shield, the Lancer's pike poses, the equipment screen, the arena skills (Crescent, Shield Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--crossing` | Launches The Unwritten Crossing trial instead of the combat arena (Low quality, painted ferry court). It is set aside (no launcher of its own since the Dec 15 playtest) but kept and still tested. `--classic` is the default and is accepted for clarity. |
 | `--probe-trial` | Headless check of the Crossing (21 checks: equipment and controls keys, F3 panel, no block without a shield, Q/E/Space, the red toll through a raised shield, idle fall, R restart). Implies `--crossing`; run it with `--headless --fixed-fps 60`. |
 | `--crossing --autopilot --trial-check --album` | The autopilot plays the Crossing without god mode and fails unless it wins; `--album` saves normal-zoom screenshots to `build/`. |
@@ -35,7 +35,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
 | `--measure-hits --block-shots=<dir>` | F2 frames of the monster's swipe at a blocking hero: facing it (stopped at the shield) and turned away (hits the body). |
 | `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70° in one frame. Run `--measure-hits` afterwards. |
-| `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the pike). |
+| `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the Lancer's pike). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
 | `--qa` | QA harness (`scripts/core/qa_run.gd`, about 15 min): scripted sweeps of every move, transition, input timing, block angle, hit angle, the floor warning, the AI, death and frame rates, plus a soak and a random-input run. Every physics tick it checks invariants and animation (pops, self-clipping, foot sliding). Findings go to `qa_last.txt`; see `docs/QA_REPORT.md`. Options: `--qa-only=moves,telegraph,...`, `--qa-soak=S`, `--qa-monkey=S`, `--qa-shots=<dir>` |
 | `--qa --qa-only=gaitcal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; re-run it after changing a gait clip. |
@@ -45,7 +45,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--debug` | Starts with the hitbox view on (same as F2). |
 | `--lab` | Starts with the Movement Lab open (same as F1). |
 | `--low` | Starts in Low quality (same as F4). |
-| `--pike` | The arena starts with the pike in hand instead of the sword (the sword stays in the bag). |
+| `--pike` | The class arena starts on the Lancer (pike and shield) instead of fists. |
 
 ## Arena classes (Astra briefs 04 and 06)
 
@@ -54,8 +54,10 @@ The arena starts in **class mode**, on fists. `1` / `2` / `3` switch Fists / Lan
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
 | Fists | 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
-| Lancer | 3 thrusts | Backstep, 1.5 s cooldown | **RMB** hold to guard (guard meter). **Q** Aegis Reversal within 1.8 s of a blocked hit (jump and slam the shield rim, golden shockwave, 5 s cooldown). **E** Rush with a shield hit (5 s) |
+| Lancer | 3 pike thrusts | Backstep, 1.5 s cooldown | **RMB** hold to guard (guard meter). **Q** Aegis Reversal within 1.8 s of a blocked hit (jump and slam the shield rim, golden shockwave, 5 s cooldown). **E** Rush with a shield hit (5 s) |
 | Swordsman | 4 alternating cuts | Roll, two charges, one back every 2.25 s | **Q** Crosscut, **E** Rush (3 s), **R** dual-sword Spin Sweep (MP). No block or guard meter |
+
+The Lancer fights with a **pike** (1.1 m, `assets.cfg` `[prop_pike]`, model `assets/props/pike/`), the Swordsman with the sword. Its moves (`knight_*` in `hero_moves.cfg`) are baked with the pike in the hand (`weapon="prop_pike"`), so the pike points where the sword used to; out of combat it rides on the back. `--measure-hits` prints how far the pike reaches in each Lancer thrust.
 
 Rolls pass through enemies and stop at solid terrain; Rush stops at enemies and obstacles; area attacks respect solid cover. `tools/run_autotest.ps1` also runs the class checks (`--class-check`).
 
@@ -86,7 +88,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F7 | Monster passive on/off (never attacks) |
 | F8 | God mode on/off (hero takes no damage) |
 | F9 | Respawn the monster now |
-| I | Equipment screen: the weapon and shield slots and what the hero owns. Click an owned item to equip it, a filled slot to take it off. Pauses the game; I or Esc closes it. **The only way to change gear**: take the sword off to fight with fists, or click Pike to swap the sword for the pike (the arena owns both) |
+| I | Equipment screen: the weapon and shield slots and what the hero owns. Click an owned item to equip it, a filled slot to take it off. Pauses the game; I or Esc closes it. **The only way to change gear**: take the sword off to fight with fists |
 | F11 | Fullscreen on/off |
 | F12 | Screenshot (saved to `%APPDATA%\Godot\app_userdata\ChibiValley\screenshots`) |
 
@@ -96,16 +98,7 @@ The move set: the **combo**, the **roll**, the **shield block**, **Crescent** (Q
 
 **Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (4 s): the sword is in the hand and standing still plays the combat idle (`combat_idle`, hand-made: sword held out to the right side, tip a little up, shield up). Moving in the stance, the legs walk / run while the upper body keeps the combat idle's guard (sword held out to the side). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
 
-**Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left (143 degrees), a backhand return cut left to right (114 degrees), then a leaping cleave (70 degrees) with a step in. Hits 1 and 2 land 0.22 s after the click, chain from 0.33 s and take 0.495 s; the finisher lands at 0.28 s, is back in guard by 0.484 s and takes 0.66 s, so a queued combo runs 1.32 s (at `attack_speed_sword` 1.0; 10% slower than before Astra brief 02). *Fists* (the weapon slot empty on the I screen) is two punches, right then left, with fist hitboxes: a right straight (`punch1`, hand-made clip `right_straight`) that lands 0.25 s after the click, chained from 0.34 s into a left jab (`punch_left`, hand-made clip `left_jab`, which starts on the straight's chain pose) that lands 0.14 s later and snaps back to the fist guard, so the pair runs as one move; after the left, a new combo waits `unarmed_combo_pause` (0.3 s). `attack_speed_unarmed` scales both. *Pike* (the second weapon: click Pike on the I screen; the arena owns it from the start) moves like a lancer, modelled on the TERA Lancer:
-- **The guard:** its combat idle is its own guard (`pike_guard`, tuning `hero_pike_idle_clip`), with the pike level at the right hip, tip forward, and the shield up in front.
-- **The stabs:** each of its 3 hits runs on a rail. The pike keeps one direction and grip while the hand slides along it (draw back, stab, hold, slide back), so the tip travels in a straight line and the wrist never rolls.
-- **Hit 1, the hip jab:** a short draw and a quick level jab from the hip, landing 0.17 s after the click. It chains at 0.42 s.
-- **Hit 2, the high thrust:** the pike lifts to the shoulder, tip angled down about 11°, and drives down-forward at chest height with a longer step. It lands at 0.20 s and chains at 0.46 s.
-- **Hit 3, the piercing stretch:** a crouch and draw, a 1.2 m lunge onto the left foot (the entry's own `lunge` / `lunge_time`), then three stabs at full stretch 0.10 s apart, the first at 0.24 s. Each stab is a hit of 13 (the clip entry's `hits` sub-windows and `hit_damage`), and only the third is the finisher that knocks back.
-- **Pace and reach:** the whole combo takes 1.7 s, against the sword's 1.3 s. The 1.10 m pike reaches about 0.95 m from the body, against the sword's 0.78 m. Hits 1 and 2 do the sword's hit 1 and 2 damage.
-- **The rest:** Q and E work as with the sword. Out of combat it is carried tip-up on the back over the right shoulder.
-
-Tests and tools can still punch with the sword equipped (`attack_set = "unarmed"`); equipping the sword on the I screen sets the sword set again. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
+**Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left (143 degrees), a backhand return cut left to right (114 degrees), then a leaping cleave (70 degrees) with a step in. Hits 1 and 2 land 0.22 s after the click, chain from 0.33 s and take 0.495 s; the finisher lands at 0.28 s, is back in guard by 0.484 s and takes 0.66 s, so a queued combo runs 1.32 s (at `attack_speed_sword` 1.0; 10% slower than before Astra brief 02). *Fists* (the weapon slot empty on the I screen) is two punches, right then left, with fist hitboxes: a right straight (`punch1`, hand-made clip `right_straight`) that lands 0.25 s after the click, chained from 0.34 s into a left jab (`punch_left`, hand-made clip `left_jab`, which starts on the straight's chain pose) that lands 0.14 s later and snaps back to the fist guard, so the pair runs as one move; after the left, a new combo waits `unarmed_combo_pause` (0.3 s). `attack_speed_unarmed` scales both. Tests and tools can still punch with the sword equipped (`attack_set = "unarmed"`); equipping the sword on the I screen sets the sword set again. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
 
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases, then **winds up for 0.7 s** while a violet sector fills on the floor. It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window). When it dies: slow motion, dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
@@ -176,9 +169,6 @@ Measured (blade tip from the hero's centre, before the lunge):
 | sw_cut2 (sword hit 2) | 0.167-0.283 | 0.79 m | backhand return cut, left to right (114 degrees), a little lower |
 | sw_cut3 (finisher) | 0.217-0.333 | 0.79 m | leaping cleave (70 degrees) in front, with a step in |
 | sw_tri1-3 / sw_overhead / sw_across / sw_backcut / sw_chop | see `assets.cfg` | 0.54-0.80 m | earlier Meshy cuts, still in the Lab |
-| pk_thrust1 (pike) | 0.100-0.183 | 0.96 m | level jab from the hip (the pike turns under 1 degree while it can hit) |
-| pk_thrust2 (pike) | 0.133-0.217 | 0.93 m | high thrust angled down, from the shoulder |
-| pk_thrust3 (pike finisher) | 0.19-0.26, 0.29-0.36, 0.39-0.46 | 0.98 m | piercing stretch: 1.2 m lunge, three stabs, one hit each (2.17 m from the start in game) |
 | punch1 / punch_left | 0.175-0.267 / 0.042-0.133 | 0.45 / 0.45 m | right straight / left jab (hand-made), the fists' two punches |
 | punch2 / punch3 | 0.433-0.542 / 1.042-1.250 | 0.47 m | the model's own punches, no longer in the combo |
 | monster swipe | 0.225-0.408 | 0.47 m (0.92 m with the lunge) | left mitten sweeps from its left to its right |

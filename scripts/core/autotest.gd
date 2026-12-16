@@ -848,33 +848,7 @@ func _inventory_tests(hero: Hero, cam: Camera3D) -> void:
 	await _send_key(KEY_I)
 	_check(sword.visible and sword.disabled and buckler.visible and buckler.disabled,
 			"in the arena it shows the arena's gear, both equipped")
-	var pike: Button = screen.item_buttons[eq.PIKE]
-	_check(pike.visible and not pike.disabled and pike.text.begins_with("Pike"),
-			"the arena also owns the pike, not equipped (%s)" % pike.text)
-	await _click(pike)
-	_check(Game.arena_gear.item_in(eq.WEAPON) == eq.PIKE and sword.visible and not sword.disabled and pike.disabled
-			and weapon_slot.text.ends_with("Pike"), "clicking the pike puts it in the weapon slot (%s)" % weapon_slot.text)
 	await _send_key(KEY_I)
-	await _ticks(3)
-	_check(hero.is_pike() and vis.weapon_section == &"prop_pike" and vis.weapon_prop.visible
-			and not (vis._weapons[&"prop_sword"][1] as Node3D).visible,
-			"closed: the hero carries the pike, and the sword is not shown")
-	# a thrust: the attack plays the pike's first thrust and draws the pike
-	hero.enter_combat()
-	await _tap(&"attack")
-	await _ticks(4)
-	_check(hero.state == Hero.State.ATTACK and String(hero.combo_entries()[hero.combo_index]) == "pk_thrust1"
-			and vis.weapon_drawn and vis.weapon_prop.get_parent() == vis.weapon_holder,
-			"a click with the pike thrusts it (pk_thrust1, in the hand)")
-	await _until_attack_done(hero)
-	await _seconds(0.3)
-	await _send_key(KEY_I)
-	await _click(sword)
-	await _send_key(KEY_I)
-	await _ticks(3)
-	_check(Game.arena_gear.item_in(eq.WEAPON) == eq.SWORD and hero.is_sword() and not hero.is_pike()
-			and vis.weapon_section == &"prop_sword" and vis.weapon_prop.visible
-			and not (vis._weapons[&"prop_pike"][1] as Node3D).visible, "and back to the sword")
 
 
 ## The newest visible floating text reading `txt`, or null.
@@ -1313,14 +1287,9 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 	t.aim_assist_deg = 0.0  # the swing must not turn toward the target
 	var mon_r: float = monster.hurt_capsule()[2]
 	monster.collision_layer = 0
-	var eq := Game.Equipment
-	var sword_reach := [0.0, 0.0, 0.0]  # per hit: the same lunge as the pike's hit
-	for job: Array in [["sword", 0], ["sword", 1], ["sword", 2], ["unarmed", 0], ["unarmed", 1], ["pike", 0], ["pike", 1], ["pike", 2]]:
+	for job: Array in [["sword", 0], ["sword", 1], ["sword", 2], ["unarmed", 0], ["unarmed", 1]]:
 		var i: int = job[1]
-		# the pike is a weapon set too: its thrusts with the pike equipped
-		Game.arena_gear.equip(eq.PIKE if job[0] == "pike" else eq.SWORD)
-		hero._sync_weapons()
-		t.attack_set = "sword" if job[0] == "pike" else job[0]
+		t.attack_set = job[0]
 		hero.apply_anim_choices()
 		hero.combo_index = i  # the hit shape follows the punching hand of this entry
 		var blade_r: float = hero.hit_shape()[2]
@@ -1351,25 +1320,9 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 		print("[autotest]   tip path:%s" % path)
 		print("[autotest] %s in game: tip reaches %.2f m from the start (lunge included) at %+.0f deg; %d blade poses" % [
 			cname, reach, rad_to_deg(atan2(-dir.x, -dir.z)), tips.size()])
-		if job[0] == "sword":
-			sword_reach[i] = reach
-		elif job[0] == "pike":
-			# the point of the pike: it reaches past the sword's cut, in a narrow line
-			_check(reach >= float(sword_reach[i]) + 0.15 and float(c.get("arc_deg", 360.0)) < 45.0,
-					"%s reaches %.2f m, past sword hit %d's %.2f m, in a narrow %.0f deg line" % [cname, reach, i + 1, sword_reach[i], c.get("arc_deg", 0.0)])
 		# just inside the tip's reach -> hit
 		var hit_in := await _hero_swing_hits(hero, monster, cam, i, dir * (reach + blade_r + mr - 0.12))
 		_check(hit_in, "%s hits a body 0.12 m inside the reach" % cname)
-		if job[0] == "pike" or (job[0] == "sword" and i == 2):
-			# how many times one swing hits a body in easy reach: the pike's piercing stretch
-			# stabs 3 times (only the last a finisher that knocks back), everything else once
-			var log := await _hero_swing_log(hero, monster, cam, i, dir * (reach * 0.8))
-			var want := 3 if cname == "pk_thrust3" else 1
-			var fin := log.map(func(h: Dictionary) -> bool: return h.finisher)
-			var ok := log.size() == want
-			if want == 3 and ok:
-				ok = fin == [false, false, true] and float(log[0].knockback) == 0.0 and float(log[2].knockback) > 0.0
-			_check(ok, "%s lands %d hit(s) in one swing (got %d, finisher %s)" % [cname, want, log.size(), fin])
 		# just past it -> miss
 		# the reach above is the farthest tip *sample*; a fast tip (the chop: ~0.23 m a tick)
 		# can pass a little further between samples, so "past" allows 0.18 m
@@ -1391,8 +1344,6 @@ func _hitbox_tests(hero: Hero, cam: Camera3D) -> void:
 				cname, "left" if side_ang > 0 else "right", side_reach])
 		else:
 			print("[autotest] %s sweeps both sides to full reach; side check not applicable" % cname)
-	Game.arena_gear.equip(eq.SWORD)
-	hero._sync_weapons()
 	t.attack_set = "sword"
 	hero.apply_anim_choices()
 	monster.set_physics_process(true)
@@ -1462,25 +1413,6 @@ func _hero_swing(hero: Hero, monster: Monster, cam: Camera3D, i: int, mon_pos: V
 	return tips
 
 
-## Every hit one swing lands (HitInfo snapshots), in order.
-func _hero_swing_log(hero: Hero, monster: Monster, cam: Camera3D, i: int, mon_pos: Vector3) -> Array:
-	await _place_for_swing(hero, monster, cam, mon_pos)
-	monster.hp = monster.max_hp
-	var log := []
-	var n0 := hero.combo_count
-	hero._start_attack(i)
-	for k in 3 * Engine.physics_ticks_per_second:
-		await get_tree().physics_frame
-		if hero.combo_count > n0:
-			n0 = hero.combo_count
-			log.append(hero.last_hit_dealt.duplicate())
-		if hero.state != Hero.State.ATTACK:
-			break
-	hero.aim_override_on = false
-	TimeManager.clear_all()
-	return log
-
-
 func _hero_swing_hits(hero: Hero, monster: Monster, cam: Camera3D, i: int, mon_pos: Vector3) -> bool:
 	await _place_for_swing(hero, monster, cam, mon_pos)
 	var hp0 := monster.hp
@@ -1544,65 +1476,7 @@ func _sword_pose_tests(hero: Hero, cam: Camera3D) -> void:
 	vis.set_weapon_drawn(true)
 	vis.tree.active = false
 	ap.active = true
-	_combo_pose_checks(hero, vis, inv, "sword")
-	var sword_total := hero.attack_times(0)[1] + hero.attack_times(1)[1] + hero.attack_times(2)[3]
-	# the pike (a second weapon, equipped on the I screen): its own three thrusts, the same rules,
-	# and its butt (0.36 m behind the hand) stays off the floor and out of the head
-	var eq := Game.Equipment
-	Game.arena_gear.equip(eq.PIKE)
-	hero._sync_weapons()
-	_check(vis.weapon_section == &"prop_pike" and hero.is_pike() and Array(hero.combo_entries()) == ["pk_thrust1", "pk_thrust2", "pk_thrust3"],
-			"with the pike equipped the combo is its three thrusts (%s)" % [hero.combo_entries()])
-	# a bit heavier than the sword, not sluggish: every thrust has a draw before it lands
-	# (0.15 s or more after the click), and the combo is longer than the sword's (read above,
-	# sword equipped) but under one and a half times it
-	var pike_times := [hero.attack_times(0), hero.attack_times(1), hero.attack_times(2)]
-	var pike_total: float = pike_times[0][1] + pike_times[1][1] + pike_times[2][3]
-	_check(pike_times.all(func(a: PackedFloat32Array) -> bool: return a[0] >= 0.15) and pike_total > sword_total
-			and pike_total < sword_total * 1.5,
-			"the pike thrusts land %.2f / %.2f / %.2f s after the click; its combo takes %.2f s (the sword's %.2f s)" % [
-			pike_times[0][0], pike_times[1][0], pike_times[2][0], pike_total, sword_total])
-	_combo_pose_checks(hero, vis, inv, "pike")
-	# three different moves: hit 1 a level jab from the hip, hit 2 a high thrust angled down
-	var jab := _sword_pose(vis, inv, "pike_thrust1", float(vis.clip(hero.combo_entries()[0]).impact))
-	var over := _sword_pose(vis, inv, "pike_thrust2", float(vis.clip(hero.combo_entries()[1]).impact))
-	var pitch := func(p: Dictionary) -> float: return rad_to_deg(asin(clampf((p.blade as Vector3).y, -1.0, 1.0)))
-	_check(absf(pitch.call(jab)) <= 8.0 and pitch.call(over) <= -8.0 and (over.hand as Vector3).y >= (jab.hand as Vector3).y + 0.08,
-			"pike hit 1 is a level jab (pitch %+.0f deg), hit 2 a high thrust angled down (pitch %+.0f deg, hand %.2f m higher)" % [
-			pitch.call(jab), pitch.call(over), (over.hand as Vector3).y - (jab.hand as Vector3).y])
-	var lowb := INF
-	var headb := INF
-	_check(hero.combat_idle_clip() == "pike_guard", "with the pike the combat idle is the pike guard (%s)" % hero.combat_idle_clip())
-	var il := ap.get_animation(hero.combat_idle_clip()).length
-	var ct := 0.0
-	var worst := 0.0
-	while ct <= il + 0.0001:
-		var p := _sword_pose(vis, inv, hero.combat_idle_clip(), ct)
-		# a lancer's guard: the pike level and pointing ahead (actor space: ahead is +Z)
-		worst = maxf(worst, rad_to_deg((p.blade as Vector3).angle_to(Vector3(0, 0, 1))))
-		lowb = minf(lowb, minf((p.tip as Vector3).y, (p.butt as Vector3).y))
-		headb = minf(headb, p.head)
-		ct += 1.0 / 30.0
-	_check(worst <= 15.0, "pike guard: the pike points ahead the whole loop (at most %.0f deg off)" % worst)
-	_check(lowb >= 0.05 and headb > 0.0, "pike: the combat idle keeps both ends off the floor (lowest %.2f m) and clear of the head (%.3f m)" % [lowb, headb])
-	Game.arena_gear.equip(eq.SWORD)
-	hero._sync_weapons()
-	_check(vis.weapon_section == &"prop_sword" and not hero.is_pike(), "the sword is back in the hand after the pike")
-	ap.speed_scale = 1.0
-	ap.stop()
-	ap.active = false
-	vis.tree.active = true
-	await _frames(2)
-	await _sword_pose_moves(hero, cam, monster, vis, t)
-
-
-## The pose rules for the equipped weapon's combo (sword cuts or pike thrusts): every hit
-## leaves from the combat idle and comes back to it, starts where the one before chains,
-## stays clear of the shield and keeps the tip (and the pike's butt) off the floor.
-func _combo_pose_checks(hero: Hero, vis: CharacterVisual, inv: Transform3D, weapon: String) -> void:
-	var t := Game.tuning
-	var ap := vis.anim_player
-	var idle := _sword_pose(vis, inv, hero.combat_idle_clip(), 0.0)
+	var idle := _sword_pose(vis, inv, t.hero_combat_idle_clip, 0.0)
 	var prev := {}
 	for i in 3:
 		var entry := hero.combo_entries()[i]
@@ -1634,12 +1508,8 @@ func _combo_pose_checks(hero: Hero, vis: CharacterVisual, inv: Transform3D, weap
 		var low := INF
 		var low_t := 0.0
 		var ct := 0.0
-		var lowb := INF
-		var headb := INF
 		while ct <= length + 0.0001:
 			var p := _sword_pose(vis, inv, clip_name, ct)
-			lowb = minf(lowb, (p.butt as Vector3).y)
-			headb = minf(headb, p.head)
 			if float(p.gap) < gap:
 				gap = p.gap
 				gap_t = ct
@@ -1647,26 +1517,17 @@ func _combo_pose_checks(hero: Hero, vis: CharacterVisual, inv: Transform3D, weap
 				low = (p.tip as Vector3).y
 				low_t = ct
 			ct += 1.0 / 60.0
-		_check(gap >= 0.04, "%s: the %s stays clear of the shield (closest %.3f m at %.2f s)" % [entry, weapon, gap, gap_t])
+		_check(gap >= 0.04, "%s: the sword stays clear of the shield (closest %.3f m at %.2f s)" % [entry, gap, gap_t])
 		# Astra brief 01: the cuts finish low (a real downward strike), so the floor is 5 cm, not the hips (0.4 m)
 		_check(low >= 0.05, "%s: the blade tip never reaches the floor (lowest %.2f m at %.2f s)" % [entry, low, low_t])
-		if weapon == "pike":
-			# a real thrust: the pike slides along its own line while it can hit (no sweep)
-			var turn := 0.0
-			var at := _sword_pose(vis, inv, clip_name, float(c.get("impact", 0.0)))
-			var ht := float(c.get("hit_start", 0.0))
-			while ht <= float(c.get("hit_end", 0.0)) + 0.0001:
-				turn = maxf(turn, rad_to_deg((_sword_pose(vis, inv, clip_name, ht).blade as Vector3).angle_to(at.blade)))
-				ht += 1.0 / 60.0
-			_check(turn <= 3.0 and float(c.get("arc_deg", 360.0)) <= 10.0,  # 10 = the measurer's floor
-					"%s: a straight thrust (the pike turns %.1f deg while it can hit; arc %.0f deg)" % [entry, turn, c.get("arc_deg", 0.0)])
-			_check(lowb >= 0.05 and headb > 0.0, "%s: the pike's butt stays off the floor (lowest %.2f m) and out of the head (%.3f m)" % [
-					entry, lowb, headb])
 		prev = _sword_pose(vis, inv, clip_name, float(c.get("chain", length)))
+	_lancer_pike_pose_checks(vis, inv)
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
+	await _frames(2)
 
-
-## The combo with a move key held (D36) and the roll's sword tuck (after the pose checks).
-func _sword_pose_moves(hero: Hero, cam: Camera3D, monster: Monster, vis: CharacterVisual, t: CombatTuning) -> void:
 	# --- D36: with a move key held, a late click still chains (between chain and
 	# move_cancel) and the last hit leaves for movement at move_cancel, not at its end
 	await _place(hero, monster, cam)
@@ -1747,6 +1608,41 @@ func _sword_pose(vis: CharacterVisual, inv: Transform3D, clip_name: String, ct: 
 	var head := Hitbox.seg_seg_dist(grip, butt, ha.lerp(hb, 0.5), ha.lerp(hb, 0.5)) - ha.distance_to(hb) * 0.5
 	return {"hand": a.call(grip), "blade": (a.call(bw[1]) - a.call(bw[0])).normalized(), "tip": a.call(bw[1]), "gap": gap,
 			"shield": shield, "arms": arms, "butt": a.call(butt), "head": head}
+
+
+## The Lancer's moves are baked with the pike in the hand (hero_moves.cfg weapon="prop_pike").
+## With the pike: its guard points ahead, and in every Lancer move both ends stay off the
+## floor, the butt (0.36 m behind the hand) stays out of the head and the pike off the shield.
+func _lancer_pike_pose_checks(vis: CharacterVisual, inv: Transform3D) -> void:
+	var ap := vis.anim_player
+	_check(vis.set_weapon(&"prop_pike") and vis.weapon_section == &"prop_pike", "the hero carries a pike prop for the Lancer")
+	vis.set_weapon_drawn(true)
+	var worst := 0.0
+	for clip_name in ["knight_ready", "knight_run", "knight_step", "knight_impact", "knight_rush", "knight_jab1", "knight_jab2", "knight_jab3"]:
+		if not ap.has_animation(clip_name):
+			_check(false, "Lancer clip %s is baked" % clip_name)
+			continue
+		var length := ap.get_animation(clip_name).length
+		var low := INF
+		var lowb := INF
+		var head := INF
+		var gap := INF
+		var ct := 0.0
+		while ct <= length + 0.0001:
+			var p := _sword_pose(vis, inv, clip_name, ct)
+			low = minf(low, (p.tip as Vector3).y)
+			lowb = minf(lowb, (p.butt as Vector3).y)
+			head = minf(head, p.head)
+			gap = minf(gap, p.gap)
+			if clip_name == "knight_ready":  # a lancer's guard: the pike ahead (actor space +Z)
+				worst = maxf(worst, rad_to_deg((p.blade as Vector3).angle_to(Vector3(0, 0, 1))))
+			ct += 1.0 / 60.0
+		_check(low >= 0.05 and lowb >= 0.05, "%s with the pike: both ends stay off the floor (tip %.2f m, butt %.2f m)" % [clip_name, low, lowb])
+		_check(head > 0.0, "%s with the pike: the butt stays out of the head (%.3f m)" % [clip_name, head])
+		_check(gap >= 0.02, "%s with the pike: the pike stays clear of the shield (closest %.3f m)" % [clip_name, gap])
+	_check(worst <= 20.0, "Lancer guard: the pike points ahead the whole loop (at most %.0f deg off)" % worst)
+	vis.set_weapon(&"prop_sword")
+	_check(vis.weapon_section == &"prop_sword", "the sword is back in the hand after the pike checks")
 
 
 const ARM_BONES := ["RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"]

@@ -47,7 +47,8 @@ func _place(sword: bool, shield: bool, spots: Array) -> void:
 	h.counter_window = 0
 	h.reserve.mp = 30
 	h.reset_physics_interpolation()
-	for pair in [[sword,Game.Equipment.SWORD,Game.Equipment.WEAPON],[shield,Game.Equipment.BUCKLER,Game.Equipment.SHIELD]]:
+	var weapon := Game.Equipment.PIKE if shield else Game.Equipment.SWORD  # the Lancer's is the pike
+	for pair in [[sword,weapon,Game.Equipment.WEAPON],[shield,Game.Equipment.BUCKLER,Game.Equipment.SHIELD]]:
 		if pair[0]: Game.equip_item(pair[1])
 		else: Game.gear().unequip(pair[2])
 	h._sync_weapons()
@@ -127,6 +128,19 @@ func _run() -> void:
 		await _place(cls > 1, cls == 2, [])
 		_assert(h.has_shield_equipped() == (cls == 2) and h.visual.shield_shown == (cls == 2) and (h.guard_meter > 0) == (cls == 2), "shield and meter only for the Lancer, class " + str(cls))
 		_assert(h.visual.twins == (cls == 3) and h.is_sword() == (cls != 1), "weapons, class " + str(cls))
+		if cls > 1:
+			var want := &"prop_pike" if cls == 2 else &"prop_sword"
+			var item := Game.Equipment.PIKE if cls == 2 else Game.Equipment.SWORD
+			_assert(h.visual.weapon_section == want and h.is_pike() == (cls == 2) and Game.gear().item_in(Game.Equipment.WEAPON) == item
+				and is_equal_approx(h._blade_radius, float(AssetConfig.get_value(want, "blade_radius", 0.0))), "weapon prop, class " + str(cls))
+			_assert(h.visual.weapon_prop.visible, "the class weapon is shown, class " + str(cls))
+	# the pike is the Lancer's alone: the Swordsman's off-hand blade and back pair are swords
+	await _place(true, true, [])
+	await _place(true, false, [])
+	_assert(h.visual.weapon_section == &"prop_sword" and h.visual.twin_prop.get_child_count() == h.visual.weapon_prop.get_child_count(), "Lancer then Swordsman: twin swords, no pike")
+	await _place(true, true, [])
+	_assert(h.visual.weapon_section == &"prop_pike" and not h.visual.twin_prop.visible and not h.visual.twins, "Swordsman then Lancer: the pike, no off-hand sword")
+	await _place(true, false, [])
 	var v := h.visual
 	_assert(v.twin_holder.visible and is_equal_approx(v.twin_holder.scale.x / v.full_scale.x, 0.8) and is_equal_approx(v.weapon_holder.scale.x / v.full_scale.x, 0.8), "80 percent dual blades")
 	await _basic_checks()

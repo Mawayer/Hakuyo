@@ -54,8 +54,6 @@ extends Resource
 @export var hero_combat_idle_clip := "combat_idle"
 ## The unarmed set's combat idle: "fist_guard" (baked, both fists up, no buckler).
 @export var hero_unarmed_idle_clip := "fist_guard"
-## The combat idle with the pike: held level at the hip, tip forward, shield up (a lancer's guard).
-@export var hero_pike_idle_clip := "pike_guard"
 ## Block clip (assets.cfg block_clips gives where it starts and the pose it holds).
 @export var hero_block_clip := "shield_block"
 ## Seconds without attacking, blocking or being attacked before the hero relaxes and
