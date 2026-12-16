@@ -142,7 +142,7 @@ Display names are decided (D28); the data IDs do not change. The areas link on f
 
 ### Movement through the world
 
-- **Decided:** one run pace, no jump. It stays at the POC's 3.0 m/s in the arena and is settled against 4.2 m/s in Phase 5, with real area sizes. Climbing happens only at marked locations (planned).
+- **Decided:** one run pace, no jump. The arena uses 2.1 m/s (the POC's 3.0, lowered at the Dec 15 playtest); it is settled against 4.2 m/s in Phase 5, with real area sizes. Climbing happens only at marked locations (planned).
 - **Decided:** the camera is fixed (angle and zoom, 9.4 m view), so levels are authored for one view: a ground mesh with a painted texture per elevation tier, low-poly props, collision and stairs. The POC's zoom is a development and review tool only.
 - **Proposal:** a small top-down map render of each area feeds the minimap (see Quests, UI and settings).
 
