@@ -410,10 +410,15 @@ func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8,
 
 
 # ================================================================ hit feel
-## Shared by every damaging hit: hit stop, camera shake, zoom punch.
-func hit_feel(hit: HitInfo) -> void:
+## The freeze on a hit; a killing blow pauses nothing.
+func hit_stop(hit: HitInfo) -> void:
 	if hit.hitstop > 0.0 and not hit.killed:
 		TimeManager.request(&"hitstop", 0.03, hit.hitstop, TimeManager.PRIO_HITSTOP)
+
+
+## Shared by every damaging hit: hit stop, camera shake, zoom punch.
+func hit_feel(hit: HitInfo) -> void:
+	hit_stop(hit)
 	shake(hit.shake)
 	# a monster's crit does not punch the camera in: only the hero's own crits do
 	if hit.is_finisher or (hit.is_crit and hit.kind == &"combo"):
