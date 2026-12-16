@@ -11,7 +11,7 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
   Both are in `main`; change them only with the user's say-so.
 - **Performance budget:** `docs/PERF_BUDGET.md`. Before you make, add or wire in a model, or raise the number of enemies, check against it (`tools/perf/model_report.gd`, `tools/perf/stress_test.gd`) and put the results in the PR.
 - Run the game: `run_game.bat`. Options go after `--` (see `README.md`).
-- **Autotests:** `tools/run_autotest.ps1`. It runs the game with `--autotest` in the worktree it's in and exits 0 only if every check passes. It also checks the model budget, `moves.res` and the class checks, all headless; `tools/quick_check.ps1` runs only those (about 25 s), for use after each change.
+- **Autotests:** `tools/run_autotest.ps1`. It checks the model budget, `moves.res`, the classes (`--class-check`) and the engine rules (`--core-check`) headless, then opens a window for `--view-check`, and exits 0 only if every check passes. `tools/quick_check.ps1` runs only the headless part (about 30 s), for use after each change.
 - Longer QA: `run_game.bat -- --qa` (about 15 min, writes `qa_last.txt`).
 
 ## Who writes where

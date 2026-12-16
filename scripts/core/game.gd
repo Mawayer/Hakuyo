@@ -112,9 +112,9 @@ func _ready() -> void:
 			var bm: Node = load("res://scripts/core/benchmark.gd").new()
 			bm.set("measure", arg == "--benchmark")
 			add_child.call_deferred(bm)
-		elif arg in ["--class-check", "--class-film"]:
+		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check"]:
 			automated = true
-			var runner := "res://tools/class_check.gd" if arg == "--class-check" else "res://tools/class_film.gd"
+			var runner := "res://tools/%s.gd" % arg.trim_prefix("--").replace("-", "_")
 			add_child.call_deferred(load(runner).new())
 		elif arg == "--measure-hits" or arg == "--gait-check":
 			automated = true
