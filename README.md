@@ -8,7 +8,7 @@ one small arena. The only goal of this build is how **combat plays and feels**.
 
 | File | What it does |
 |---|---|
-| `run_game.bat` | Double-click to play: the combat arena, the full QA test room (every skill, all gear on the I screen, every monster type on T). The one launcher. |
+| `run_game.bat` | Double-click to play: the combat arena, the full QA test room (every skill, every monster type on T). The one launcher. |
 | `run_editor.bat` | Opens the project in the Godot editor. |
 | `run_benchmark.bat` | About 70 s, fullscreen: the hero plays itself (autopilot, god mode) for 30 s at Low and 30 s at Medium with VSync off, then prints average FPS, 1% low FPS and worst frame time (also saved to `benchmark_last.txt`). Don't touch mouse or keyboard while it runs. |
 
@@ -43,7 +43,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 
 ## Arena classes (Astra briefs 04 and 06)
 
-The arena starts in **class mode**, on the Wanderer (fists). `1` / `2` / `3` switch Wanderer / Guardian / Duelist (close the T spawner first). There is no I screen in class mode. The table under "Controls" describes the sword-and-buckler hero, which `run_game.bat -- --legacy` still uses.
+The arena starts on the Wanderer (fists). `1` / `2` / `3` switch Wanderer / Guardian / Duelist (close the T spawner first).
 
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
@@ -59,7 +59,7 @@ The display names (Wanderer, Guardian, Duelist and their skills) differ from the
 
 ## Controls
 
-This table is for the **sword-and-buckler hero** (`--legacy`). The class arena's moves are under "Arena classes" above.
+The keys are the same for all three classes; what each class does with them is under "Arena classes" above.
 
 Keys are bound by **physical position**, so they work the same on any keyboard layout (for example Hebrew).
 
@@ -67,15 +67,17 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 |---|---|
 | W A S D (or arrows) | Move, relative to the screen (W = up the screen) |
 | WASD | The hero faces the way you move; basic attacks go that way |
-| Mouse cursor | Skills (Q, E, R) turn the hero to the cursor as they are cast and go that way. It aims nothing else |
+| Mouse cursor | Skills turn the hero to the cursor as they are cast and go that way. The Guardian's guard follows it. It aims nothing else |
 | F10 | Cycles the aim: hybrid (default), WASD only, full mouse aim (`--mouse-aim` starts there) |
 | F3, "Voices" box | Hero and monster cries (hurt, death, wind-up growl). Muted at every start |
-| Left mouse | Attack: 3-hit sword combo (press again during a swing to chain; presses are buffered). The first attack draws the sword. With no sword equipped: 3 punches (right straight, left jab, rising right uppercut), then a short pause (0.25 s; F3 "Fist end pause") before a new combo |
-| Right mouse (hold) | Shield block (needs the shield equipped): the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP), the feet stay planted, and the shield recoils. The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |
+| Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
+| Right mouse (hold) | **Guardian only:** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
-| Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll. It passes through the monster without pushing it; a roll that ends inside the monster eases the hero out (the monster stays put). Nothing cuts a roll short: an attack or block pressed during it starts as the roll ends (if pressed in its last 0.25 s). 0.45 s cooldown (the pip under the HP bar) |
-| Q | **Spin Sweep** (sword only): a full turn that hits everything within 1.55 m for 2.2x hit 1's damage; 9 MP, 3 s cooldown. |
-| E | **Jump Counter** (shield only): within the **Counter window** after a blocked hit (`counter_window_time`, 1.8 s; F3 "Counter window" edits it live), the hero leaps (0.68 m) and slams the shield down: 2x hit 1's damage to everything within 1.85 m, a 1.5 s stagger and a 0.1 s hit-stop. Hits in the air miss him. 5 s cooldown |
+| Space | The dodge: Roll (Wanderer), Step Back (Guardian), Dash with two charges (Duelist). Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
+| 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
+| Q | Guardian: Shieldquake. Duelist: Twin Cross |
+| E | Guardian: Breakthrough. Duelist: Passing Cut |
+| R | Duelist: Blade Spiral (MP) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |
@@ -89,21 +91,14 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F7 | Monster passive on/off (never attacks) |
 | F8 | God mode on/off (hero takes no damage) |
 | F9 | Respawn the monster now |
-| I | Equipment screen: the weapon and shield slots and what the hero owns. Click an owned item to equip it, a filled slot to take it off. Pauses the game; I or Esc closes it. **The only way to change gear**: take the sword off to fight with fists |
 | F11 | Fullscreen on/off |
 | F12 | Screenshot (saved to `%APPDATA%\Godot\app_userdata\ChibiValley\screenshots`) |
 
-The move set: the **combo**, the **roll**, the **shield block**, **Spin Sweep** (Q) and **Jump Counter** (E).
-
-**Gear.** The hero earns his weapons (D82, D91). The sword and the buckler are items in a **weapon slot** and a **shield slot** (`scripts/core/equipment.gd`), each shown and usable only while equipped. With the weapon slot empty he fights with fists and no sword is shown, not even on his back. With the shield slot empty there is no buckler and no shield Defense bonus; he cannot block (D103), and the guard meter bar is hidden. A new game has both slots empty. A story quest calls `Game.grant_item(id)` (`item_t1_weapon_sword`, later `item_t1_shield_buckler`), which equips the item the first time; `Game.story_gear.equip(id)` / `unequip(slot)` move it, `Game.reset_story_gear()` is the new-game state, and a change waits for a running swing to end. The combat arena (D81) has its own gear, both equipped, whatever the story has. The **I** screen above is the only way to change gear and the only inventory UI (F10's gear cycle and Q's sword / fists switch were removed after the Dec 15 playtest), and nothing is saved to disk. The sections below describe the fully armed hero.
-
-**Sword and combat stance.** Out of combat the sword is sheathed on the back and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (5 s after the last attack or hit taken): the sword is in the hand and standing still plays the combat idle (`combat_idle`, hand-made: sword held out to the right side, tip a little up, shield up). Moving in the stance, the legs walk / run while the upper body keeps the combat idle's guard (sword held out to the side). When nothing has happened for that long, the idle fades back to calm (0.25 s) and the sword goes back on the back halfway through the fade.
-
-**Attack sets.** *Sword* (default) is a 3-hit combo of hand-made cuts built for the chibi body (big head, short arms), kept in front of the body and below the chin: a flat forehand cut right to left (143 degrees), a backhand return cut left to right (114 degrees), then a leaping cleave (70 degrees) with a step in. Hits 1 and 2 land 0.22 s after the click, chain from 0.33 s and take 0.495 s; the finisher lands at 0.28 s, is back in guard by 0.484 s and takes 0.66 s, so a queued combo runs 1.32 s (at `attack_speed_sword` 1.0; 10% slower than before Astra brief 02). *Fists* (the Wanderer, or the weapon slot empty on the I screen) is three punches with fist hitboxes: a right straight (`punch1`, hand-made clip `right_straight`), a left jab (`punch_left`, clip `left_jab`, which starts on the straight's chain pose) and a rising right uppercut (`punch_rise`, clip `uppercut`); after the third, a new combo waits 0.25 s. `attack_speed_unarmed` scales them. Tests and tools can still punch with the sword equipped (`attack_set = "unarmed"`); equipping the sword on the I screen sets the sword set again. Each swing turns the hero so the middle of its real cut crosses the aim point (many clips cut off to one side).
+**Weapons and combat stance.** Each class brings its own gear (`scripts/core/equipment.gd`); there is no equipment screen for now, and the story's own gear (D82, D91) has no screen until it gets one. Out of combat the weapon is stowed and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (5 s after the last attack or hit taken). `attack_speed_sword` scales the Guardian's and Duelist's swings and `attack_speed_unarmed` the Wanderer's.
 
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases, then **winds up for 0.7 s** while a violet sector fills on the floor. It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window). A standing monster looks left and right about every 7 s, and breathes and sways a little in between. When it dies (with no pause or slow motion): dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
-**HUD**: portrait, HP bar (top left) with the roll pip under it (empties when you roll, refills over the cooldown, flashes when ready), monster bar (top centre); both bars have a pale "ghost" bar that shows the damage just taken before draining. Combo counter on the right. When the hero dies: "Enter / F5 restart".
+**HUD**: portrait, class name, HP bar (top left) with the dodge pip under it (empties when you roll, refills over the cooldown, flashes when ready), monster bar (top centre); both bars have a pale "ghost" bar that shows the damage just taken before draining. Combo counter on the right. When the hero dies: "Enter / F5 restart".
 
 ### What cancels what
 
@@ -113,7 +108,7 @@ The move set: the **combo**, the **roll**, the **shield block**, **Spin Sweep** 
 | Attack | Next combo hit | From the clip entry's `chain` time |
 | Attack | Block | From the clip entry's `chain` time |
 | Attack | Moving | From the clip entry's `move_cancel` time (default: its end) |
-| Block | Dash, attack | Any time (releasing RMB goes back to moving) |
+| Block | Dash, skills, attack | Any time (releasing RMB goes back to moving) |
 | Dash | Nothing | Never cut short. A buffered attack / held block starts right after it |
 | Hurt | Dash | After 60% of the hurt time |
 | Guard break | Nothing | The 0.5 s stagger runs its full length, even if you are hit during it |
@@ -126,13 +121,11 @@ Priority when several are pressed in the same frame: **Dash > Block > Attack**. 
 Press **F1** while playing. A panel opens on the right; the monster waits (passive). Clicks on the panel go to it; clicks elsewhere attack and block as usual, so you can try swings at nothing. WASD and Space still move and dash the hero.
 
 **Movement tab**
-- **Sliders** (all live): move speed, acceleration, deceleration, turn speed, **jog blend**, leg animation rate, dash distance, dash time, dash recovery, dash cooldown.
-- **Pickers**: calm idle clip (`idle_calm` default, `idle_hip`, `idle_relaxed`, `idle_ready`, `idle_look`, `idle_free`, `idle_stance`, `idle_axe`, and the old crouched `idle_combat`), the run clip the jog mixes with (`run`, `run2`, `run3`), and the dash clip (`roll` default, or the straight dashes `dash_a`, `dash_b`).
+- **Sliders** (all live): move speed, acceleration, deceleration, turn speed, **jog blend**, leg animation rate, dash distance, dash time, dash recovery.
+- **Picker**: the Wanderer's and Duelist's dodge clip (`roll` default, or the straight dashes `dash_a`, `dash_b`).
 
 **Combat tab**
 - **Sliders**: sword attack speed, punch speed, combat stance time.
-- **Combat idle**: the idle while the sword is drawn (`combat_idle` default; `idle_stance` is the old Meshy one).
-- **Block clip**: `shield_block` (hand-made, default), `block5`, `block3`, `block_parry`, `block_guard` (the old one). Each has a hold frame in `block_clips` in `assets.cfg`.
 
 - **Readout**: speed right now, the walk/run mix at top speed, and steps per second.
 - **Save** writes the values into `config/tuning.tres` (the new defaults). **Copy values** puts a short text block on the clipboard: paste it to me and I'll set exactly that. **Reset** goes back to the values the game started with.
@@ -154,32 +147,15 @@ Combat arena only. The left column is the hero, the right one the enemy (pick on
 What you see hit is what hits:
 
 - **Bodies** are capsules from just below the Hips bone to the top of the head, following the animation every tick (hero radius 0.26 m, monster 0.34 m; `hurt_radius` in `assets.cfg`).
-- **The sword** is a line from just above the hilt to the tip, taken from the real sword mesh (0.40 m), 0.05 m thick, following the hand. Each physics tick, the blade's move from last tick to this one is swept in 4 steps against every body capsule, plus the path of the tip between them, so a fast swing can't pass through a body between ticks.
-- **Punches** (fists) use the punching hand's forearm-to-hand line, extended 0.08 m, 0.09 m thick: the right one (`hand_hitbox_bones`) or, for an entry with `"hand": "left"`, the left one (`hand_hitbox_bones_left`).
+- **The hero's basic attacks** are area attacks: every enemy inside the class's arc and the swing's reach is hit once, during the clip's hit window. Solid cover blocks them.
 - **The monster's swipe** is its left forearm-to-mitten line (extended 0.12 m, 0.12 m thick), swept the same way against your body.
-- **The shield** (while blocking) is a flat disc, 0.19 m radius, at the buckler's centre, facing out of its face (`shield_radius` in `assets.cfg`). The disc doesn't decide whether a hit is blocked (the frontal arc does, `block_arc_deg`); it only places the sparks on the shield's face. F2 draws the disc with its facing: cyan while blocking, faint grey otherwise, yellow at the spot where it just stopped a hit.
+- **The shield** (while the Guardian blocks) is a flat disc, 0.19 m radius, at the buckler's centre, facing out of its face (`shield_radius` in `assets.cfg`). The disc doesn't decide whether a hit is blocked (the frontal arc does, `block_arc_deg`); it only places the sparks on the shield's face. F2 draws the disc with its facing: cyan while blocking, faint grey otherwise, yellow at the spot where it just stopped a hit.
 - **When** the blade can hit comes from the animation itself: `--measure-hits` steps each attack clip, follows the blade tip and writes `hit_start` / `hit_end` into `assets.cfg`. That span runs from the reviewed impact frame back to where the cut starts and forward through the follow-through, while the tip moves at least 40% / 25% of its speed at impact. It ends at most 0.3 s after impact. The tool also writes the swing's reach, arc and height, which shape the slash trail and the monster's floor warning.
 - Animation runs on the physics tick (120 per second), so the pose the hit check reads is exactly the pose of that tick, at any frame rate.
 
-Measured (blade tip from the hero's centre, before the lunge):
+`--measure-hits` prints each swing's hit window, reach and arc, and how far the pike reaches in the Guardian's thrusts.
 
-| Swing | Hit window (clip s) | Tip reach | Notes |
-|---|---|---|---|
-| sw_cut1 (sword hit 1) | 0.150-0.267 | 0.78 m | flat forehand cut, right to left (143 degrees), belly/chest height |
-| sw_cut2 (sword hit 2) | 0.167-0.283 | 0.79 m | backhand return cut, left to right (114 degrees), a little lower |
-| sw_cut3 (finisher) | 0.217-0.333 | 0.79 m | leaping cleave (70 degrees) in front, with a step in |
-| punch1 / punch_left | 0.175-0.267 / 0.042-0.133 | 0.45 / 0.45 m | right straight / left jab (hand-made), the fists' first two punches |
-| punch_rise | 0.158-0.233 | 0.41 m | rising right uppercut (hand-made), the third punch |
-| punch2 / punch3 | 0.433-0.542 / 1.042-1.250 | 0.47 m | the model's own punches, no longer in the combo |
-| monster swipe | 0.225-0.408 | 0.47 m (0.92 m with the lunge) | left mitten sweeps from its left to its right |
-
-The old test suite proved it in the running game, for the three sword cuts and the first two punches. For each swing it first swings with nothing in range and records where the blade really went. Then it checks four placements:
-- a body 0.12 m inside that reach **is** hit;
-- 0.12 m past it is **not**;
-- a body behind the hero is not;
-- a body on the side the swing never covers is not, even at a distance that would be hit in front.
-
-For the monster: an idle hero 0.12 m inside the hand's reach is hit, one 0.3 m past it is not, and a rolling hero is not. Against a blocking hero the same swipe is blocked when the hero faces it or is turned 45° either way, but hits when the hero is turned 100° or has its back to it. Hits placed 1° inside and outside the arc's edges check the angle itself.
+For the monster's swipe, `tools/run_autotest.ps1` checks the hit and the block in the running game.
 
 ## Tuning
 
@@ -198,25 +174,22 @@ Current movement and camera values:
 | `camera_follow_max_offset` | 1.1 | How far the camera drifts from the arena centre at the widest zoom (the whole floor stays visible). Zoomed in, it grows up to `arena_half_extent`. |
 | `camera_zoom_min_size` / `camera_zoom_step` | 4.0 / 0.12 | Closest zoom (view height in m) and how much one wheel step zooms. |
 | `combat_stance_time` | 5.0 | Seconds of combat stance after the last attack, block or hit. |
-| `hero_combat_idle_clip` / `hero_unarmed_idle_clip` | combat_idle / fist_guard | The idle while in the combat stance, with the sword / unarmed. |
+| `hero_unarmed_idle_clip` | fist_guard | The Wanderer's idle while in the combat stance. |
 | `move_speed` | 2.1 | Top speed (m/s): a jog (3.0 before the Dec 15 playtest). |
 | `jog_blend` | 1.0 | Legs at top speed: 0 = walk clip, 1 = run clip, between = a jog. |
 | `loco_anim_rate` | 1.0 | Leg speed multiplier (1 = feet matched to the ground speed). |
-| `hero_idle_clip` / `hero_run_clip` / `hero_dash_clip` | idle_calm / run / roll | Which clips are used (the Lab's pickers). |
+| `hero_dash_clip` | roll | The dodge clip (the Lab's picker). |
 | `acceleration` / `deceleration` | 32 / 45 | How snappy starting and stopping feel. |
 | `turn_speed_deg` | 720 | Turning speed toward the move direction. |
 | `vertical_speed_scale` | 1.0 | Raise it (for example 1.15) if moving up and down the screen feels slower than sideways. |
 | `arena_half_extent` | 4.5 | Half the floor side (4.5 = 9x9 m). |
 
-Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `combo_*` for punches):
+Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the Guardian, `combo_*` for the Wanderer; the Duelist's are in `hero.gd`):
 
 | Value | Default | Effect |
 |---|---|---|
-| `attack_set` | sword | sword or unarmed. In play the gear decides (no sword equipped = punches); tests and tools set unarmed to punch with the sword on. |
-| `sword_combo` | sw_cut1, sw_cut2, sw_cut3 | The three sword hits (entries in `assets.cfg`). |
 | `attack_speed_sword` / `attack_speed_unarmed` | 1.0 / 1.0 | Clip playback speed per set (higher = faster swings). |
 | `unarmed_combo_pause` | 0.3 | No longer read: the pause after the fists' third punch is F3 "Fist end pause" (0.25 s). |
-| `counter_window_time` | 1.8 | After a blocked hit, E can trigger Jump Counter for this long (s). It was 1.5; F3 "Counter window" edits it live. |
 | `sword_damage` / `combo_damage` | 14, 16, 30 / 10, 12, 24 | Damage per hit. |
 | `sword_knockback` / `combo_knockback` | 2.5, 3, 7.5 / 2.5, 3, 7.5 | Push on the target (m/s). |
 | `sword_stagger` / `combo_stagger` | 0.32, 0.34, 0.7 / 0.28, 0.28, 0.6 | How long the target staggers. |
@@ -230,9 +203,9 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | `guard_meter_mult` | 1.0 | Guard meter size as a multiple of max HP. |
 | `guard_refill_delay` / `guard_refill_time` | 2.0 s / 4.0 s | Wait after lowering the shield; time from empty to full. |
 | `guard_break_stagger` / `guard_reblock_frac` | 0.5 s / 0.3 | Stagger when the meter empties; how full it must be to block again. |
-| `block_move_speed_mult` / `block_knockback` | 0.0 / 0.0 | Sword-and-buckler hero only (the Guardian's guard is always planted): walk speed while blocking (0 = standing still); push-back on a blocked hit (0 = feet planted). |
+| `block_knockback` | 0.0 | Push-back on a blocked hit (0 = feet planted). |
 | `dash_distance` / `dash_duration` | 1.5 m / 0.32 s | Roll length and time (invulnerable for all of it). |
-| `dash_recovery` / `dash_cooldown` | 0.08 s / 0.45 s | Short slow-down after it; wait before the next dash. |
+| `dash_recovery` | 0.08 s | Short slow-down after the dodge. Cooldowns per class are on F3. |
 | `hero_hurt_iframes` | 0.8 | Invulnerable after being hit (no stun-lock). |
 | `monster_stagger_immunity` | 0.6 | Monster cannot be re-staggered this soon (finishers still stagger). |
 | `crit_chance` / `crit_multiplier` | 0.03 / 1.25 | The hero's Crit Rate and Crit Damage. Crits show as bigger gold numbers with "!". |
