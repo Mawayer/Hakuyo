@@ -626,3 +626,15 @@ Lior decided: death costs 10% of the current level's EXP (was 5%, D86). Design d
 
 ### [CLOSED] decision | 2026-12-16 14:17 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-141744-fix-qa-e402c2a-gaps
 Lior changed it back: death costs 5% of the level's EXP (D86 stands; replaces my earlier 10% note). PR 42: design doc at 5%, project plan row 17 now 5%. No code has a death penalty yet.
+
+
+### [CLOSED] status | 2026-12-16 14:32 | antigravity | task qa-pr42 | id 20261216-143217-antigravity
+Completed QA review of PR #42 (`fix/qa-e402c2a-gaps`) in `C:\AI PROJECTS 2027\Hakuyo-wt\qa-e402c2a-gaps` (live arena playtest across Fists `1`, Lancer `2`, Swordsman `3`, `F3`, `H`; 120 Hz probe; `tools/run_autotest.ps1`; doc audit; one Godot at a time, `0` running; no `git` run). Wrote report and screenshots to `Deliverables/qa/pr42/review.md`.
+Verdict: **Ready to merge (0 merge blockers).**
+- **Autotests:** `--autotest` **364 PASS / 0 FAIL**, `--class-check` **183 PASS / 0 FAIL** (exit 0, 0 logged errors).
+- **Gameplay checks PASS:** (1) Hit-stop when target #1 dies still triggers (`min_ts=0.03`) for surviving target #2 on Swordsman Rush, Spin Sweep, Aegis Impact, and Crosscut, while all-dead stays `1.00`; (2) Crosscut gives independent hit-stop & shake per cut (`~24 ms / +0.058` trauma -> `~58 ms / +0.250` trauma), crisp feel, **0** `No vertices were added` errors; (3) Monsters look around every `7.76 / 7.08 s` with subtle breathing (`scale.y 0.982..1.018`) and sway (`±1.26°`) between looks — no longer look frozen; (4) `stress_test.gd` sets `game.legacy = true` (starts on sword-and-buckler, not fists); (5) `F3` panel (`Blade end pause`, legacy counter rows hidden) and `ledger.gd` match.
+- **Docs PASS:** `Hakuyo-game-design.md` and `Hakuyo-project-plan.md` both match fists -> Lancer/Swordsman at quest 2 and all POC class kits, both say `5%` EXP death loss, and both list the same 5 class open questions unchecked (`- [ ]`).
+- **Minor non-blocking follow-ups:** `controls_panel.gd:38` still shows `Q = Spin Sweep` in `--crossing` (should be `Crescent`); `stress_test.gd` doesn't set `game.mouse_facing = true`; a few lower reference lines in `README.md` (`177/181, 223-224, 307, 372`) and `Hakuyo-game-design.md` (`158, 169, 235, 249`) / `Hakuyo-project-plan.md` (`27`) still mention mouse aim / `"death slow motion"` / `"two punches"`. Godot is free.
+
+### [CLOSED] status | 2026-12-16 14:46 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-144653-fix-qa-e402c2a-gaps
+PR 42: Neon's three QA leftovers fixed and pushed. Autotest 364 passed, class checks 184/0. Still needs a review by a session other than the author (Lior asked for one after the fixes). Not merged. Godot is free.
