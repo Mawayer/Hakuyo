@@ -109,12 +109,12 @@ function Invoke-Pass {
 
 $passes = [ordered]@{
     models = @('--headless', '-s', 'tools/perf/model_report.gd')
-    moves  = @('--headless', '--', '--bake-moves', '--check-only')
+    moves  = @('--headless', '--fixed-fps', '60', '--quit-after', '3600', '--', '--bake-moves', '--check-only')
     class  = @('--headless', '--fixed-fps', '60', '--quit-after', '36000', '--', '--class-check')
     core   = @('--headless', '--fixed-fps', '60', '--quit-after', '36000', '--', '--core-check')
 }
 if (-not $Quick) { $passes['view'] = $ExtraArgs + @('--quit-after', '36000', '--', '--view-check') }
-$closing = @{ class = '\[06\] checks \d+ failed 0'; core = '\[core\] checks \d+ failed 0'; view = '\[view\] checks \d+ failed 0' }
+$closing = @{ moves = '\[bake\] check: .* matches the config'; class = '\[06\] checks \d+ failed 0'; core = '\[core\] checks \d+ failed 0'; view = '\[view\] checks \d+ failed 0' }
 $code = 0
 foreach ($label in $passes.Keys) {
     $passCode = Invoke-Pass -Label $label -GodotArgs $passes[$label] -MustPrint "$($closing[$label])"

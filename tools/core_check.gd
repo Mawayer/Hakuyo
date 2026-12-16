@@ -7,7 +7,6 @@ extends Node
 
 var _fails := 0
 var _checks := 0
-var _once := {}
 
 
 func _ready() -> void:
@@ -28,6 +27,10 @@ func _run() -> void:
 	Game.mouse_facing = true  # aim where aim_override says
 	hero.aim_override_on = true
 	hero.aim_override = monster.global_position
+	# hit-stop is timed in real milliseconds, which headless frames outrun: off here (class_check covers it)
+	for name in ["combo_hitstop", "sword_hitstop"]:
+		Game.tuning.set(name, PackedFloat32Array([0.0, 0.0, 0.0]))
+	Game.tuning.monster_hitstop = 0.0
 	hero.load_combat_stats()
 	_asset_tests()
 	_start_view_tests(rig)
@@ -35,6 +38,10 @@ func _run() -> void:
 	await _guard_tests(hero, rig.camera)
 	await _ai_tests(hero, rig.camera)
 	await _swipe_tests(hero, rig.camera)
+	await _death_tests(hero)
+	await _body_tests(hero)
+	await _attack_tests(hero)
+	await _ui_tests(hero)
 	await _stats_panel_tests(hero, rig.camera)
 	await _playtest_tool_tests(hero, rig.camera)
 	await _walk_tests(hero, rig.camera)
@@ -52,7 +59,9 @@ func _asset_tests() -> void:
 	for id in ["cultist_caster", "cultist_summoner", "boss_dungeon_1"]:
 		var path := "res://assets/characters/%s/%s.glb" % [id, id]
 		_check(load(path) is PackedScene, "%s loads from the import cache (the T spawner would fall back to a capsule)" % path)
-	for path in ["res://scripts/core/game.gd", "res://scripts/actors/hero.gd", "res://scripts/actors/monster.gd"]:
+	for path in ["res://assets/environment/crossing.png", "res://assets/sfx/ferry_bell.wav", "res://assets/sfx/ferry_dusk.wav"]:
+		_check(load(path) != null, "%s loads from the import cache" % path)
+	for path in ["res://scripts/crossing/crossing.gd", "res://scripts/core/game.gd", "res://scripts/actors/hero.gd", "res://scripts/actors/monster.gd"]:
 		var s := load(path) as GDScript
 		_check(s != null and s.can_instantiate(), "%s compiles" % path)
 	for m in get_tree().get_nodes_in_group("enemy"):
@@ -113,16 +122,14 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(hero.effective_defense() == 5.0, "the Lancer's shield adds 4 DEF (%.0f)" % hero.effective_defense())
 
 	# --- the hero hitting the monster, with and without a crit
-	var plain := 0.0
+	var thrust: float = t.sword_damage[0] # the Lancer's first thrust, from tuning
 	for rate: float in [0.0, 1.0]:
 		await _place(hero, monster)
 		hero.crit_rate = rate
 		var hp0 := monster.hp
 		hero._land_hit(monster, 0, monster.global_position)
 		var taken := hp0 - monster.hp
-		if rate == 0.0:
-			plain = taken + monster.defense
-		var want := plain * (1.25 if rate > 0.0 else 1.0) - monster.defense
+		var want := thrust * (1.25 if rate > 0.0 else 1.0) - monster.defense
 		_check(is_equal_approx(taken, want) and hero.last_hit_dealt.is_crit == (rate > 0.0) and is_equal_approx(monster.last_hit_taken.final, want),
 				"the Lancer's thrust at %.0f%% crit takes %.2f off the monster (%.2f)" % [rate * 100.0, want, taken])
 
@@ -276,10 +283,12 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 			"the stagger lasts 0.5 s: no attack, roll or early end (%.3f s)" % (ticks / tps))
 
 	# --- refill: nothing for 2 s, then up; block comes back at 30% with the button still held
+	var blocked_broken := false
 	while hero.guard_meter <= 0.0 and ticks < int(4.0 * tps):
-		_check_once(hero.state != Hero.State.BLOCK, "a broken guard can't block with the button held")
+		blocked_broken = blocked_broken or hero.state == Hero.State.BLOCK
 		await get_tree().physics_frame
 		ticks += 1
+	_check(not blocked_broken, "a broken guard can't block with the button held")
 	_check(absf(ticks / tps - t.guard_refill_delay) < 0.05, "the refill starts 2 s after the block ends (%.3f s)" % (ticks / tps))
 	var raised_early := false
 	while hero.state != Hero.State.BLOCK and ticks < int(8.0 * tps):
@@ -348,13 +357,17 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 	monster.passive = false
 	var saw := {}
 	var hp_before := hero.hp
+	var warned_ticks := 0
+	var unwarned_ticks := 0
 	for k in 5 * Engine.physics_ticks_per_second:
 		await get_tree().physics_frame
 		saw[monster.state] = true
 		if monster.state == Monster.State.WINDUP and monster.state_time > 0.05:  # drawn on the next frame
-			_check_once(monster.telegraph.visible, "telegraph visible during wind-up")
+			warned_ticks += 1
+			unwarned_ticks += 0 if monster.telegraph.visible else 1
 		if hero.hp < hp_before:
 			break
+	_check(warned_ticks > 0 and unwarned_ticks == 0, "the warning shows the whole wind-up (%d ticks, %d without)" % [warned_ticks, unwarned_ticks])
 	_check(saw.has(Monster.State.CHASE), "monster chases the hero")
 	_check(saw.has(Monster.State.WINDUP), "monster telegraphs (wind-up) before attacking")
 	_check(hero.hp < hp_before, "monster attack hits the hero (hp %.0f -> %.0f)" % [hp_before, hero.hp])
@@ -389,10 +402,32 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 func _swipe_tests(hero: Hero, cam: Camera3D) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
 	_use(hero, Hero.Role.LANCER)
-	var r := await _monster_swipe_result(hero, monster, cam, Vector3(0, 0, -0.55), false)
-	_check(r == &"hit", "a swipe hits a hero standing in front of it (%s)" % r)
-	r = await _monster_swipe_result(hero, monster, cam, Vector3(0, 0, -2.0), false)
-	_check(r == &"", "a swipe misses a hero out of reach (%s)" % r)
+	# a dry swipe first (hero far off) finds where the hand really goes
+	var tuning := Game.tuning
+	var turn_was := tuning.monster_windup_turn_deg
+	tuning.monster_windup_turn_deg = 0.0
+	hero.solid_body = false
+	var hand_r := float(AssetConfig.get_value("monster", "hand_hitbox_radius", 0.12))
+	var hero_r: float = hero.hurt_capsule()[2]
+	await _start_swipe(hero, monster, cam, Vector3(0, 0, -5.0))
+	await _until_swipe_done(monster)
+	var far := Vector3.ZERO
+	for k in monster.debug_sweep.size() / 2:
+		var tip: Vector3 = monster.debug_sweep[k * 2 + 1]
+		if Vector2(tip.x, tip.z).length() > Vector2(far.x, far.z).length():
+			far = tip
+	var reach := Vector2(far.x, far.z).length()
+	var dir := Vector3(far.x, 0, far.z).normalized()
+	var touch := reach + hand_r + hero_r
+	var r := await _monster_swipe_result(hero, monster, cam, dir * (touch - 0.12), false)
+	_check(r == &"hit", "a swipe hits a hero 0.12 m inside the hand's reach %.2f (%s)" % [reach, r])
+	r = await _monster_swipe_result(hero, monster, cam, dir * (touch + 0.3), false)
+	_check(r == &"", "a swipe misses a hero 0.3 m past the hand's reach (%s)" % r)
+	var warned: float = (monster.telegraph.material_override as ShaderMaterial).get_shader_parameter("reach")
+	_check(warned >= touch - 0.03 and warned <= touch + 0.1, "the floor warning matches the real swipe (%.2f m, swipe %.2f)" % [warned, touch])
+	_check(monster.attack_range() < touch, "the monster only swings when it can connect (range %.2f m)" % monster.attack_range())
+	tuning.monster_windup_turn_deg = turn_was
+	hero.solid_body = true
 	# the arc's edges, with hits from exact directions (a real swipe's lunge drifts sideways)
 	var half := hero.block_arc() * 0.5
 	for turn: float in [0.0, 45.0, half - 1.0, half + 1.0, 100.0, 180.0, -(half - 1.0), -(half + 1.0)]:
@@ -668,6 +703,7 @@ func _move_tests(hero: Hero, cam: Camera3D) -> void:
 
 func _gait_tests(hero: Hero) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	_check(hero.visual.has_anims() and monster != null, "the hero has animations and there is a monster")
 	if not hero.visual.has_anims() or monster == null:
 		return
 	TimeManager.clear_all()
@@ -689,7 +725,9 @@ func _gait_tests(hero: Hero) -> void:
 	monster.global_position = Vector3(-3.5, 0, -3.5)
 	monster.reset_physics_interpolation()
 	await _seconds(1.2)
+	var from := monster.global_position
 	var ms := await _stance_speed(monster, 1.2)
+	_check(monster.global_position.distance_to(from) > 0.5, "the chasing monster really walks (%.2f m)" % monster.global_position.distance_to(from))
 	monster.passive = true
 	monster._attack_cd = 0.0
 	_check(ms < 0.5, "monster chase: planted foot moves %.2f m/s (no skating)" % ms)
@@ -795,6 +833,292 @@ func _sword_pose(vis: CharacterVisual, inv: Transform3D, clip_name: String, ct: 
 			"shield": shield, "arms": arms, "butt": a.call(butt), "head": head}
 
 
+## A killed monster can't be hit, comes back whole, immune for a moment, away from the hero and standing.
+func _death_tests(hero: Hero) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	_use(hero, Hero.Role.LANCER)
+	await _place(hero, monster)
+	var kill := HitInfo.new()
+	kill.attacker = hero
+	kill.source_pos = hero.global_position
+	kill.raw_damage = 9999.0
+	kill.knock_dir = Vector3.FORWARD
+	monster.take_hit(kill)
+	_check(monster.state == Monster.State.DEAD and not monster.can_be_hit(), "monster dies and cannot be hit while dead")
+	for k in 10 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if monster.state != Monster.State.DEAD:
+			break
+	_check(monster.state != Monster.State.DEAD and monster.hp == monster.max_hp, "monster respawns with full HP")
+	_check(not monster.can_be_hit(), "monster has spawn immunity right after respawn")
+	_check(monster.global_position.distance_to(hero.global_position) > 3.0, "monster respawns away from the hero (%.1f m)" % monster.global_position.distance_to(hero.global_position))
+	# QA regression: it appears standing, not blending up from the death pose (feet dipped
+	# through the floor and the body popped upright)
+	if monster.visual.has_anims():
+		var low := 9.0
+		for k in 30:
+			await get_tree().physics_frame
+			low = minf(low, minf(monster.visual.bone_world("LeftFoot").y, monster.visual.bone_world("RightFoot").y) - monster.global_position.y)
+		_check(low > 0.05, "respawned monster stands at once (lowest ankle %.3f m above the floor)" % low)
+
+
+## Rolls don't shove monsters, a press mid-roll waits, and a guard stays planted.
+func _body_tests(hero: Hero) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var t := Game.tuning
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	_use(hero, Hero.Role.FISTS)
+	# --- rolling through a standing monster never pushes it
+	await _place(hero, monster)
+	monster.passive = true
+	hero.global_position = Vector3(0, 0, 0.7)
+	monster.global_position = Vector3(0, 0, 0)
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
+	await _ticks(2)
+	var m0 := monster.global_position
+	await _tap(&"dash")
+	await _seconds(t.dash_duration + t.dash_recovery + 0.4)
+	var push := CombatMath.flat(monster.global_position - m0).length()
+	_check(push < 0.01, "a roll through a standing monster doesn't push it (moved %.3f m; 1.52 before)" % push)
+	_check(hero.global_position.z < -0.5, "the hero comes out on the far side (z %.2f)" % hero.global_position.z)
+	await _seconds(t.dash_cooldown)
+	# --- ... nor a chasing one (no step faster than its own walk)
+	await _place(hero, monster)
+	hero.global_position = Vector3(0, 0, 1.2)
+	monster.global_position = Vector3(0, 0, -0.9)  # walks toward the hero as it rolls in
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
+	monster.passive = false
+	monster._attack_cd = 99.0
+	monster._set_state(Monster.State.CHASE)
+	await _ticks(1)
+	var mprev := monster.global_position
+	var mstep := 0.0
+	var mpath := 0.0
+	var crossed := false
+	await _tap(&"dash")
+	for n in int((t.dash_duration + t.dash_recovery + 0.3) / tick):
+		await get_tree().physics_frame
+		var st := CombatMath.flat(monster.global_position - mprev).length()
+		mstep = maxf(mstep, st)
+		mpath += st
+		mprev = monster.global_position
+		crossed = crossed or CombatMath.flat(hero.global_position - monster.global_position).length() < Hero.RADIUS + Monster.RADIUS
+	monster.passive = true
+	var walk_step := t.monster_move_speed * tick
+	_check(crossed and mpath > 0.1 and mstep < walk_step + 0.008, "a roll through a chasing monster doesn't shove it (it walked %.2f m, fastest step %.3f m, its walk %.3f, bodies crossed %s)" % [mpath, mstep, walk_step, crossed])
+	await _seconds(t.dash_cooldown)
+	# --- a roll that ends inside the monster eases the hero out (no snap), monster stays
+	await _place(hero, monster)
+	monster.passive = true
+	hero.global_position = Vector3(0, 0, 1.5)
+	monster.global_position = Vector3(0, 0, 0)
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
+	await _ticks(2)
+	m0 = monster.global_position
+	await _tap(&"dash")
+	while hero.state == Hero.State.DASH:
+		await get_tree().physics_frame
+	var inside := CombatMath.flat(hero.global_position - monster.global_position).length() < Hero.RADIUS + Monster.RADIUS - 0.05
+	var hprev := hero.global_position
+	var hstep := 0.0
+	var apart := -1.0
+	for n in int(0.8 / tick):
+		await get_tree().physics_frame
+		hstep = maxf(hstep, CombatMath.flat(hero.global_position - hprev).length())
+		hprev = hero.global_position
+		if apart < 0.0 and CombatMath.flat(hero.global_position - monster.global_position).length() >= Hero.RADIUS + Monster.RADIUS - 0.01:
+			apart = n * tick
+	_check(inside, "test setup: this roll ends inside the monster")
+	_check(hstep < 0.03 and apart >= 0.0 and apart < 0.5, "a roll ending inside the monster eases out (fastest step %.3f m, apart after %.2f s)" % [hstep, apart])
+	_check(CombatMath.flat(monster.global_position - m0).length() < 0.01, "... and the monster isn't moved")
+	await _seconds(t.dash_cooldown)
+	# --- an attack pressed mid-roll waits: full roll, then the swing
+	await _place(hero, monster)
+	monster.global_position = Vector3(3, 0, 3)
+	monster.reset_physics_interpolation()
+	await _ticks(2)
+	var d0 := hero.global_position
+	await _tap(&"dash")
+	while hero.state_time < t.dash_duration + t.dash_recovery - 0.2:
+		await get_tree().physics_frame
+	await _tap(&"attack")
+	var roll_len := -1.0
+	var gap_ticks := -1
+	var after_roll := 0
+	for n in int(0.8 / tick):
+		if hero.state != Hero.State.DASH:
+			if roll_len < 0.0:
+				roll_len = CombatMath.flat(hero.global_position - d0).length()
+			if hero.state == Hero.State.ATTACK:
+				gap_ticks = after_roll
+				break
+			after_roll += 1
+		await get_tree().physics_frame
+	_check(roll_len >= t.dash_distance - 0.1 and gap_ticks >= 0 and gap_ticks <= 2, "attack pressed mid-roll: the roll finishes (%.2f m), then the swing (%d ticks after)" % [roll_len, gap_ticks])
+	await _seconds(1.2)
+	_use(hero, Hero.Role.LANCER)
+	# --- block means standing still, and a blocked hit doesn't slide the hero
+	await _place(hero, monster)
+	Input.action_press(&"block")
+	await _seconds(0.2)
+	var b0 := hero.global_position
+	Input.action_press(&"move_right")
+	await _seconds(0.6)
+	Input.action_release(&"move_right")
+	var walked := CombatMath.flat(hero.global_position - b0).length()
+	var b1 := hero.global_position
+	hero.receive_hit(_monster_hit(monster, hero, true))
+	await _seconds(0.4)
+	var pushed := CombatMath.flat(hero.global_position - b1).length()
+	Input.action_release(&"block")
+	_check(walked < 0.02, "blocking, a move key doesn't move the hero (%.3f m)" % walked)
+	_check(pushed < 0.02, "a blocked hit doesn't slide the hero (%.3f m)" % pushed)
+	await _seconds(0.5)
+
+
+## Attacks from real presses: the three-hit chain (also with a move key held), two taps giving two
+## swings, the fists' pause after the uppercut, and a roll cancelling a swing's recovery.
+func _attack_tests(hero: Hero) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var t := Game.tuning
+	var tps := float(Engine.physics_ticks_per_second)
+	for role: int in [Hero.Role.FISTS, Hero.Role.LANCER]:
+		var who: String = Hero.Role.keys()[role]
+		_use(hero, role)
+		for moving in [false, true]:
+			await _place(hero, monster)
+			var hp0 := monster.hp
+			var seen := {}
+			var tapped := {}
+			await _tap(&"attack")
+			if moving:
+				Input.action_press(&"move_right")
+			for k in int(4.0 * tps):
+				await get_tree().physics_frame
+				if hero.state == Hero.State.ATTACK:
+					var i := hero.combo_index
+					seen[i] = true
+					# pressed before the chain window: it must be kept until the window opens
+					if i < 2 and not tapped.has(i) and hero.state_time >= maxf(hero.attack_times(i)[1] - 0.15, 0.0):
+						tapped[i] = true
+						await _tap(&"attack")
+				elif seen.size() == 3:
+					break
+			Input.action_release(&"move_right")
+			_check(seen.size() == 3 and monster.hp < hp0, "%s: clicks chain all three hits%s (saw %s)" % [who, " with a move key held" if moving else "", seen.keys()])
+			await _seconds(1.0)
+		for tap_at: float in [0.04, 0.12, 0.29]:
+			await _place(hero, monster)
+			monster.global_position = Vector3(3.5, 0, 3.5) # out of reach: only the swings are counted
+			monster.reset_physics_interpolation()
+			var starts := 0
+			var last_time := 99.0
+			var second := false
+			await _tap(&"attack")
+			for k in int(1.6 * tps):
+				await get_tree().physics_frame
+				if hero.state == Hero.State.ATTACK:
+					if hero.state_time < last_time:
+						starts += 1
+					last_time = hero.state_time
+					if not second and hero.state_time >= tap_at:
+						second = true
+						await _tap(&"attack")
+				else:
+					last_time = 99.0
+					if second and k > int(0.4 * tps):
+						break
+			_check(starts == 2, "%s: a second tap %.2f s into the first swing gives exactly two swings (saw %d)" % [who, tap_at, starts])
+			await _seconds(1.0)
+
+	# --- the fists' short pause between the uppercut and a new combo
+	_use(hero, Hero.Role.FISTS)
+	await _place(hero, monster)
+	monster.global_position = Vector3(3.5, 0, 3.5)
+	monster.reset_physics_interpolation()
+	var tapped := {}
+	await _tap(&"attack")
+	for k in int(3.0 * tps):
+		await get_tree().physics_frame
+		var i := hero.combo_index
+		if hero.state == Hero.State.ATTACK and i < 2 and not tapped.has(i) and hero.state_time >= hero.attack_times(i)[1]:
+			tapped[i] = true
+			await _tap(&"attack")
+		if hero.state == Hero.State.ATTACK and i == 2:
+			break
+	_check(hero.combo_index == 2 and hero.visual.current_clip() == &"punch_rise", "the jabs link into the rising right")
+	var ended := -1.0
+	var restarted := -1.0
+	for k in int(3.0 * tps):
+		await get_tree().physics_frame
+		if ended < 0.0 and hero.state != Hero.State.ATTACK:
+			ended = k / tps
+			await _tap(&"attack") # pressed right as the combo ends: it waits out the pause
+		if ended >= 0.0 and hero.state == Hero.State.ATTACK:
+			restarted = k / tps
+			break
+	var gap := restarted - ended
+	var pause := float(hero.flow.fist_pause)
+	_check(ended >= 0.0 and restarted > 0.0 and gap >= pause - 0.05 and gap <= pause + 0.1,
+			"after the uppercut a new combo waits the %.2f s pause (waited %.2f s)" % [pause, gap])
+	await _seconds(1.0)
+
+	# --- a roll cancels the end of a swing
+	await _place(hero, monster)
+	monster.global_position = Vector3(3, 0, 3)
+	monster.reset_physics_interpolation()
+	await _tap(&"attack")
+	await _seconds(hero.attack_times(0)[1] + 0.02)
+	await _tap(&"dash")
+	await _ticks(2)
+	_check(hero.state == Hero.State.DASH, "a roll cancels the end of an attack (%s)" % Hero.State.keys()[hero.state])
+	await _seconds(t.dash_cooldown + t.dash_duration + 0.3)
+
+
+## The H panel, pause, the [ ] speed keys, and the guard bar only with a shield.
+func _ui_tests(hero: Hero) -> void:
+	var keys := get_tree().get_first_node_in_group("controls_panel")
+	_check(keys != null and not keys.visible, "the controls panel exists and starts closed")
+	if keys:
+		await _send_key(KEY_H)
+		_check(keys.visible, "H opens the controls panel")
+		var titles := []
+		for g: Array in keys.groups():
+			titles.append(g[0])
+		_check(titles == ["MOVEMENT", "COMBAT", "GAME", "DEBUG / ARENA"], "controls are grouped: %s" % [titles])
+		await _send_key(KEY_H)
+		_check(not keys.visible, "H closes it again")
+
+	var esc := InputEventAction.new()
+	esc.action = &"pause"
+	esc.pressed = true
+	Game._unhandled_input(esc)
+	var at := hero.global_position
+	Input.action_press(&"move_right")
+	await _ticks(20)
+	Input.action_release(&"move_right")
+	_check(get_tree().paused and Game.is_pause_shown() and hero.global_position == at, "pause stops the game and shows the panel")
+	Game._unhandled_input(esc)
+	_check(not get_tree().paused and not Game.is_pause_shown(), "pausing again resumes")
+
+	var speed := Game.tuning.move_speed
+	_press_key(KEY_BRACKETLEFT)
+	var slower := Game.tuning.move_speed
+	_press_key(KEY_BRACKETRIGHT)
+	_check(absf(slower - (speed - 0.1)) < 0.01 and absf(Game.tuning.move_speed - speed) < 0.01,
+			"[ and ] change the move speed (%.2f -> %.2f -> %.2f)" % [speed, slower, Game.tuning.move_speed])
+
+	var hud := get_tree().get_first_node_in_group("hud")
+	for role: int in [Hero.Role.FISTS, Hero.Role.LANCER, Hero.Role.SWORDSMAN]:
+		_use(hero, role)
+		await _ticks(3)
+		_check(hud != null and hud._guard_bar.visible == (role == Hero.Role.LANCER),
+				"%s: the guard bar shows only with a shield" % Hero.Role.keys()[role])
+
+
 ## The Lancer or Fists hero 1.3 m from the arena's monster, both fresh, aiming at it.
 func _place(hero: Hero, monster: Monster, _cam: Camera3D = null) -> void:
 	TimeManager.clear_all()
@@ -803,6 +1127,12 @@ func _place(hero: Hero, monster: Monster, _cam: Camera3D = null) -> void:
 	hero.facing_yaw = 0.0  # facing -Z, toward the monster
 	hero.guard_meter = hero.guard_max
 	hero.guard_broken = false
+	hero._combo_rest = 0.0
+	hero._dash_cd = 0.0
+	hero._roll_t = 0.0
+	hero.rolls = hero.max_rolls()
+	hero._iframes = 0.0
+	hero._consume()
 	hero._enter_move()
 	hero.reset_physics_interpolation()
 	if monster.state == Monster.State.DEAD:
@@ -940,13 +1270,6 @@ func _popup(txt: String) -> Label3D:
 func _ticks(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
-
-
-func _check_once(ok: bool, what: String) -> void:
-	if _once.has(what):
-		return
-	_once[what] = true
-	_check(ok, what)
 
 
 func _check(ok: bool, what: String) -> void:
