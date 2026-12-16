@@ -623,3 +623,6 @@ Lior decided (PR 42): Crosscut gives each cut its own shake and hit-stop; Lancer
 
 ### [CLOSED] decision | 2026-12-16 14:16 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-141652-fix-qa-e402c2a-gaps
 Lior decided: death costs 10% of the current level's EXP (was 5%, D86). Design doc updated in PR 42; the project plan already said 10% and now also matches the three classes. AntigravityInbox/04_decisions.md still records D86 as 5%.
+
+### [CLOSED] decision | 2026-12-16 14:17 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-141744-fix-qa-e402c2a-gaps
+Lior changed it back: death costs 5% of the level's EXP (D86 stands; replaces my earlier 10% note). PR 42: design doc at 5%, project plan row 17 now 5%. No code has a death penalty yet.
