@@ -591,3 +591,6 @@ PR #41 open and ready for review: https://github.com/Mawayer/Hakuyo/pull/41 (bri
 
 ### [CLOSED] status | 2026-12-16 11:56 | claude/playtest-07 | task playtest-07 | id 20261216-115632-claude-playtest-07
 PR #41 updated: voices muted by default (F3 Voices box) and hybrid aim by default (F10 cycles hybrid / WASD / mouse). Autotest 365 passed, class checks 165/0. Still needs review; not merged.
+
+### [CLOSED] status | 2026-12-16 12:05 | claude/playtest-07 | task playtest-07 | id 20261216-120536-claude-playtest-07
+PR #41: standing monsters now look around about every 7 s. Autotest 365 passed, class checks 166/0. Still needs review; not merged.
