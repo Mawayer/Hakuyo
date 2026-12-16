@@ -2,6 +2,7 @@ extends Node
 ## Pose baker: builds hand-made hero moves from key poses.
 ##   run_game.bat -- --bake-moves            bake config/hero_moves.cfg -> moves.res
 ##   run_game.bat -- --bake-moves --probe    print the body's measurements (actor space)
+##   run_game.bat -- --bake-moves --check-only   write nothing; exit 1 if moves.res is stale
 ##
 ## Every vector in hero_moves.cfg is in the hero's own space, in metres:
 ##   x = to the hero's right, y = up from the floor, z = forward (toward the aim).
@@ -164,9 +165,62 @@ func _run() -> void:
 			_measure_blade()
 		lib.add_animation(StringName(clip_name), _bake_clip(cfg, section))
 		_clear_report(clip_name)
+	if "--check-only" in OS.get_cmdline_user_args():
+		# read the file itself: the game holds an edited copy (in-place clips) in the resource cache
+		var saved := ResourceLoader.load(out, "", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as AnimationLibrary
+		var stale := _differences(saved, lib)
+		for line in stale:
+			print("[bake] STALE ", line)
+		print("[bake] check: %s %s" % [out, "is out of date: run --bake-moves" if stale else "matches the config"])
+		get_tree().quit(1 if stale else 0)
+		return
 	var err := ResourceSaver.save(lib, out)
 	print("[bake] wrote %s (%s)" % [out, error_string(err)])
 	get_tree().quit(0 if err == OK else 1)
+
+
+## How the saved library differs from a fresh bake, one line per clip; empty when they match.
+## The tolerance allows for float rounding between machines, not for a changed key.
+const SAME_WITHIN := 0.001
+
+
+func _differences(saved: AnimationLibrary, baked: AnimationLibrary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if saved == null:
+		return PackedStringArray(["the saved library does not load"])
+	for name in saved.get_animation_list():
+		if not baked.has_animation(name):
+			out.append("%s: no longer in the config" % name)
+	for name in baked.get_animation_list():
+		if not saved.has_animation(name):
+			out.append("%s: missing" % name)
+			continue
+		var a := saved.get_animation(name)
+		var b := baked.get_animation(name)
+		if a.get_track_count() != b.get_track_count() or absf(a.length - b.length) > SAME_WITHIN:
+			out.append("%s: length or tracks" % name)
+			continue
+		for t in a.get_track_count():
+			if not _same_track(a, b, t):
+				out.append("%s: %s" % [name, a.track_get_path(t)])
+				break
+	return out
+
+
+func _same_track(a: Animation, b: Animation, t: int) -> bool:
+	if a.track_get_path(t) != b.track_get_path(t) or a.track_get_key_count(t) != b.track_get_key_count(t):
+		return false
+	for k in a.track_get_key_count(t):
+		var p: Variant = a.track_get_key_value(t, k)
+		var q: Variant = b.track_get_key_value(t, k)
+		if absf(a.track_get_key_time(t, k) - b.track_get_key_time(t, k)) > SAME_WITHIN:
+			return false
+		var size := 4 if p is Quaternion else 3
+		var turn := -1.0 if p is Quaternion and (p as Quaternion).dot(q) < 0.0 else 1.0
+		for i in size:
+			if absf(p[i] - turn * q[i]) > SAME_WITHIN:
+				return false
+	return true
 
 
 # ================================================================ base pose
