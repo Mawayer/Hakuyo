@@ -16,6 +16,8 @@
   .\tools\note.ps1 -Close 20261213-140512-claude-hit-stop   # close your OWN entry
   .\tools\note.ps1 -Open                                    # open entries, with answer counts
   .\tools\note.ps1 -Sync                                    # commit + push pending edits (e.g. Antigravity's)
+  .\tools\note.ps1 -Archive                                 # list closed entries older than 7 days
+  .\tools\note.ps1 -Archive -Apply                          # move them to AGENT_NOTES_ARCHIVE_<month>.md
   .\tools\note.ps1 -Setup                                   # once per machine: create the notes worktree
 #>
 [CmdletBinding(DefaultParameterSetName = 'Post')]
@@ -44,7 +46,12 @@ param(
 
     [Parameter(ParameterSetName = 'Open')]  [switch]$Open,
     [Parameter(ParameterSetName = 'Sync')]  [switch]$Sync,
-    [Parameter(ParameterSetName = 'Setup')] [switch]$Setup
+    [Parameter(ParameterSetName = 'Setup')] [switch]$Setup,
+
+    [Parameter(ParameterSetName = 'Archive', Mandatory = $true)] [switch]$Archive,
+    [Parameter(ParameterSetName = 'Archive')] [int]$Days = 7,
+    # Without it, -Archive only lists.
+    [Parameter(ParameterSetName = 'Archive')] [switch]$Apply
 )
 
 # Native git writes progress to stderr; check $LASTEXITCODE instead of letting that throw.
@@ -119,7 +126,7 @@ for ($i = 0; $i -lt 50 -and -not $lock; $i++) {
 if (-not $lock) { throw "Could not lock $lockPath (another agent is posting). Try again." }
 
 function Save-Notes([string]$message) {
-    git -C $notesDir add AGENT_NOTES.md
+    git -C $notesDir add -- 'AGENT_NOTES*.md'
     git -C $notesDir diff --cached --quiet
     if ($LASTEXITCODE -eq 0) { Write-Host '[notes] nothing to commit'; return }
     git -C $notesDir commit -q -m $message
@@ -136,6 +143,47 @@ function Save-Notes([string]$message) {
 
 try {
     switch ($PSCmdlet.ParameterSetName) {
+        'Archive' {
+            # Moves entries, never changes them. Open entries and replies to them stay.
+            $text = [System.IO.File]::ReadAllText($notesFile, $utf8)
+            $parts = [regex]::Split($text, '(?m)(?=^### \[(?:OPEN|CLOSED)\] )')
+            $marker = [regex]::Match($text, '(?m)^## Entries\s*$')
+            $head = New-Object System.Text.StringBuilder
+            $keep = New-Object System.Collections.Generic.List[string]
+            $move = [ordered]@{}
+            $limit = (Get-Date).AddDays(-$Days).ToString('yyyy-MM-dd HH:mm')
+            $openIds = @([regex]::Matches($text, '(?m)^### \[OPEN\] .*\| id (\S+)\s*$') | ForEach-Object { $_.Groups[1].Value })
+            $at = 0
+            foreach ($part in $parts) {
+                $isEntry = $at -ge ($marker.Index + $marker.Length) -and $part -match '^### \[(OPEN|CLOSED)\] [^|]*\| (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \|'
+                $at += $part.Length
+                if (-not $isEntry) { if ($keep.Count -eq 0) { [void]$head.Append($part) } else { $keep.Add($part) }; continue }
+                $state = $Matches[1]; $when = $Matches[2]
+                $replyTo = if ($part -match '(?m)^Re: (\S+)') { $Matches[1] } else { '' }
+                if ($state -eq 'CLOSED' -and $when -lt $limit -and $openIds -notcontains $replyTo) {
+                    $month = $when.Substring(0, 7)
+                    if (-not $move.Contains($month)) { $move[$month] = New-Object System.Collections.Generic.List[string] }
+                    $move[$month].Add($part)
+                }
+                else { $keep.Add($part) }
+            }
+            $count = 0
+            foreach ($month in $move.Keys) { $count += $move[$month].Count }
+            Write-Host "[notes] $count closed entries are older than $Days days; $($keep.Count) entries stay."
+            if ($count -eq 0) { break }
+            foreach ($month in $move.Keys) {
+                foreach ($part in $move[$month]) { Write-Host "  $(($part -split "`n")[0].TrimEnd())" }
+            }
+            if (-not $Apply) { Write-Host '[notes] nothing changed. Add -Apply to move them.'; break }
+            foreach ($month in $move.Keys) {
+                $file = Join-Path $notesDir "AGENT_NOTES_ARCHIVE_$month.md"
+                if (-not (Test-Path $file)) { [System.IO.File]::WriteAllText($file, "# Agent notes archive, $month`n`n", $utf8) }
+                [System.IO.File]::AppendAllText($file, (-join $move[$month]), $utf8)
+            }
+            # the archive is written first: a stop here duplicates entries, never loses them
+            [System.IO.File]::WriteAllText($notesFile, $head.ToString() + (-join $keep), $utf8)
+            Save-Notes "notes: archive $count entries older than $Days days"
+        }
         'Sync' {
             Save-Notes 'notes: sync pending edits'
         }

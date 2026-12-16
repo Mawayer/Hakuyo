@@ -13,6 +13,8 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
 - Run the game: `run_game.bat`. Options go after `--` (see `README.md`).
 - **Autotests:** `tools/run_autotest.ps1`. It checks the model budget, `moves.res`, the classes (`--class-check`) and the engine rules (`--core-check`) headless, then opens a window for `--view-check`, and exits 0 only if every check passes. `tools/quick_check.ps1` runs only the headless part (about 30 s), for use after each change.
 - Longer QA: `run_game.bat -- --qa` (about 15 min, writes `qa_last.txt`).
+- **One Godot at a time** on this PC. `run_autotest.ps1` and the `.bat` files take a shared lock and wait their turn. Run Godot directly only through `tools/godot.ps1`, never the `.exe`.
+- **Decisions:** `docs/DECISIONS.md`. The PR that applies a decision adds it there.
 
 ## Who writes where
 
@@ -98,7 +100,7 @@ Never create an `AGENT_NOTES.md` anywhere else (a relative path like `AGENT_NOTE
 
 - **Read it** when you start a task and again before you finish: before opening a PR, or before telling the user you're done. Answer any open question addressed to you or your task.
 - **Post** when you start a task, when you're blocked, when you have a question for another agent, when you answer one, and when you finish (a status with the PR link). Record a user's decision as a `decision` entry and say that the user made it.
-- **Append only.** Add new entries at the bottom. Never edit, reorder or delete another agent's entry. The one change you may make to an existing entry is flipping your **own** `[OPEN]` to `[CLOSED]`.
+- **Append only.** Add new entries at the bottom. Never edit, reorder or delete another agent's entry. The one change you may make to an existing entry is flipping your **own** `[OPEN]` to `[CLOSED]`. Old closed entries are moved, unchanged, into `AGENT_NOTES_ARCHIVE_<month>.md` next to the notes, only with `note.ps1 -Archive -Apply`.
 - **Format:** one header line, an optional `Re: <id>` line, then a short text:
   ```
   ### [OPEN] question | 2026-12-13 14:05 | claude/hit-stop | task hit-stop | id 20261213-140500-claude-hit-stop

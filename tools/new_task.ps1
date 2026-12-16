@@ -19,7 +19,9 @@ param(
     [string]$Root
 )
 
-$ErrorActionPreference = 'Stop'
+# Not 'Stop': git writes progress to stderr, and a caller that redirects stderr would then end the
+# script halfway. Every git call below is checked by its exit code.
+$ErrorActionPreference = 'Continue'
 
 # The main repo folder (the first entry in "git worktree list"), so this works from any worktree.
 $mainRepo = ((git worktree list --porcelain) | Select-Object -First 1) -replace '^worktree ', ''
@@ -36,10 +38,24 @@ if ($LASTEXITCODE -eq 0) { throw "Branch already exists: $branch" }
 git fetch origin main
 if ($LASTEXITCODE -ne 0) { throw 'git fetch failed.' }
 
-New-Item -ItemType Directory -Force $Root | Out-Null
+New-Item -ItemType Directory -Force $Root -ErrorAction Stop | Out-Null
 # --no-track: the branch tracks origin/<branch> after the first "git push -u", not origin/main.
 git worktree add --no-track -b $branch $path origin/main
 if ($LASTEXITCODE -ne 0) { throw 'git worktree add failed.' }
+
+# Start with the main folder's import cache, so the first run imports only what differs.
+# The mark makes the first locked Godot run check the copy (godot_lock.ps1).
+$cache = Join-Path $mainRepo '.godot'
+if (Test-Path (Join-Path $cache 'imported')) {
+    $new = Join-Path $path '.godot'
+    New-Item -ItemType Directory -Force $new | Out-Null
+    Copy-Item (Join-Path $cache 'imported') $new -Recurse
+    foreach ($f in 'uid_cache.bin', 'global_script_class_cache.cfg') {
+        if (Test-Path (Join-Path $cache $f)) { Copy-Item (Join-Path $cache $f) $new }
+    }
+    New-Item -ItemType File (Join-Path $new 'seeded') | Out-Null
+    Write-Host 'Import cache: copied from the main folder.'
+}
 
 Write-Host ''
 Write-Host "Branch:   $branch"

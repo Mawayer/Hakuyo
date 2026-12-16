@@ -41,7 +41,8 @@ echo [ChibiValley] Benchmark: about 70 seconds, fullscreen 1920x1080, VSync off.
 echo [ChibiValley] The hero plays itself (autopilot, god mode). Do not touch the mouse or keyboard.
 echo [ChibiValley] Results are printed here and saved to benchmark_last.txt.
 echo.
-"%GODOT_EXE%" --path "%PROJECT_DIR%" --resolution 1920x1080 --fullscreen -- --benchmark %*
+set "GODOT_PATH=%GODOT_EXE%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\godot.ps1" --resolution 1920x1080 --fullscreen -- --benchmark %*
 set "EXIT_CODE=%ERRORLEVEL%"
 
 echo.
