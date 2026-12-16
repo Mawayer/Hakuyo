@@ -55,7 +55,7 @@ Each row is one change the POC needs to match the game design doc. Phases are de
 | 14 | HP potions: G key (remappable), stack of 100, fixed heals 10, 25 and 50, shared 10 s cooldown, HUD timer | Potions | 3 |
 | 15 | Boss test: a larger masked figure with a violet blockable telegraph and a red ground-slam ring that must be dodged | Bosses | 3 |
 | 16 | Level table and EXP: automatic stat growth, per-monster EXP, level-gap rule, 60 s respawn, EXP stored in hundredths | Progression | 4 |
-| 17 | Shrines: resurrection, last-shrine spawn point, 10% EXP loss on death without de-levelling, continuous autosave, load on start | World | 4 |
+| 17 | Shrines: resurrection, last-shrine spawn point, 5% EXP loss on death without de-levelling, continuous autosave, load on start | World | 4 |
 | 18 | Loot and economy: drop tables, five rarity tiers, F to pick up loot and coins, coins, one merchant, 10 gear slots, fashion layer data, expandable bags | Items and economy | 4 |
 | 19 | Kintsugi mending at shrines as the only crafting, and Checkpoint Scrolls | Items and economy | 4 |
 | 20 | UI: equipment screen with tooltips and compare, merchant screen, settings menu with key remapping, text size and high-contrast telegraphs | Quests, UI and settings | 4 |

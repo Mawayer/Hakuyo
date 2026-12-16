@@ -1,6 +1,6 @@
 # Hakuyō game design
 
-Dec 13, 2026 · Lior. Updated Dec 14, 2026 to decisions D1 to D103, and Dec 16, 2026 for the three classes (Lior), which replace the single sword-and-buckler hero and his seven skills, and set the death penalty at 10% of the level's EXP. Numbers such as (D89) point to `AntigravityInbox/04_decisions.md`, which has the wording and who decided.
+Dec 13, 2026 · Lior. Updated Dec 14, 2026 to decisions D1 to D103, and Dec 16, 2026 for the three classes (Lior), which replace the single sword-and-buckler hero and his seven skills. Numbers such as (D89) point to `AntigravityInbox/04_decisions.md`, which has the wording and who decided.
 
 Hakuyō (白葉, "white leaf") is a single-player, MMO-ready 2.5D chibi action RPG in the style of Lunarium, with a darker retelling of the Lanttia story. This doc is the single source of truth for what the game is; where another doc disagrees, this one wins. The project folder and codename stay ChibiValley.
 
@@ -137,7 +137,7 @@ Display names are decided (D28); the data IDs do not change. The areas link on f
 ### Respawn and death
 
 - **Decided:** field monsters return about 60 seconds after the last of their pack dies (D52); shrines stay enemy-free.
-- **Decided:** when the hero dies, he loses 10% of the current level's EXP bar (Lior, Dec 16; D86 had 5%), never de-levels, and resumes at the last shrine with everything else kept.
+- **Decided:** when the hero dies, he loses 5% of the current level's EXP bar (D86), never de-levels, and resumes at the last shrine with everything else kept.
 - **Built (to change):** the POC restarts the fight in place when the player presses Enter.
 
 ### Movement through the world
@@ -366,7 +366,7 @@ The plan counts 11 minutes per story step, 8 per side request, 22 per dungeon an
 - Respawn takes about 60 seconds, so one spot cannot be farmed continuously.
 - Quests and dungeon clears pay once, and their EXP does not depend on the hero's level.
 - There is no rested EXP and no EXP booster in chapter 1.
-- Death costs 10% of the current level's bar (80 EXP at level 1, 301 at level 9) and never de-levels (Lior, Dec 16; D86 had 5%).
+- Death costs 5% of the current level's bar (40 EXP at level 1, 151 at level 9) and never de-levels (D86).
 
 At 5 kills a minute, which is fast for packs of 3 to 6, grinding gives about 10, 20 and 30 EXP a minute in areas 1, 2 and 3, while questing gives about 27, 31 and 35 (each area's story and side quest EXP over its 119 quest minutes). Since D86 doubled kill EXP, grinding runs at roughly 37 to 86% of the questing rate before the level-gap penalty, so it is much less of a poor choice in Area 3 than before.
 
