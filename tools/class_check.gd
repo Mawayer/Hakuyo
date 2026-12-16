@@ -163,6 +163,7 @@ func _run() -> void:
 	await _kill_checks()
 	_voice_checks()
 	_look_checks()
+	_panel_checks()
 	await _cover_tests()
 	await _switch_checks()
 	TimeManager.clear_all()
@@ -563,6 +564,12 @@ func _look_checks() -> void:
 		counts.append(e.looks_started - before)
 	_assert(counts[0] >= 78 and counts[0] <= 93 and counts[1] >= 78 and counts[1] <= 93,
 			"a standing monster looks around about every 7 s " + str(counts))
+
+func _panel_checks() -> void:
+	var keys := []
+	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[0][1]:
+		keys.append(row[0])
+	_assert(keys.count("F10") == 1 and keys.count("Space") == 1, "H panel lists F10 and Space once each " + str(keys))
 
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
