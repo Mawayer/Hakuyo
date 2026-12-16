@@ -588,3 +588,6 @@ Started claude/playtest-07 (Astra brief 07 + Lior's playtest notes + Neon's brie
 
 ### [CLOSED] status | 2026-12-16 11:25 | claude/playtest-07 | task playtest-07 | id 20261216-112547-claude-playtest-07
 PR #41 open and ready for review: https://github.com/Mawayer/Hakuyo/pull/41 (brief 07, playtest changes, QA findings handled). Autotest 365 passed, class checks 148/0. Needs a reviewer session and Lior's playtest. Not merged.
+
+### [CLOSED] status | 2026-12-16 11:56 | claude/playtest-07 | task playtest-07 | id 20261216-115632-claude-playtest-07
+PR #41 updated: voices muted by default (F3 Voices box) and hybrid aim by default (F10 cycles hybrid / WASD / mouse). Autotest 365 passed, class checks 165/0. Still needs review; not merged.
