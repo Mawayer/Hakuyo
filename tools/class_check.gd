@@ -160,6 +160,7 @@ func _run() -> void:
 	await _facing_checks()
 	await _reach_checks()
 	await _stance_checks()
+	await _playtest_checks()
 	await _kill_checks()
 	_voice_checks()
 	_look_checks()
@@ -179,18 +180,35 @@ func _run() -> void:
 	get_tree().quit(1 if failed else 0)
 
 func _basic_checks() -> void:
+	# basic attacks are area attacks: both foes in the arc once each, not the far one or the one behind
 	for cls in [1, 2, 3]:
 		for index in (4 if cls == 3 else 3):
-			await _place(cls > 1, cls == 2, [Vector3(0,0,-0.78), Vector3(0,0,-1.66), Vector3(0,0,1.05)])
+			await _place(cls > 1, cls == 2, [Vector3(-0.3,0,-0.78), Vector3(0.3,0,-0.78), Vector3(0,0,-2.4), Vector3(0,0,1.05)])
 			h._start_attack(index)
 			await _ticks(90)
-			_assert(samples == {0:1}, "class %d hit %d closest once " % [cls, index + 1] + str(samples))
+			_assert(samples == {0:1, 1:1}, "class %d hit %d hits everyone in the arc once " % [cls, index + 1] + str(samples))
 	await _place(false, false, [Vector3(0,0,-0.9)])
 	await _tap("block")
 	await _tap("crescent")
 	await _tap("counter")
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.MOVE, "fists: no skills, no guard")
+	# a punch or cut that kills one still freezes for the survivor, and MP is per swing
+	await _place(true, false, [Vector3(-0.3,0,-0.78), Vector3(0.3,0,-0.78)])
+	h.reserve.mp = 10.0
+	foes[0].hp = 1.0
+	TimeManager.clear_all()
+	h._start_attack(0)
+	var slowest := 1.0
+	var gained := 0.0
+	for i in 40:
+		var before := h.reserve.mp
+		await get_tree().physics_frame
+		slowest = minf(slowest, Engine.time_scale)
+		if h.reserve.mp - before > 0.5: gained += 1.0
+	_assert(samples == {0:1, 1:1} and slowest < 0.5 and gained == 1.0, "area cut: survivor gets hit-stop, one MP %s %.2f %.0f" % [samples, slowest, gained])
+	foes[0].respawn()
+	foes[0].collision.disabled = false
 	await _place(true, false, [Vector3(0,0,-0.88)])
 	await _tap("attack")
 	for i in [1, 2, 3]:
@@ -295,9 +313,9 @@ func _lancer_checks() -> void:
 	_assert(h.state == Hero.State.MOVE, "Lancer R is empty")
 	await _tap("crescent")
 	_assert(h.state == Hero.State.COUNTER and h.counter_cd > 4.9 and h.visual.current_clip() == &"knight_aegis", "Aegis Impact from combat stance, no block needed")
-	_assert(absf(h._q_rate - 0.7) < 0.001, "Aegis without a combo is the standard speed " + str(h._q_rate))
-	await _sec(0.5)
-	_assert(samples.is_empty(), "standard Aegis has not landed at 0.5 s")
+	_assert(absf(h._q_rate - 0.55) < 0.001, "Aegis without a combo or block is the slow speed " + str(h._q_rate))
+	await _sec(0.8)
+	_assert(samples.is_empty(), "slow Aegis has not landed at 0.8 s")
 	await _sec(0.9)
 	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Aegis lands once " + str(samples))
 	await _tap("counter")
@@ -549,6 +567,114 @@ func _reach_checks() -> void:
 	h.flow = Hero.FLOW_DEFAULTS.duplicate()
 	print("[06] punch 1 farthest hit without / with extra reach: ", far)
 	_assert(far[1] > far[0], "fists reach farther")
+
+## Lior's playtest of Dec 16.
+func _playtest_checks() -> void:
+	# Swordsman: three landed cuts halve Crosscut's running cooldown, once per chain
+	await _place(true, false, [Vector3(0,0,-0.8)])
+	h.crescent_cd = 4.0
+	for i in 2:
+		h._start_attack(i)
+		await _ticks(40)
+	_assert(h.crescent_cd > 2.0, "two cuts leave the cooldown " + str(h.crescent_cd))
+	var was := h.crescent_cd
+	h._start_attack(2)
+	await _ticks(40)
+	_assert(h.crescent_cd < was * 0.5 and h.crescent_cd > was * 0.5 - 0.5, "the third cut halves it %.2f -> %.2f" % [was, h.crescent_cd])
+	was = h.crescent_cd
+	h._start_attack(3)
+	await _ticks(20)
+	_assert(h.crescent_cd > was - 0.5, "the fourth cut does not halve it again %.2f -> %.2f" % [was, h.crescent_cd])
+	# with Q ready, the combo's next Crosscut gets the half cooldown, at the combo speed
+	await _place(true, false, [Vector3(0,0,-0.8)])
+	for i in 3:
+		h._start_attack(i)
+		await _ticks(40)
+	await _tap("crescent")
+	_assert(absf(h.crescent_cd - 2.0) < 0.1 and absf(h._q_rate - 1.0) < 0.001, "combo Crosscut: half cooldown, full speed %.2f %.2f" % [h.crescent_cd, h._q_rate])
+	await _sec(2.2)
+	await _tap("crescent")
+	_assert(h.crescent_cd > 3.8 and absf(h._q_rate - 0.7) < 0.001, "without a combo: full cooldown, same speed as before %.2f %.2f" % [h.crescent_cd, h._q_rate])
+	await _sec(1.2)
+	# Lancer: guard is planted and follows the cursor, whatever WASD does
+	await _place(true, true, [])
+	h.aim_override = _right() * 4
+	Input.action_press("block")
+	Input.action_press("move_up")
+	await _sec(0.5)
+	_assert(h.state == Hero.State.BLOCK and h.position.length() < 0.01 and h.forward().dot(_right()) > 0.99, "guard: planted, faces the cursor %s %s" % [h.position, h.forward()])
+	h.aim_override = Vector3.BACK * 4
+	await _sec(0.5)
+	_assert(h.forward().dot(Vector3.BACK) > 0.99 and h.position.length() < 0.01, "guard turns with the cursor " + str(h.forward()))
+	await _tap("attack")
+	await _sec(0.3)
+	_assert(h.state == Hero.State.ATTACK and h.forward().dot(Vector3.BACK) > 0.99 and h.position.length() < 0.01,
+			"a thrust from the guard: planted, to the cursor %s %s" % [h.forward(), h.position])
+	Input.action_release("move_up")
+	Input.action_release("block")
+	await _sec(0.7)
+	# RMB held with no guard up (broken, or pressed mid-swing): an ordinary thrust, steps and all
+	for broken in [true, false]:
+		await _place(true, true, [])
+		h.aim_override = Vector3.BACK * 4
+		if broken:
+			h.guard_meter = 0.0
+			h.guard_broken = true
+			Input.action_press("block")
+			await _ticks(10)
+		await _tap("attack")
+		Input.action_press("block")
+		await _sec(0.3)
+		_assert(h.state == Hero.State.ATTACK and h.forward().dot(Vector3.FORWARD) > 0.99 and h.position.z < -0.05,
+				"thrust without a raised guard (broken %s): steps in, ignores the cursor %s %s" % [broken, h.forward(), h.position])
+		Input.action_release("block")
+		await _sec(0.7)
+		h.guard_broken = false
+		h.guard_meter = h.guard_max
+	# a block readies the fast Aegis Impact
+	await _place(true, true, [Vector3(0,0,-1.1)])
+	Input.action_press("block")
+	await _ticks(20)
+	_assert(_hit(foes[0]) == &"blocked" and h.combo_q_ready(), "a block arms the combo speed")
+	await _tap("crescent")
+	_assert(h.state == Hero.State.COUNTER and absf(h._q_rate - 1.0) < 0.001, "Aegis after a block is full speed " + str(h._q_rate))
+	Input.action_release("block")
+	await _sec(1.2)
+	# class dodges: invincible to their end, and through a monster
+	for who in [[true, true, "Lancer backstep"], [true, false, "Swordsman roll"]]:
+		await _place(who[0], who[1], [Vector3(0,0,0.7) if who[1] else Vector3(0,0,-0.7)])
+		h.god_mode = false
+		var hp := h.hp
+		await _tap("dash")
+		var safe := true
+		while h.state == Hero.State.DASH:
+			h._iframes = 0.0
+			safe = safe and _hit(foes[0]) == &"evaded"
+			await _ticks(1)
+		var far := h.position.z if who[1] else -h.position.z
+		_assert(safe and h.hp == hp and far > 1.3, "%s: invincible throughout, past the monster %s %s" % [who[2], safe, h.position])
+		h.god_mode = true
+		await _sec(0.6)
+	# Rush, both classes, travel and follow-through: hurt but never staggered or shoved
+	for heavy in [false, true]:
+		await _place(true, heavy, [Vector3(0,0,-2.0)])
+		h.god_mode = false
+		await _tap("counter")
+		var hits := 0
+		var held := true
+		var followed := false
+		while h.state == Hero.State.RUSH:
+			h._iframes = 0.0
+			var hp := h.hp
+			var result := _hit(foes[0])
+			hits += 1
+			followed = followed or h._impact_age >= 0.0
+			held = held and result == &"hit" and h.hp < hp and h.state == Hero.State.RUSH and h._knock == Vector3.ZERO
+			h.hp = h.max_hp
+			await _ticks(3)
+		_assert(held and followed and hits > 5, "Rush takes damage, never staggers, heavy %s (%d hits)" % [heavy, hits])
+		h.god_mode = true
+		h.hp = h.max_hp
 
 func _stance_checks() -> void:
 	await _place(true,false,[])

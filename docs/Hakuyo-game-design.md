@@ -157,7 +157,7 @@ Combat is the core of the game. The hero starts on fists (a 3-hit combo and a ro
 | W A S D or arrow keys | Move, relative to the screen (W moves up the screen) | Built |
 | Mouse | Hybrid aim (default): the hero faces and attacks the way WASD moves him; a skill turns him to the cursor as it is cast | Built |
 | Left mouse button | Attack, the class's combo | Built |
-| Right mouse button (hold) | Block (Lancer only) | Built |
+| Right mouse button (hold) | Block (Lancer only); the shield follows the mouse | Built |
 | Space | Roll (fists, Swordsman) or backstep (Lancer) | Built |
 | Q, E, R | The class skills: Lancer Q and E; Swordsman Q, E and R; fists none | Built in the arena |
 | 1, 2, 3 | Combat arena only, for testing: switch to fists, Lancer or Swordsman | Built |
@@ -182,7 +182,7 @@ Keys are bound by physical position, so they work on any keyboard layout. Key re
 
 ### Basic attack
 
-A combo on the left mouse button. A basic attack hits one enemy, the closest in front.
+A combo on the left mouse button. **Decided:** every basic attack is an area attack: it hits every enemy in its arc and reach, once per swing (arc widths are tuning values, now fists 90°, Lancer 70°, Swordsman 150°). All of the Swordsman's attacks are area attacks.
 
 | Class | Combo | Damage in the POC |
 | --- | --- | --- |
@@ -199,7 +199,8 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 ### Block
 
 - **Decided:** only the Lancer can block. Fists and the Swordsman have no block and no guard meter.
-- **Decided, built:** the right mouse button raises the buckler and covers a fixed 120° arc in front, 60° on each side (D84). The hero stands still while blocking and is not knocked back.
+- **Decided, built:** the right mouse button raises the buckler and covers a fixed 120° arc in front, 60° on each side (D84). The hero stays planted while blocking and is not knocked back; the shield turns after the mouse cursor (720°/s), in every aim mode, and thrusts thrown from the guard go the same way.
+- **Decided, built:** a blocked hit readies the fast Aegis Impact, as a combo does.
 - **Decided, built:** blocking needs a shield in the shield slot; without one the button does nothing and the guard meter bar is hidden (D103).
 - **Decided, built:** the guard meter. A blocked hit takes its full damage (after crit and Defense) from the meter, and HP takes nothing. The meter equals max HP (a tuning multiplier, 1.0 now, lets shield tiers raise it later). It starts refilling 2 s after the hero stops blocking and is full about 4 s later.
 - **Decided, built:** emptying the meter breaks the guard: a 0.5 s stagger in which the hero cannot act, and no blocking again until the meter is back to 30%. While the meter is empty, hits go to HP.
@@ -214,10 +215,10 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 | Class | Dodge | Invulnerable | Recharge |
 | --- | --- | --- | --- |
 | Fists | Roll, 1.5 m in 0.40 s | The whole roll | 1 charge, 4.5 s |
-| Lancer | Backstep, about 1.4 m | The first 0.22 s | 1 charge, 1.5 s |
+| Lancer | Backstep, about 1.4 m | The whole backstep (0.48 s) | 1 charge, 1.5 s |
 | Swordsman | Roll, 1.5 m in 0.40 s | The whole roll | 2 charges, one back every 2.25 s |
 
-A roll cannot be interrupted and passes through monsters.
+A roll or backstep cannot be interrupted and passes through monsters; solid terrain still stops it.
 
 ### Resources
 
@@ -232,7 +233,7 @@ The POC uses 100 HP and 30 MP, and its HP must change to the value above. Core s
 
 ### Targeting
 
-Aim is hybrid by default: WASD faces the hero and aims basic attacks, and skills go to the cursor on the floor plane. F10 cycles hybrid, WASD only and full mouse aim. Aim assist keeps a 25° cone; there is no lock-on. **Built.**
+Aim is hybrid by default: WASD faces the hero and aims basic attacks, and skills go to the cursor on the floor plane (the Lancer's raised guard also follows the cursor). F10 cycles hybrid, WASD only and full mouse aim. Aim assist keeps a 25° cone; there is no lock-on. **Built.**
 
 ### Status effects
 
@@ -250,7 +251,7 @@ Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white a
 
 ## Class skills
 
-Skills belong to the class; there is no skill tree and no skill points, and fists have none. A skill on cooldown or without MP does nothing. A basic-attack combo of 3 landed hits makes the next Q faster (full speed instead of 0.70×) for 1.6 s. Values are the POC's and are tuning values.
+Skills belong to the class; there is no skill tree and no skill points, and fists have none. A skill on cooldown or without MP does nothing. For 1.6 s after a basic-attack combo of 3 landed hits (and, for the Lancer, after a blocked hit) the next Q is at full speed. Otherwise Aegis Impact runs at 0.55× and Crosscut at 0.70×. **Decided:** the Swordsman's 3 landed hits also halve Crosscut's cooldown: what is left of a running one, or the whole of the next cast inside those 1.6 s. Values are the POC's and are tuning values.
 
 | Class | Key | Skill | Damage in the POC | MP | Cooldown | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -260,7 +261,7 @@ Skills belong to the class; there is no skill tree and no skill points, and fist
 | Swordsman | E | Rush | 24 | 0 | 3 s | Runs up to 3.6 m, then one wide cut through everyone in front |
 | Swordsman | R | Spin Sweep | 24 | 9 | 3 s | A full turn with both swords, 1.55 m |
 
-Aegis Impact and both Rushes cannot be interrupted, though the hero still takes damage.
+Aegis Impact and both Rushes cannot be interrupted or staggered, though the hero still takes damage.
 
 **Open:** whether the class skills all arrive with the class choice or unlock by level, and what levels 2 to 10 teach. The old list of seven skills (Crescent, Dash, Whirlwind spin, Shield Counter, Ground slam, Aggro Call, Burst; D57, D83) no longer applies. Level 7 unlocks tier 3 gear and level 10 is the cap.
 
