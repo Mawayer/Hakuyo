@@ -12,7 +12,6 @@ These rules keep their work from colliding. `CLAUDE.md` points here; `docs/WORKF
 - **Performance budget:** `docs/PERF_BUDGET.md`. Before you make, add or wire in a model, or raise the number of enemies, check against it (`tools/perf/model_report.gd`, `tools/perf/stress_test.gd`) and put the results in the PR.
 - Run the game: `run_game.bat`. Options go after `--` (see `README.md`).
 - **Autotests:** `tools/run_autotest.ps1`. It checks the model budget, `moves.res`, the classes (`--class-check`) and the engine rules (`--core-check`) headless, then opens a window for `--view-check`, and exits 0 only if every check passes. `tools/quick_check.ps1` runs only the headless part (about 30 s), for use after each change.
-- Longer QA: `run_game.bat -- --qa` (about 15 min, writes `qa_last.txt`).
 - **One Godot at a time** on this PC. `run_autotest.ps1` and the `.bat` files take a shared lock and wait their turn. Run Godot directly only through `tools/godot.ps1`, never the `.exe`.
 - **Decisions:** `docs/DECISIONS.md`. The PR that applies a decision adds it there.
 

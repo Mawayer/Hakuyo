@@ -166,7 +166,6 @@ func _run() -> void:
 	_look_checks()
 	await _breath_checks()
 	_panel_checks()
-	_crossing_panel_check()
 	await _hitstop_checks()
 	await _empty_arc_checks()
 	await _cross_feel_checks()
@@ -832,15 +831,6 @@ func _panel_checks() -> void:
 	h.switch_class(was_role)
 	h._enter_move()
 	_assert(leaks.is_empty(), "F3 readout shows no internal names " + str(leaks))
-
-func _crossing_panel_check() -> void:
-	var was := Game.crossing
-	Game.crossing = true
-	var q := ""
-	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[1][1]:
-		if row[0] == "Q": q = row[1]
-	Game.crossing = was
-	_assert(q.begins_with("Crescent"), "the Crossing's H panel calls Q Crescent: " + q)
 
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")

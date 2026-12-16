@@ -20,3 +20,4 @@ Decisions made between D103 and D104 were not numbered. They are the **Decided**
 | D105 | Dec 16 | Lior | The Duelist's combat run swings its arms (Astra brief 09, option B). |
 | D106 | Dec 16 | Lior | Names on screen: Wanderer (Fist Combo); Guardian (Guardian's Pike, Kite Shield; Thrust, Guard, Step Back, Shieldquake, Breakthrough); Duelist (Twin Blades; Blade Combo, Dash, Twin Cross, Passing Cut, Blade Spiral). Code ids keep the older words. |
 | D107 | Dec 16 | Lior | Retire the sword-and-buckler hero, in small PRs. The unused Meshy clips in `hero.glb` stay until Astra has been asked. |
+| D108 | Dec 16 | Lior (left the choice to Claude) | The Unwritten Crossing is removed together with the sword-and-buckler hero, with its ranged Crescent, art and sounds. The old `--autotest` and `--qa` suites go with them. |

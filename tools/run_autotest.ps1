@@ -5,7 +5,6 @@
   -Quick: headless only (no window, the mouse is never touched), well under 2 minutes: the model
   budget, moves.res against hero_moves.cfg, the class checks and the core checks. Run it after
   every change. Without it, the windowed --view-check runs too: run that before a merge.
-  The sword-and-buckler hero's old suite (-- --autotest) is no longer run; it can be by hand.
 
   Godot is found from $env:GODOT_PATH, then the path the .bat files use, then "godot" on PATH.
   The assets are imported first when .godot/ is missing or any asset's cache is missing (about a minute).

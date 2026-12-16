@@ -1,4 +1,4 @@
-# ChibiValley — combat-feel proof of concept
+# ChibiValley â€” combat-feel proof of concept
 
 A 2.5D chibi action RPG prototype in **Godot 4.8** (Compatibility renderer).
 Toon-shaded low-poly 3D characters with painted textures, one fixed orthographic camera,
@@ -26,20 +26,14 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 364 automatic checks (gear: fists, sword, shield, the Guardian's Pike poses, the equipment screen, the arena skills (Spin Sweep, Jump Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
-| `--crossing` | Launches The Unwritten Crossing trial instead of the combat arena (Low quality, painted ferry court). It is set aside (no launcher of its own since the Dec 15 playtest) but kept and still tested. `--classic` is the default and is accepted for clarity. |
-| `--probe-trial` | Headless check of the Crossing (21 checks: equipment and controls keys, F3 panel, no block without a shield, Q/E/Space, the red toll through a raised shield, idle fall, R restart). Implies `--crossing`; run it with `--headless --fixed-fps 60`. |
-| `--crossing --autopilot --trial-check --album` | The autopilot plays the Crossing without god mode and fails unless it wins; `--album` saves normal-zoom screenshots to `build/`. |
 | `--measure-hits` | Re-measures the attack clips (hit windows, reach, arc, the monster's hand path with its lunge) and writes them into `config/assets.cfg`. Run it after changing an attack clip, its `impact` time or the lunge. |
 | `--measure-hits --measure-shots=<dir>` | Also saves F2-view frames through every swing (sword cuts with the sword in hand, punches, the monster swipe). |
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
 | `--measure-hits --block-shots=<dir>` | F2 frames of the monster's swipe at a blocking hero: facing it (stopped at the shield) and turned away (hits the body). |
-| `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70° in one frame. Run `--measure-hits` afterwards. |
+| `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves.cfg` â†’ `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70Â° in one frame. Run `--measure-hits` afterwards. |
 | `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the Guardian's Pike). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
-| `--qa` | QA harness (`scripts/core/qa_run.gd`, about 15 min): scripted sweeps of every move, transition, input timing, block angle, hit angle, the floor warning, the AI, death and frame rates, plus a soak and a random-input run. Every physics tick it checks invariants and animation (pops, self-clipping, foot sliding). Findings go to `qa_last.txt`; see `docs/QA_REPORT.md`. Options: `--qa-only=moves,telegraph,...`, `--qa-soak=S`, `--qa-monkey=S`, `--qa-shots=<dir>` |
-| `--qa --qa-only=gaitcal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; re-run it after changing a gait clip. |
-| `--qa --qa-only=film --qa-film=<dir>` | Films the visual-review sequences (combo, punches, roll + block, get hit, kill + respawn, monster chase, mixed chain) frame by frame at the closest zoom. |
+| `--measure-hits --gait-cal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; run it after changing a gait clip. |
 | `--autopilot` | The hero fights on its own (god mode). Combine with `--screenshot` for captures. |
 | `--benchmark` | What `run_benchmark.bat` runs. `--bench-seconds=N` changes the 30 s per quality; `--bench-medium-first` swaps the order. |
 | `--debug` | Starts with the hitbox view on (same as F2). |
@@ -49,7 +43,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 
 ## Arena classes (Astra briefs 04 and 06)
 
-The arena starts in **class mode**, on the Wanderer (fists). `1` / `2` / `3` switch Wanderer / Guardian / Duelist (close the T spawner first). There is no I screen in class mode. The table under "Controls" describes the sword-and-buckler hero, which `run_game.bat -- --legacy` and the Crossing still use, with two changes: **E** is now a jump counter instead of Shield Counter, and **Q** in the `--legacy` arena is Spin Sweep (the Crossing keeps Crescent).
+The arena starts in **class mode**, on the Wanderer (fists). `1` / `2` / `3` switch Wanderer / Guardian / Duelist (close the T spawner first). There is no I screen in class mode. The table under "Controls" describes the sword-and-buckler hero, which `run_game.bat -- --legacy` still uses.
 
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
@@ -65,7 +59,7 @@ The display names (Wanderer, Guardian, Duelist and their skills) differ from the
 
 ## Controls
 
-This table is for the **sword-and-buckler hero** (`--legacy` and the Crossing). The class arena's moves are under "Arena classes" above.
+This table is for the **sword-and-buckler hero** (`--legacy`). The class arena's moves are under "Arena classes" above.
 
 Keys are bound by **physical position**, so they work the same on any keyboard layout (for example Hebrew).
 
@@ -77,17 +71,17 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F10 | Cycles the aim: hybrid (default), WASD only, full mouse aim (`--mouse-aim` starts there) |
 | F3, "Voices" box | Hero and monster cries (hurt, death, wind-up growl). Muted at every start |
 | Left mouse | Attack: 3-hit sword combo (press again during a swing to chain; presses are buffered). The first attack draws the sword. With no sword equipped: 3 punches (right straight, left jab, rising right uppercut), then a short pause (0.25 s; F3 "Fist end pause") before a new combo |
-| Right mouse (hold) | Shield block (needs the shield equipped): the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP), the feet stay planted, and the shield recoils. The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |
+| Right mouse (hold) | Shield block (needs the shield equipped): the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120Â° arc in front** (60Â° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP), the feet stay planted, and the shield recoils. The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
 | Space | **Roll** (the dodge): a short forward roll, 1.5 m in 0.32 s in the move direction (or facing). You cannot be hit for the whole roll. It passes through the monster without pushing it; a roll that ends inside the monster eases the hero out (the monster stays put). Nothing cuts a roll short: an attack or block pressed during it starts as the roll ends (if pressed in its last 0.25 s). 0.45 s cooldown (the pip under the HP bar) |
-| Q | **Spin Sweep** in the `--legacy` arena (sword only): a full turn that hits everything within 1.55 m for 2.2x hit 1's damage; 9 MP, 3 s cooldown. In the Crossing, **Crescent** instead: released 0.35 s after the press, a gold wave (one bright leading edge and a short fading trail) that travels up to 6 m at 11 m/s and hits the first enemy it meets for 2.2x hit 1's damage. Costs 9 MP (30 max, refills 2 a second), 3 s cooldown; a roll before it leaves cancels it for free |
+| Q | **Spin Sweep** (sword only): a full turn that hits everything within 1.55 m for 2.2x hit 1's damage; 9 MP, 3 s cooldown. |
 | E | **Jump Counter** (shield only): within the **Counter window** after a blocked hit (`counter_window_time`, 1.8 s; F3 "Counter window" edits it live), the hero leaps (0.68 m) and slams the shield down: 2x hit 1's damage to everything within 1.85 m, a 1.5 s stagger and a 0.1 s hit-stop. Hits in the air miss him. 5 s cooldown |
-| `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
+| `[` / `]` | Move speed âˆ’/+ 0.1 m/s while playing (a note shows the value; F1 â†’ Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
 | F2 | Hitbox view: body capsules (white hero, violet monster; cyan = invulnerable), the live blade (yellow), the blade's swept path for the last swing (red), the monster's hand (pink), yellow crosses where hits landed; green arrow = facing, pink ring = aim point |
-| F3 | Stats panel: live combat numbers and editable stats, with FPS, frame time, draw calls and triangles. In the combat arena and the Crossing trial (elsewhere: the performance lines only) |
+| F3 | Stats panel: live combat numbers and editable stats, with FPS, frame time, draw calls and triangles. In the combat arena (elsewhere: the performance lines only) |
 | H | Controls panel: every key, grouped (movement, combat, game, stats / debug). Toggles on and off; it shows the keys of the mode you are in. The line at the bottom of the screen keeps only the basics |
 | T | Monster spawner (combat arena only): 1-4 pick a type, `,` and `.` change the count (1-12), G spawns, X clears the spawned ones. **Mix**: a count of each of the four types, spawned together with B / "Spawn mix" ("One of each" spawns one of every type). The mouse works on the panel too. At most 12 enemies at once, the arena's own included (`docs/PERF_BUDGET.md`). Caster, Summoner and Boss are their own models on the cultist melee AI, with placeholder stats |
 | F4 | Quality: Medium (outline, MSAA 2x) / Low (no outline, no MSAA, 0.75 render scale) |
@@ -99,7 +93,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F11 | Fullscreen on/off |
 | F12 | Screenshot (saved to `%APPDATA%\Godot\app_userdata\ChibiValley\screenshots`) |
 
-The move set: the **combo**, the **roll**, the **shield block**, **Spin Sweep** (Q; **Crescent** in the Crossing) and **Jump Counter** (E).
+The move set: the **combo**, the **roll**, the **shield block**, **Spin Sweep** (Q) and **Jump Counter** (E).
 
 **Gear.** The hero earns his weapons (D82, D91). The sword and the buckler are items in a **weapon slot** and a **shield slot** (`scripts/core/equipment.gd`), each shown and usable only while equipped. With the weapon slot empty he fights with fists and no sword is shown, not even on his back. With the shield slot empty there is no buckler and no shield Defense bonus; he cannot block (D103), and the guard meter bar is hidden. A new game has both slots empty. A story quest calls `Game.grant_item(id)` (`item_t1_weapon_sword`, later `item_t1_shield_buckler`), which equips the item the first time; `Game.story_gear.equip(id)` / `unequip(slot)` move it, `Game.reset_story_gear()` is the new-game state, and a change waits for a running swing to end. The combat arena (D81) has its own gear, both equipped, whatever the story has. The **I** screen above is the only way to change gear and the only inventory UI (F10's gear cycle and Q's sword / fists switch were removed after the Dec 15 playtest), and nothing is saved to disk. The sections below describe the fully armed hero.
 
@@ -147,7 +141,7 @@ How the jog works: legs blend from idle to walk to run with speed. At top speed 
 
 ## Arena stats panel (F3)
 
-Combat arena and the Crossing trial. The left column is the hero, the right one the enemy (pick one, or "Apply edits to all"), with the performance lines above it. The game keeps running: clicks on a panel belong to it, clicks elsewhere attack and block.
+Combat arena only. The left column is the hero, the right one the enemy (pick one, or "Apply edits to all"), with the performance lines above it. The game keeps running: clicks on a panel belong to it, clicks elsewhere attack and block.
 
 - **Readouts:** HP, guard meter, state and clip, block, attack / Defense, and the last hit taken and dealt (raw, after Defense, what reached HP or the guard meter, crit, blocked).
 - **Hero:** HP, max HP, attack scale, attack speed (a multiplier on swing and combo speed), Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed, **Counter window** (how long after a blocked hit E can counter; default 1.8 s; hidden in the class arena).
@@ -179,13 +173,13 @@ Measured (blade tip from the hero's centre, before the lunge):
 | punch2 / punch3 | 0.433-0.542 / 1.042-1.250 | 0.47 m | the model's own punches, no longer in the combo |
 | monster swipe | 0.225-0.408 | 0.47 m (0.92 m with the lunge) | left mitten sweeps from its left to its right |
 
-The autotest proves it in the running game, for the three sword cuts and the first two punches. For each swing it first swings with nothing in range and records where the blade really went. Then it checks four placements:
+The old test suite proved it in the running game, for the three sword cuts and the first two punches. For each swing it first swings with nothing in range and records where the blade really went. Then it checks four placements:
 - a body 0.12 m inside that reach **is** hit;
 - 0.12 m past it is **not**;
 - a body behind the hero is not;
 - a body on the side the swing never covers is not, even at a distance that would be hit in front.
 
-For the monster: an idle hero 0.12 m inside the hand's reach is hit, one 0.3 m past it is not, and a rolling hero is not. Against a blocking hero the same swipe is blocked when the hero faces it or is turned 45° either way, but hits when the hero is turned 100° or has its back to it. Hits placed 1° inside and outside the arc's edges check the angle itself.
+For the monster: an idle hero 0.12 m inside the hand's reach is hit, one 0.3 m past it is not, and a rolling hero is not. Against a blocking hero the same swipe is blocked when the hero faces it or is turned 45Â° either way, but hits when the hero is turned 100Â° or has its back to it. Hits placed 1Â° inside and outside the arc's edges check the angle itself.
 
 ## Tuning
 
@@ -296,20 +290,9 @@ Made with Meshy from the concept images (full log with task ids and prompts in `
 | Sword (right hand) | ~2k | - |
 | Buckler (left hand, made from a text prompt: dark metal, red ring) | ~2k | - |
 
-**Hand-made moves.** The Meshy sword and block clips were made for normal proportions; on the chibi body they twisted, crouched and swung the arms past the big head. So the sword cuts, the shield block, Counter, Crescent and the fists (guard, right straight, left jab; Astra brief 02) are built here from key poses. `config/hero_moves.cfg` lists, per move, keys with a time and an ease, and for each key the right-hand position and blade direction, the shield's centre and facing, and the body (hips drop, step, spine twist, lean, head turn), all in the hero's own space in metres. `tools/pose_baker.gd` (`--bake-moves`) solves each key on the real skeleton: two-bone IK for each arm with an elbow hint, the hand turned so the real blade (the same line the hitbox uses) points along the key's blade direction and the real buckler faces where asked, the forearm sharing the wrist's twist, the legs kept on the combat stance's feet. Every move starts and ends on the combat stance pose. It samples at 60 fps and writes an AnimationLibrary that the game merges into the model's clips. `--verify` showed every key solved exactly (blade 0° off, shield within 2 cm).
+**Hand-made moves.** The Meshy sword and block clips were made for normal proportions; on the chibi body they twisted, crouched and swung the arms past the big head. So the sword cuts, the shield block, Counter, Crescent and the fists (guard, right straight, left jab; Astra brief 02) are built here from key poses. `config/hero_moves.cfg` lists, per move, keys with a time and an ease, and for each key the right-hand position and blade direction, the shield's centre and facing, and the body (hips drop, step, spine twist, lean, head turn), all in the hero's own space in metres. `tools/pose_baker.gd` (`--bake-moves`) solves each key on the real skeleton: two-bone IK for each arm with an elbow hint, the hand turned so the real blade (the same line the hitbox uses) points along the key's blade direction and the real buckler faces where asked, the forearm sharing the wrist's twist, the legs kept on the combat stance's feet. Every move starts and ends on the combat stance pose. It samples at 60 fps and writes an AnimationLibrary that the game merges into the model's clips. `--verify` showed every key solved exactly (blade 0Â° off, shield within 2 cm).
 
 Nothing from the planned clip list is missing. All clips play in place: root motion is removed at load and the code moves the characters, so distances always match the tuning values. The roll plays its tumble (0.25-1.6 s of the clip) stretched to the roll time plus recovery, the hurt clip to the hurt time, and attack clips play at their set's speed (timing from the clip entries in `assets.cfg`).
-
-## The Unwritten Crossing (`--crossing`)
-
-A standalone, non-canon combat trial that sits beside the classic arena: `run_game.bat -- --crossing`. It is set aside since the Dec 15 playtest (its launcher `run_crossing.bat` was removed, so the arena is the one launcher); its files stay and `--probe-trial` still checks it. The combat arena stays the default and is what `--autotest` and the QA run use. Nothing in the Crossing carries over to the campaign; its painted court, synthesized score and Haru's trial lines are placeholder material (`assets/SOURCES.md`) and not canon (D1 to D103 are). The ending line follows D98 and keeps D17's reveal for Chapter 1.
-
-- **What it is:** one painted dusk ferry court (`assets/environment/crossing.png` with `shaders/crossing.gdshader`) seen by a fixed -25° / 8.2 m orthographic camera, three masked-cultist rounds (255 / 310 / 360 HP), red unblockable toll circles to roll out of, and three gold seals to walk onto (the nameboard goes `- - - -` to `H A R U`, D99). It is a camera-baked 2D plate, so it works only for this fixed camera and cannot be reused for scrolling areas.
-- **Moves that exist only here:** hold LMB chains the sword combo; **Q Crescent** is a ranged wave with an 11-key wind-up (roll before it is released to cancel at no cost); **E Jump Counter** is available 1.8 s after a block (5 s cooldown): a 0.68 m leap and slam that hits everything within 1.85 m, a 1.5 s stun, and it can be cancelled into a roll (0.65 s), an attack or block (0.73 s) or a move (0.78 s). Crescent and Counter roll the hero's crit and count toward the combo. Rounds 2 and 3 use a `committed_swipe` wind-up that ordinary combo hits can't interrupt. A small trial-only MP reserve (30, +2/s, +1 per melee hit) pays for Crescent.
-- **Blocking needs the shield (D103):** with the shield off on the I screen the Crossing hides its guard hints and E does nothing.
-- **Readability:** a 4x4 Bayer screen-door fade fades an enemy out when it stands between the camera and the hero, so the hero stays readable; "Blocked" no longer overlaps the enemy HP bar.
-- **Performance (1080p Low, VSync off, 30 s, i3-1115G4 / Intel UHD):** about 140 to 151 FPS average, 85 to 98 FPS 1% low, 47 draw calls at its peak (the arena has 46; the budget is 150). The trial's HUD (`scripts/crossing/ledger.gd`) is one batched mesh plus cached text, its telegraph, seal and arc shaders are prewarmed behind the opening curtain, and Low renders 3D at 0.75 as in the arena.
-- **Keys:** the Crossing blocks the arena's debug keys (F1, F6 to F9, `[`, `]`); F3 is the stats panel, which edits the hero live (attack speed too). `I` gear, `M` mute, `R` retry, `F4` quality, `H` all keys.
 
 ## Project layout
 
@@ -319,14 +302,11 @@ assets/       characters (hero.glb, monster.glb), props (sword.glb, buckler.glb)
               SOURCES.md (every Meshy task id, prompt and credit), */source/ approved raw downloads
 references/   concept images (hero, monster, sword, arena framing)
 scenes/       main.tscn and actor/FX scenes
-scripts/      core/ (game, time manager, camera, fx, sfx, benchmark, autotest, measure_hits),
-              actors/ (hero, monster, character visual, hitbox, hitbox debug view), ui/ (hud, movement lab, controls panel, monster spawner),
-              crossing/ (the Unwritten Crossing trial and its HUD)
-shaders/      floor grid, background gradient, toon, outline, slash arc, ring, telegraph, blob shadow,
-              crossing (painted court), seal
+scripts/      core/ (game, time manager, camera, fx, sfx, benchmark, measure_hits),
+              actors/ (hero, monster, character visual, hitbox, hitbox debug view), ui/ (hud, movement lab, controls panel, monster spawner)
+shaders/      floor grid, background gradient, toon, outline, slash arc, ring, telegraph, blob shadow
 tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (gait phase of each clip),
-              pose_baker.gd (bakes the hand-made moves from config/hero_moves.cfg),
-              ferry_audio.gd (synthesizes the Crossing's placeholder score), crossing_checks.gd (the --probe-trial checks)
+              pose_baker.gd (bakes the hand-made moves from config/hero_moves.cfg)
 ```
 
 ## Build log
@@ -354,12 +334,12 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 12. Revision 3:
     - **Hand-made moves:** sword cuts and shield block built from key poses for the chibi body (`config/hero_moves.cfg`, `tools/pose_baker.gd`, `--bake-moves`) instead of retargeted Meshy clips; reviewed in close-ups from front, side, behind and the game camera.
     - **Faster attacks:** blows land 0.20 / 0.20 / 0.28 s after the click (were 0.32-0.50 s).
-    - **Shield:** held straight out in front of the chest; hits from the front 120° are blocked (F2 draws the shield disc, where the sparks land).
+    - **Shield:** held straight out in front of the chest; hits from the front 120Â° are blocked (F2 draws the shield disc, where the sparks land).
     - **Roll:** the dodge is a short 1.5 m roll in 0.32 s, untouchable throughout.
 
 ## Acceptance checklist
 
-Checked automatically (`--autotest`, 330 checks, all passing) or by the benchmark:
+The proof-of-concept checklist. It was checked by the old `--autotest` suite (removed with the sword-and-buckler controls, see D108) or by the benchmark; `tools/run_autotest.ps1` checks the classes and the engine rules now.
 
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets
@@ -369,8 +349,8 @@ Checked automatically (`--autotest`, 330 checks, all passing) or by the benchmar
 - [x] The game starts at the Balanced view (8.272) with the whole floor on screen and exact mouse aim; zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
 - [x] Plain block: a hit from the front is blocked (it comes off the guard meter, not HP) with no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
-- [x] Arc blocking with the real swipe: facing it or turned 45° = blocked; turned 100° = hit; back to it = hit
-- [x] The arena is the full QA room (Dec 15 playtest): Spin Sweep on Q (the Crossing keeps Crescent) and Jump Counter on E work there, with MP; gear changes only on the I screen; no stunned state
+- [x] Arc blocking with the real swipe: facing it or turned 45Â° = blocked; turned 100Â° = hit; back to it = hit
+- [x] The arena is the full QA room (Dec 15 playtest): Spin Sweep on Q and Jump Counter on E work there, with MP; gear changes only on the I screen; no stunned state
 - [x] Top speed 2.1 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
 - [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a rolling hero; its floor warning matches the real reach
 - [x] Hurt i-frames prevent stun-lock

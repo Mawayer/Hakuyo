@@ -1,6 +1,5 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=16 format=3]
 
-[ext_resource type="Script" path="res://scripts/crossing/crossing.gd" id="10_crossing"]
 [ext_resource type="Script" path="res://scripts/core/camera_rig.gd" id="1_cam"]
 [ext_resource type="Shader" path="res://shaders/floor_grid.gdshader" id="2_floor"]
 [ext_resource type="Shader" path="res://shaders/bg_gradient.gdshader" id="3_bg"]
@@ -39,7 +38,6 @@ font_size = 18
 font_color = Color(0.3, 0.26, 0.36, 0.85)
 
 [node name="Main" type="Node3D"]
-script = ExtResource("10_crossing")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Env_1")

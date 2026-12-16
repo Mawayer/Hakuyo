@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## Controls list (H): every key, grouped, in one panel that toggles on and off. It starts
 ## closed; the one-line hint along the bottom only has the basics and points here.
-## What shows depends on the mode: the Crossing trial and the --classic arena differ.
+## What shows depends on the mode: the class arena and the --legacy one differ.
 
 var _panel: PanelContainer
 
@@ -26,31 +26,26 @@ func _input(event: InputEvent) -> void:
 
 ## [title, [[keys, what], ...]] for this mode.
 static func groups() -> Array:
-	var trial: bool = Game.crossing
 	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Faces too: basic attacks go where you face"], ["Mouse", "Skills turn you to the cursor as you cast"], ["F10", "Aim: hybrid / WASD only / mouse"], ["Space", "Roll"]]
-	var combat: Array = [[("LMB (hold)" if trial else "LMB"), "3-hit sword or fist combo, nearest frontal enemy"],
+	var combat: Array = [["LMB", "3-hit sword or fist combo, nearest frontal enemy"],
 			["RMB (hold)", "Block (needs the shield equipped)"]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"], ["F12", "Screenshot"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"]]
 	var title := "STATS"
 	combat.append(["I", "Equipment: sword, shield (the only gear switch)"])
 	combat.append(["E", "Jump Counter · block a hit, then slam nearby foes"])
-	combat.append(["Q", "Crescent · a ranged wave (sword, MP)" if trial else "Spin Sweep · all targets around you (sword, MP)"])
-	if trial:
-		game.append(["R", "Restart"])
-		game.append(["M", "Mute sound"])
-	else:
-		move.append(["Wheel", "Zoom"])
-		game.append(["Enter / F5", "Restart (after death)"])
-		title = "DEBUG / ARENA"
-		extra.append(["T", "Monster spawner"])
-		extra.append(["F1", "Movement Lab"])
-		extra.append(["F2", "Hitboxes"])
-		extra.append(["F6", "Reload tuning"])
-		extra.append(["F7", "Monsters passive"])
-		extra.append(["F8", "God mode"])
-		extra.append(["F9", "Respawn monsters"])
-		extra.append(["[  ]", "Move speed - / +"])
+	combat.append(["Q", "Spin Sweep · all targets around you (sword, MP)"])
+	move.append(["Wheel", "Zoom"])
+	game.append(["Enter / F5", "Restart (after death)"])
+	title = "DEBUG / ARENA"
+	extra.append(["T", "Monster spawner"])
+	extra.append(["F1", "Movement Lab"])
+	extra.append(["F2", "Hitboxes"])
+	extra.append(["F6", "Reload tuning"])
+	extra.append(["F7", "Monsters passive"])
+	extra.append(["F8", "God mode"])
+	extra.append(["F9", "Respawn monsters"])
+	extra.append(["[  ]", "Move speed - / +"])
 	if Game.class_mode():
 		move[4] = ["Space", "Roll (Wanderer) / Step Back (Guardian) / Dash (Duelist)"]
 		combat = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
