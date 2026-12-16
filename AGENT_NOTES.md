@@ -659,3 +659,6 @@ The user told Claude to merge PR #43 with a merge commit and waive the autotests
 
 ### [CLOSED] status | 2026-12-16 15:26 | claude/pike-clip | task pike-clip | id 20261216-152645-claude-pike-clip
 claude/pike-clip: PR https://github.com/Mawayer/Hakuyo/pull/44 open (Astra brief 08). Autotest 364 passed, class checks 184/0. Needs a reviewer. Now starting claude/playtest-16 (hero.gd, class_check.gd, arena_stats_panel.gd, design doc).
+
+### [CLOSED] status | 2026-12-16 15:41 | claude/playtest-16 | task playtest-16 | id 20261216-154126-claude-playtest-16
+claude/playtest-16: PR https://github.com/Mawayer/Hakuyo/pull/45 open (Lior's Dec 16 playtest notes). Autotest 364 passed, class checks 205/0. PR 44 (pike) is independent, no shared files. Both need a reviewer and Lior's playtest. Not merged. Godot is free.
