@@ -280,6 +280,14 @@ func _build() -> void:
 	var left := _column(Vector2(16, 174), 854.0, "HERO")
 	_left = left[0]
 	var box: VBoxContainer = left[1]
+	var voices := CheckBox.new()
+	voices.name = "Voices"
+	voices.text = "Voices (hero and monster cries)"
+	voices.button_pressed = Sfx.voices_on
+	voices.focus_mode = Control.FOCUS_NONE
+	voices.add_theme_font_size_override("font_size", 14)
+	voices.toggled.connect(func(on: bool) -> void: Sfx.voices_on = on)
+	box.add_child(voices)
 	hero_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
 	box.add_child(hero_readout)
 	box.add_child(HSeparator.new())

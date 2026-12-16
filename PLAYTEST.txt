@@ -46,6 +46,7 @@ Space          Roll (use to escape red unblockable toll circles)
 I              Equipment screen (sword required for Q, shield required for E)
 M              Mute / unmute sound
 R              Restart the trial
+Voices         Muted by default. F3, tick "Voices" at the top of the hero column.
 F3             Stats panel: shows and EDITS your combat stats live (Crossing and
                combat arena). Left = hero, right = enemy + FPS / draw calls.
                Hero: HP, Max HP, Attack scale (damage), Attack speed, Defense,

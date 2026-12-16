@@ -159,6 +159,7 @@ func _run() -> void:
 	await _reach_checks()
 	await _stance_checks()
 	await _kill_checks()
+	_voice_checks()
 	await _cover_tests()
 	await _switch_checks()
 	TimeManager.clear_all()
@@ -516,6 +517,22 @@ func _stance_checks() -> void:
 	_assert(h.in_combat(), "stance still on at 4.8 s")
 	await _sec(0.4)
 	_assert(not h.in_combat(), "stance over at 5 s")
+
+func _voice_checks() -> void:
+	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+	var box := panel.find_child("Voices", true, false) as CheckBox
+	_assert(not Sfx.voices_on and not box.button_pressed, "voices are muted by default")
+	var at := Sfx._next
+	Sfx.play(&"hurt")
+	Sfx.play(&"monster_windup")
+	_assert(Sfx._next == at, "muted voices play nothing")
+	Sfx.play(&"hit")
+	_assert(Sfx._next != at, "other sounds still play")
+	box.button_pressed = true
+	at = Sfx._next
+	Sfx.play(&"hurt")
+	_assert(Sfx.voices_on and Sfx._next != at, "F3 Voices turns them on")
+	box.button_pressed = false
 
 func _kill_checks() -> void:
 	await _place(false,false,[Vector3(0,0,-0.75)])
