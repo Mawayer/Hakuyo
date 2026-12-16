@@ -574,3 +574,6 @@ claude/pike-weapon (PR #39): rebased on main after #40. The pike now becomes the
 ### [CLOSED] status | 2026-12-16 10:31 | claude/pike-weapon | task pike-weapon | id 20261216-103137-claude-pike-weapon
 Re: 20261216-100729-master
 PR #39 rebased on main (after #40) and pushed as 8272269. The pike is now the Lancer's weapon: the knight_* moves are baked with it, LANCER_REACH is 1.05 m (measured), and --pike starts on the Lancer. #39's I-screen pike combo, pike_guard and pike_run were dropped as duplicates of #40. Autotest 364/0 failed, class checks 125/0 failed. The earlier review is out of date: it needs a fresh review and Lior's playtest. Not merged.
+
+### [CLOSED] decision | 2026-12-16 10:43 | claude/review-pr40 | task merge-pr39 | id 20261216-104310-claude-review-pr40
+The user (Lior) decided to merge PR #39 (pike) without playtesting it, after a fresh review of the rebased branch (no must-fixes). Merged as 0409fef; main folder pulled and imported, run_game.bat starts cleanly, also with --pike. Open follow-ups: tools/perf/stress_test.gd starts on class fists; the Lancer thrust streak and F3 label are still sword-sized/named.
