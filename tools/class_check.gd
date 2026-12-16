@@ -162,6 +162,7 @@ func _run() -> void:
 	await _stance_checks()
 	await _kill_checks()
 	_voice_checks()
+	_look_checks()
 	await _cover_tests()
 	await _switch_checks()
 	TimeManager.clear_all()
@@ -549,6 +550,19 @@ func _stance_checks() -> void:
 	_assert(h.in_combat(), "stance still on at 4.8 s")
 	await _sec(0.4)
 	_assert(not h.in_combat(), "stance over at 5 s")
+
+func _look_checks() -> void:
+	# ten standing minutes on paper: how often each monster looks around
+	var counts := []
+	for e: Monster in [foes[0], foes[1]]:
+		e.state = Monster.State.IDLE
+		e._standing = false
+		var before := e.looks_started
+		for i in 600 * 60:
+			e._tick_look(1.0 / 60.0)
+		counts.append(e.looks_started - before)
+	_assert(counts[0] >= 78 and counts[0] <= 93 and counts[1] >= 78 and counts[1] <= 93,
+			"a standing monster looks around about every 7 s " + str(counts))
 
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")

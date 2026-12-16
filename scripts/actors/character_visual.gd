@@ -495,6 +495,14 @@ func set_speed(speed: float) -> void:
 		tree.set("parameters/act%d_speed/scale" % _slot, speed)
 
 
+## Puts the locomotion cycle back on its first frame, blended from the pose shown now.
+func rewind_loco(blend := 0.25) -> void:
+	if tree == null:
+		return
+	tree.set("parameters/loco_seek/seek_request", 0.0)
+	_begin_pose_blend(blend)
+
+
 ## Seconds into the current action clip (0 while in locomotion).
 func current_time() -> float:
 	return 0.0 if _in_loco else _act_time
