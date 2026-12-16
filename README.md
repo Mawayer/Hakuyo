@@ -54,7 +54,7 @@ The arena starts in **class mode**, on fists. `1` / `2` / `3` switch Fists / Lan
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
 | Fists | 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
-| Lancer | 3 pike thrusts | Backstep, 1.5 s cooldown | **RMB** hold to guard (guard meter). **Q** Aegis Impact (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; faster right after a 3-hit combo). **E** Rush: charge 3.6 m, then 3 thrusts on the enemy it stops at (5 s) |
+| Lancer | 3 pike thrusts | Backstep, 1.5 s cooldown | **RMB** hold to guard (guard meter). **Q** Aegis Impact (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; faster right after a 3-hit combo). **E** Rush: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s) |
 | Swordsman | 4 alternating cuts | Roll, two charges, one back every 2.25 s | **Q** Crosscut, **E** Rush (3 s), **R** dual-sword Spin Sweep (MP). No block or guard meter |
 
 The Lancer fights with a **pike** (1.1 m, `assets.cfg` `[prop_pike]`, model `assets/props/pike/`), the Swordsman with the sword. Its moves (`knight_*` in `hero_moves.cfg`) are baked with the pike in the hand (`weapon="prop_pike"`), so the pike points where the sword used to; out of combat it rides on the back. `--measure-hits` prints how far the pike reaches in each Lancer thrust.

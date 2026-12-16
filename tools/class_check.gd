@@ -410,10 +410,18 @@ func _rush_checks() -> void:
 	_assert(absf(h.position.z+3.6)<0.02 and h.state==Hero.State.MOVE,"Swordsman Rush covers 3.6 m "+str(h.position))
 	await _place(true,true,[])
 	await _tap("counter")
-	await _sec(0.58)
-	_assert(h.state==Hero.State.RUSH,"Lancer Rush still braking at 0.6 s")
-	await _sec(0.1)
-	_assert(absf(h.position.z+3.6)<0.02 and h.state==Hero.State.MOVE and h._impact_age<0.0,"Lancer miss: 3.6 m, no thrusts, 0.667 s "+str(h.position))
+	await _sec(0.75)
+	_assert(h.state==Hero.State.RUSH and h._skill_stage>0 and absf(h.position.z+3.6)<0.02,"Lancer miss thrusts at the end point "+str(h.position)+" "+str(h._skill_stage))
+	await _sec(0.35)
+	_assert(absf(h.position.z+3.6)<0.02 and h.state==Hero.State.MOVE and h._skill_stage==3,"Lancer miss: 3.6 m, all three thrusts, over by 1.1 s "+str(h.position))
+	# nothing stops the charge, but the nearer of two in the cone at its end takes the thrusts
+	var full: float = h.flow.rush_range
+	h.flow.rush_range = 2.0 # a short charge: the arena has cover beyond the full one
+	await _place(true,true,[Vector3(0,0,-3.15),Vector3(0.4,0,-3.0)])
+	await _tap("counter")
+	await _sec(1.2)
+	_assert(samples=={1:3},"thrusts at the end point hit the nearest in the cone "+str(samples)+" "+str(h.position))
+	h.flow.rush_range = full
 	# Lancer: stops at the first enemy and spends all three thrusts on it
 	await _place(true,true,[Vector3(0,0,-2.0), Vector3(0.45,0,-2.55)])
 	await _tap("counter")

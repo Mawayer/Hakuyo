@@ -92,8 +92,7 @@ const FLOW_DEFAULTS := {
 	"fist_reach": 0.15,
 	"q_combo_rate": 1.00,
 	"q_slow_rate": 0.70,
-	"q_window": 1.60,
-	"rush_miss_thrusts": 0.00
+	"q_window": 1.60
 }
 var flow := FLOW_DEFAULTS.duplicate()
 var _block_source: Node3D
@@ -1843,7 +1842,6 @@ var _step_distance := 0.0
 var _chain_stages := {}
 var _q_window := 0.0
 var _q_rate := 1.0
-var _brake_frame := -1.0
 ## How far the Lancer's pike reaches in its thrusts (m from the hero's centre): --measure-hits
 ## prints 1.04 / 1.05 / 1.06 for knight_jab1-3 (0.87 when the Lancer held the sword).
 const LANCER_REACH := 1.05
@@ -2010,7 +2008,6 @@ func _start_skill(rush: bool) -> bool:
 	_begin_cast(State.RUSH if rush else State.CROSS)
 	_rush_enemy = null
 	_impact_age = -1.0
-	_brake_frame = -1.0
 	_skill_stage = 0
 	_left_trail.clear()
 	_blade_trail.clear()
@@ -2051,14 +2048,10 @@ static func _rush_curve(u: float) -> float:
 	return (x - a * 0.5) / (1.0 - a)
 
 
-## Lancer: brace to F8, run to F30, brake to F40. Swordsman: brace to F7, run to F23.
-## A body ahead stops either at once; the follow-up starts there.
+## Lancer: brace to F8, run to F30. Swordsman: brace to F7, run to F23.
+## A body, a wall or the end of the range starts the follow-up there.
 func _rush_travel(delta: float, heavy: bool) -> Vector3:
 	var frame := state_time * 60.0 + 0.0001
-	if _brake_frame >= 0.0:
-		if frame - _brake_frame >= 10.0:
-			_enter_move()
-		return Vector3.ZERO
 	var first := 8.0 if heavy else 7.0
 	var last := 30.0 if heavy else 23.0
 	if frame < first:
@@ -2086,14 +2079,8 @@ func _rush_travel(delta: float, heavy: bool) -> Vector3:
 	_rush_enemy = null
 	var blocked := advance < request - 0.00001
 	if blocked or u >= 1.0:
-		_travel_left = 0.0
-		if not heavy or flow.rush_miss_thrusts > 0.5:
-			_start_rush_impact(heavy)
-		else:
-			# nothing to stab: brake and finish where the run ended
-			_brake_frame = frame
-			if blocked:
-				visual.play(&"knight_rush", 1.0, 30.0 / 60.0, 0.068)
+		# max range or a wall: the attack still finishes there
+		_start_rush_impact(heavy)
 	return velocity_step
 
 
@@ -2155,17 +2142,19 @@ func _in_thrust(e: Monster) -> bool:
 			and CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),LANCER_REACH,42.0)
 
 
-## One beat of the Lancer's Rush, on the enemy the charge stopped at only.
+## One beat of the Lancer's Rush, on the enemy the charge stopped at. With none (max range
+## or a wall), the first one found in the thrust cone takes it and the thrusts after it.
 func _rush_thrust(beat: int) -> void:
 	_pike_streak(_cast_direction)
 	Sfx.play(&"swing_heavy" if beat == 2 else &"swing")
-	var e := _rush_enemy
-	if e == null and flow.rush_miss_thrusts > 0.5:
+	if _rush_enemy == null:
+		var nearest := INF
 		for other: Monster in _enemies():
-			if _in_thrust(other):
-				e = other
+			var gap := CombatMath.flat(other.global_position - global_position).length()
+			if gap < nearest and _in_thrust(other):
+				nearest = gap
 				_rush_enemy = other
-				break
+	var e := _rush_enemy
 	if not _in_thrust(e): return
 	var last := beat == 2
 	var hit := _skill_hit(e, float(LANCER_RUSH_DAMAGE[beat]), _cast_direction, 0.5)

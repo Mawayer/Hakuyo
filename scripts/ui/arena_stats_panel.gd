@@ -35,7 +35,6 @@ const HERO_ROWS := [
 	["q_combo_rate", "Q combo speed", 0.5, 2.0, 0.05, 1.0, "%.2fx"],
 	["q_slow_rate", "Q standard speed", 0.3, 1.5, 0.05, 1.0, "%.2fx"],
 	["q_window", "Q combo window", 0, 4.0, 0.1, 1.0, "%.1f s"],
-	["rush_miss_thrusts", "Lancer miss thrusts", 0, 1, 1, 1.0, "%.0f"],
 	["slam_evade", "Counter air evade", 0, 1, 1, 1.0, "%.0f"],
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
