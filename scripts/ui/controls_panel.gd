@@ -52,15 +52,17 @@ static func groups() -> Array:
 		extra.append(["F9", "Respawn monsters"])
 		extra.append(["[  ]", "Move speed - / +"])
 	if Game.class_mode():
-		move[4] = ["Space", "Roll (fists, swords) / backstep (Lancer)"]
-		combat = [["1 / 2 / 3", "Fists / Lancer / Swordsman · close T first"],
-			["LMB", "Area hit · 3 punches / 3 thrusts / 4 cuts"],
-			["Fists", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
-			["Lancer  RMB", "Hold to guard: planted, shield follows the mouse"],
-			["Lancer  Q", "Aegis Impact: jump slam, faster after a combo or block"],
-			["Lancer  E", "Rush: charge, then 3 thrusts on the enemy"],
-			["Swords  Space", "Roll: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
-			["Swords  Q / E / R", "Crosscut (a combo: faster, half CD) / Rush slash / Spin (MP)"]]
+		move[4] = ["Space", "Roll (Wanderer) / Step Back (Guardian) / Dash (Duelist)"]
+		combat = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
+			["LMB", "Area hit · Fist Combo / Thrust / Blade Combo"],
+			["Wanderer", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
+			["Guardian", "Guardian's Pike and Kite Shield"],
+			["Guardian  RMB", "Guard: hold; planted, the shield follows the mouse"],
+			["Guardian  Q", "Shieldquake: jump slam, faster after a combo or block"],
+			["Guardian  E", "Breakthrough: charge, then 3 thrusts on the enemy"],
+			["Duelist", "Twin Blades"],
+			["Duelist  Space", "Dash: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
+			["Duelist  Q / E / R", "Twin Cross (a combo: faster, half CD) / Passing Cut / Blade Spiral (MP)"]]
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], [title, extra]]
 
 

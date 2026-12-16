@@ -14,32 +14,32 @@ const HERO_ROWS := [
 	["fist_hits", "Fist hits", 2, 3, 1, 1.0, "%.0f"],
 	["target_cap", "Normal targets", 1, 6, 1, 1.0, "%.0f"],
 	["front_arc", "Front cone", 30, 180, 5, 1.0, "%.2f °"],
-	["fists_roll_cd", "Fists roll recharge", 0.5, 12, 0.25, 1.0, "%.2f s"],
-	["sword_roll_cd", "Sword roll recharge", 0.5, 10, 0.25, 1.0, "%.2f s"],
-	["sword_rolls", "Sword roll charges", 1, 3, 1, 1.0, "%.0f"],
-	["backstep_cd", "Backstep CD", 0.5, 10, 0.25, 1.0, "%.2f s"],
-	["cross_cd", "Crosscut CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
-	["twin_rush_cd", "Sword rush CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
-	["rush_cd", "Lancer rush CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
-	["rush_range", "Rush range", 1, 6, 0.1, 1.0, "%.1f m"],
-	["spin_radius", "Spin radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
-	["spin_cd", "Spin cooldown", 0, 10, 0.25, 1.0, "%.2f s"],
-	["spin_cost", "Spin MP", 0, 30, 1, 1.0, "%.0f"],
-	["spin_power", "Spin damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
-	["slam_radius", "Aegis Impact radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
-	["slam_cd", "Aegis Impact cooldown", 0, 12, 0.25, 1.0, "%.2f s"],
-	["slam_travel", "Aegis Impact travel", 0, 1.8, 0.05, 1.0, "%.2f m"],
-	["slam_power", "Aegis Impact damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
-	["slam_stop", "Aegis Impact hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
+	["fists_roll_cd", "Wanderer roll recharge", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["sword_roll_cd", "Duelist dash recharge", 0.5, 10, 0.25, 1.0, "%.2f s"],
+	["sword_rolls", "Duelist dash charges", 1, 3, 1, 1.0, "%.0f"],
+	["backstep_cd", "Step Back CD", 0.5, 10, 0.25, 1.0, "%.2f s"],
+	["cross_cd", "Twin Cross CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["twin_rush_cd", "Passing Cut CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["rush_cd", "Breakthrough CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["rush_range", "E skill range", 1, 6, 0.1, 1.0, "%.1f m"],
+	["spin_radius", "Blade Spiral radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
+	["spin_cd", "Blade Spiral cooldown", 0, 10, 0.25, 1.0, "%.2f s"],
+	["spin_cost", "Blade Spiral MP", 0, 30, 1, 1.0, "%.0f"],
+	["spin_power", "Blade Spiral damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
+	["slam_radius", "Shieldquake radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
+	["slam_cd", "Shieldquake cooldown", 0, 12, 0.25, 1.0, "%.2f s"],
+	["slam_travel", "Shieldquake travel", 0, 1.8, 0.05, 1.0, "%.2f m"],
+	["slam_power", "Shieldquake damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
+	["slam_stop", "Shieldquake hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
 	["fist_reach", "Fist extra reach", 0, 0.6, 0.05, 1.0, "%.2f m"],
 	["q_combo_rate", "Q combo speed", 0.5, 2.0, 0.05, 1.0, "%.2fx"],
-	["q_slow_rate", "Crosscut standard speed", 0.3, 1.5, 0.05, 1.0, "%.2fx"],
-	["aegis_slow_rate", "Aegis standard speed", 0.3, 1.5, 0.05, 1.0, "%.2fx"],
-	["cross_combo_cd", "Crosscut CD after combo", 0.1, 1.0, 0.05, 1.0, "%.2f ×"],
+	["q_slow_rate", "Twin Cross standard speed", 0.3, 1.5, 0.05, 1.0, "%.2fx"],
+	["aegis_slow_rate", "Shieldquake standard speed", 0.3, 1.5, 0.05, 1.0, "%.2fx"],
+	["cross_combo_cd", "Twin Cross CD after combo", 0.1, 1.0, 0.05, 1.0, "%.2f ×"],
 	["block_turn", "Guard turn speed", 90, 1440, 30, 1.0, "%.0f °/s"],
-	["fists_arc", "Punch arc", 20, 180, 5, 1.0, "%.0f °"],
-	["lancer_arc", "Pike thrust arc", 20, 180, 5, 1.0, "%.0f °"],
-	["sword_arc", "Twin cut arc", 20, 180, 5, 1.0, "%.0f °"],
+	["fists_arc", "Fist Combo arc", 20, 180, 5, 1.0, "%.0f °"],
+	["lancer_arc", "Thrust arc", 20, 180, 5, 1.0, "%.0f °"],
+	["sword_arc", "Blade Combo arc", 20, 180, 5, 1.0, "%.0f °"],
 	["q_window", "Q combo window", 0, 4.0, 0.1, 1.0, "%.1f s"],
 	["slam_evade", "Counter air evade", 0, 1, 1, 1.0, "%.0f"],
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
@@ -197,16 +197,16 @@ func _hero_text() -> String:
 		atk_text.append("%.0f" % atk[i])
 		swing.append("%.2f" % hero.attack_times(i)[3])
 	lines.append("ATK %s (%s) | DEF %.0f (%.0f+%.0f)" % [" / ".join(atk_text),
-			"twin" if hero.role == Hero.Role.SWORDSMAN else ("pike" if hero.is_pike() else ("sword" if hero.is_sword() else "fists")), hero.effective_defense(), hero.defense,
+			"Twin Blades" if hero.role == Hero.Role.SWORDSMAN else ("Guardian's Pike" if hero.is_pike() else ("sword" if hero.is_sword() else "fists")), hero.effective_defense(), hero.defense,
 			hero.effective_defense() - hero.defense])
 	lines.append("Swing %s s | crit %.0f%% x%.2f | move %.1f m/s" % [" / ".join(swing), hero.crit_rate * 100.0,
 			hero.crit_damage, hero.move_speed()])
 	if hero.role == Hero.Role.SWORDSMAN:
-		lines.append("Rolls %d/%d | Q %.1fs | Rush %.1fs | Spin %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.reserve.mp])
+		lines.append("Dash %d/%d | Twin Cross %.1fs | Passing Cut %.1fs | Blade Spiral %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.reserve.mp])
 	elif hero.role == Hero.Role.FISTS:
 		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:
-		lines.append("Aegis Impact CD %.1fs%s | Rush CD %.1fs" % [hero.counter_cd, " (combo speed)" if hero.combo_q_ready() else "", hero.rush_cd])
+		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs" % [hero.counter_cd, " (combo speed)" if hero.combo_q_ready() else "", hero.rush_cd])
 	elif hero.reserve:
 		lines.append("MP %.0f/%.0f | Spin %.0f dmg (cd %.1f) | Counter %.0f dmg (cd %.1f, window %.1f s)" % [
 				hero.reserve.mp, Hero.MP_MAX, atk[0] * float(hero.flow.spin_power), hero.crescent_cd, atk[0] * float(hero.flow.slam_power), hero.counter_cd,

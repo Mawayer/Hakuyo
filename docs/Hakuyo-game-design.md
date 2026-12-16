@@ -95,7 +95,7 @@ The player is the Ward, who wakes on the beach of a dusk island. The island is J
 
 | Character | Role | Status | Notes |
 | --- | --- | --- | --- |
-| The Ward | Player | Built | Silver hair, amber eyes, crimson scarf, ivory surcoat with indigo trim, indigo trousers, tan boots, a leather belt and cross-strap; no horns or armour. Starts with fists only; in story quest 2 picks Lancer (pike and buckler) or Swordsman (two swords). The buckler is dark metal with a red ring. About 1.2 m tall |
+| The Ward | Player | Built | Silver hair, amber eyes, crimson scarf, ivory surcoat with indigo trim, indigo trousers, tan boots, a leather belt and cross-strap; no horns or armour. Starts with fists only; in story quest 2 picks Guardian (Guardian's Pike and Kite Shield) or Duelist (Twin Blades). The shield's model, still a buckler, is dark metal with a red ring. About 1.2 m tall |
 | Old Haru | First NPC, only chapter 1 merchant, quest giver | Modelled, not in the game | Keeps the ferry ledger and fines the Ward for landing without a permit; dry humour that thins out and turns sad by Area 3, because the ledger is how he keeps his own name (D98). The ledger holds an entry for the Ward's landing, written before he was born, in the aunt's handwriting; Haru knows the hand but not why the date (D17) |
 | Hooded cultist | Enemy | Built | Cloak with red trim, white skull mask, mitten hands, bell-shaped silhouette, no weapon, about 1.15 m tall |
 | Caster and summoner cultists | Enemies | Modelled, not in the game | Recolours of the monster's mesh and rig with cast clips, a staff and a censer (D77) |
@@ -148,7 +148,7 @@ Display names are decided (D28); the data IDs do not change. The areas link on f
 
 ## Hero and combat
 
-Combat is the core of the game. The hero starts on fists (a 3-hit combo and a roll, no block) and then takes one of two classes, Lancer or Swordsman, each with its own combo, dodge and skills. Every value below is a default in the tuning data and can be changed; the POC reloads it live with F6.
+Combat is the core of the game. The hero starts as the Wanderer, on fists (the Fist Combo and a roll, no block) and then takes one of two classes, Guardian or Duelist, each with its own combo, dodge and skills. Every value below is a default in the tuning data and can be changed; the POC reloads it live with F6.
 
 ### Controls
 
@@ -156,11 +156,11 @@ Combat is the core of the game. The hero starts on fists (a 3-hit combo and a ro
 | --- | --- | --- |
 | W A S D or arrow keys | Move, relative to the screen (W moves up the screen) | Built |
 | Mouse | Hybrid aim (default): the hero faces and attacks the way WASD moves him; a skill turns him to the cursor as it is cast | Built |
-| Left mouse button | Attack, the class's combo | Built |
-| Right mouse button (hold) | Block (Lancer only); the shield follows the mouse | Built |
-| Space | Roll (fists, Swordsman) or backstep (Lancer) | Built |
-| Q, E, R | The class skills: Lancer Q and E; Swordsman Q, E and R; fists none | Built in the arena |
-| 1, 2, 3 | Combat arena only, for testing: switch to fists, Lancer or Swordsman | Built |
+| Left mouse button | Attack, the class's combo (Fist Combo, Thrust, Blade Combo) | Built |
+| Right mouse button (hold) | Guard (Guardian only); the shield follows the mouse | Built |
+| Space | Roll (Wanderer), Step Back (Guardian) or Dash (Duelist) | Built |
+| Q, E, R | The class skills: Guardian Q and E; Duelist Q, E and R; the Wanderer none | Built in the arena |
+| 1, 2, 3 | Combat arena only, for testing: switch to Wanderer, Guardian or Duelist | Built |
 | F | Interact: talk, pick up loot, climb at marked spots | Decided |
 | G | Drink an HP potion; remappable | Decided |
 | I | Equipment screen: weapon and shield slots; pauses the game | Built |
@@ -172,8 +172,9 @@ Keys are bound by physical position, so they work on any keyboard layout. Key re
 
 ### Classes and how the hero gets them
 
-- **Decided:** the hero starts on fists: a 3-hit combo and a roll, with no block and no skills.
-- **Decided:** in story quest 2, at Pine Shore Shrine, he picks one of two classes: **Lancer** (pike and shield) or **Swordsman** (two swords). This replaces the sword at quest 2 and Shiori's shield at Tide Cave (D82, D100).
+- **Decided:** the names on screen are Wanderer, Guardian and Duelist (Lior). Code and config ids keep the older words (fists, Lancer, Swordsman).
+- **Decided:** the hero starts as the Wanderer, on fists: the Fist Combo and a roll, with no block and no skills.
+- **Decided:** in story quest 2, at Pine Shore Shrine, he picks one of two classes: **Guardian** (Guardian's Pike and Kite Shield) or **Duelist** (Twin Blades). This replaces the sword at quest 2 and Shiori's shield at Tide Cave (D82, D100).
 - **Decided:** each class uses the kit built in the game, described under Block, Dodge and Class skills.
 - **Decided:** the combat arena lets you switch class at any time with 1, 2 and 3, for testing.
 - **Decided:** weapons show and work only while equipped; with no weapon the hero fights with fists and none appears anywhere, not even on his back (D91).
@@ -182,25 +183,25 @@ Keys are bound by physical position, so they work on any keyboard layout. Key re
 
 ### Basic attack
 
-A combo on the left mouse button. **Decided:** every basic attack is an area attack: it hits every enemy in its arc and reach, once per swing (arc widths are tuning values, now fists 90°, Lancer 70°, Swordsman 150°). All of the Swordsman's attacks are area attacks.
+A combo on the left mouse button. **Decided:** every basic attack is an area attack: it hits every enemy in its arc and reach, once per swing (arc widths are tuning values, now Wanderer 90°, Guardian 70°, Duelist 150°). All of the Duelist's attacks are area attacks.
 
 | Class | Combo | Damage in the POC |
 | --- | --- | --- |
-| Fists | 3 punches: right straight, left jab, rising uppercut | 10, 12, 24 |
-| Lancer | 3 pike thrusts, 1.05 m reach | 14, 16, 30 |
-| Swordsman | 4 alternating cuts with the two swords | 11, 11, 13, 23 |
+| Wanderer | Fist Combo, 3 punches: right straight, left jab, rising uppercut | 10, 12, 24 |
+| Guardian | Thrust, 3 pike thrusts, 1.05 m reach | 14, 16, 30 |
+| Duelist | Blade Combo, 4 alternating cuts with the Twin Blades | 11, 11, 13, 23 |
 
-Presses are buffered for 0.25 s, the next hit can chain during a swing, and attacks can be cancelled into movement (D36, D37). Damage: a whole number is rolled between the low and high weapon hit, then the combo or skill multiplier and the crit apply (D48). **Open:** the multiples of the weapon hit for the Lancer's and the Swordsman's combos and skills. The sword's 1×, 1.2× and 2.4× (D33) were set for the old single hero.
+Presses are buffered for 0.25 s, the next hit can chain during a swing, and attacks can be cancelled into movement (D36, D37). Damage: a whole number is rolled between the low and high weapon hit, then the combo or skill multiplier and the crit apply (D48). **Open:** the multiples of the weapon hit for the Guardian's and the Duelist's combos and skills. The sword's 1×, 1.2× and 2.4× (D33) were set for the old single hero.
 
 **Decided:** hit timings and hitboxes are measured from the animation clips and stored in `config/assets.cfg`.
 
-Critical hits happen 3% of the time for 1.25× damage, for the hero and for monsters; the hero's crits show as larger gold numbers, and a monster's crit on the hero shows in amber. Physical Defense (1 for everyone, +4 while a shield is equipped, so the Lancer) is taken off each hit after the crit, and a hit never deals less than 1; a blocked hit takes that whole amount from the guard meter instead of HP (D90). The POC uses fixed damage and must change to weapon-hit multiples.
+Critical hits happen 3% of the time for 1.25× damage, for the hero and for monsters; the hero's crits show as larger gold numbers, and a monster's crit on the hero shows in amber. Physical Defense (1 for everyone, +4 while a shield is equipped, so the Guardian) is taken off each hit after the crit, and a hit never deals less than 1; a blocked hit takes that whole amount from the guard meter instead of HP (D90). The POC uses fixed damage and must change to weapon-hit multiples.
 
 ### Block
 
-- **Decided:** only the Lancer can block. Fists and the Swordsman have no block and no guard meter.
+- **Decided:** only the Guardian can block. Fists and the Duelist have no block and no guard meter.
 - **Decided, built:** the right mouse button raises the buckler and covers a fixed 120° arc in front, 60° on each side (D84). The hero stays planted while blocking and is not knocked back; the shield turns after the mouse cursor (720°/s), in every aim mode, and thrusts thrown from the guard go the same way.
-- **Decided, built:** a blocked hit readies the fast Aegis Impact, as a combo does.
+- **Decided, built:** a blocked hit readies the fast Shieldquake, as a combo does.
 - **Decided, built:** blocking needs a shield in the shield slot; without one the button does nothing and the guard meter bar is hidden (D103).
 - **Decided, built:** the guard meter. A blocked hit takes its full damage (after crit and Defense) from the meter, and HP takes nothing. The meter equals max HP (a tuning multiplier, 1.0 now, lets shield tiers raise it later). It starts refilling 2 s after the hero stops blocking and is full about 4 s later.
 - **Decided, built:** emptying the meter breaks the guard: a 0.5 s stagger in which the hero cannot act, and no blocking again until the meter is back to 30%. While the meter is empty, hits go to HP.
@@ -214,11 +215,11 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 
 | Class | Dodge | Invulnerable | Recharge |
 | --- | --- | --- | --- |
-| Fists | Roll, 1.5 m in 0.40 s | The whole roll | 1 charge, 4.5 s |
-| Lancer | Backstep, about 1.4 m | The whole backstep (0.48 s) | 1 charge, 1.5 s |
-| Swordsman | Roll, 1.5 m in 0.40 s | The whole roll | 2 charges, one back every 2.25 s |
+| Wanderer | Roll, 1.5 m in 0.40 s | The whole roll | 1 charge, 4.5 s |
+| Guardian | Step Back, about 1.4 m | The whole step (0.48 s) | 1 charge, 1.5 s |
+| Duelist | Dash, 1.5 m in 0.40 s | The whole dash | 2 charges, one back every 2.25 s |
 
-A roll or backstep cannot be interrupted and passes through monsters; solid terrain still stops it.
+A roll, dash or Step Back cannot be interrupted and passes through monsters; solid terrain still stops it.
 
 ### Resources
 
@@ -233,7 +234,7 @@ The POC uses 100 HP and 30 MP, and its HP must change to the value above. Core s
 
 ### Targeting
 
-Aim is hybrid by default: WASD faces the hero and aims basic attacks, and skills go to the cursor on the floor plane (the Lancer's raised guard also follows the cursor). F10 cycles hybrid, WASD only and full mouse aim. Aim assist keeps a 25° cone; there is no lock-on. **Built.**
+Aim is hybrid by default: WASD faces the hero and aims basic attacks, and skills go to the cursor on the floor plane (the Guardian's raised guard also follows the cursor). F10 cycles hybrid, WASD only and full mouse aim. Aim assist keeps a 25° cone; there is no lock-on. **Built.**
 
 ### Status effects
 
@@ -251,17 +252,17 @@ Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white a
 
 ## Class skills
 
-Skills belong to the class; there is no skill tree and no skill points, and fists have none. A skill on cooldown or without MP does nothing. For 1.6 s after a basic-attack combo of 3 landed hits (and, for the Lancer, after a blocked hit) the next Q is at full speed. Otherwise Aegis Impact runs at 0.55× and Crosscut at 0.70×. **Decided:** the Swordsman's 3 landed hits also halve Crosscut's cooldown: what is left of a running one, or the whole of the next cast inside those 1.6 s. Values are the POC's and are tuning values.
+Skills belong to the class; there is no skill tree and no skill points, and the Wanderer has none. A skill on cooldown or without MP does nothing. For 1.6 s after a basic-attack combo of 3 landed hits (and, for the Guardian, after a blocked hit) the next Q is at full speed. Otherwise Shieldquake runs at 0.55× and Twin Cross at 0.70×. **Decided:** the Duelist's 3 landed hits also halve Twin Cross's cooldown: what is left of a running one, or the whole of the next cast inside those 1.6 s. Values are the POC's and are tuning values.
 
 | Class | Key | Skill | Damage in the POC | MP | Cooldown | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
-| Lancer | Q | Aegis Impact | 28 | 0 | 5 s | A short leap that slams the shield rim down: hits everything within 1.85 m and stuns for 1.5 s. No block needed |
-| Lancer | E | Rush | 9, 10, 13 | 0 | 5 s | Runs up to 3.6 m until he reaches an enemy, then makes three quick thrusts on it. With none, he thrusts at the end point |
-| Swordsman | Q | Crosscut | 14 and 14 | 0 | 4 s | Two crossing cuts in front, 1.42 m reach |
-| Swordsman | E | Rush | 24 | 0 | 3 s | Runs up to 3.6 m, then one wide cut through everyone in front |
-| Swordsman | R | Spin Sweep | 24 | 9 | 3 s | A full turn with both swords, 1.55 m |
+| Guardian | Q | Shieldquake | 28 | 0 | 5 s | A short leap that slams the shield rim down: hits everything within 1.85 m and stuns for 1.5 s. No block needed |
+| Guardian | E | Breakthrough | 9, 10, 13 | 0 | 5 s | Runs up to 3.6 m until he reaches an enemy, then makes three quick thrusts on it. With none, he thrusts at the end point |
+| Duelist | Q | Twin Cross | 14 and 14 | 0 | 4 s | Two crossing cuts in front, 1.42 m reach |
+| Duelist | E | Passing Cut | 24 | 0 | 3 s | Runs up to 3.6 m, then one wide cut through everyone in front |
+| Duelist | R | Blade Spiral | 24 | 9 | 3 s | A full turn with both swords, 1.55 m |
 
-Aegis Impact and both Rushes cannot be interrupted or staggered, though the hero still takes damage.
+Shieldquake, Breakthrough and Passing Cut cannot be interrupted or staggered, though the hero still takes damage.
 
 **Open:** whether the class skills all arrive with the class choice or unlock by level, and what levels 2 to 10 teach. The old list of seven skills (Crescent, Dash, Whirlwind spin, Shield Counter, Ground slam, Aggro Call, Burst; D57, D83) no longer applies. Level 7 unlocks tier 3 gear and level 10 is the cap.
 
@@ -505,9 +506,9 @@ Everything not listed here is decided or marked as a proposal above. Most are pr
 
 - [ ] What replaces the armour rewards of two Area 1 side quests? (OD-3, D67)
 - [ ] Do the class skills arrive with the class choice or by level, and what do levels 2 to 10 teach? Does Aggro Call (OD-4) survive in either class?
-- [ ] What does Shiori give at the Tide Cave shrine, now that the shield comes with the Lancer?
-- [ ] What fills the Swordsman's shield slot, and how do shop tiers, prices and mends (18 items in all) work for two classes?
-- [ ] Damage multiples of the weapon hit for the Lancer and the Swordsman.
+- [ ] What does Shiori give at the Tide Cave shrine, now that the shield comes with the Guardian?
+- [ ] What fills the Duelist's shield slot, and how do shop tiers, prices and mends (18 items in all) work for two classes?
+- [ ] Damage multiples of the weapon hit for the Guardian and the Duelist.
 - [ ] Can the hero change class after quest 2?
 - [ ] Does anything in chapter 1 inflict Burn? (OD-8)
 - [ ] What each third-mend Gilded passive does.

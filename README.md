@@ -26,7 +26,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 364 automatic checks (gear: fists, sword, shield, the Lancer's pike poses, the equipment screen, the arena skills (Spin Sweep, Jump Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 364 automatic checks (gear: fists, sword, shield, the Guardian's Pike poses, the equipment screen, the arena skills (Spin Sweep, Jump Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--crossing` | Launches The Unwritten Crossing trial instead of the combat arena (Low quality, painted ferry court). It is set aside (no launcher of its own since the Dec 15 playtest) but kept and still tested. `--classic` is the default and is accepted for clarity. |
 | `--probe-trial` | Headless check of the Crossing (21 checks: equipment and controls keys, F3 panel, no block without a shield, Q/E/Space, the red toll through a raised shield, idle fall, R restart). Implies `--crossing`; run it with `--headless --fixed-fps 60`. |
 | `--crossing --autopilot --trial-check --album` | The autopilot plays the Crossing without god mode and fails unless it wins; `--album` saves normal-zoom screenshots to `build/`. |
@@ -35,7 +35,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
 | `--measure-hits --block-shots=<dir>` | F2 frames of the monster's swipe at a blocking hero: facing it (stopped at the shield) and turned away (hits the body). |
 | `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70° in one frame. Run `--measure-hits` afterwards. |
-| `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the Lancer's pike). |
+| `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the Guardian's Pike). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
 | `--qa` | QA harness (`scripts/core/qa_run.gd`, about 15 min): scripted sweeps of every move, transition, input timing, block angle, hit angle, the floor warning, the AI, death and frame rates, plus a soak and a random-input run. Every physics tick it checks invariants and animation (pops, self-clipping, foot sliding). Findings go to `qa_last.txt`; see `docs/QA_REPORT.md`. Options: `--qa-only=moves,telegraph,...`, `--qa-soak=S`, `--qa-monkey=S`, `--qa-shots=<dir>` |
 | `--qa --qa-only=gaitcal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; re-run it after changing a gait clip. |
@@ -45,21 +45,23 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--debug` | Starts with the hitbox view on (same as F2). |
 | `--lab` | Starts with the Movement Lab open (same as F1). |
 | `--low` | Starts in Low quality (same as F4). |
-| `--pike` | The class arena starts on the Lancer (pike and shield) instead of fists. |
+| `--pike` | The class arena starts on the Guardian (Guardian's Pike and Kite Shield) instead of the Wanderer. |
 
 ## Arena classes (Astra briefs 04 and 06)
 
-The arena starts in **class mode**, on fists. `1` / `2` / `3` switch Fists / Lancer / Swordsman (close the T spawner first). There is no I screen in class mode. The table under "Controls" describes the sword-and-buckler hero, which `run_game.bat -- --legacy` and the Crossing still use, with two changes: **E** is now a jump counter instead of Shield Counter, and **Q** in the `--legacy` arena is Spin Sweep (the Crossing keeps Crescent).
+The arena starts in **class mode**, on the Wanderer (fists). `1` / `2` / `3` switch Wanderer / Guardian / Duelist (close the T spawner first). There is no I screen in class mode. The table under "Controls" describes the sword-and-buckler hero, which `run_game.bat -- --legacy` and the Crossing still use, with two changes: **E** is now a jump counter instead of Shield Counter, and **Q** in the `--legacy` arena is Spin Sweep (the Crossing keeps Crescent).
 
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
-| Fists | 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
-| Lancer | 3 pike thrusts | Backstep, 1.5 s cooldown | **RMB** hold to guard: planted, the shield follows the mouse (guard meter). **Q** Aegis Impact (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; faster right after a 3-hit combo or a blocked hit, slow otherwise). **E** Rush: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s) |
-| Swordsman | 4 alternating cuts | Roll, two charges, one back every 2.25 s | **Q** Crosscut (3 landed cuts halve its cooldown), **E** Rush (3 s), **R** dual-sword Spin Sweep (MP). No block or guard meter |
+| Wanderer | Fist Combo: 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
+| Guardian (Guardian's Pike, Kite Shield) | Thrust: 3 pike thrusts | Step Back, 1.5 s cooldown | **RMB** Guard (hold): planted, the shield follows the mouse (guard meter). **Q** Shieldquake (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; faster right after a 3-hit combo or a blocked hit, slow otherwise). **E** Breakthrough: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s) |
+| Duelist (Twin Blades) | Blade Combo: 4 alternating cuts | Dash, two charges, one back every 2.25 s | **Q** Twin Cross (3 landed cuts halve its cooldown), **E** Passing Cut (3 s), **R** Blade Spiral (MP). No block or guard meter |
 
-The Lancer fights with a **pike** (1.1 m, `assets.cfg` `[prop_pike]`, model `assets/props/pike/`), the Swordsman with the sword. Its moves (`knight_*` in `hero_moves.cfg`) are baked with the pike in the hand (`weapon="prop_pike"`), so the pike points where the sword used to; out of combat it rides on the back. `--measure-hits` prints how far the pike reaches in each Lancer thrust.
+The Guardian fights with a **pike** (1.1 m, `assets.cfg` `[prop_pike]`, model `assets/props/pike/`), the Duelist with swords. The Guardian's moves (`knight_*` in `hero_moves.cfg`) are baked with the pike in the hand (`weapon="prop_pike"`), so the pike points where the sword used to; out of combat it rides on the back. `--measure-hits` prints how far the pike reaches in each Guardian thrust.
 
-Basic attacks hit every enemy in their arc. Rolls and the backstep are invincible to their end, pass through enemies and stop at solid terrain; Rush stops at enemies and obstacles; area attacks respect solid cover. `tools/run_autotest.ps1` also runs the class checks (`--class-check`).
+Basic attacks hit every enemy in their arc. Rolls, dashes and the Step Back are invincible to their end, pass through enemies and stop at solid terrain; Breakthrough and Passing Cut stop at enemies and obstacles; area attacks respect solid cover. `tools/run_autotest.ps1` also runs the class checks (`--class-check`).
+
+The display names (Wanderer, Guardian, Duelist and their skills) differ from the ids in code and config, which keep the older words (`FISTS`, `LANCER`, `SWORDSMAN`, `knight_*`, `twin_*`, `--pike`).
 
 ## Controls
 
@@ -236,7 +238,7 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | `guard_meter_mult` | 1.0 | Guard meter size as a multiple of max HP. |
 | `guard_refill_delay` / `guard_refill_time` | 2.0 s / 4.0 s | Wait after lowering the shield; time from empty to full. |
 | `guard_break_stagger` / `guard_reblock_frac` | 0.5 s / 0.3 | Stagger when the meter empties; how full it must be to block again. |
-| `block_move_speed_mult` / `block_knockback` | 0.0 / 0.0 | Sword-and-buckler hero only (the Lancer's guard is always planted): walk speed while blocking (0 = standing still); push-back on a blocked hit (0 = feet planted). |
+| `block_move_speed_mult` / `block_knockback` | 0.0 / 0.0 | Sword-and-buckler hero only (the Guardian's guard is always planted): walk speed while blocking (0 = standing still); push-back on a blocked hit (0 = feet planted). |
 | `dash_distance` / `dash_duration` | 1.5 m / 0.32 s | Roll length and time (invulnerable for all of it). |
 | `dash_recovery` / `dash_cooldown` | 0.08 s / 0.45 s | Short slow-down after it; wait before the next dash. |
 | `hero_hurt_iframes` | 0.8 | Invulnerable after being hit (no stun-lock). |
