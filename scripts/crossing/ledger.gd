@@ -231,7 +231,7 @@ func _paint() -> void:
 		portrait(DRY if intro else QUIET,488,799,122)
 		label("OLD HARU",640,824,20,GOLD,sans,-1)
 		var line1: String = "“Three seals on my ledger. And no name on the cover.”"
-		var line2: String = "Aim with the mouse. Hold LMB to strike, RMB to guard, or press Q." if h.has_shield_equipped() else "Aim with the mouse. Hold LMB to strike, or press Q."
+		var line2: String = "Move with WASD. Hold LMB to strike, RMB to guard, or press Q." if h.has_shield_equipped() else "Move with WASD. Hold LMB to strike, or press Q."
 		if lost:
 			line1 = "“The ferry goes both ways, you know.”"
 			line2 = "Press R to try again."
@@ -245,7 +245,7 @@ func _paint() -> void:
 		label("Red toll   /   Roll out of the circle",960,898,26,Color("ff9a89"))
 	elif h.counter_window>0 and h.counter_cd<=0 and h.has_shield_equipped():
 		panel(740,857,440,62)
-		label("E    Shield Counter     %.1f" % h.counter_window,960,898,26,GOLD)
+		label("E    Jump Counter     %.1f" % h.counter_window,960,898,26,GOLD)
 	elif s.note_left>0:
 		label(s.note,960,910,29,GOLD,serif,0,6)
 	elif s.stage==s.Stage.DUEL and s.age<3.8:

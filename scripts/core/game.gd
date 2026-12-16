@@ -31,10 +31,13 @@ var mouse_facing := false
 ## is cast. Off: skills go the facing way too (WASD only).
 var cast_to_cursor := true
 
+## Set by a tool that loads the arena itself and needs the sword-and-buckler hero (stress_test.gd).
+var legacy := false
+
 ## True where the arena runs the test classes (1 / 2 / 3: fists, Lancer, Swordsman). The Crossing,
 ## `--legacy` and the tests and tools built on the sword-and-buckler hero keep that loadout.
 func class_mode() -> bool:
-	if crossing:
+	if crossing or legacy:
 		return false
 	for arg in OS.get_cmdline_user_args():
 		if arg in ["--legacy", "--autotest", "--qa", "--lab", "--bake-moves", "--measure-hits", "--gait-check",

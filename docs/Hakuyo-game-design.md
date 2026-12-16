@@ -1,6 +1,6 @@
 # Hakuyō game design
 
-Dec 13, 2026 · Lior. Updated Dec 14, 2026 to decisions D1 to D103. Numbers such as (D89) point to `AntigravityInbox/04_decisions.md`, which has the wording and who decided.
+Dec 13, 2026 · Lior. Updated Dec 14, 2026 to decisions D1 to D103, and Dec 16, 2026 for the three classes (Lior), which replace the single sword-and-buckler hero and his seven skills. Numbers such as (D89) point to `AntigravityInbox/04_decisions.md`, which has the wording and who decided.
 
 Hakuyō (白葉, "white leaf") is a single-player, MMO-ready 2.5D chibi action RPG in the style of Lunarium, with a darker retelling of the Lanttia story. This doc is the single source of truth for what the game is; where another doc disagrees, this one wins. The project folder and codename stay ChibiValley.
 
@@ -95,7 +95,7 @@ The player is the Ward, who wakes on the beach of a dusk island. The island is J
 
 | Character | Role | Status | Notes |
 | --- | --- | --- | --- |
-| The Ward | Player | Built | Silver hair, amber eyes, crimson scarf, ivory surcoat with indigo trim, indigo trousers, tan boots, a leather belt and cross-strap; no horns or armour. Starts with fists only; earns the sword, then the buckler (dark metal, red ring). About 1.2 m tall |
+| The Ward | Player | Built | Silver hair, amber eyes, crimson scarf, ivory surcoat with indigo trim, indigo trousers, tan boots, a leather belt and cross-strap; no horns or armour. Starts with fists only; in story quest 2 picks Lancer (pike and buckler) or Swordsman (two swords). The buckler is dark metal with a red ring. About 1.2 m tall |
 | Old Haru | First NPC, only chapter 1 merchant, quest giver | Modelled, not in the game | Keeps the ferry ledger and fines the Ward for landing without a permit; dry humour that thins out and turns sad by Area 3, because the ledger is how he keeps his own name (D98). The ledger holds an entry for the Ward's landing, written before he was born, in the aunt's handwriting; Haru knows the hand but not why the date (D17) |
 | Hooded cultist | Enemy | Built | Cloak with red trim, white skull mask, mitten hands, bell-shaped silhouette, no weapon, about 1.15 m tall |
 | Caster and summoner cultists | Enemies | Modelled, not in the game | Recolours of the monster's mesh and rig with cast clips, a staff and a censer (D77) |
@@ -115,8 +115,8 @@ Chapter 1 is one Japan-inspired island: a hub shrine, three linked combat areas 
 | Scene | Type | Monsters | Hero level | Content |
 | --- | --- | --- | --- | --- |
 | Haru's Landing (hub shrine) | Enemy-free | None | 1 | Old Haru, his shop, the first quests, Kintsugi mending |
-| Area 1: Pine Shore | Combat area | Tier A | 1 to 4 | 5 story steps, 8 side requests; fists and dodge, then the sword in story quest 2; no block until the shield (D103); Haru's fine gives the first quests |
-| Dungeon 1: Tide Cave | Dungeon | Tier A, boss 1 | 4 to 5 | Shiori the healer, who gives the shield before the boss; the clear gives the first readable Leaf |
+| Area 1: Pine Shore | Combat area | Tier A | 1 to 4 | 5 story steps, 8 side requests; fists and roll, then the class choice in story quest 2; Haru's fine gives the first quests |
+| Dungeon 1: Tide Cave | Dungeon | Tier A, boss 1 | 4 to 5 | Shiori the healer; the clear gives the first readable Leaf |
 | Area 2: Mist Terraces | Combat area | Tier B | 5 to 7 | 5 story steps, 8 side requests |
 | Dungeon 2: Sunken Temple | Dungeon | Tier B, boss 2 | 7 to 8 | Boss 2; no companion |
 | Area 3: Torii Heights | Combat area | Tier C | 8 to 10 | 5 story steps, 8 side requests |
@@ -142,72 +142,82 @@ Display names are decided (D28); the data IDs do not change. The areas link on f
 
 ### Movement through the world
 
-- **Decided:** one run pace, no jump. It stays at the POC's 3.0 m/s in the arena and is settled against 4.2 m/s in Phase 5, with real area sizes. Climbing happens only at marked locations (planned).
+- **Decided:** one run pace, no jump. The arena uses 2.1 m/s (the POC's 3.0, lowered at the Dec 15 playtest); it is settled against 4.2 m/s in Phase 5, with real area sizes. Climbing happens only at marked locations (planned).
 - **Decided:** the camera is fixed (angle and zoom, 9.4 m view), so levels are authored for one view: a ground mesh with a painted texture per elevation tier, low-poly props, collision and stairs. The POC's zoom is a development and review tool only.
 - **Proposal:** a small top-down map render of each area feeds the minimap (see Quests, UI and settings).
 
 ## Hero and combat
 
-Combat is the core of the game. The hero fights with a 3-hit combo (fists first, then the sword), a block backed by a guard meter, a dodge roll and skills on Q, E and R. Every value below is a default in the tuning data and can be changed; the POC reloads it live with F6.
+Combat is the core of the game. The hero starts on fists (a 3-hit combo and a roll, no block) and then takes one of two classes, Lancer or Swordsman, each with its own combo, dodge and skills. Every value below is a default in the tuning data and can be changed; the POC reloads it live with F6.
 
 ### Controls
 
 | Input | Action | Status |
 | --- | --- | --- |
 | W A S D or arrow keys | Move, relative to the screen (W moves up the screen) | Built |
-| Mouse | Aim; the hero faces the aim point on the floor | Built |
-| Left mouse button | Attack, the three-hit combo | Built |
-| Right mouse button (hold) | Block | Built |
-| Space | Dodge roll | Built |
-| Q, E, R | The three equipped skills | Decided, not built (in the POC `Q` is a debug switch of the attack set) |
+| Mouse | Hybrid aim (default): the hero faces and attacks the way WASD moves him; a skill turns him to the cursor as it is cast | Built |
+| Left mouse button | Attack, the class's combo | Built |
+| Right mouse button (hold) | Block (Lancer only) | Built |
+| Space | Roll (fists, Swordsman) or backstep (Lancer) | Built |
+| Q, E, R | The class skills: Lancer Q and E; Swordsman Q, E and R; fists none | Built in the arena |
+| 1, 2, 3 | Combat arena only, for testing: switch to fists, Lancer or Swordsman | Built |
 | F | Interact: talk, pick up loot, climb at marked spots | Decided |
 | G | Drink an HP potion; remappable | Decided |
 | I | Equipment screen: weapon and shield slots; pauses the game | Built |
 | Esc | Pause; the game also pauses when the window loses focus | Built |
 | Enter or F5 | Restart after the hero dies | Built, replaced by shrine respawn |
-| F2 to F12 | Debug tools: F2 hitboxes, F3 arena stats panel (session-only stat edits), F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F10 cycle fists, sword, sword and buckler, F11 fullscreen, F12 screenshot | Built |
+| F2 to F12 | Debug tools: F2 hitboxes, F3 arena stats panel (session-only stat edits), F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F10 cycle the aim (hybrid, WASD only, full mouse), F11 fullscreen, F12 screenshot | Built |
 
 Keys are bound by physical position, so they work on any keyboard layout. Key remapping, text size and high-contrast telegraphs are promised at launch. A controller is not planned.
 
-### Weapons and how the hero gets them
+### Classes and how the hero gets them
 
-- **Decided:** the hero starts with fists only. He earns the sword at Pine Shore Shrine in story quest 2 (D82, D100), and Shiori gives him the shield at the Tide Cave shrine before the Dungeon 1 boss (D82).
-- **Decided:** the sword and the shield are items in the weapon and shield slots. Each shows and works only while equipped: with no sword he fights with fists and no sword appears anywhere, not even on his back; with no shield no buckler shows, and he cannot block (D91, D103).
-- **Decided:** fists are the starting kit, a three-punch combo at 0.7×, 0.85× and 1.7× the weapon hit, against the sword's 1×, 1.2× and 2.4× (D33).
-- **Decided, not built:** Boss 3 takes the sword away for a short phase, and the hero fights with fists to get it back (D102).
+- **Decided:** the hero starts on fists: a 3-hit combo and a roll, with no block and no skills.
+- **Decided:** in story quest 2, at Pine Shore Shrine, he picks one of two classes: **Lancer** (pike and shield) or **Swordsman** (two swords). This replaces the sword at quest 2 and Shiori's shield at Tide Cave (D82, D100).
+- **Decided:** each class uses the kit built in the game, described under Block, Dodge and Class skills.
+- **Decided:** the combat arena lets you switch class at any time with 1, 2 and 3, for testing.
+- **Decided:** weapons show and work only while equipped; with no weapon the hero fights with fists and none appears anywhere, not even on his back (D91).
+- **Decided:** fists are a three-punch combo at 0.7×, 0.85× and 1.7× the weapon hit (D33).
+- **Decided, not built:** Boss 3 takes the hero's weapon away for a short phase, and he fights with fists to get it back (D102, written for the sword).
 
 ### Basic attack
 
-A three-hit combo on the left mouse button, with fists or the sword. The first two hits are quick; the third is a heavy finisher with a longer lunge and more knockback. Presses are buffered for 0.25 s, hits 1 and 2 can chain from 0.30 s, a click after hit 3 (from 0.44 s) restarts the combo, and the attack snaps up to 25° toward an enemy in front. Attacks can be cancelled into movement, and attacking from a raised block drops it (D36, D37). Damage: a whole number is rolled between the low and high weapon hit, then the combo or skill multiplier and the crit apply (D48).
+A combo on the left mouse button. A basic attack hits one enemy, the closest in front.
 
-**Decided:** hit timings and hitboxes are measured from the animation clips and stored in `config/assets.cfg`. Hits 1 and 2 below show the measured values; hit 3 shows the target.
+| Class | Combo | Damage in the POC |
+| --- | --- | --- |
+| Fists | 3 punches: right straight, left jab, rising uppercut | 10, 12, 24 |
+| Lancer | 3 pike thrusts, 1.05 m reach | 14, 16, 30 |
+| Swordsman | 4 alternating cuts with the two swords | 11, 11, 13, 23 |
 
-| Hit | Length (s) | Damage | Reach (m) | Arc | Lunge (m) | Knockback (m/s) | Hit stop (s) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 0.45 | 1× the hit (3 to 7 at level 1) | 0.82 | 190° | 0.25 | 2.5 | 0.05 |
-| 2 | 0.45 | 1.2× (4 to 8) | 0.77 | 173° | 0.30 | 3.0 | 0.06 |
-| 3 | 0.62 | 2.4× (7 to 17) | 1.80 | 170° | 0.85 | 7.5 | 0.09 |
+Presses are buffered for 0.25 s, the next hit can chain during a swing, and attacks can be cancelled into movement (D36, D37). Damage: a whole number is rolled between the low and high weapon hit, then the combo or skill multiplier and the crit apply (D48). **Open:** the multiples of the weapon hit for the Lancer's and the Swordsman's combos and skills. The sword's 1×, 1.2× and 2.4× (D33) were set for the old single hero.
 
-Reach is how far the blade goes, not counting the lunge.
+**Decided:** hit timings and hitboxes are measured from the animation clips and stored in `config/assets.cfg`.
 
-**Decided, not built:** hit 3 is a wide sweep (D2). The POC's overhead chop (0.71 m reach) is re-animated to about 170° and 1.80 m before packs are built (Phase 3).
-
-Critical hits happen 3% of the time for 1.25× damage, for the hero and for monsters; the hero's crits show as larger gold numbers, and a monster's crit on the hero shows in amber. Physical Defense (1 for everyone, +4 while a shield is equipped) is taken off each hit after the crit, and a hit never deals less than 1; a blocked hit takes that whole amount from the guard meter instead of HP (D90). The POC's sword uses fixed damage of 14, 16 and 30 and must change to the multiples above.
+Critical hits happen 3% of the time for 1.25× damage, for the hero and for monsters; the hero's crits show as larger gold numbers, and a monster's crit on the hero shows in amber. Physical Defense (1 for everyone, +4 while a shield is equipped, so the Lancer) is taken off each hit after the crit, and a hit never deals less than 1; a blocked hit takes that whole amount from the guard meter instead of HP (D90). The POC uses fixed damage and must change to weapon-hit multiples.
 
 ### Block
 
+- **Decided:** only the Lancer can block. Fists and the Swordsman have no block and no guard meter.
 - **Decided, built:** the right mouse button raises the buckler and covers a fixed 120° arc in front, 60° on each side (D84). The hero stands still while blocking and is not knocked back.
-- **Decided, built:** blocking needs a shield in the shield slot. With fists only, or the sword alone, the button does nothing and the guard meter bar is hidden (D103).
+- **Decided, built:** blocking needs a shield in the shield slot; without one the button does nothing and the guard meter bar is hidden (D103).
 - **Decided, built:** the guard meter. A blocked hit takes its full damage (after crit and Defense) from the meter, and HP takes nothing. The meter equals max HP (a tuning multiplier, 1.0 now, lets shield tiers raise it later). It starts refilling 2 s after the hero stops blocking and is full about 4 s later.
 - **Decided, built:** emptying the meter breaks the guard: a 0.5 s stagger in which the hero cannot act, and no blocking again until the meter is back to 30%. While the meter is empty, hits go to HP.
 - **Decided:** the boss's red ground slam cannot be blocked; it goes through a raised shield and has to be dodged.
 - A blocked hit pops a small "Blocked"; a broken guard pops "Guard Break!".
 - **Decided, built:** there is no perfect block, slow motion or block counter.
-- Shield Counter is a skill, not a block bonus: it needs a shield and can be used within 1.5 s after any successful block.
 
 ### Dodge
 
-**Decided, built:** Space rolls 1.5 m in 0.32 s, followed by 0.08 s of recovery. The hero is invulnerable for the whole roll, recovery included. The roll cannot be interrupted, passes through monsters and has a 0.45 s cooldown. The cooldown is the only limit; there is no stamina and no charges.
+**Decided, built:** Space dodges. It runs on charges; there is no stamina.
+
+| Class | Dodge | Invulnerable | Recharge |
+| --- | --- | --- | --- |
+| Fists | Roll, 1.5 m in 0.40 s | The whole roll | 1 charge, 4.5 s |
+| Lancer | Backstep, about 1.4 m | The first 0.22 s | 1 charge, 1.5 s |
+| Swordsman | Roll, 1.5 m in 0.40 s | The whole roll | 2 charges, one back every 2.25 s |
+
+A roll cannot be interrupted and passes through monsters.
 
 ### Resources
 
@@ -218,11 +228,11 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 | Guard meter | 1× max HP | Refills fully in 4 s, starting 2 s after the block is lowered |
 | Potions | HP only, 10 s shared cooldown | Small, medium and large heal 10, 25 and 50 HP; bought or dropped; shrines do not refill them; a stack holds 100 |
 
-The POC uses 100 HP and has no MP, and must change to the values above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (3%), Crit Damage (1.25×), Defense (starts at 1), Magic Defense and Regeneration Rate. Movement speed stays fixed.
+The POC uses 100 HP and 30 MP, and its HP must change to the value above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (3%), Crit Damage (1.25×), Defense (starts at 1), Magic Defense and Regeneration Rate. Movement speed stays fixed.
 
 ### Targeting
 
-Aim follows the mouse on the floor plane. Aim assist keeps a 25° cone; there is no lock-on. **Built.**
+Aim is hybrid by default: WASD faces the hero and aims basic attacks, and skills go to the cursor on the floor plane. F10 cycles hybrid, WASD only and full mouse aim. Aim assist keeps a 25° cone; there is no lock-on. **Built.**
 
 ### Status effects
 
@@ -236,23 +246,23 @@ Three icons and three timers appear on the hero and on monsters. Applying an eff
 
 ### Feel
 
-Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white and throw sparks and a damage number. Finishers and crits add a camera zoom punch. Death slows time and dissolves the body into violet motes. Slash trails, sparks, rings and damage numbers use red and violet; crits are gold. **Built.**
+Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white and throw sparks and a damage number. Finishers and crits add a camera zoom punch. A monster's death pauses nothing and dissolves the body into violet motes; only the hero's own death slows time. Slash trails, sparks, rings and damage numbers use red and violet; crits are gold. **Built.**
 
-## Skills
+## Class skills
 
-The hero learns 7 skills automatically; there are no skill points and no skill tree in chapter 1. He equips any learned skill into the Q, E and R slots, so skill data stays separate from the keys. A new skill fills the first empty slot and can be swapped out of combat (D57). A skill without MP or off cooldown does nothing but shake its icon. Skills hit for a multiple of the weapon hit, so they grow with level and gear.
+Skills belong to the class; there is no skill tree and no skill points, and fists have none. A skill on cooldown or without MP does nothing. A basic-attack combo of 3 landed hits makes the next Q faster (full speed instead of 0.70×) for 1.6 s. Values are the POC's and are tuning values.
 
-| Skill | Unlock level | Damage | MP | Cooldown | What it does | Status |
+| Class | Key | Skill | Damage in the POC | MP | Cooldown | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
-| Crescent | With the sword (D83) | 2.2× the weapon hit | 9 | 3 s | A red and violet slash wave, 1.2 m wide, that flies 6 m at 14 m/s | Decided |
-| Dash | 2 | 2.6× | 10 | 5 s | A 3.6 m dash toward the aim, hitting everything on a 1.0 m wide path; invulnerable while dashing | Decided |
-| Whirlwind spin | 3 | 1.8× | 10 | 6 s | A spin that hits everything within 2.0 m of the hero | Decided |
-| Shield Counter | 4, or with the shield if later (D83) | 2× plus a 1.5 s stun | 0 | 4 s | A 0.45 s shield bash hitting a 90° cone with 1.6 m reach, usable within 1.5 s after any successful block; no perfect-block timing | Decided |
-| Ground slam | 6 (D86) | 3× plus a 40% slow for 3 s | 14 | 8 s | An area slam within 2.8 m of the hero | Decided |
-| Aggro Call | Open | none | 7 | 12 s | Pulls every monster within 10 m to attack the hero; the attack-token rule still stops a pulled pack from striking together | Decided |
-| Burst | 9 | 4× | 18 | 9 s | A 0.35 s wind-up, then a 2.6 m area blast with 9 m/s knockback | Decided |
+| Lancer | Q | Aegis Impact | 28 | 0 | 5 s | A short leap that slams the shield rim down: hits everything within 1.85 m and stuns for 1.5 s. No block needed |
+| Lancer | E | Rush | 9, 10, 13 | 0 | 5 s | Runs up to 3.6 m until he reaches an enemy, then makes three quick thrusts on it. With none, he thrusts at the end point |
+| Swordsman | Q | Crosscut | 14 and 14 | 0 | 4 s | Two crossing cuts in front, 1.42 m reach |
+| Swordsman | E | Rush | 24 | 0 | 3 s | Runs up to 3.6 m, then one wide cut through everyone in front |
+| Swordsman | R | Spin Sweep | 24 | 9 | 3 s | A full turn with both swords, 1.55 m |
 
-The POC has no skills: the three it had were removed, and these are built in Phase 3. Level 7 unlocks tier 3 gear and level 10 is the cap. Aggro Call moved off level 6 when Ground Slam took it; its new level is not decided (a proposal is level 7, renamed Bell Call).
+Aegis Impact and both Rushes cannot be interrupted, though the hero still takes damage.
+
+**Open:** whether the class skills all arrive with the class choice or unlock by level, and what levels 2 to 10 teach. The old list of seven skills (Crescent, Dash, Whirlwind spin, Shield Counter, Ground slam, Aggro Call, Burst; D57, D83) no longer applies. Level 7 unlocks tier 3 gear and level 10 is the cap.
 
 - **Decided:** no runes in chapter 1; their rules are designed later (D57).
 
@@ -293,14 +303,14 @@ Each dungeon ends in a tall masked cult figure: the Bell Warden (Tide Cave), the
 
 Boss HP is sized for a fight of about 2.5 to 4 minutes, assuming the hero attacks 45% of the time and uses skills. Gear and the healer shorten it, so play-testing sets the final values, and D86 asks for boss HP to be re-checked. The red slam takes about 30% of the hero's HP at the recommended level. Dungeon monsters give their normal kill EXP; the clear EXP is paid on the boss's death.
 
-**Decided, not built:** the Bell Warden was the Tide Cave keeper beside Shiori, who says one line after the fight (D97). Boss 3 takes the hero's sword for a short phase, and braziers are a later set piece for Boss 2 (D102).
+**Decided, not built:** the Bell Warden was the Tide Cave keeper beside Shiori, who says one line after the fight (D97). Boss 3 takes the hero's weapon for a short phase, and braziers are a later set piece for Boss 2 (D102).
 
 ### Healer companion
 
 | Property | Rule |
 | --- | --- |
 | Identity | Shiori, a shrine maiden spirit bound to the Tide Cave shrine. She is already dead, which is why she cannot die (D23) |
-| Where | Only in dungeon 1; she appears when the hero enters and gives him the shield at its shrine. The hub, the areas and dungeons 2 and 3 are solo |
+| Where | Only in dungeon 1; she appears when the hero enters. The hub, the areas and dungeons 2 and 3 are solo |
 | Behaviour | Follows the hero, cannot die, cannot be targeted and takes no commands; she has no HP bar |
 | Healing | 12% of the hero's max HP every 3 s while he is below 70% HP, plus a 40% heal on a 20 s cooldown; she also cleanses burn |
 | Design role | Potions heal only 8 to 20% of max HP and have a 10 s cooldown, so the healer stays needed |
@@ -366,7 +376,7 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 
 ### Gear and fashion
 
-- **Decided:** 10 stat slots: weapon, shield, helmet, chest, gloves, boots, necklace, two rings and a charm. Chapter 1 fills six: weapon, shield, helmet, chest, boots and one ring, with one item per slot per tier, 18 in all (D5, D61). Gloves, necklace, the second ring and the charm are defined but stay empty. Only the weapon and shield change the hero's model (the sword and buckler sockets). Tier names are Driftwood, Cedar and Shrine-Iron; bags are the Ferry Satchel, Cedar Pack and Keeper's Trunk (D62).
+- **Decided:** 10 stat slots: weapon, shield, helmet, chest, gloves, boots, necklace, two rings and a charm. Chapter 1 fills six: weapon, shield, helmet, chest, boots and one ring, with one item per slot per tier, 18 in all (D5, D61). Gloves, necklace, the second ring and the charm are defined but stay empty. Only the weapon and shield change the hero's model (the weapon and shield sockets). Tier names are Driftwood, Cedar and Shrine-Iron; bags are the Ferry Satchel, Cedar Pack and Keeper's Trunk (D62).
 - **Decided:** a separate cosmetic layer of fashion wearables with no stats, visible on the model: outfit, hat, cape, shoes and weapon skin. Chapter 1 ships four: a cape (a side quest in Area 1), a hat (one in Area 2), an outfit (Dungeon 2 boss) and a weapon skin (Dungeon 3 boss), never from random drops (D7, D59, D60).
 - **Decided:** five rarity tiers named for leaf seasons: Blank (white), Verdant (green), Amber (orange), Crimson (red) and Gilded (gold, tied to Kintsugi). Rarity sets the item colour, the tooltip frame and the number of affixes (Blank 0, Verdant 1, Amber 2, Crimson 3); it does not multiply base stats.
 - The equipment screen shows tooltips and compares an item with the one worn.
@@ -387,7 +397,7 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 
 - **Decided:** monsters drop coins, 60% of the time, by tier (2, 4 and 7 coins); quests and boss chests also pay coins. Coins are collected by walking over them (D88).
 - **Decided:** there is one coin unit, named coins.
-- **Decided:** one merchant, Old Haru at the hub, buys junk and sells potions, gear and bags (D26). Gear and potions sell for 25%, and a Checkpoint Scroll costs 15 coins. He offers no sword or shield before the hero has earned one, and no drop or chest gives one early (D64, D66).
+- **Decided:** one merchant, Old Haru at the hub, buys junk and sells potions, gear and bags (D26). Gear and potions sell for 25%, and a Checkpoint Scroll costs 15 coins. He offers no class weapon or shield before the class choice, and no drop or chest gives one early (D64, D66).
 - **Decided:** Area 1 quests give free armour for only two slots, so the shop matters (D88).
 - **Decided:** coin sinks in chapter 1 are merchant gear and potions, bag upgrades, Checkpoint Scrolls and Kintsugi mending and upgrades.
 
@@ -419,7 +429,7 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 | Element | Status | Notes |
 | --- | --- | --- |
 | HP bar, portrait, dodge pip, combo counter | Built | Drawn from code |
-| MP bar and Q, E and R icons with cooldowns | Decided, not built | Removed from the POC with the skills |
+| MP and skill cooldowns (Q, E, R) | Partly built | The arena shows them as text; the bar and icons are not built |
 | Guard meter bar | Built | A thin bar under the HP bar; amber with a 30% mark while broken |
 | Potion cooldown timer and status icons (slow, stun, burn) | Decided, not built | One timer, three icons |
 | Minimap | Decided, not built | Small, with one quest marker, from a top-down render of each area (D72). No full map screen in chapter 1 (D71) |
@@ -493,7 +503,11 @@ Everything not listed here is decided or marked as a proposal above. Most are pr
 ### Items and combat
 
 - [ ] What replaces the armour rewards of two Area 1 side quests? (OD-3, D67)
-- [ ] Aggro Call's new level and what it does. (OD-4)
+- [ ] Do the class skills arrive with the class choice or by level, and what do levels 2 to 10 teach? Does Aggro Call (OD-4) survive in either class?
+- [ ] What does Shiori give at the Tide Cave shrine, now that the shield comes with the Lancer?
+- [ ] What fills the Swordsman's shield slot, and how do shop tiers, prices and mends (18 items in all) work for two classes?
+- [ ] Damage multiples of the weapon hit for the Lancer and the Swordsman.
+- [ ] Can the hero change class after quest 2?
 - [ ] Does anything in chapter 1 inflict Burn? (OD-8)
 - [ ] What each third-mend Gilded passive does.
 

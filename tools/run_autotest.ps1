@@ -81,7 +81,7 @@ function Invoke-Pass {
     & $godot --path $project @GodotArgs 2>&1 | ForEach-Object {
         $line = "$_"
         Write-Host $line
-        if ($line -match 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading resource|Cannot open file|\[autotest\] FAIL|\[06\] FAIL') { $bad.Add($line) }
+        if ($line -match 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[autotest\] FAIL|\[06\] FAIL') { $bad.Add($line) }
     }
     $code = $LASTEXITCODE
     if ($code -eq 0 -and $bad.Count -gt 0) {

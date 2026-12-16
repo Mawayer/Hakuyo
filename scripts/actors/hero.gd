@@ -100,6 +100,8 @@ var _block_dir := Vector3.ZERO
 var _spin_mp := 0.0
 var _struck := {}
 var _felt := false
+## This cast has had its hit-stop. A killing blow gives none, so a later one that survives still can.
+var _stopped := false
 class TrialReserve:
 	var mp := MP_MAX
 
@@ -896,6 +898,7 @@ func _begin_cast(next: State) -> void:
 	_travelled = 0.0
 	_struck.clear()
 	_felt = false
+	_stopped = false
 
 
 ## Aegis Impact on one clock in source frames (60 Hz, times the cast's rate).
@@ -945,6 +948,7 @@ func _tick_counter(delta: float) -> Vector3:
 		_released = true
 		_struck.clear()
 		_felt = false
+		_stopped = false
 		var center := global_position
 		_special.land(center, flow.slam_radius)
 		Sfx.play(&"block", center)
@@ -1002,9 +1006,20 @@ func _radial(slam: bool, angle: float) -> void:
 			_special.burst(hit.contact)
 			Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		if not _felt:
-			_felt = true
-			Fx.hit_feel(hit)
 			Sfx.play(&"hit", hit.contact)
+		_feel_cast(hit)
+
+
+## Hit feel for an area strike: shake and zoom punch once per strike (a cast, or each Crosscut
+## cut), and one hit-stop, from the first target that survives it (a kill pauses nothing).
+func _feel_cast(hit: HitInfo) -> void:
+	if not _felt:
+		_felt = true
+		Fx.hit_feel(hit)
+	elif not _stopped:
+		Fx.hit_stop(hit)
+	if not hit.killed:
+		_stopped = true
 
 
 func record_skill_hit(hit: HitInfo) -> void:
@@ -1038,6 +1053,7 @@ func _try_sweep() -> bool:
 	_move_vel = Vector3.ZERO
 	_released = false
 	_felt = false
+	_stopped = false
 	_struck.clear()
 	_turn_to_cursor()
 	_cast_direction = forward() if Game.mouse_facing else aim_dir
@@ -2207,9 +2223,7 @@ func _rush_slash() -> void:
 		record_skill_hit(hit)
 		_class_sparks(hit)
 		Sfx.play(&"hit",hit.contact)
-		if not _felt:
-			Fx.hit_feel(hit)
-			_felt = true
+		_feel_cast(hit)
 
 
 func _skill_hit(e: Monster, damage: float, knock: Vector3, height: float) -> HitInfo:
@@ -2238,6 +2252,8 @@ func _draw_twin_trails(right: bool,left: bool) -> void:
 func _twin_strike(second: bool) -> void:
 	Sfx.play(&"swing_heavy" if second else &"swing")
 	_special.cross_cut(global_position,_cast_direction,second)
+	_felt = false # each of the two cuts has its own shake and hit-stop
+	_stopped = false
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
 		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.42,106.0): continue
@@ -2260,9 +2276,7 @@ func _twin_strike(second: bool) -> void:
 		e.take_hit(hit)
 		record_skill_hit(hit)
 		_class_sparks(hit)
-		if not _felt:
-			Fx.hit_feel(hit)
-			_felt = true
+		_feel_cast(hit)
 
 func _class_sparks(hit: HitInfo) -> void:
 	var color := ICE if role == Role.SWORDSMAN else Fx.COLOR_GOLD

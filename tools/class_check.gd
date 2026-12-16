@@ -163,7 +163,13 @@ func _run() -> void:
 	await _kill_checks()
 	_voice_checks()
 	_look_checks()
+	await _breath_checks()
 	_panel_checks()
+	_crossing_panel_check()
+	await _hitstop_checks()
+	await _empty_arc_checks()
+	await _cross_feel_checks()
+	_tool_checks()
 	await _cover_tests()
 	await _switch_checks()
 	TimeManager.clear_all()
@@ -565,11 +571,124 @@ func _look_checks() -> void:
 	_assert(counts[0] >= 78 and counts[0] <= 93 and counts[1] >= 78 and counts[1] <= 93,
 			"a standing monster looks around about every 7 s " + str(counts))
 
+func _breath_checks() -> void:
+	await _place(false, false, [])
+	var e := foes[0]
+	e.state = Monster.State.IDLE
+	e._standing = false
+	e._tick_look(1.0 / 60.0)
+	var tall := [1.0, 1.0]
+	var lean := [0.0, 0.0]
+	var looking := 0.0  # the most it still breathes once a look has settled
+	var look_age := 0.0
+	for i in 20 * 60:
+		e._tick_look(1.0 / 60.0)
+		var y := e.visual.scale.y
+		var z := e.visual.rotation.z
+		look_age = look_age + 1.0 / 60.0 if e._looking else 0.0
+		if look_age > 0.5:
+			looking = maxf(looking, maxf(absf(y - 1.0), absf(z)))
+		elif not e._looking:
+			tall = [minf(tall[0], y), maxf(tall[1], y)]
+			lean = [minf(lean[0], z), maxf(lean[1], z)]
+	_assert(tall[1] - tall[0] > 0.02 and lean[1] - lean[0] > 0.02, "a waiting monster breathes and sways %s %s" % [tall, lean])
+	_assert(tall[1] < 1.03 and lean[1] < 0.04 and lean[0] > -0.04, "the breathing stays small")
+	_assert(looking < 0.0001, "no breathing on top of a look-around " + str(looking))
+	e.state = Monster.State.HURT
+	for i in 60:
+		e._tick_look(1.0 / 60.0)
+	_assert(e.visual.scale.is_equal_approx(Vector3.ONE) and is_zero_approx(e.visual.rotation.z), "breathing stops when it is hit")
+	e.state = Monster.State.IDLE
+
+## One area skill on two foes, the first in the loop on 1 HP. Returns [slowest time scale, deaths].
+## `side` -1 puts the first on the left; the Spin Sweep comes from the right and needs it there.
+func _skill_stop(shield: bool, key: String, first_hp: float, second_hp: float, side: float) -> Array:
+	await _place(true, shield, [Vector3(0.35*side,0,-1.0), Vector3(-0.35*side,0,-1.0)])
+	foes[0].hp = first_hp
+	foes[1].hp = second_hp
+	TimeManager.clear_all()
+	Input.action_press(key)
+	var slowest := 1.0
+	for i in 150:
+		await get_tree().physics_frame
+		slowest = minf(slowest, Engine.time_scale)
+		if i == 2: Input.action_release(key)
+	var dead := 0
+	for i in 2:
+		if foes[i].state == Monster.State.DEAD:
+			dead += 1
+			foes[i].respawn()
+			foes[i].collision.disabled = false
+	return [slowest, dead]
+
+func _hitstop_checks() -> void:
+	for skill in [[false,"counter","Swordsman Rush"], [false,"skill_r","Spin Sweep"], [true,"crescent","Aegis Impact"], [false,"crescent","Crosscut"]]:
+		# Crosscut's first cut does 14: both foes live through it unless they start under that
+		var side := 1.0 if skill[1] == "skill_r" else -1.0
+		var r := await _skill_stop(skill[0], skill[1], 1.0, 500.0, side)
+		_assert(r[1] == 1 and r[0] < 0.5, "%s: the survivor still gets hit-stop after a kill %s" % [skill[2], r])
+		r = await _skill_stop(skill[0], skill[1], 1.0, 1.0, side)
+		_assert(r[1] == 2 and is_equal_approx(r[0], 1.0), "%s: kills alone pause nothing %s" % [skill[2], r])
+
+## A Crosscut hit out of its second cut has nothing to draw in its last frames; run_autotest.ps1
+## fails on the engine's empty-surface error.
+func _empty_arc_checks() -> void:
+	await _place(true, false, [])
+	await _tap("crescent")
+	for i in 60:
+		if h._special.mode == &"cross": break
+		await _ticks(1)
+	await _ticks(3)
+	var drew := h._special.mesh.get_surface_count() > 0
+	_hit(foes[0]) # before the second cut
+	var late := 0
+	for i in 60:
+		await _ticks(1)
+		if h._special.mode == &"cross" and h._special.age > 0.32 and h._special.mesh.get_surface_count() == 0: late += 1
+	_assert(drew and late > 0 and h._special.second_age < 0.0, "an interrupted Crosscut draws, then ends on empty frames " + str(late))
+
+## Each Crosscut cut freezes and shakes with its own values (the second is the heavier one).
+func _cross_feel_checks() -> void:
+	await _place(true, false, [Vector3(0,0,-1.0)])
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	TimeManager.clear_all()
+	rig.trauma = 0.0
+	Input.action_press("crescent")
+	var stops := [] # seconds of each new hit-stop request
+	var shakes := []
+	var last := -1
+	for i in 120:
+		await get_tree().physics_frame
+		if i == 2: Input.action_release("crescent")
+		var r: Dictionary = TimeManager._requests.get(&"hitstop", {})
+		if not r.is_empty() and r.until_us != last:
+			last = r.until_us
+			stops.append((r.until_us - Time.get_ticks_usec()) / 1000000.0)
+			shakes.append(rig.trauma / Game.tuning.shake_scale)
+	_assert(samples == {0:2} and stops.size() == 2 and stops[0] <= 0.025 and stops[1] > 0.035,
+			"Crosscut: each cut has its own hit-stop %s %s" % [samples, stops])
+	_assert(shakes.size() == 2 and shakes[0] <= 0.12 and shakes[1] > 0.2, "Crosscut: each cut has its own shake " + str(shakes))
+
+func _tool_checks() -> void:
+	Game.legacy = true
+	var legacy := not Game.class_mode()
+	Game.legacy = false
+	_assert(legacy and Game.class_mode(), "a tool can ask for the sword-and-buckler hero (stress_test.gd)")
+
 func _panel_checks() -> void:
 	var keys := []
 	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[0][1]:
 		keys.append(row[0])
 	_assert(keys.count("F10") == 1 and keys.count("Space") == 1, "H panel lists F10 and Space once each " + str(keys))
+
+func _crossing_panel_check() -> void:
+	var was := Game.crossing
+	Game.crossing = true
+	var q := ""
+	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[1][1]:
+		if row[0] == "Q": q = row[1]
+	Game.crossing = was
+	_assert(q.begins_with("Crescent"), "the Crossing's H panel calls Q Crescent: " + q)
 
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")

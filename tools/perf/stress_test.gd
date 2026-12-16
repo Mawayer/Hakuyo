@@ -1,6 +1,6 @@
 extends SceneTree
 ## Crowd stress test in the arena: the real monster AI, hit checks and toon/outline
-## materials, with the autopilot playing the hero. See docs/PERF_BUDGET.md.
+## materials, with the autopilot playing the sword-and-buckler hero. See docs/PERF_BUDGET.md.
 ##
 ##   godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summoner:1,boss:1 [--extras=maiden] [--seconds=30]
 ##
@@ -42,6 +42,8 @@ func _run() -> void:
 			_extras.assign(v.split(","))
 	var game := root.get_node("Game")
 	game.automated = true
+	game.legacy = true  # the autopilot plays the sword-and-buckler hero, as --benchmark does
+	game.mouse_facing = true  # and it aims that hero through aim_override, as there
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1920, 1080))
 	DisplayServer.window_set_position(DisplayServer.screen_get_position(DisplayServer.get_primary_screen()) + Vector2i(100, 60))

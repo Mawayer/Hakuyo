@@ -144,7 +144,13 @@ func _clip(a: float) -> float:
 	var j := floori(a * N / TAU)
 	return minf(bounds[posmod(j, N)], bounds[posmod(j + 1, N)])
 
+var _drawing := false
+
+## The surface opens on its first vertex: ending an empty one is an engine error.
 func _v(p: Vector3, c: Color, alpha: float) -> void:
+	if not _drawing:
+		surface.surface_begin(Mesh.PRIMITIVE_TRIANGLES,ink)
+		_drawing = true
 	surface.surface_set_color(Color(c, clampf(alpha, 0.0, 1.0)))
 	surface.surface_add_vertex(p)
 
@@ -341,7 +347,6 @@ func _physics_process(delta: float) -> void:
 		mode = &""
 		return
 	if draw_effects:
-		surface.surface_begin(Mesh.PRIMITIVE_TRIANGLES,ink)
 		match mode:
 			&"charge": _charge()
 			&"spin": _spin()
@@ -350,5 +355,7 @@ func _physics_process(delta: float) -> void:
 				_cross_line(age,1.0)
 				if second_age >= 0.0: _cross_line(age-second_age,-1.0)
 		_bursts()
-		surface.surface_end()
+		if _drawing:  # a late frame can have nothing left to draw
+			surface.surface_end()
+			_drawing = false
 	age += delta

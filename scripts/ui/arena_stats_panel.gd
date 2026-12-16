@@ -9,7 +9,7 @@ extends CanvasLayer
 const WIDTH := 340.0
 ## [stat, label, min, max, step, shown = value * scale, format]
 const HERO_ROWS := [
-	["sword_pause", "Sword end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
+	["sword_pause", "Blade end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
 	["fist_pause", "Fist end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
 	["fist_hits", "Fist hits", 2, 3, 1, 1.0, "%.0f"],
 	["target_cap", "Normal targets", 1, 6, 1, 1.0, "%.0f"],

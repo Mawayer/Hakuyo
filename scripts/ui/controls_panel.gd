@@ -35,7 +35,7 @@ static func groups() -> Array:
 	var title := "STATS"
 	combat.append(["I", "Equipment: sword, shield (the only gear switch)"])
 	combat.append(["E", "Jump Counter · block a hit, then slam nearby foes"])
-	combat.append(["Q", "Spin Sweep · all targets around you (sword, MP)"])
+	combat.append(["Q", "Crescent · a ranged wave (sword, MP)" if trial else "Spin Sweep · all targets around you (sword, MP)"])
 	if trial:
 		game.append(["R", "Restart"])
 		game.append(["M", "Mute sound"])

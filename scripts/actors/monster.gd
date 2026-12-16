@@ -75,6 +75,12 @@ var _hero: Hero
 const LOOK_EVERY := 7.0
 const LOOK_SPREAD := 1.0
 const LOOK_RATE := 0.75  # the clip's own turn is too quick
+## Between looks the clip holds still: the body breathes and sways about its feet instead.
+const BREATH_PERIOD := 2.4  # s; one side-to-side sway takes two
+const BREATH_STRETCH := 0.018  # share of the height
+const BREATH_SWAY := 0.022  # radians
+var _breath := 0.0  # 0 = still, 1 = full breathing
+var _breath_t := 0.0
 var looks_started := 0
 var _standing := false
 var _looking := false
@@ -84,6 +90,7 @@ var _first_look := true
 
 func _ready() -> void:
 	add_to_group("enemy")
+	_breath_t = fposmod(float(get_instance_id()) * 0.618, BREATH_PERIOD * 2.0)  # a pack doesn't breathe in step
 	_arena = get_tree().get_first_node_in_group("arena")
 	facing_yaw = deg_to_rad(spawn_yaw_deg)
 	rotation.y = facing_yaw
@@ -272,11 +279,23 @@ func _physics_process(delta: float) -> void:
 	_tick_look(delta)
 
 
+## Eases in while a standing monster waits, out as it looks around or does anything else.
+func _tick_breath(delta: float, waiting: bool) -> void:
+	if not visual.has_anims():
+		return  # the placeholder is animated by _update_pose
+	_breath = move_toward(_breath, 1.0 if waiting else 0.0, delta * 3.0)
+	_breath_t = fmod(_breath_t + delta, BREATH_PERIOD * 2.0)
+	var breath := sin(_breath_t * TAU / BREATH_PERIOD) * BREATH_STRETCH * _breath
+	visual.scale = Vector3(1.0 - breath * 0.4, 1.0 + breath, 1.0 - breath * 0.4)
+	visual.rotation.z = sin(_breath_t * PI / BREATH_PERIOD) * BREATH_SWAY * _breath
+
+
 func _tick_look(delta: float) -> void:
 	var standing := state in [State.IDLE, State.NOTICE, State.RECOVERY] \
 			or (state == State.CHASE and _move_vel.length() < 0.2)
 	if not standing or visual.tree == null:
 		_standing = false
+		_tick_breath(delta, false)
 		return
 	if not _standing:
 		_start_standing(0.25)
@@ -291,6 +310,7 @@ func _tick_look(delta: float) -> void:
 			_look_t = maxf(LOOK_EVERY - length + randf_range(-LOOK_SPREAD, LOOK_SPREAD), 0.2)
 		visual.rewind_loco(0.1)
 	visual.set_speed(LOOK_RATE if _looking else 0.0)
+	_tick_breath(delta, not _looking)
 
 
 func _start_standing(blend: float) -> void:
@@ -606,6 +626,7 @@ func respawn() -> void:
 	visual.cancel_blend()  # appear standing, not getting up from the death pose
 	_first_look = true
 	_start_standing(0.0)
+	_breath = 0.0
 	Fx.spawn_puff(spot)
 	Sfx.play(&"respawn")
 	hp_changed.emit(hp, max_hp)
