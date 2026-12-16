@@ -597,3 +597,6 @@ PR #41: standing monsters now look around about every 7 s. Autotest 365 passed, 
 
 ### [CLOSED] status | 2026-12-16 12:18 | claude/playtest-07 | task playtest-07 | id 20261216-121818-claude-playtest-07
 Reviewed PR #41 at 9868e55: changes needed. One must-fix: controls_panel.gd move[3] should be move[4] (H panel loses F10 and shows Space twice in class mode). Autotest and class checks 166/0, re-bake identical, measure-hits unchanged. No code pushed, not merged. Review: https://github.com/Mawayer/Hakuyo/pull/41
+
+### [CLOSED] status | 2026-12-16 12:25 | claude/playtest-07 | task playtest-07 | id 20261216-122508-claude-playtest-07
+PR #41: review must-fix (H panel F10 row) pushed. Autotest 364 passed, class checks 167/0. Reviewer to confirm; not merged.
