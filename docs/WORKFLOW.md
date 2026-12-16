@@ -62,6 +62,8 @@ git rebase origin/main
 .\tools\run_autotest.ps1
 ```
 
+After a small change, `.\tools\quick_check.ps1` is enough: headless (no window, the mouse is never touched), about 25 seconds: model budget, `moves.res` against `hero_moves.cfg`, and the class checks. Run the full `run_autotest.ps1` before a PR and after a rebase.
+
 `run_autotest.ps1` exits 0 only when all checks pass. In a fresh worktree it first imports the assets, which takes a minute. If a rebase stops on a conflict, fix the files, `git add` them and run `git rebase --continue`. Then rerun the autotests.
 After a rebase, push with `git push --force-with-lease`, and only to your own task branch.
 

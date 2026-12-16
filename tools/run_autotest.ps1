@@ -1,17 +1,24 @@
 <#
 .SYNOPSIS
-  Run the game's --autotest in the worktree this script lives in. Exit code 0 = all checks passed.
+  Run the tests in the worktree this script lives in. Exit code 0 = all checks passed.
+
+  -Quick: headless only (no window, the mouse is never touched), well under 2 minutes: the model
+  budget, moves.res against hero_moves.cfg, and the class checks. Run it after every change.
+  Without it, the windowed --autotest runs too (a few minutes): run that before a merge.
 
   Godot is found from $env:GODOT_PATH, then the path the .bat files use, then "godot" on PATH.
   The assets are imported first when .godot/ is missing or any asset's cache is missing (about a minute).
   The run also fails when Godot logs a script parse error or a failed resource load, even if it exits 0.
-  The autotest opens a game window; don't touch it until it closes.
+  The full run's --autotest opens a game window; don't touch it until it closes.
 
 .EXAMPLE
   .\tools\run_autotest.ps1
+  .\tools\run_autotest.ps1 -Quick
   .\tools\run_autotest.ps1 -ExtraArgs '--resolution','1920x1080'
 #>
 param(
+    # Headless checks only.
+    [switch]$Quick,
     # Godot options placed before "--" (for example --resolution 1920x1080).
     [string[]]$ExtraArgs = @()
 )
@@ -68,10 +75,9 @@ if ($stale) {
     if ($stale) { Write-Host "[autotest] FAIL: still stale after import ($stale)."; exit 3 }
 }
 
-Write-Host "[autotest] $godot --path $project $ExtraArgs -- --autotest"
-# Two passes, one after the other: the sword-and-buckler hero (--autotest), then the arena's test
-# classes (--class-check). Godot exits 0 even when a script fails to parse or a resource fails to
-# load, so the output is scanned too: those lines fail the run.
+# Fastest first, all headless but the last: model budget, moves.res, the arena's classes
+# (--class-check), then, without -Quick, the windowed --autotest. Godot exits 0 even when a script
+# fails to parse or a resource fails to load, so the output is scanned too: those lines fail the run.
 function Invoke-Pass {
     param([string]$Label, [string[]]$GodotArgs)
     Write-Host "[autotest] $Label pass: $godot --path $project $GodotArgs"
@@ -81,7 +87,7 @@ function Invoke-Pass {
     & $godot --path $project @GodotArgs 2>&1 | ForEach-Object {
         $line = "$_"
         Write-Host $line
-        if ($line -match 'SCRIPT ERROR|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[autotest\] FAIL|\[06\] FAIL') { $bad.Add($line) }
+        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[autotest\] FAIL|\[06\] FAIL') { $bad.Add($line) }
     }
     $code = $LASTEXITCODE
     if ($code -eq 0 -and $bad.Count -gt 0) {
@@ -92,9 +98,17 @@ function Invoke-Pass {
     return $code
 }
 
-$code = Invoke-Pass -Label 'game' -GodotArgs ($ExtraArgs + @('--', '--autotest'))
-$classCode = Invoke-Pass -Label 'class' -GodotArgs ($ExtraArgs + @('--fixed-fps', '60', '--', '--class-check'))
-if ($code -eq 0) { $code = $classCode }
+$passes = [ordered]@{
+    models = @('--headless', '-s', 'tools/perf/model_report.gd')
+    moves  = @('--headless', '--', '--bake-moves', '--check-only')
+    class  = @('--headless', '--fixed-fps', '60', '--', '--class-check')
+}
+if (-not $Quick) { $passes['game'] = $ExtraArgs + @('--', '--autotest') }
+$code = 0
+foreach ($label in $passes.Keys) {
+    $passCode = Invoke-Pass -Label $label -GodotArgs $passes[$label]
+    if ($code -eq 0) { $code = $passCode }
+}
 if ($code -eq 0) { Write-Host '[autotest] PASS: all checks passed.' }
 else { Write-Host "[autotest] FAIL: exit code $code. Read the output above." }
 exit $code
