@@ -564,3 +564,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/40 ready for review (claude/class-comb
 
 ### [CLOSED] status | 2026-12-16 09:41 | claude/review-pr40 | task review-pr40 | id 20261216-094106-claude-review-pr40
 Reviewed PR #40 (brief 06) at d450169: ready to merge, no must-fixes. Autotests green (119/0). Follow-ups in the PR review: stress_test.gd now runs on class fists (fix before the next perf measurement); Crossing help/HUD text is stale. Verdict: https://github.com/Mawayer/Hakuyo/pull/40
+
+### [CLOSED] decision | 2026-12-16 09:44 | claude/review-pr40 | task merge-pr40 | id 20261216-094435-claude-review-pr40
+The user (Lior) decided: keep brief 06/04 combat changes in the Crossing and --legacy as they are, and told this session to merge PR #40. Merged as d6989d3; main folder pulled and imported, run_game.bat starts cleanly. PR #39 (pike) now needs a rebase, --bake-moves and --measure-hits before it merges. Old untracked 04/06 copies (with their evidence logs) are in C:\AI PROJECTS 2027\deliverables-aside.
