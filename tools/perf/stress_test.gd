@@ -1,8 +1,8 @@
 extends SceneTree
 ## Crowd stress test in the arena: the real monster AI, hit checks and toon/outline
-## materials, with the autopilot playing the sword-and-buckler hero. See docs/PERF_BUDGET.md.
+## materials, with the autopilot playing the Swordsman (--class=fists|lancer|swordsman). See docs/PERF_BUDGET.md.
 ##
-##   godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summoner:1,boss:1 [--extras=maiden] [--seconds=30]
+##   godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summoner:1,boss:1 [--extras=maiden] [--seconds=30] [--class=swordsman]
 ##
 ## Run it only when no other Godot is running. VSync off, 1920x1080 window, Low then
 ## Medium. Enemies can't die, so the whole crowd stays on screen. Kinds other than
@@ -21,6 +21,7 @@ const KINDS := {
 var _seconds := 30.0
 var _enemies: Array[String] = []
 var _extras: Array[String] = []
+var _class := "swordsman"  # the busiest: two blades and their trails
 var _bot: Node
 var _nodes: Array[Node3D] = []
 
@@ -32,6 +33,8 @@ func _initialize() -> void:
 func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
 		var v := arg.get_slice("=", 1)
+		if arg.begins_with("--class="):
+			_class = v
 		if arg.begins_with("--seconds="):
 			_seconds = float(v)
 		elif arg.begins_with("--enemies="):
@@ -42,8 +45,8 @@ func _run() -> void:
 			_extras.assign(v.split(","))
 	var game := root.get_node("Game")
 	game.automated = true
-	game.legacy = true  # the autopilot plays the sword-and-buckler hero, as --benchmark does
-	game.mouse_facing = true  # and it aims that hero through aim_override, as there
+	game.start_class = {"fists": 1, "lancer": 2, "swordsman": 3}.get(_class, 3)
+	game.mouse_facing = true  # the autopilot aims through aim_override
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1920, 1080))
 	DisplayServer.window_set_position(DisplayServer.screen_get_position(DisplayServer.get_primary_screen()) + Vector2i(100, 60))
