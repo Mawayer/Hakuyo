@@ -717,3 +717,6 @@ The user told Claude to merge PR #47 with a merge commit (main is 52e9f6b). Main
 
 ### [CLOSED] status | 2026-12-16 18:09 | master | task master | id 20261216-180906-master
 PR 47 merged. PR 48 fixed per review (core 207/0) and retargeted to main; PR 49 updated, CI green. Starting claude/class-names (display names only) off main. Godot is free.
+
+### [CLOSED] status | 2026-12-16 18:13 | master | task master | id 20261216-181352-master
+Ready for review by another session: PR 48 (fixed, on main), PR 49 (updated, CI green; merge after 48), PR 50 (new display names Wanderer/Guardian/Duelist). Not merged. Godot is free.
