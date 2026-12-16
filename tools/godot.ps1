@@ -23,8 +23,8 @@ $code = 1
 try {
     Update-SeededImport -Godot $godot -Project $project
     $global:LASTEXITCODE = 1
-    # piped, so PowerShell waits even for the non-console Godot
-    & $godot --path $project @args | Out-Host
+    # piped, so PowerShell waits even for the non-console Godot, and the output can still be redirected
+    & $godot --path $project @args | Write-Output
     $code = $LASTEXITCODE
 }
 finally { Exit-GodotLock $lock }
