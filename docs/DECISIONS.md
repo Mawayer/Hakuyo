@@ -1,0 +1,21 @@
+# Decisions
+
+One place to look up what has been decided. Add new entries at the bottom, numbered on from the last one. Never rewrite an old entry: a later one replaces it and says so.
+
+- Only Lior decides open design questions. Each entry says who decided: **Lior**, or **Claude recommendation** (Lior can overrule it).
+- The PR that applies a decision adds its entry.
+- The design doc says how the game works now; this file says what was decided and when.
+
+## D1 to D103 (Dec 13 and 14)
+
+In [`AntigravityInbox/04_decisions.md`](../AntigravityInbox/04_decisions.md), with the reasons for D14 to D80 in [`09_open_questions_settled.md`](../AntigravityInbox/09_open_questions_settled.md). D14 to D80 and D83 are Claude recommendations; the others are Lior's.
+
+Decisions made between D103 and D104 were not numbered. They are the **Decided** lines of [the design doc](Hakuyo-game-design.md) (the Guardian and Duelist classes among them).
+
+## D104 and on
+
+| # | Date | By | Decision |
+| --- | --- | --- | --- |
+| D104 | Dec 16 | Lior | Playtest notes: every basic attack is an area attack; the Guardian's guard is planted and turns with the cursor; rolls and the Step Back are invincible and pass through monsters; Breakthrough takes damage without stagger; a block makes the next Shieldquake faster, and without a block or combo it is slower; the Duelist's combo halves Twin Cross's cooldown. |
+| D105 | Dec 16 | Lior | The Duelist's combat run swings its arms (Astra brief 09, option B). |
+| D106 | Dec 16 | Lior | Names on screen: Wanderer (Fist Combo); Guardian (Guardian's Pike, Kite Shield; Thrust, Guard, Step Back, Shieldquake, Breakthrough); Duelist (Twin Blades; Blade Combo, Dash, Twin Cross, Passing Cut, Blade Spiral). Code ids keep the older words. |

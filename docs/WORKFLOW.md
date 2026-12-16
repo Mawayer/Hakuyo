@@ -11,6 +11,8 @@ The rules are in `AGENTS.md`; this page is the commands. All commands are PowerS
 This fetches `origin/main` and creates branch `claude/hit-stop` with its own worktree at `C:\AI PROJECTS 2027\Hakuyo-wt\hit-stop`. Open that folder in a new Claude Code session, or pass the path to the agent.
 For other kinds of work, use `-Agent fix`, `-Agent chore` or `-Agent antigravity`.
 
+The new worktree starts with a copy of the main folder's import cache (`.godot/`); the first Godot run there imports only what differs.
+
 To see who is working on what:
 
 ```powershell
@@ -64,6 +66,13 @@ git rebase origin/main
 
 After a small change, `.\tools\quick_check.ps1` is enough: headless (no window, the mouse is never touched), about 30 seconds: model budget, `moves.res` against `hero_moves.cfg`, the class checks and the core checks. Run the full `run_autotest.ps1` before a PR and after a rebase.
 
+**One Godot at a time.** `run_autotest.ps1`, `quick_check.ps1` and the `.bat` files take one shared lock (`Hakuyo-wt\.godot.lock`) and wait while another run, or any Godot started another way, is up (20 minutes, or `$env:HAKUYO_GODOT_WAIT` seconds). For any other direct run use the wrapper, quoting Godot's `--`:
+
+```powershell
+.\tools\godot.ps1 '--' --measure-hits
+.\tools\godot.ps1 -s tools/perf/stress_test.gd
+```
+
 `run_autotest.ps1` exits 0 only when all checks pass. In a fresh worktree it first imports the assets, which takes a minute. If a rebase stops on a conflict, fix the files, `git add` them and run `git rebase --continue`. Then rerun the autotests.
 After a rebase, push with `git push --force-with-lease`, and only to your own task branch.
 
@@ -106,12 +115,18 @@ Never push to `main` or `master` directly.
 ## 6. Clean up
 
 ```powershell
-git worktree remove "C:\AI PROJECTS 2027\Hakuyo-wt\hit-stop"
-git branch -D claude/hit-stop
-git fetch --prune
+.\tools\cleanup_merged.ps1            # list merged worktrees and branches; removes nothing
+.\tools\cleanup_merged.ps1 -Remove    # remove that list, after the user has seen it
 ```
 
-Use `-D` only after the PR shows as merged. A squash merge makes git think the branch is unmerged.
+It counts a branch as merged only when a merged PR covers everything on it, keeps folders with uncommitted files, and reports (never removes) what is still in `Deliverables/`.
+
+Old agent notes can be moved out of the live file in the same way:
+
+```powershell
+.\tools\note.ps1 -Archive             # list closed entries older than 7 days (-Days to change)
+.\tools\note.ps1 -Archive -Apply      # move them to AGENT_NOTES_ARCHIVE_<month>.md
+```
 
 ## Antigravity
 
