@@ -165,6 +165,7 @@ func _run() -> void:
 	_look_checks()
 	await _breath_checks()
 	_panel_checks()
+	_crossing_panel_check()
 	await _hitstop_checks()
 	await _empty_arc_checks()
 	await _cross_feel_checks()
@@ -679,6 +680,15 @@ func _panel_checks() -> void:
 	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[0][1]:
 		keys.append(row[0])
 	_assert(keys.count("F10") == 1 and keys.count("Space") == 1, "H panel lists F10 and Space once each " + str(keys))
+
+func _crossing_panel_check() -> void:
+	var was := Game.crossing
+	Game.crossing = true
+	var q := ""
+	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[1][1]:
+		if row[0] == "Q": q = row[1]
+	Game.crossing = was
+	_assert(q.begins_with("Crescent"), "the Crossing's H panel calls Q Crescent: " + q)
 
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")

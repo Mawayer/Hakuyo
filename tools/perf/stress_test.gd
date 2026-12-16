@@ -43,6 +43,7 @@ func _run() -> void:
 	var game := root.get_node("Game")
 	game.automated = true
 	game.legacy = true  # the autopilot plays the sword-and-buckler hero, as --benchmark does
+	game.mouse_facing = true  # and it aims that hero through aim_override, as there
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(Vector2i(1920, 1080))
 	DisplayServer.window_set_position(DisplayServer.screen_get_position(DisplayServer.get_primary_screen()) + Vector2i(100, 60))
