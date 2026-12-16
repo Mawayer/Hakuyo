@@ -26,7 +26,8 @@ if not defined GODOT_EXE (
 )
 
 echo [ChibiValley] Opening the editor: "%GODOT_EXE%"
-"%GODOT_EXE%" --editor --path "%PROJECT_DIR%" %*
+set "GODOT_PATH=%GODOT_EXE%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\godot.ps1" --editor %*
 set "EXIT_CODE=%ERRORLEVEL%"
 if not "%EXIT_CODE%"=="0" (
     echo.

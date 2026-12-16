@@ -36,7 +36,8 @@ if not defined GODOT_EXE (
 )
 
 echo [ChibiValley] Starting: "%GODOT_EXE%"
-"%GODOT_EXE%" --path "%PROJECT_DIR%" %*
+set "GODOT_PATH=%GODOT_EXE%"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\godot.ps1" %*
 set "EXIT_CODE=%ERRORLEVEL%"
 
 if not "%EXIT_CODE%"=="0" (

@@ -28,15 +28,8 @@ param(
 $ErrorActionPreference = 'Continue'
 $project = Split-Path $PSScriptRoot -Parent
 
-$candidates = @(
-    $env:GODOT_PATH,
-    'C:\Users\lioro\OneDrive\Desktop\Godot_v4.8-stable\Godot_v4.8-stable_win64_console.exe'
-) | Where-Object { $_ -and (Test-Path $_ -PathType Leaf) }
-$godot = $candidates | Select-Object -First 1
-if (-not $godot) {
-    $cmd = Get-Command godot -ErrorAction SilentlyContinue
-    if ($cmd) { $godot = $cmd.Source }
-}
+. (Join-Path $PSScriptRoot 'godot_lock.ps1')
+$godot = Get-GodotPath
 if (-not $godot) {
     Write-Error 'Godot 4.8 not found. Set $env:GODOT_PATH to the Godot console .exe.'
     exit 2
@@ -67,6 +60,11 @@ function Test-ImportCurrent {
     return $null
 }
 
+# One Godot at a time: held until the last pass ends.
+try { $lock = Enter-GodotLock -Project $project -What 'run_autotest.ps1' }
+catch { Write-Host "[autotest] FAIL: $_"; exit 6 }
+try {
+Update-SeededImport -Godot $godot -Project $project
 $stale = Test-ImportCurrent -Root $project
 if ($stale) {
     Write-Host "[autotest] Import cache is stale ($stale): importing assets..."
@@ -123,3 +121,5 @@ foreach ($label in $passes.Keys) {
 if ($code -eq 0) { Write-Host '[autotest] PASS: all checks passed.' }
 else { Write-Host "[autotest] FAIL: exit code $code. Read the output above." }
 exit $code
+}
+finally { Exit-GodotLock $lock }
