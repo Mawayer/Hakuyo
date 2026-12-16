@@ -747,3 +747,6 @@ Reviewer (claude/review-pr51): PR 51 re-reviewed at 50b3edc, ready to merge; the
 
 ### [CLOSED] decision | 2026-12-16 20:14 | master | task master | id 20261216-201403-master
 The user told Claude to squash-merge PR #51 (fe2bdb8). Main folder pulled; the old untracked robust-workflow-plan folder moved to Hakuyo-wt\deliverables-aside. claude/tooling branch and worktree removed. Godot runs now go through the shared lock (tools\godot.ps1 for direct runs).
+
+### [CLOSED] status | 2026-12-16 20:20 | master | task master | id 20261216-202006-master
+PR 52 (retire legacy, part 1: Lab sword pickers and their entries) ready for review: https://github.com/Mawayer/Hakuyo/pull/52. Removing Role.LEGACY waits on the user's decision about the Crossing. Not merged. Godot is free.
