@@ -137,7 +137,6 @@ Press **F1** while playing. A panel opens on the right; the monster waits (passi
 
 **Combat tab**
 - **Sliders**: sword attack speed, punch speed, combat stance time.
-- **Sword hit 1 / 2 / 3**: any `sw_` entry: `sw_cut1`, `sw_cut2`, `sw_cut3` (the hand-made cuts, default), and the earlier Meshy ones `sw_tri1`, `sw_tri2`, `sw_tri3` (the three cuts of the triple combo), `sw_across`, `sw_backcut`, `sw_overhead` (custom cuts), `sw_chop`.
 - **Combat idle**: the idle while the sword is drawn (`combat_idle` default; `idle_stance` is the old Meshy one).
 - **Block clip**: `shield_block` (hand-made, default), `block5`, `block3`, `block_parry`, `block_guard` (the old one). Each has a hold frame in `block_clips` in `assets.cfg`.
 
@@ -175,7 +174,6 @@ Measured (blade tip from the hero's centre, before the lunge):
 | sw_cut1 (sword hit 1) | 0.150-0.267 | 0.78 m | flat forehand cut, right to left (143 degrees), belly/chest height |
 | sw_cut2 (sword hit 2) | 0.167-0.283 | 0.79 m | backhand return cut, left to right (114 degrees), a little lower |
 | sw_cut3 (finisher) | 0.217-0.333 | 0.79 m | leaping cleave (70 degrees) in front, with a step in |
-| sw_tri1-3 / sw_overhead / sw_across / sw_backcut / sw_chop | see `assets.cfg` | 0.54-0.80 m | earlier Meshy cuts, still in the Lab |
 | punch1 / punch_left | 0.175-0.267 / 0.042-0.133 | 0.45 / 0.45 m | right straight / left jab (hand-made), the fists' first two punches |
 | punch_rise | 0.158-0.233 | 0.41 m | rising right uppercut (hand-made), the third punch |
 | punch2 / punch3 | 0.433-0.542 / 1.042-1.250 | 0.47 m | the model's own punches, no longer in the combo |

@@ -33,12 +33,7 @@ const COMBAT_SLIDERS := [
 	["attack_speed_unarmed", "Punch speed", 0.5, 1.6, 0.01, "%.2f"],
 	["combat_stance_time", "Combat stance (s)", 1.0, 10.0, 0.1, "%.1f"],
 ]
-## "sword_combo:N" = entry N of the sword combo (the sw_* clip entries in assets.cfg).
-## Clip-entry pickers list logical entries ("@sw_"), the others raw clips in hero.glb.
 const COMBAT_PICKERS := [
-	["sword_combo:0", "Sword hit 1", "@sw_"],
-	["sword_combo:1", "Sword hit 2", "@sw_"],
-	["sword_combo:2", "Sword hit 3 (finisher)", "@sw_"],
 	["hero_combat_idle_clip", "Combat idle (sword drawn)", "idle"],
 	["hero_block_clip", "Block clip", "@block_clips"],
 ]
@@ -63,30 +58,10 @@ func _ready() -> void:
 	for row in SLIDERS:
 		_start_values[row[0]] = Game.tuning.get(row[0])
 	for row in PICKERS + COMBAT_PICKERS:
-		_start_values[row[0]] = _tget(row[0])
+		_start_values[row[0]] = Game.tuning.get(row[0])
 	for row in COMBAT_SLIDERS:
 		_start_values[row[0]] = Game.tuning.get(row[0])
 	_build.call_deferred()
-
-
-## Tuning value, including "sword_combo:N" entries.
-func _tget(prop: String) -> Variant:
-	if prop.begins_with("sword_combo:"):
-		var sc := Game.tuning.sword_combo
-		var i := int(prop.get_slice(":", 1))
-		return sc[i] if i < sc.size() else ""
-	return Game.tuning.get(prop)
-
-
-func _put(prop: String, value: Variant) -> void:
-	if prop.begins_with("sword_combo:"):
-		var sc := Game.tuning.sword_combo.duplicate()
-		while sc.size() < 3:
-			sc.append("sw_tri1")
-		sc[int(prop.get_slice(":", 1))] = String(value)
-		Game.tuning.sword_combo = sc
-		return
-	Game.tuning.set(prop, value)
 
 
 func toggle() -> void:
@@ -140,7 +115,7 @@ func _build() -> void:
 	combat_tab.name = "Combat"
 	combat_tab.add_theme_constant_override("separation", 6)
 	tabs.add_child(combat_tab)
-	combat_tab.add_child(_label("Click outside the panel to swing at nothing (the monster waits). Sword hits list every sw_ entry in assets.cfg.", 14,
+	combat_tab.add_child(_label("Click outside the panel to swing at nothing (the monster waits).", 14,
 			Color(0.85, 0.8, 0.9), true))
 	for row in COMBAT_SLIDERS:
 		combat_tab.add_child(_slider_row(row))
@@ -211,12 +186,6 @@ func _picker_row(row: Array) -> Control:
 		raw_clips = row[0] != "attack_set"
 	elif String(row[2]) == "@block_clips":
 		items = (AssetConfig.get_value("hero", "block_clips", {}) as Dictionary).keys()
-	elif String(row[2]).begins_with("@"):
-		raw_clips = false
-		var table: Dictionary = AssetConfig.get_value("hero", "clips", {})
-		for k in table:
-			if String(k).begins_with(String(row[2]).substr(1)):
-				items.append(k)
 	elif hero:
 		for n in hero.visual.animation_names():
 			if n.begins_with(row[2]) or (row[0] == "hero_combat_idle_clip" and n == "combat_idle"):
@@ -225,7 +194,7 @@ func _picker_row(row: Array) -> Control:
 		if not raw_clips or hero == null or hero.visual.anim_player == null or hero.visual.anim_player.has_animation(it):
 			ob.add_item(it)
 	ob.item_selected.connect(func(i: int) -> void:
-		_put(row[0], ob.get_item_text(i))
+		Game.tuning.set(row[0], ob.get_item_text(i))
 		if hero:
 			hero.apply_anim_choices())
 	v.add_child(ob)
@@ -258,7 +227,7 @@ func _sync_from_tuning() -> void:
 	for prop in _pickers:
 		var ob: OptionButton = _pickers[prop]
 		for i in ob.item_count:
-			if ob.get_item_text(i) == String(_tget(prop)):
+			if ob.get_item_text(i) == String(Game.tuning.get(prop)):
 				ob.select(i)
 
 
@@ -306,7 +275,6 @@ func values_text() -> String:
 	for row in PICKERS:
 		lines.append("%s = \"%s\"" % [row[0], Game.tuning.get(row[0])])
 	lines.append("attack_set = \"%s\"" % Game.tuning.attack_set)
-	lines.append("sword_combo = %s" % JSON.stringify(Array(Game.tuning.sword_combo)))
 	lines.append("hero_combat_idle_clip = \"%s\"" % Game.tuning.hero_combat_idle_clip)
 	lines.append("hero_block_clip = \"%s\"" % Game.tuning.hero_block_clip)
 	return "\n".join(lines)
@@ -330,7 +298,7 @@ func _save() -> void:
 
 func _reset() -> void:
 	for prop in _start_values:
-		_put(prop, _start_values[prop])
+		Game.tuning.set(prop, _start_values[prop])
 	_sync_from_tuning()
 	hero.apply_anim_choices()
 	_flash_status("Reset to the starting values.")

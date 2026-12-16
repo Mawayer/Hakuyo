@@ -70,7 +70,7 @@ extends Resource
 ## punch with the sword still equipped; equipping the sword on the I screen sets "sword" again.
 @export var attack_set := "sword"
 ## The sword combo: three clip entries from the hero's clips table in assets.cfg
-## (the Movement Lab lists every sword_* entry). Each entry gives start / impact / end
+## (only the sword-and-buckler hero uses it). Each entry gives start / impact / end
 ## times in clip seconds; the swing's timing comes from the clip at this playback speed.
 @export var sword_combo := PackedStringArray(["sw_cut1", "sw_cut2", "sw_cut3"])
 @export var attack_speed_sword := 1.0

@@ -1470,7 +1470,7 @@ func combo_entries() -> PackedStringArray:
 			return PackedStringArray(u.slice(0, 2))
 		return PackedStringArray(u) if u.size() in [2, 3] else PackedStringArray(["punch1", "punch_left"])
 	var sc := Game.tuning.sword_combo
-	return sc if sc.size() == 3 else PackedStringArray(["sw_tri1", "sw_tri2", "sw_overhead"])
+	return sc if sc.size() == 3 else PackedStringArray(["sw_cut1", "sw_cut2", "sw_cut3"])
 
 
 func _slash_clip(i: int) -> StringName:
