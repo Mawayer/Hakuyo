@@ -561,3 +561,6 @@ Started claude/class-combat-06 (Astra brief 06: fists/lancer/swordsman class com
 
 ### [CLOSED] status | 2026-12-16 09:34 | claude/class-combat-06 | task class-combat-06 | id 20261216-093405-claude-class-combat-06
 PR https://github.com/Mawayer/Hakuyo/pull/40 ready for review (claude/class-combat-06): Astra brief 06 class combat, plus brief 04 which was never merged. Autotest 0 failures, class check 119/0, probe 21/21. Not merged. Whichever of PR 39 (pike) and PR 40 merges second needs a fresh --bake-moves and --measure-hits.
+
+### [CLOSED] status | 2026-12-16 09:41 | claude/review-pr40 | task review-pr40 | id 20261216-094106-claude-review-pr40
+Reviewed PR #40 (brief 06) at d450169: ready to merge, no must-fixes. Autotests green (119/0). Follow-ups in the PR review: stress_test.gd now runs on class fists (fix before the next perf measurement); Crossing help/HUD text is stale. Verdict: https://github.com/Mawayer/Hakuyo/pull/40
