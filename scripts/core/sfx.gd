@@ -14,6 +14,10 @@ const EVENTS := [
 ## Per-event volume trims (dB).
 const VOLUME := {"monster_windup": -6.0, "dash": -4.0, "swing": -3.0}
 
+## The hero's and monsters' cries: muted until F3 "Voices" is ticked (until the game closes).
+const VOICES := ["hurt", "hero_death", "monster_windup", "monster_death"]
+
+var voices_on := false
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -45,6 +49,8 @@ func play(event: StringName, _at := Vector3.ZERO, volume_db := 0.0, pitch_var :=
 		if not _warned.has(event):
 			_warned[event] = true
 			push_warning("[Sfx] no sound for '%s' (expected %s%s.wav)" % [event, DIR, event])
+		return
+	if not voices_on and String(event) in VOICES:
 		return
 	var p := _players[_next]
 	_next = (_next + 1) % POOL

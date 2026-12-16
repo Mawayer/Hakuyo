@@ -148,7 +148,7 @@ func _run() -> void:
 		# the weapon in the hand while baking (blade line, clearance checks): weapon="prop_pike"
 		if vis.set_weapon(StringName(cfg.get_value(section, "weapon", "prop_sword"))):
 			_measure_blade()
-		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop, anim_name == "counter"))
+		lib.add_animation(StringName(anim_name), _bake(keys, cfg.get_value(section, "feet", []), loop, anim_name in ["counter", "knight_aegis"]))
 		_resting = false
 		_fixed_grip = 0.0
 		print("[bake] %s: %d keys, %.2f s" % [anim_name, keys.size(), float(keys[-1].t)])
@@ -654,6 +654,8 @@ func _check_clear(t: float) -> void:
 			_clear_min(side+"-face",Hitbox.seg_seg_dist(a,b,hc,hc)-hr,t)
 			_clear_min("tip-floor",b.y,t)
 		return
+	if vis.weapon_section == &"prop_pike":
+		_check_butt(t)
 	if bw.size() == 2:
 		_clear_min("blade-head", Hitbox.seg_seg_dist(bw[0], bw[1], hc, hc) - hr, t)
 		_clear_min("blade-body", Hitbox.seg_seg_dist(bw[0], bw[1], hips, chest) - TORSO_R, t)
@@ -666,13 +668,89 @@ func _check_clear(t: float) -> void:
 		_clear_min("shield-body", Hitbox.seg_seg_dist(sd[0], sd[0], hips, chest) - TORSO_R, t)
 
 
+## The pike's rear shaft (grip to butt end) against the body as it is skinned in this pose:
+## every frame, the triangles it cuts through (the fist and forearm that hold it left out).
+## A capsule around the legs would miss the coat.
+var _body := []  # [vertices, indices, per vertex [bone, weight]...] per skinned mesh, once
+
+
+func _load_body() -> void:
+	for mi: MeshInstance3D in vis.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or mi.mesh == null:
+			continue
+		var binds := []
+		for b in mi.skin.get_bind_count():
+			var idx := mi.skin.get_bind_bone(b)
+			if idx < 0:
+				idx = sk.find_bone(mi.skin.get_bind_name(b))
+			binds.append([idx, mi.skin.get_bind_pose(b)])
+		for surface in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(surface)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			_body.append([verts, arr[Mesh.ARRAY_INDEX], arr[Mesh.ARRAY_BONES], arr[Mesh.ARRAY_WEIGHTS], binds])
+
+
+func _check_butt(t: float) -> void:
+	if _body.is_empty():
+		_load_body()
+	var holder := vis.weapon_holder
+	var axis := (vis.blade_tip_local - vis.blade_base_local).normalized()
+	var box := vis._local_aabb(vis.weapon_prop, holder)
+	var back := 0.0
+	for i in 8:
+		back = minf(back, (box.get_endpoint(i) - vis.blade_base_local).dot(axis))
+	var hand := _g(bone["RightHand"])
+	var butt: Vector3 = hand * holder.transform * (vis.blade_base_local + axis * back)
+	# start a hand's width behind the grip (skeleton space)
+	var near := hand.origin.move_toward(butt, 0.07 / absf(sk.global_basis.get_scale().x))
+	var skip := [bone["RightHand"], bone["RightForeArm"]]
+	var cuts := 0
+	for m: Array in _body:
+		var verts: PackedVector3Array = m[0]
+		var index: PackedInt32Array = m[1]
+		var bones_of: PackedInt32Array = m[2]
+		var weights: PackedFloat32Array = m[3]
+		var binds: Array = m[4]
+		var per := bones_of.size() / verts.size()
+		var mats := []
+		for b: Array in binds:
+			mats.append(sk.get_bone_global_pose(b[0]) * (b[1] as Transform3D))
+		var posed := PackedVector3Array()
+		posed.resize(verts.size())
+		var held := PackedByteArray()
+		held.resize(verts.size())
+		for v in verts.size():
+			var p := Vector3.ZERO
+			var mine := 0.0
+			for k in per:
+				var w := weights[v * per + k]
+				if w > 0.0:
+					var b := bones_of[v * per + k]
+					p += (mats[b] as Transform3D) * verts[v] * w
+					if (binds[b] as Array)[0] in skip:
+						mine += w
+			posed[v] = p
+			held[v] = 1 if mine > 0.4 else 0
+		for f in range(0, index.size(), 3):
+			var a := index[f]
+			var b := index[f + 1]
+			var d := index[f + 2]
+			if held[a] or held[b] or held[d]:
+				continue
+			if Geometry3D.segment_intersects_triangle(near, butt, posed[a], posed[b], posed[d]) != null:
+				cuts += 1
+	_clear_min("butt-body cuts", -float(cuts), t)
+
+
 func _clear_report(anim_name: String) -> void:
 	var parts := []
-	for k in ["LeftHand-face","RightHand-face","tip-floor","sword-shield", "arm-shield", "blade-head", "blade-body", "shield-head", "shield-body",
+	for k in ["butt-body cuts", "LeftHand-face","RightHand-face","tip-floor","sword-shield", "arm-shield", "blade-head", "blade-body", "shield-head", "shield-body",
 			"lefthand-head", "righthand-head", "buckler-head", "shield-disc-head"]:
 		if _clear.has(k):
 			parts.append("%s %+.3f@%.3f" % [k, _clear[k][0], _clear[k][1]])
 	print("[bake] clear %s: %s" % [anim_name, "  ".join(parts)])
+	if _clear.has("butt-body cuts") and float(_clear["butt-body cuts"][0]) < 0.0:
+		print("[bake] WARNING %s: the pike's rear shaft cuts %d body triangles at t%.3f" % [anim_name, -int(_clear["butt-body cuts"][0]), _clear["butt-body cuts"][1]])
 	for k in ["sword-shield", "arm-shield"]:
 		if _clear.has(k) and float(_clear[k][0]) < SHIELD_GAP:
 			print("[bake] WARNING %s: %s gap %.3f m at t%.3f (under %.2f)" % [anim_name, k, _clear[k][0], _clear[k][1], SHIELD_GAP])
@@ -851,7 +929,7 @@ func _check_hands(t: float) -> void:
 		_clear_min("shield-disc-head", Hitbox.point_disc_dist(hc, sd[0], sd[1], sd[2]) - hr, t)
 
 
-func _shield_probe(f: int) -> void:
+func _shield_probe(f: float) -> void:
 	var holder := vis._shield_holder
 	var xf := sk.global_transform * sk.get_bone_global_pose(vis._shield_bone) * holder.transform
 	var low := Vector3.UP * 10.0
@@ -904,6 +982,10 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := fa
 				var idx: int = bone[n]
 				if not arm_keys.has(idx): arm_keys[idx] = []
 				arm_keys[idx].append(sk.get_bone_pose_rotation(idx))
+		# The Rush follow-ups' thrust and slash peaks must survive smoothing (brief 07 QA).
+		var pinned := {}
+		if _baking in ["knight_impact","twin_impact"]:
+			for key in keys: pinned[roundi(float(key.t) * FPS)] = true
 		for idx in arm_keys:
 			var rotations: Array[Quaternion] = []
 			var j := 0
@@ -915,7 +997,8 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := fa
 			for pass_id in (12 if _baking in ["twin_rush","twin_impact"] else 6 if _baking in ["twin_cut2","twin_cut3","twin_riposte","twin_dodge"] else 3):
 				var prior := rotations.duplicate()
 				for f in range(1,frames):
-					rotations[f] = prior[f].slerp(prior[f-1].slerp(prior[f+1],0.5),0.46)
+					if not pinned.has(f): # keep the authored peak
+						rotations[f] = prior[f].slerp(prior[f-1].slerp(prior[f+1],0.5),0.46)
 			arm_keys[idx] = rotations
 	for f in frames + 1:
 		var t := minf(float(f) / FPS, length)
@@ -937,5 +1020,28 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := fa
 		for i in tracks:
 			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
 		anim.position_track_insert_key(pos_tr, t, sk.get_bone_pose_position(hips))
+	# how far the baked thrusts and slashes fall short of their authored poses
+	if _baking in ["knight_impact", "twin_impact", "twin_rush"] and "--verify" in OS.get_cmdline_user_args():
+		var worst_hand := 0.0
+		var worst_blade := 0.0
+		for key: Dictionary in keys:
+			for i in tracks:
+				sk.set_bone_pose_rotation(i, anim.rotation_track_interpolate(tracks[i], float(key.t)))
+			sk.set_bone_pose_position(hips, anim.position_track_interpolate(pos_tr, float(key.t)))
+			var bw := vis.blade_world()
+			var hand := _to_actor(_g(bone["RightHand"]).origin)
+			var off := hand.distance_to(key.hand)
+			var turn := rad_to_deg((_to_actor_w(bw[1]) - _to_actor_w(bw[0])).normalized().angle_to((key.blade as Vector3).normalized()))
+			worst_hand = maxf(worst_hand, off)
+			worst_blade = maxf(worst_blade, turn)
+			print("[peak] %s t%.3f reach z %.3f (key %.3f) hand off %.3f m blade off %.0f deg" % [_baking, key.t, hand.z, (key.hand as Vector3).z, off, turn])
+		print("[peak] %s worst hand %.3f m, blade %.0f deg" % [_baking, worst_hand, worst_blade])
+	# the Aegis rim between the baked frames of its landing hold, as playback draws it
+	if _baking == "knight_aegis" and "--verify" in OS.get_cmdline_user_args() and vis._shield_holder:
+		for f in range(31, 38):
+			for i in tracks:
+				sk.set_bone_pose_rotation(i, anim.rotation_track_interpolate(tracks[i], (f + 0.5) / FPS))
+			sk.set_bone_pose_position(hips, anim.position_track_interpolate(pos_tr, (f + 0.5) / FPS))
+			_shield_probe(f + 0.5)
 	_reset()
 	return anim

@@ -70,6 +70,17 @@ var debug_hits := PackedVector3Array()
 var _arena: Node
 var _hero: Hero
 
+## A standing monster looks left and right (its idle clip), then holds still, so that one
+## look comes about every LOOK_EVERY seconds. Each draws its own waits.
+const LOOK_EVERY := 7.0
+const LOOK_SPREAD := 1.0
+const LOOK_RATE := 0.75  # the clip's own turn is too quick
+var looks_started := 0
+var _standing := false
+var _looking := false
+var _look_t := 0.0  # seconds left in this look or this wait
+var _first_look := true
+
 
 func _ready() -> void:
 	add_to_group("enemy")
@@ -84,6 +95,7 @@ func _ready() -> void:
 	_prewarm_frames = 3  # compile telegraph shader at load without showing it on screen
 	_apply_telegraph_shape()
 	Game.tuning_reloaded.connect(_apply_telegraph_shape)
+	_start_standing(0.0)  # no blend from the bind pose
 
 
 func load_combat_stats() -> void:
@@ -257,6 +269,37 @@ func _physics_process(delta: float) -> void:
 	p.y = 0.0
 	global_position = p
 	rotation.y = facing_yaw
+	_tick_look(delta)
+
+
+func _tick_look(delta: float) -> void:
+	var standing := state in [State.IDLE, State.NOTICE, State.RECOVERY] \
+			or (state == State.CHASE and _move_vel.length() < 0.2)
+	if not standing or visual.tree == null:
+		_standing = false
+		return
+	if not _standing:
+		_start_standing(0.25)
+	_look_t -= delta
+	if _look_t <= 0.0:
+		_looking = not _looking
+		var length := visual.anim_player.get_animation(visual.clip(&"idle").clip).length / LOOK_RATE
+		if _looking:
+			looks_started += 1
+			_look_t = length
+		else:
+			_look_t = maxf(LOOK_EVERY - length + randf_range(-LOOK_SPREAD, LOOK_SPREAD), 0.2)
+		visual.rewind_loco(0.1)
+	visual.set_speed(LOOK_RATE if _looking else 0.0)
+
+
+func _start_standing(blend: float) -> void:
+	_standing = true
+	_looking = false
+	# the first wait is spread widest, so a group doesn't start in step
+	_look_t = randf_range(0.5, LOOK_EVERY if _first_look else 3.0)
+	_first_look = false
+	visual.rewind_loco(blend)
 
 
 func _process(delta: float) -> void:
@@ -494,6 +537,7 @@ func take_hit(hit: HitInfo) -> void:
 	_flash = 1.0
 	_knock = hit.knock_dir * hit.knockback
 	if hp <= 0.0:
+		hit.killed = true
 		_die()
 		return
 	# On later crossings a violet windup resists normal cuts. A counter
@@ -503,7 +547,7 @@ func take_hit(hit: HitInfo) -> void:
 	elif stunned > 0.0 or (committed_swipe and is_attacking() and hit.kind == &"combo"):
 		return
 	# stagger unless recently staggered (no stun-lock); finishers always stagger
-	if _stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin", &"crescent"]:
+	if hit.stagger > 0.0 and (_stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin", &"crescent"]):
 		_stagger_time = hit.stagger
 		_set_state(State.HURT)
 	elif state == State.IDLE:
@@ -514,7 +558,6 @@ func _die() -> void:
 	collision.set_deferred("disabled", true)
 	_dissolve = 0.0
 	_set_state(State.DEAD)
-	TimeManager.request(&"monster_death", 0.35, 0.45, TimeManager.PRIO_DEATH)
 	died.emit()
 
 
@@ -561,6 +604,8 @@ func respawn() -> void:
 	_spawn_immune = t.monster_spawn_immunity
 	_set_state(State.IDLE)
 	visual.cancel_blend()  # appear standing, not getting up from the death pose
+	_first_look = true
+	_start_standing(0.0)
 	Fx.spawn_puff(spot)
 	Sfx.play(&"respawn")
 	hp_changed.emit(hp, max_hp)

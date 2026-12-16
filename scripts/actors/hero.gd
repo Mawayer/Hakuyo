@@ -88,7 +88,11 @@ const FLOW_DEFAULTS := {
 	"slam_travel": 0.68,
 	"slam_power": 2.00,
 	"slam_stop": 0.10,
-	"slam_evade": 1.00
+	"slam_evade": 1.00,
+	"fist_reach": 0.15,
+	"q_combo_rate": 1.00,
+	"q_slow_rate": 0.70,
+	"q_window": 1.60
 }
 var flow := FLOW_DEFAULTS.duplicate()
 var _block_source: Node3D
@@ -394,13 +398,14 @@ func _physics_process(delta: float) -> void:
 	crescent_cd = maxf(0.0, crescent_cd - delta)
 	_combo_rest = maxf(_combo_rest - delta, 0.0)
 	_sync_weapons()
-	_update_aim()
 	move_input = _read_move_input()
+	_update_aim()
 	_poll_inputs(delta)
 	_dash_cd = maxf(_dash_cd - delta, 0.0)
 	_tick_rolls(delta)
 	_iframes = maxf(_iframes - delta, 0.0)
 	_combo_timer -= delta
+	_q_window = maxf(_q_window - delta, 0.0)
 	_tick_combat_stance(delta)
 	if _combo_timer <= 0.0 and combo_count > 0:
 		combo_count = 0
@@ -567,7 +572,19 @@ func _read_move_input() -> Vector3:
 	return right * dir.dot(right) + up * dir.dot(up) * Game.tuning.vertical_speed_scale
 
 
+## Where attacks and skills go. By default the way the hero faces, steered by WASD only;
+## with Game.mouse_facing (F10) toward the cursor, as before.
 func _update_aim() -> void:
+	if not Game.mouse_facing:
+		if move_input.length_squared() > 0.01:
+			aim_dir = move_input.normalized()
+		elif absf(angle_difference(facing_yaw, _attack_yaw)) < 0.01:
+			# a swing may stand turned by its cut's measured offset: the next one doesn't add to it
+			aim_dir = forward().rotated(Vector3.UP, _aim_off)
+		else:
+			aim_dir = forward()
+		aim_point = global_position + aim_dir * 2.0
+		return
 	if _rig == null:
 		return
 	aim_point = aim_override if aim_override_on else _rig.screen_to_ground(get_viewport().get_mouse_position())
@@ -764,7 +781,7 @@ func _try_block() -> bool:
 func _try_counter() -> bool:
 	match role:
 		Role.LANCER:
-			if _buffer == &"crescent": return _try_aegis()
+			if _buffer == &"crescent": return _try_aegis_impact()
 			if _buffer == &"counter": return _start_skill(true)
 		Role.SWORDSMAN:
 			if _buffer == &"counter": return _start_skill(true)
@@ -773,7 +790,7 @@ func _try_counter() -> bool:
 	return false
 
 
-## Aegis Reversal, after a blocked hit: E in the legacy loadout, Q for the Lancer.
+## The sword-and-buckler hero's jump counter (E), after a blocked hit.
 func _try_aegis() -> bool:
 	if counter_window <= 0 or counter_cd > 0 or not has_shield_equipped():
 		return false
@@ -791,6 +808,9 @@ func _try_aegis() -> bool:
 		var towards := CombatMath.flat(_block_source.global_position - global_position)
 		if towards.length_squared() > 0.0001:
 			_cast_direction = towards.normalized()
+	if not Game.mouse_facing and Game.cast_to_cursor:
+		_turn_to_cursor()
+		_cast_direction = aim_dir
 	if _cast_direction.is_zero_approx():
 		_cast_direction = forward()
 	_lunge_dir = _cast_direction
@@ -802,7 +822,12 @@ func _try_aegis() -> bool:
 
 
 func _airborne() -> bool:
-	return state == State.COUNTER and state_time >= 7.0 / 60.0 and state_time < 31.0 / 60.0
+	return role == Role.LEGACY and state == State.COUNTER and state_time >= 7.0 / 60.0 and state_time < 31.0 / 60.0
+
+
+## The class Rush skills and Aegis Impact can't be staggered or pushed; damage still lands.
+func _resists_interrupt() -> bool:
+	return role != Role.LEGACY and state in [State.RUSH, State.COUNTER]
 
 
 # Keep the landing envelope clear even if an enemy enters it after takeoff.
@@ -817,7 +842,96 @@ func _aegis_step(request: float) -> float:
 	return maxf(0.0, request * safe[0] - (0.003 if safe[0] < 1.0 else 0.0))
 
 
+## Lancer Q: no block needed, from idle, run, combat stance or the raised shield.
+func _try_aegis_impact() -> bool:
+	if counter_cd > 0 or not has_shield_equipped():
+		return false
+	_finish_pause()
+	_consume()
+	enter_combat()
+	counter_cd = flow.slam_cd
+	_begin_cast(State.COUNTER)
+	_released = false
+	_q_rate = _take_q_rate()
+	_travel_left = flow.slam_travel
+	visual.play(&"knight_aegis", _q_rate, get_physics_process_delta_time() * _q_rate, 0.06)
+	return true
+
+
+## Combo speed right after a successful 3-hit combo, else the standard one. Uses it up.
+func _take_q_rate() -> float:
+	var rate := float(flow.q_combo_rate if _q_window > 0.0 else flow.q_slow_rate)
+	_q_window = 0.0
+	return clampf(rate, 0.25, 3.0)
+
+
+func combo_q_ready() -> bool:
+	return _q_window > 0.0
+
+
+## Hybrid controls: a skill turns the hero to the cursor at the moment it is cast. Walking
+## and basic attacks never use it.
+func _turn_to_cursor() -> void:
+	if Game.mouse_facing or not Game.cast_to_cursor or _rig == null:
+		return
+	var point: Vector3 = aim_override if aim_override_on else _rig.screen_to_ground(get_viewport().get_mouse_position())
+	var to := CombatMath.flat(point - global_position)
+	if to.length() < Game.tuning.aim_deadzone:
+		return
+	aim_point = point
+	aim_dir = to.normalized()
+	_aim_off = 0.0
+	facing_yaw = yaw_of(aim_dir)
+
+
+func _begin_cast(next: State) -> void:
+	_turn_to_cursor()
+	_cast_direction = aim_dir.normalized() if aim_dir.length_squared() > 0.001 else forward()
+	_aim_off = 0.0
+	state = next
+	state_time = 0.0
+	combo_index = 0
+	_move_vel = Vector3.ZERO
+	_lunge_dir = _cast_direction
+	_travelled = 0.0
+	_struck.clear()
+	_felt = false
+
+
+## Aegis Impact on one clock in source frames (60 Hz, times the cast's rate).
+func _tick_aegis(delta: float) -> Vector3:
+	var frame := state_time * 60.0 * _q_rate
+	var velocity_step := Vector3.ZERO
+	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1200.0) * delta)
+	if frame >= 7.0 and _travel_left > 0.0:
+		var total := _travel_left + _travelled
+		var request := clampf(total * clampf((frame - 7.0) / 21.0, 0.0, 1.0) - _travelled, 0.0, _travel_left)
+		if request > 0.0:
+			_lunge_dir = _cast_direction
+			_lunge_speed = request / maxf(delta, 0.00001)
+			var advance := minf(_aegis_step(request), _lunge_room(delta))
+			velocity_step = _cast_direction * advance / maxf(delta, 0.00001)
+			_travelled += advance
+			_travel_left = 0.0 if advance < request - 0.00001 else _travel_left - advance
+	if not _released and frame >= 31.0 - 0.0001:
+		_released = true
+		_special.land(global_position, flow.slam_radius)
+		Sfx.play(&"block", global_position)
+		Sfx.play(&"swing_heavy")
+		_radial(true, TAU)
+	var t := frame / 60.0
+	if t >= 0.65 and _try_dash():
+		return velocity_step
+	if t >= 0.73 and (_try_block() or _try_attack()):
+		return velocity_step
+	if frame >= 53.0 - 0.0001 or (t >= 0.78 and move_input != Vector3.ZERO):
+		_enter_move()
+	return velocity_step
+
+
 func _tick_counter(delta: float) -> Vector3:
+	if role != Role.LEGACY:
+		return _tick_aegis(delta)
 	var pose := visual.clip(&"counter")
 	var lunge := Vector3.ZERO
 	if _airborne() and _lunge_left > 0.0:
@@ -925,7 +1039,8 @@ func _try_sweep() -> bool:
 	_released = false
 	_felt = false
 	_struck.clear()
-	_cast_direction = forward()
+	_turn_to_cursor()
+	_cast_direction = forward() if Game.mouse_facing else aim_dir
 	_spin_mp = flow.spin_cost
 	if _blade_trail:
 		_blade_trail.clear()
@@ -944,7 +1059,8 @@ func _try_crescent() -> bool:
 	state_time = 0.0
 	_move_vel = Vector3.ZERO
 	_released = false
-	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 15.0, 6.0)
+	_turn_to_cursor()
+	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 15.0, 6.0) if Game.mouse_facing else aim_dir
 	visual.play(&"crescent", 1.0, 0.0, 0.055)
 	return true
 
@@ -1015,7 +1131,11 @@ func _start_attack(i: int) -> void:
 	debug_sweep.resize(0)
 	if _blade_trail:
 		_blade_trail.clear()  # a new swing never joins the old one's ribbon
-	var dir := CombatMath.assisted_aim(global_position, aim_dir, _enemies(), t.aim_assist_deg, t.aim_assist_range)
+	if i == 0:
+		_chain_stages.clear()
+	var dir := aim_dir
+	if Game.mouse_facing:
+		dir = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), t.aim_assist_deg, t.aim_assist_range)
 	# turn so the middle of the swing's measured cut points at the target
 	var c := visual.clip(_slash_clip(i))
 	_aim_off = 0.0
@@ -1057,7 +1177,7 @@ func _start_dash() -> void:
 	state = State.DASH
 	state_time = 0.0
 	combo_index = 0
-	_dash_dir = move_input.normalized() if move_input.length_squared() > 0.01 else forward()
+	_dash_dir = move_input.normalized() if move_input.length_squared() > 0.01 else (forward() if Game.mouse_facing else aim_dir)
 	facing_yaw = yaw_of(_dash_dir)
 	if role == Role.LEGACY:
 		_dash_cd = t.dash_cooldown + t.dash_duration
@@ -1353,7 +1473,10 @@ func hit_shape() -> Array:
 		var b := visual.left_blade() if role == Role.SWORDSMAN and combo_index == 1 else visual.blade_world()
 		return [] if b.is_empty() else [b[0], b[1], _blade_radius]
 	# a punch thrown with the left ("hand": "left" in its clip entry) hits with that fist
-	return visual.hand_segment(String(visual.clip(_slash_clip(combo_index)).get("hand", "right")) == "left")
+	var fist: Array = visual.hand_segment(String(visual.clip(_slash_clip(combo_index)).get("hand", "right")) == "left")
+	if role == Role.FISTS and not fist.is_empty():
+		fist[1] = (fist[1] as Vector3) + forward() * float(flow.fist_reach)
+	return fist
 
 
 ## Sweeps the blade (or fist) from its last pose to this one against every enemy body.
@@ -1364,6 +1487,8 @@ func _front_targets(i: int, fallback := false) -> Array[Monster]:
 		return ranked
 	var c := visual.clip(_slash_clip(i))
 	var reach := 1.5 if fallback else float(c.get("reach", 0.8)) + (0.05 if is_sword() else 0.09)
+	if role == Role.FISTS:
+		reach += float(flow.fist_reach)
 	var arc := 140.0 if fallback else float(c.get("arc_deg", 140.0))
 	var aim := forward().rotated(Vector3.UP, _aim_off)
 	for e in _enemies():
@@ -1448,6 +1573,10 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.shake = _arr(&"shake", i)
 	hit.contact = contact
 	target.take_hit(hit)  # resolves hit.damage against the target's defense
+	if role in [Role.LANCER, Role.SWORDSMAN]:
+		_chain_stages[i] = true
+		if _chain_stages.size() >= 3:
+			_q_window = float(flow.q_window)
 	last_hit_dealt = hit.snapshot()
 	Fx.hit_feel(hit)
 	if role in [Role.LANCER,Role.SWORDSMAN]: _class_sparks(hit)
@@ -1471,7 +1600,7 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 ## Punches draw none: a fist hit gets its impact burst where it lands (_land_hit).
 func _spawn_slash(i: int) -> void:
 	if role == Role.LANCER:
-		Fx.streak(global_position+forward()*0.25+Vector3.UP*0.48,forward(),0.61,0.092,Fx.COLOR_GOLD,0.125)
+		_pike_streak(forward())
 		Sfx.play(&"swing_heavy" if i == 2 else &"swing")
 		return
 	if role == Role.SWORDSMAN:
@@ -1526,11 +1655,11 @@ func receive_hit(hit: HitInfo) -> StringName:
 	var t := Game.tuning
 	if state == State.DEAD:
 		return &"evaded"
-	enter_combat()
 	# an unblockable hit (the red slam / toll) is dodged only by rolling: the short
 	# invulnerability after being hit doesn't save the hero from it, nor does a raised shield
 	if _evading() or (_airborne() and flow.slam_evade > 0.5) or (_iframes > 0.0 and not hit.unblockable):
 		return &"evaded"
+	enter_combat()  # a hit taken restarts the combat stance
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
 	# Block covers a fixed frontal arc. The shield disc only places the sparks.
 	var in_block_arc := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(block_arc() * 0.5)
@@ -1541,7 +1670,9 @@ func receive_hit(hit: HitInfo) -> StringName:
 		_block_hit(hit, from_dir)
 		return &"blocked"
 	_apply_damage(hit.damage)
-	_knock = hit.knock_dir * hit.knockback
+	var resists := _resists_interrupt()
+	if not resists:
+		_knock = hit.knock_dir * hit.knockback
 	_flash = 1.0
 	Fx.hit_feel(hit)
 	var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0)
@@ -1557,7 +1688,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 	_iframes = t.hero_hurt_iframes
 	# a guard-break stagger runs its full length: a hit during it doesn't turn it into a
 	# hurt, which could be rolled out of early
-	if state != State.GUARD_BREAK:
+	if state != State.GUARD_BREAK and not resists:
 		_hurt_time = maxf(t.hero_hurt_duration, hit.stagger)
 		state = State.HURT
 		state_time = 0.0
@@ -1588,7 +1719,7 @@ func _block_hit(hit: HitInfo, from_dir: Vector3) -> void:
 	if guard_meter <= 0.001:
 		_break_guard(from_dir)
 		return
-	if has_shield_equipped():
+	if has_shield_equipped() and role == Role.LEGACY:
 		counter_window = counter_window_time()
 		_block_source = hit.attacker
 		_block_dir = from_dir
@@ -1728,9 +1859,18 @@ var _travelled := 0.0
 var _step_total := 0.0
 var _step_safe := 0.0
 var _step_distance := 0.0
+## Stages of the current chain that landed, and how long Q keeps its combo speed (s).
+var _chain_stages := {}
+var _q_window := 0.0
+var _q_rate := 1.0
 ## How far the Lancer's pike reaches in its thrusts (m from the hero's centre): --measure-hits
 ## prints 1.04 / 1.05 / 1.06 for knight_jab1-3 (0.87 when the Lancer held the sword).
 const LANCER_REACH := 1.05
+## Source frames (60 Hz) of the Rush and Aegis clips (Astra brief 07).
+const LANCER_RUSH_DAMAGE := [9.0, 10.0, 13.0]
+const LANCER_RUSH_HITS := [6.0, 14.0, 22.0]
+## Share of the Rush travel spent speeding up, and again braking.
+const RUSH_RAMP := 0.12
 const ICE := Color("74e9ff")
 const SILVER := Color("dcfcff")
 const CLASS_CLIPS := {
@@ -1757,6 +1897,9 @@ func switch_class(next: int) -> void:
 	counter_window = 0.0
 	_block_latched = Input.is_action_pressed("block")
 	_combo_timer = 0.0
+	_chain_stages.clear()
+	_q_window = 0.0
+	_aim_off = 0.0
 	combo_count = 0
 	combo_changed.emit(0)
 	_ghost_dir = Vector3.ZERO
@@ -1819,7 +1962,7 @@ func _class_clips() -> void:
 		visual.override_clip(n,n,{"start":0.0,"impact":t[0]/60.0,"chain":t[1]/60.0,"move_cancel":t[2]/60.0,
 			"end":t[3]/60.0,"hit_start":(t[0]-2.0)/60.0,"hit_end":(t[0]+3.0)/60.0,
 			"reach":0.78 if n.begins_with("twin") else LANCER_REACH,"arc_deg":128.0 if n.begins_with("twin") else 55.0})
-	for n in ["twin_cross","twin_rush","knight_step","knight_rush","twin_impact","knight_impact"]:
+	for n in ["twin_cross","twin_rush","knight_step","knight_rush","knight_aegis","twin_impact","knight_impact"]:
 		visual.override_clip(n,n)
 	visual.override_clip(&"spin","twin_spin" if twin else "spin_sweep")
 	var dash_table: Dictionary = AssetConfig.get_value("hero", "dash_clips", {})
@@ -1834,7 +1977,7 @@ func _safe_stride(direction: Vector3, wanted: float, delta: float) -> float:
 	if collision: travel = minf(travel,maxf(0.0,collision.get_travel().dot(direction)-0.005))
 	return travel
 
-## The Lancer's Space: a hop straight back from the cursor, shield kept toward it.
+## The Lancer's Space: a hop straight back from where the hero faces, shield kept forward.
 func _backstep() -> void:
 	_finish_pause()
 	enter_combat()
@@ -1880,121 +2023,206 @@ func _start_skill(rush: bool) -> bool:
 			_consume()
 			return false
 	elif role != Role.SWORDSMAN or _buffer != &"crescent" or crescent_cd > 0.0: return false
-	_cast_direction = aim_dir.normalized() if aim_dir.length_squared()>0.001 else forward()
-	_travelled = 0.0
+	_finish_pause()
+	_consume()
+	enter_combat()
+	_begin_cast(State.RUSH if rush else State.CROSS)
 	_rush_enemy = null
 	_impact_age = -1.0
+	_skill_stage = 0
+	_left_trail.clear()
+	_blade_trail.clear()
+	var dt := get_physics_process_delta_time()
 	if rush:
 		if role == Role.LANCER:
 			_knock = Vector3.ZERO
 		rush_cd = flow.rush_cd if role == Role.LANCER else flow.twin_rush_cd
 		_travel_left = flow.rush_range
 		Sfx.play(&"dash")
+		visual.play(&"knight_rush" if role == Role.LANCER else &"twin_rush", 1.0, dt, 0.048)
 	else:
 		crescent_cd = flow.cross_cd
 		_travel_left = 0.24
-	_finish_pause()
-	_consume()
-	enter_combat()
-	state = State.RUSH if rush else State.CROSS
-	state_time = 0.0
-	_move_vel = Vector3.ZERO
-	_lunge_dir = _cast_direction
-	_struck.clear()
-	_skill_stage = 0
-	_felt = false
-	_left_trail.clear()
-	_blade_trail.clear()
-	var clip := &"knight_rush" if role == Role.LANCER else &"twin_rush"
-	visual.play(clip if rush else &"twin_cross",1.0,get_physics_process_delta_time(),0.048)
+		_q_rate = _take_q_rate()
+		visual.play(&"twin_cross", _q_rate, dt * _q_rate, 0.048)
 	return true
 
+
 func _skill_tick(delta: float) -> Vector3:
-	var rush := state == State.RUSH
-	var heavy := role == Role.LANCER
 	facing_yaw = rotate_toward(facing_yaw,yaw_of(_cast_direction),deg_to_rad(1550.0)*delta)
-	if rush and _impact_age >= 0.0:
-		_rush_follow_through(delta,heavy)
+	if state == State.CROSS:
+		return _cross_tick(delta)
+	if _impact_age >= 0.0:
+		_rush_follow_through(delta, role == Role.LANCER)
 		return Vector3.ZERO
-	var velocity_step := Vector3.ZERO
-	var start := 0.067 if rush else 0.083
-	var finish := (0.332 if heavy else 0.248) if rush else 0.18
-	if state_time >= start and _travel_left > 0.0:
-		var u := smoothstep(start,finish,state_time)
-		var request := minf(_travel_left,maxf(0.0,(_travel_left+_travelled)*u-_travelled))
-		_rush_enemy = null
-		var advance := _safe_stride(_cast_direction,request,delta)
-		# Use the first body that limited travel, including a point-blank start.
-		if rush and is_instance_valid(_rush_enemy) and not _covered(_rush_enemy):
-			var end_gap := CombatMath.flat(_rush_enemy.global_position-global_position-_cast_direction*advance)
-			if end_gap.length() <= RADIUS + Monster.RADIUS + LUNGE_STOP_GAP + 0.001:
-				_impact_age = 0.0
-				visual.play(&"knight_impact" if heavy else &"twin_impact",1.0,get_physics_process_delta_time(),0.068)
-		_travel_left = 0.0 if advance < request-0.00001 else _travel_left-advance
-		velocity_step = _cast_direction*advance/maxf(delta,0.00001)
-		if rush and advance > 0.01:
-			var tail := minf(_travelled,0.83)
-			var offset := _cast_direction.cross(Vector3.UP)*0.165
-			if tail > 0.035:
-				for side in [-1.0,1.0]:
-					Fx.streak(global_position+Vector3.UP*0.18+offset*side-_cast_direction*tail,_cast_direction,tail,0.046,Fx.COLOR_GOLD if heavy else ICE,0.085)
-		_travelled += advance
-	var t := state_time*60.0
-	if rush:
-		if _impact_age >= 0.0: return velocity_step
-		if t >= (21 if heavy else 16) and _try_dash(): return velocity_step
-		if t >= (27 if heavy else 22)-0.0001: _enter_move()
-		return velocity_step
-	if t >= 9 and t < 22: _draw_twin_trails(true,true)
-	if t >= 12.0-0.0001 and _skill_stage == 0:
-		_skill_stage = 1
-		_twin_strike(false)
-	if t >= 18.0-0.0001 and _skill_stage < 2:
-		_skill_stage = 2
-		_twin_strike(true)
-	if t >= 25 and _try_dash(): return velocity_step
-	if t >= 36-0.0001: _enter_move()
+	return _rush_travel(delta, role == Role.LANCER)
+
+
+## Share of the Rush distance covered after share u of its time: short ramps, steady middle.
+static func _rush_curve(u: float) -> float:
+	var a := RUSH_RAMP
+	var x := clampf(u, 0.0, 1.0)
+	if x < a:
+		return x * x / (2.0 * a) / (1.0 - a)
+	if x > 1.0 - a:
+		return 1.0 - (1.0 - x) * (1.0 - x) / (2.0 * a) / (1.0 - a)
+	return (x - a * 0.5) / (1.0 - a)
+
+
+## Lancer: brace to F8, run to F30. Swordsman: brace to F7, run to F23.
+## A body, a wall or the end of the range starts the follow-up there.
+func _rush_travel(delta: float, heavy: bool) -> Vector3:
+	var frame := state_time * 60.0 + 0.0001
+	var first := 8.0 if heavy else 7.0
+	var last := 30.0 if heavy else 23.0
+	if frame < first:
+		return Vector3.ZERO
+	var u := clampf((frame - first) / (last - first), 0.0, 1.0)
+	var total := _travel_left + _travelled
+	var request := clampf(total * _rush_curve(u) - _travelled, 0.0, _travel_left)
+	_rush_enemy = null
+	var advance := _safe_stride(_cast_direction, request, delta)
+	var velocity_step := _cast_direction * advance / maxf(delta, 0.00001)
+	_travelled += advance
+	_travel_left -= advance
+	if advance > 0.01:
+		var tail := minf(_travelled, 0.83)
+		var offset := _cast_direction.cross(Vector3.UP) * 0.165
+		if tail > 0.035:
+			for side in [-1.0, 1.0]:
+				Fx.streak(global_position+Vector3.UP*0.18+offset*side-_cast_direction*tail,_cast_direction,tail,0.046,Fx.COLOR_GOLD if heavy else ICE,0.085)
+	# the first body that limited travel, including a point-blank start
+	if is_instance_valid(_rush_enemy) and not _covered(_rush_enemy):
+		var end_gap := CombatMath.flat(_rush_enemy.global_position-global_position-_cast_direction*advance)
+		if end_gap.length() <= RADIUS + Monster.RADIUS + LUNGE_STOP_GAP + 0.001:
+			_start_rush_impact(heavy)
+			return velocity_step
+	_rush_enemy = null
+	var blocked := advance < request - 0.00001
+	if blocked or u >= 1.0:
+		# max range or a wall: the attack still finishes there
+		_start_rush_impact(heavy)
 	return velocity_step
 
+
+func _start_rush_impact(heavy: bool) -> void:
+	_impact_age = 0.0
+	_travel_left = 0.0
+	visual.play(&"knight_impact" if heavy else &"twin_impact",1.0,get_physics_process_delta_time(),0.05)
+
+
+func _cross_tick(delta: float) -> Vector3:
+	var frame := state_time * 60.0 * _q_rate + 0.0001
+	var velocity_step := Vector3.ZERO
+	if frame >= 4.98 and _travel_left > 0.0:
+		var u := smoothstep(4.98, 10.8, frame)
+		var request := minf(_travel_left, maxf(0.0, (_travel_left+_travelled)*u-_travelled))
+		var advance := _safe_stride(_cast_direction, request, delta)
+		_travel_left = 0.0 if advance < request-0.00001 else _travel_left-advance
+		velocity_step = _cast_direction*advance/maxf(delta,0.00001)
+		_travelled += advance
+	if frame >= 9.0 and frame < 22.0: _draw_twin_trails(true,true)
+	if frame >= 12.0 and _skill_stage == 0:
+		_skill_stage = 1
+		_twin_strike(false)
+	if frame >= 18.0 and _skill_stage < 2:
+		_skill_stage = 2
+		_twin_strike(true)
+	if frame >= 25.0 and _try_dash(): return velocity_step
+	if frame >= 36.0: _enter_move()
+	return velocity_step
+
+
+## Frames after the stop. Lancer: thrusts at +6 / +14 / +22, over at +32. Swordsman: one wide
+## cut at +8, over at +21. A roll can cut the recovery short, never the hits.
 func _rush_follow_through(delta: float, heavy: bool) -> void:
 	_impact_age += delta
-	var frame := _impact_age*60.0
-	if not heavy and frame >= 3 and frame <= 10: _draw_twin_trails(true,false)
-	if frame >= 6-0.0001 and _skill_stage == 0:
-		_skill_stage = 1
-		_rush_hit(heavy)
-	if frame >= (16 if heavy else 13) and _try_dash(): return
-	if frame >= (22 if heavy else 18)-0.0001:
+	var frame := _impact_age * 60.0 + 0.0001
+	if heavy:
+		while _skill_stage < 3 and frame >= float(LANCER_RUSH_HITS[_skill_stage]):
+			_skill_stage += 1
+			_rush_thrust(_skill_stage - 1)
+		if frame >= 24.0 and _try_dash(): return
+	else:
+		if frame >= 3.0 and frame <= 11.0: _draw_twin_trails(true,false)
+		if frame >= 8.0 and _skill_stage == 0:
+			_skill_stage = 1
+			_rush_slash()
+		if frame >= 13.0 and _try_dash(): return
+	if frame >= (32.0 if heavy else 21.0):
 		_rush_enemy = null
 		_enter_move()
 
-func _rush_hit(heavy: bool) -> void:
+
+func _pike_streak(dir: Vector3) -> void:
+	Fx.streak(global_position+dir*0.25+Vector3.UP*0.48,dir,LANCER_REACH-0.25,0.092,Fx.COLOR_GOLD,0.125)
+
+
+func _in_thrust(e: Monster) -> bool:
+	return is_instance_valid(e) and e.can_be_hit() and not _covered(e) \
+			and CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),LANCER_REACH,42.0)
+
+
+## One beat of the Lancer's Rush, on the enemy the charge stopped at. With none (max range
+## or a wall), the first one found in the thrust cone takes it and the thrusts after it.
+func _rush_thrust(beat: int) -> void:
+	_pike_streak(_cast_direction)
+	Sfx.play(&"swing_heavy" if beat == 2 else &"swing")
+	if _rush_enemy == null:
+		var nearest := INF
+		for other: Monster in _enemies():
+			var gap := CombatMath.flat(other.global_position - global_position).length()
+			if gap < nearest and _in_thrust(other):
+				nearest = gap
+				_rush_enemy = other
 	var e := _rush_enemy
-	if not is_instance_valid(e) or not e.can_be_hit() or _covered(e): return
-	if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),0.78,115.0): return
-	var hit := HitInfo.new()
-	hit.attacker = self
-	hit.source_pos = global_position
-	hit.kind = &"combo"
-	hit.knock_dir = _cast_direction
-	hit.raw_damage = (32.0 if heavy else 24.0)*attack_mult
-	hit.is_crit = randf()<crit_rate
-	hit.crit_multiplier = crit_damage
-	hit.contact = e.global_position + Vector3.UP*0.5 - CombatMath.flat(e.global_position-global_position).normalized()*e.hit_radius()
-	hit.knockback = 3.6 if heavy else 1.6
-	hit.stagger = 0.44 if heavy else 0.27
-	hit.hitstop = 0.072 if heavy else 0.046
-	hit.shake = 0.31 if heavy else 0.18
+	if not _in_thrust(e): return
+	var last := beat == 2
+	var hit := _skill_hit(e, float(LANCER_RUSH_DAMAGE[beat]), _cast_direction, 0.5)
+	hit.is_finisher = last
+	hit.knockback = 3.6 if last else 0.0
+	hit.stagger = 0.44 if last else 0.0
+	hit.hitstop = 0.055 if last else 0.0
+	hit.shake = 0.31 if last else 0.08
 	e.take_hit(hit)
 	record_skill_hit(hit)
 	_class_sparks(hit)
 	Fx.hit_feel(hit)
-	if heavy:
-		Fx.shield_sparks(hit.contact,Vector3.UP)
-		Sfx.play(&"block",hit.contact)
-	else:
-		Fx.slash(global_position+Vector3.UP*0.51,_cast_direction,0.83,111,0.16,SILVER,0.135)
 	Sfx.play(&"hit",hit.contact)
+
+
+## The Swordsman's Rush ends in one wide cut through everyone in front.
+func _rush_slash() -> void:
+	Sfx.play(&"swing_heavy")
+	Fx.slash(global_position+Vector3.UP*0.51,_cast_direction,1.05,135.0,0.2,SILVER,0.16)
+	for e: Monster in _enemies():
+		if not e.can_be_hit() or _covered(e): continue
+		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.05,135.0): continue
+		var hit := _skill_hit(e, 24.0, CombatMath.flat(e.global_position-global_position).normalized(), 0.5)
+		hit.knockback = 1.6
+		hit.stagger = 0.27
+		hit.hitstop = 0.046
+		hit.shake = 0.18
+		e.take_hit(hit)
+		record_skill_hit(hit)
+		_class_sparks(hit)
+		Sfx.play(&"hit",hit.contact)
+		if not _felt:
+			Fx.hit_feel(hit)
+			_felt = true
+
+
+func _skill_hit(e: Monster, damage: float, knock: Vector3, height: float) -> HitInfo:
+	var hit := HitInfo.new()
+	hit.attacker = self
+	hit.source_pos = global_position
+	hit.kind = &"combo"
+	hit.knock_dir = knock
+	hit.raw_damage = damage * attack_mult
+	hit.is_crit = randf() < crit_rate
+	hit.crit_multiplier = crit_damage
+	hit.contact = e.global_position + Vector3.UP * height - CombatMath.flat(e.global_position-global_position).normalized() * e.hit_radius()
+	return hit
 
 func _draw_twin_trails(right: bool,left: bool) -> void:
 	if not Game.tuning.blade_trail: return

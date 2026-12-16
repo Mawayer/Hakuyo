@@ -19,6 +19,8 @@ var is_crit := false
 var crit_multiplier := 1.0
 var was_blocked := false
 var is_finisher := false
+## Set by the target: this hit killed it (no hit stop on a kill).
+var killed := false
 ## Knockback speed (m/s) along knock_dir (XZ).
 var knockback := 0.0
 var knock_dir := Vector3.ZERO

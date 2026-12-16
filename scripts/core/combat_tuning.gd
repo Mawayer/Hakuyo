@@ -58,7 +58,7 @@ extends Resource
 @export var hero_block_clip := "shield_block"
 ## Seconds without attacking, blocking or being attacked before the hero relaxes and
 ## puts the sword back on its back.
-@export var combat_stance_time := 4.0
+@export var combat_stance_time := 5.0
 
 @export_group("Input")
 ## A press is remembered this long, so it fires as soon as the current action allows.

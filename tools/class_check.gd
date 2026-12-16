@@ -34,6 +34,12 @@ func _place(sword: bool, shield: bool, spots: Array) -> void:
 	h.rotation.y = 0
 	h.aim_override_on = true
 	h.aim_override = Vector3.FORWARD * 4
+	Game.mouse_facing = false
+	Game.cast_to_cursor = false # the older checks cast the way the hero faces
+	h._attack_yaw = 0.0
+	h._aim_off = 0.0
+	h._chain_stages.clear()
+	h._q_window = 0.0
 	h._combo_rest = 0.0
 	h._consume()
 	h._iframes = 0.0
@@ -95,6 +101,7 @@ func _run() -> void:
 	await _ticks(18)
 	h = get_tree().get_first_node_in_group("hero")
 	_assert(h.role == Hero.Role.FISTS, "start on fists")
+	_assert(Game.cast_to_cursor and not Game.mouse_facing, "hybrid aim by default")
 	h.god_mode = true
 	h.crit_rate = 0.0
 	foes.append(get_tree().get_first_node_in_group("enemy"))
@@ -110,6 +117,7 @@ func _run() -> void:
 		e.damaged.connect(_damaged.bind(i))
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	for key in Hero.FLOW_DEFAULTS:
+		if key == "slam_evade": continue  # legacy only, hidden in class mode
 		var row: Dictionary = panel.rows.get("hero:" + key, {})
 		if row.is_empty():
 			_assert(false, "F3 row " + key)
@@ -149,6 +157,13 @@ func _run() -> void:
 	await _sword_checks()
 	await _rush_checks()
 	await _carry_checks()
+	await _facing_checks()
+	await _reach_checks()
+	await _stance_checks()
+	await _kill_checks()
+	_voice_checks()
+	_look_checks()
+	_panel_checks()
 	await _cover_tests()
 	await _switch_checks()
 	TimeManager.clear_all()
@@ -255,7 +270,7 @@ func _roll_checks() -> void:
 	Input.action_release("move_right")
 	_assert(h.rolls == 0 and h.visual.current_clip() == &"knight_step", "Lancer backstep")
 	await _sec(0.55)
-	_assert(h.position.z > 1.35 and absf(h.position.x) < 0.05, "backstep opposes aim even while strafing " + str(h.position))
+	_assert(h.position.dot(_right()) < -1.35 and absf(h.position.dot(_right().cross(Vector3.UP))) < 0.05, "backstep goes back from the WASD facing " + str(h.position))
 	await _sec(0.75)
 	_assert(h.rolls == 0, "backstep not ready before 1.5 s")
 	await _sec(0.2)
@@ -270,32 +285,47 @@ func _block(n := 1) -> void:
 
 func _lancer_checks() -> void:
 	await _place(true, true, [Vector3(0,0,-1.1)])
-	await _tap("crescent")
-	_assert(h.state == Hero.State.MOVE and h.counter_cd == 0, "no Aegis without a block")
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.MOVE, "Lancer R is empty")
+	await _tap("crescent")
+	_assert(h.state == Hero.State.COUNTER and h.counter_cd > 4.9 and h.visual.current_clip() == &"knight_aegis", "Aegis Impact from combat stance, no block needed")
+	_assert(absf(h._q_rate - 0.7) < 0.001, "Aegis without a combo is the standard speed " + str(h._q_rate))
+	await _sec(0.5)
+	_assert(samples.is_empty(), "standard Aegis has not landed at 0.5 s")
+	await _sec(0.9)
+	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Aegis lands once " + str(samples))
 	await _tap("counter")
 	_assert(h.state == Hero.State.RUSH and h.rush_cd > 4.9, "Rush needs no block, 5 s cooldown")
-	await _place(true, true, [Vector3(0,0,-1.1)])
-	await _block()
-	_assert(is_equal_approx(h.counter_window, 1.8) or h.counter_window > 1.75, "a block opens Aegis " + str(h.counter_window))
+	# after a 3-hit combo Q is faster
+	await _place(true, true, [Vector3(0,0,-0.9)])
+	for i in 3:
+		h._start_attack(i)
+		await _sec(0.75)
+	_assert(h.combo_q_ready(), "3 landed thrusts arm the combo speed " + str(h._chain_stages))
 	await _tap("crescent")
-	_assert(h.state == Hero.State.COUNTER and h.counter_cd > 4.9 and h.counter_window == 0, "Q from held guard: Aegis, 5 s")
-	Input.action_release("block")
-	await _sec(1.2)
-	_assert(samples == {0:1}, "Aegis lands once " + str(samples))
-	await _block()
-	Input.action_release("block")
+	_assert(absf(h._q_rate - 1.0) < 0.001 and not h.combo_q_ready(), "combo Aegis at full speed, used up")
+	samples.clear()
+	await _sec(0.55)
+	_assert(samples == {0:1}, "combo Aegis lands by 0.55 s " + str(samples))
+	# from idle, the held guard and a run
+	await _place(true, true, [])
+	h.combat_time = 0.0
+	await _ticks(30)
 	await _tap("crescent")
-	_assert(h.state != Hero.State.COUNTER and h.counter_window > 0, "Aegis on cooldown keeps the window")
-	await _tap("counter")
-	_assert(h.state == Hero.State.RUSH and h.counter_window > 0, "Rush leaves the window alone")
-	await _place(true, true, [Vector3(0,0,-1.1)])
-	await _block()
-	Input.action_release("block")
-	await _sec(1.9)
+	_assert(h.state == Hero.State.COUNTER and h.visual.weapon_drawn, "Aegis from idle draws the pike")
+	await _place(true, true, [])
+	Input.action_press("block")
+	await _ticks(20)
 	await _tap("crescent")
-	_assert(h.state != Hero.State.COUNTER and h.counter_window == 0, "the window expires after 1.8 s")
+	_assert(h.state == Hero.State.COUNTER, "Aegis from held guard")
+	Input.action_release("block")
+	await _place(true, true, [])
+	Input.action_press("move_right")
+	await _ticks(30)
+	await _tap("crescent")
+	_assert(h.state == Hero.State.COUNTER and h._cast_direction.dot(_right()) > 0.99, "Aegis from a run goes the WASD way " + str(h._cast_direction))
+	Input.action_release("move_right")
+	# guard and the guard break
 	await _place(true, true, [Vector3(0,0,-1.1)])
 	h.god_mode = false
 	Input.action_press("block")
@@ -309,14 +339,27 @@ func _lancer_checks() -> void:
 		info.knock_dir = Vector3.BACK
 		h.receive_hit(info)
 		await _ticks(2)
-	_assert(absf(h.guard_meter - 50.0) < 0.5, "20 + 20 + 10 leaves 50 guard: " + str(h.guard_meter))
+	_assert(absf(h.guard_meter - 50.0) < 0.5 and h.counter_window == 0, "20 + 20 + 10 leaves 50 guard: " + str(h.guard_meter))
 	h.guard_meter = 1.0
-	h.counter_window = 0.0
 	_hit(foes[0])
-	_assert(h.guard_broken and h.state == Hero.State.GUARD_BREAK and h.counter_window == 0, "guard break opens no Aegis")
+	_assert(h.guard_broken and h.state == Hero.State.GUARD_BREAK, "guard break")
 	Input.action_release("block")
 	h.god_mode = true
 	h.hp = h.max_hp
+	await _place(true, true, [Vector3(0,0,-1.1)])
+	h.god_mode = false
+	await _tap("crescent")
+	await _sec(0.3)
+	var before := h.hp
+	_assert(_hit(foes[0]) == &"hit" and h.hp < before and h.state == Hero.State.COUNTER, "Aegis takes damage but is not interrupted")
+	h.hp = 1.0
+	h._iframes = 0.0
+	_hit(foes[0])
+	_assert(h.state == Hero.State.DEAD, "a lethal hit still kills during Aegis")
+	h.god_mode = true
+	h.hp = h.max_hp
+	h.visual.cancel_blend()
+	h._enter_move()
 
 func _sword_checks() -> void:
 	await _place(true, false, [Vector3(0,0,-0.9)])
@@ -330,8 +373,8 @@ func _sword_checks() -> void:
 	h.hp = h.max_hp
 	await _place(true, false, [Vector3(-0.52,0,-1.08), Vector3(0.52,0,-1.08), Vector3(0,0,1.05)])
 	await _tap("crescent")
-	await _ticks(85)
-	_assert(samples == {0:2, 1:2} and h.crescent_cd > 3, "Crosscut: two beats in front " + str(samples))
+	await _sec(1.0)
+	_assert(samples == {0:2, 1:2} and h.crescent_cd > 2.5, "Crosscut: two beats in front " + str(samples))
 	_assert(h.r_cd == 0, "Q leaves R ready")
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.CRESCENT and String(h.visual.clip(&"spin").clip) == "twin_spin", "R starts the twin Spin Sweep")
@@ -360,34 +403,64 @@ func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
 	return b
 
 func _rush_checks() -> void:
-	await _place(true,false,[Vector3(0,0,-3.0), Vector3(0,0,-1.3),Vector3(0.96,0,-1.1)])
+	# Swordsman: one wide cut for everyone in the front arc
+	await _place(true,false,[Vector3(0,0,-1.6), Vector3(0.7,0,-1.6),Vector3(-0.7,0,-1.6),Vector3(0,0,1.0)])
 	await _tap("counter")
-	_assert(h.rush_cd>2.97 and h.rolls==2 and not h.is_invulnerable(),"rush is vulnerable and costs no roll")
-	await _ticks(72)
-	_assert(samples=={1:1},"closest body in lane only "+str(samples))
-	await _place(true,false,[Vector3(0,0,-2.8)])
+	_assert(h.rush_cd>2.97 and h.rolls==2 and not h.is_invulnerable(),"rush costs no roll")
+	await _sec(0.9)
+	_assert(samples=={0:1,1:1,2:1},"one wide cut hits the whole front "+str(samples))
+	await _place(true,false,[])
 	await _tap("counter")
-	await _ticks(10)
-	_assert(h.state==Hero.State.RUSH and _hit(foes[0])==&"hit","incoming attack interrupts charge")
-	await _ticks(68)
-	_assert(samples.is_empty(),"interrupted rush does no damage")
-	await _place(true,false,[Vector3(0,0,-1.0)])
+	await _sec(0.85)
+	_assert(absf(h.position.z+3.6)<0.02 and h.state==Hero.State.MOVE,"Swordsman Rush covers 3.6 m "+str(h.position))
+	await _place(true,true,[])
+	await _tap("counter")
+	await _sec(0.75)
+	_assert(h.state==Hero.State.RUSH and h._skill_stage>0 and absf(h.position.z+3.6)<0.02,"Lancer miss thrusts at the end point "+str(h.position)+" "+str(h._skill_stage))
+	await _sec(0.35)
+	_assert(absf(h.position.z+3.6)<0.02 and h.state==Hero.State.MOVE and h._skill_stage==3,"Lancer miss: 3.6 m, all three thrusts, over by 1.1 s "+str(h.position))
+	# nothing stops the charge, but the nearer of two in the cone at its end takes the thrusts
+	var full: float = h.flow.rush_range
+	h.flow.rush_range = 2.0 # a short charge: the arena has cover beyond the full one
+	await _place(true,true,[Vector3(0,0,-3.15),Vector3(0.4,0,-3.0)])
+	await _tap("counter")
+	await _sec(1.2)
+	_assert(samples=={1:3},"thrusts at the end point hit the nearest in the cone "+str(samples)+" "+str(h.position))
+	h.flow.rush_range = full
+	# Lancer: stops at the first enemy and spends all three thrusts on it
+	await _place(true,true,[Vector3(0,0,-2.0), Vector3(0.45,0,-2.55)])
+	await _tap("counter")
+	await _sec(1.2)
+	_assert(samples=={0:3},"three thrusts on the enemy it reaches "+str(samples)+" "+str(h.position))
+	_assert(h.position.z>-1.4 and h.position.z<-1.25,"the charge stops at the body "+str(h.position))
+	for heavy in [false,true]:
+		await _place(true,heavy,[Vector3(0,0,-2.8)])
+		h.god_mode=false
+		var before := h.hp
+		await _tap("counter")
+		await _ticks(8)
+		_assert(_hit(foes[0])==&"hit" and h.hp<before and h.state==Hero.State.RUSH and h._knock==Vector3.ZERO,"Rush resists interruption but takes damage, heavy %s" % heavy)
+		h.god_mode=true
+		h.hp=h.max_hp
+		await _sec(1.2)
+		_assert(samples.get(0,0)==(3 if heavy else 1),"the Rush still lands "+str(samples))
+	await _place(true,true,[Vector3(0,0,-1.0)])
 	await _tap("counter")
 	for i in 44:
 		if h._impact_age>=0: break
 		await _ticks(1)
-	_assert(h._impact_age>=0 and samples.is_empty(),"impact animation before hit")
+	_assert(h._impact_age>=0 and samples.is_empty(),"stop before the first thrust")
 	foes[0].position.z=-4.5
-	await _ticks(68)
+	await _sec(0.9)
 	_assert(samples.is_empty(),"departed foe is not hit")
-	await _place(true,false,[Vector3(0,0,-1.5)])
+	await _place(true,true,[Vector3(0,0,-1.5)])
 	await _tap("counter")
 	for i in 48:
 		if h._impact_age>=0: break
 		await _ticks(1)
 	var late_wall:=_wall(h.position+Vector3(0,0.8,-0.36),Vector3(1.2,1.6,0.025))
-	await _ticks(56)
-	_assert(samples.is_empty(),"cover checked again at impact")
+	await _sec(0.9)
+	_assert(samples.is_empty(),"cover checked again at each thrust")
 	late_wall.queue_free()
 	await _ticks(3)
 	await _place(true,false,[])
@@ -395,6 +468,138 @@ func _rush_checks() -> void:
 	await _tap("counter")
 	_assert(h.rush_cd>4.47 and h.rush_cd<=4.5,"Rush accepts F3 tuning")
 	h.flow = Hero.FLOW_DEFAULTS.duplicate()
+
+## Where the D key points on the ground (the camera is turned).
+func _right() -> Vector3:
+	return get_tree().get_first_node_in_group("camera_rig").ground_right()
+
+func _facing_checks() -> void:
+	await _place(false,false,[])
+	h.aim_override = Vector3.BACK * 4
+	Input.action_press("move_right")
+	await _ticks(20)
+	Input.action_release("move_right")
+	await _ticks(10)
+	_assert(h.forward().dot(_right()) > 0.99, "faces the WASD way, not the cursor " + str(h.forward()))
+	for i in 3:
+		h._start_attack(i)
+		await _ticks(50)
+	await _ticks(40)
+	h._combo_rest = 0.0
+	await _tap("attack")
+	await _ticks(20)
+	_assert(h.aim_dir.dot(_right()) > 0.99, "repeated punches don't drift the aim " + str(h.aim_dir))
+	await _ticks(60)
+	Game.mouse_facing = true
+	await _tap("attack")
+	await _ticks(20)
+	_assert(h.forward().dot(Vector3.BACK) > 0.7, "mouse aim (F10) turns a swing to the cursor " + str(h.forward()))
+	Game.mouse_facing = false
+	await _ticks(40)
+	# F10: hybrid -> WASD only -> full mouse -> hybrid
+	Game.cast_to_cursor = true
+	var modes := []
+	for i in 3:
+		Game.cycle_aim_mode()
+		modes.append([Game.mouse_facing, Game.cast_to_cursor and not Game.mouse_facing])
+	_assert(modes == [[false, false], [true, false], [false, true]], "F10 cycles the three aim modes " + str(modes))
+	# hybrid: walking and basic attacks ignore the cursor, a skill turns to it
+	for who in [[true,true,"counter","Lancer E"],[true,true,"crescent","Aegis Impact"],
+			[true,false,"counter","Swordsman E"],[true,false,"crescent","Crosscut"],[true,false,"skill_r","Spin"]]:
+		await _place(who[0],who[1],[])
+		Game.cast_to_cursor = true
+		h.aim_override = Vector3.BACK * 4
+		h.facing_yaw = Hero.yaw_of(_right())
+		await _tap("attack")
+		await _ticks(20)
+		_assert(h.forward().dot(_right()) > 0.7, "hybrid: a basic attack keeps the facing, %s %s" % [who[3], h.forward()])
+		await _sec(1.0)
+		await _tap(who[2])
+		await _ticks(2)
+		_assert(h.forward().dot(Vector3.BACK) > 0.99 and (who[2] == "skill_r" or h._cast_direction.dot(Vector3.BACK) > 0.99),
+				"hybrid: %s goes to the cursor %s %s" % [who[3], h.forward(), h._cast_direction])
+		await _sec(1.6)
+	# WASD only: the same cast keeps the facing
+	await _place(true,false,[])
+	h.aim_override = Vector3.BACK * 4
+	await _tap("counter")
+	await _ticks(2)
+	_assert(h._cast_direction.dot(Vector3.FORWARD) > 0.99, "WASD only: a skill keeps the facing " + str(h._cast_direction))
+	await _sec(1.0)
+
+func _reach_checks() -> void:
+	# the extra fist reach lands punches that fell short before
+	var far := []
+	for extra in [0.0, float(Hero.FLOW_DEFAULTS.fist_reach)]:
+		var best := 0.0
+		for step in 24:
+			var d := 1.0 + step * 0.04
+			await _place(false,false,[Vector3(0,0,-d)])
+			h.flow.fist_reach = extra
+			h._start_attack(0)
+			await _ticks(60)
+			if not samples.is_empty(): best = d
+		far.append(best)
+	h.flow = Hero.FLOW_DEFAULTS.duplicate()
+	print("[06] punch 1 farthest hit without / with extra reach: ", far)
+	_assert(far[1] > far[0], "fists reach farther")
+
+func _stance_checks() -> void:
+	await _place(true,false,[])
+	h.enter_combat()
+	await _sec(4.8)
+	_assert(h.in_combat(), "stance still on at 4.8 s")
+	await _sec(0.4)
+	_assert(not h.in_combat(), "stance over at 5 s")
+
+func _look_checks() -> void:
+	# ten standing minutes on paper: how often each monster looks around
+	var counts := []
+	for e: Monster in [foes[0], foes[1]]:
+		e.state = Monster.State.IDLE
+		e._standing = false
+		var before := e.looks_started
+		for i in 600 * 60:
+			e._tick_look(1.0 / 60.0)
+		counts.append(e.looks_started - before)
+	_assert(counts[0] >= 78 and counts[0] <= 93 and counts[1] >= 78 and counts[1] <= 93,
+			"a standing monster looks around about every 7 s " + str(counts))
+
+func _panel_checks() -> void:
+	var keys := []
+	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[0][1]:
+		keys.append(row[0])
+	_assert(keys.count("F10") == 1 and keys.count("Space") == 1, "H panel lists F10 and Space once each " + str(keys))
+
+func _voice_checks() -> void:
+	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+	var box := panel.find_child("Voices", true, false) as CheckBox
+	_assert(not Sfx.voices_on and not box.button_pressed, "voices are muted by default")
+	var at := Sfx._next
+	Sfx.play(&"hurt")
+	Sfx.play(&"monster_windup")
+	_assert(Sfx._next == at, "muted voices play nothing")
+	Sfx.play(&"hit")
+	_assert(Sfx._next != at, "other sounds still play")
+	box.button_pressed = true
+	at = Sfx._next
+	Sfx.play(&"hurt")
+	_assert(Sfx.voices_on and Sfx._next != at, "F3 Voices turns them on")
+	box.button_pressed = false
+
+func _kill_checks() -> void:
+	await _place(false,false,[Vector3(0,0,-0.75)])
+	var e := foes[0]
+	e.hp = 1.0
+	TimeManager.clear_all()
+	h._start_attack(0)
+	var slowest := 1.0
+	for i in 40:
+		await get_tree().physics_frame
+		slowest = minf(slowest, Engine.time_scale)
+	_assert(e.state == Monster.State.DEAD and is_equal_approx(slowest, 1.0), "a kill pauses nothing, time scale %.2f" % slowest)
+	e.respawn()
+	e.collision.disabled = false
 
 func _cover_tests() -> void:
 	for e in foes:
@@ -427,7 +632,7 @@ func _cover_tests() -> void:
 	await _place(true,true,[Vector3(0,0,-0.695)])
 	await _tap("counter")
 	await _ticks(62)
-	_assert(samples=={0:1} and absf(h.position.z)<0.015,"point blank shield hit once without overlap")
+	_assert(samples=={0:3} and absf(h.position.z)<0.015,"point blank: three thrusts without overlap "+str(samples))
 	h.flow = Hero.FLOW_DEFAULTS.duplicate()
 	await _place(true,false,[])
 	var thin := _wall(Vector3(0,0.75,-0.51),Vector3(1.5,1.5,0.015))

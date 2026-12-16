@@ -26,12 +26,16 @@ const HERO_ROWS := [
 	["spin_cd", "Spin cooldown", 0, 10, 0.25, 1.0, "%.2f s"],
 	["spin_cost", "Spin MP", 0, 30, 1, 1.0, "%.0f"],
 	["spin_power", "Spin damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
-	["slam_radius", "Aegis radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
-	["slam_cd", "Aegis cooldown", 0, 12, 0.25, 1.0, "%.2f s"],
-	["slam_travel", "Aegis travel", 0, 1.8, 0.05, 1.0, "%.2f m"],
-	["slam_power", "Aegis damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
-	["slam_stop", "Aegis hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
-	["slam_evade", "Aegis air evade", 0, 1, 1, 1.0, "%.0f"],
+	["slam_radius", "Aegis Impact radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
+	["slam_cd", "Aegis Impact cooldown", 0, 12, 0.25, 1.0, "%.2f s"],
+	["slam_travel", "Aegis Impact travel", 0, 1.8, 0.05, 1.0, "%.2f m"],
+	["slam_power", "Aegis Impact damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
+	["slam_stop", "Aegis Impact hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
+	["fist_reach", "Fist extra reach", 0, 0.6, 0.05, 1.0, "%.2f m"],
+	["q_combo_rate", "Q combo speed", 0.5, 2.0, 0.05, 1.0, "%.2fx"],
+	["q_slow_rate", "Q standard speed", 0.3, 1.5, 0.05, 1.0, "%.2fx"],
+	["q_window", "Q combo window", 0, 4.0, 0.1, 1.0, "%.1f s"],
+	["slam_evade", "Counter air evade", 0, 1, 1, 1.0, "%.0f"],
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
 	["attack", "Attack scale", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
@@ -43,7 +47,7 @@ const HERO_ROWS := [
 	["guard_mult", "Guard meter", 0.25, 5.0, 0.25, 1.0, "%.2fx"],
 	["block_arc", "Block angle", 0.0, 180.0, 5.0, 1.0, "%.0f°"],
 	["move_speed", "Move speed", 1.0, 6.0, 0.1, 1.0, "%.1f"],
-	["counter_window", "Aegis window", 0.2, 4.0, 0.1, 1.0, "%.1f s"],
+	["counter_window", "Counter window", 0.2, 4.0, 0.1, 1.0, "%.1f s"],
 ]
 const ENEMY_ROWS := [
 	["hp", "HP", 0.0, 5000.0, 5.0, 1.0, "%.0f"],
@@ -187,7 +191,7 @@ func _hero_text() -> String:
 		atk_text.append("%.0f" % atk[i])
 		swing.append("%.2f" % hero.attack_times(i)[3])
 	lines.append("ATK %s (%s) | DEF %.0f (%.0f+%.0f)" % [" / ".join(atk_text),
-			"twin" if hero.role == Hero.Role.SWORDSMAN else ("sword" if hero.is_sword() else "fists"), hero.effective_defense(), hero.defense,
+			"twin" if hero.role == Hero.Role.SWORDSMAN else ("pike" if hero.is_pike() else ("sword" if hero.is_sword() else "fists")), hero.effective_defense(), hero.defense,
 			hero.effective_defense() - hero.defense])
 	lines.append("Swing %s s | crit %.0f%% x%.2f | move %.1f m/s" % [" / ".join(swing), hero.crit_rate * 100.0,
 			hero.crit_damage, hero.move_speed()])
@@ -196,7 +200,7 @@ func _hero_text() -> String:
 	elif hero.role == Hero.Role.FISTS:
 		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:
-		lines.append("Aegis CD %.1fs, window %.1fs | Rush CD %.1fs" % [hero.counter_cd, hero.counter_window, hero.rush_cd])
+		lines.append("Aegis Impact CD %.1fs%s | Rush CD %.1fs" % [hero.counter_cd, " (combo speed)" if hero.combo_q_ready() else "", hero.rush_cd])
 	elif hero.reserve:
 		lines.append("MP %.0f/%.0f | Spin %.0f dmg (cd %.1f) | Counter %.0f dmg (cd %.1f, window %.1f s)" % [
 				hero.reserve.mp, Hero.MP_MAX, atk[0] * float(hero.flow.spin_power), hero.crescent_cd, atk[0] * float(hero.flow.slam_power), hero.counter_cd,
@@ -276,10 +280,20 @@ func _build() -> void:
 	var left := _column(Vector2(16, 174), 854.0, "HERO")
 	_left = left[0]
 	var box: VBoxContainer = left[1]
+	var voices := CheckBox.new()
+	voices.name = "Voices"
+	voices.text = "Voices (hero and monster cries)"
+	voices.button_pressed = Sfx.voices_on
+	voices.focus_mode = Control.FOCUS_NONE
+	voices.add_theme_font_size_override("font_size", 14)
+	voices.toggled.connect(func(on: bool) -> void: Sfx.voices_on = on)
+	box.add_child(voices)
 	hero_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
 	box.add_child(hero_readout)
 	box.add_child(HSeparator.new())
 	for row in HERO_ROWS:
+		if Game.class_mode() and row[0] in ["counter_window", "slam_evade"]:
+			continue  # the sword-and-buckler hero's counter only
 		var control := _stat_row("hero", row)
 		if Game.class_mode() and row[0] == "target_cap": control.hide()
 		box.add_child(control)
