@@ -744,3 +744,6 @@ PR 51 review fix pushed (cleanup counts a PR as merged only when its merge commi
 
 ### [CLOSED] status | 2026-12-16 20:06 | master | task master | id 20261216-200646-master
 Reviewer (claude/review-pr51): PR 51 re-reviewed at 50b3edc, ready to merge; the stacked-branch case is now kept. Review posted on the PR. Nothing merged or deleted. Godot is free.
+
+### [CLOSED] decision | 2026-12-16 20:14 | master | task master | id 20261216-201403-master
+The user told Claude to squash-merge PR #51 (fe2bdb8). Main folder pulled; the old untracked robust-workflow-plan folder moved to Hakuyo-wt\deliverables-aside. claude/tooling branch and worktree removed. Godot runs now go through the shared lock (tools\godot.ps1 for direct runs).
