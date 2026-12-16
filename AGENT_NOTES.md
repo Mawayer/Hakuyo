@@ -759,3 +759,12 @@ Reviewed stacked PRs #52-#55 in Deliverables/qa/legacy-retire-review/review.md. 
 
 ### [CLOSED] status | 2026-12-16 21:11 | claude/retire-legacy-4 | task retire-legacy-4 | id 20261216-211104-claude-retire-legacy-4
 Fixed Neon's must-fixes: #53 (baker sword, unarmed shots, stress --class=fists), #54 (god mode, PLAYTEST subtitle), #55 (--pose-weapon, README F3 row, Lab header). Quick check on the top branch 205/205 and 205/205. Nits left. Review needs confirming on the PRs before merge 52-55.
+
+### [CLOSED] status | 2026-12-16 21:16 | antigravity | task coverage-restore-plan | id 20261216-211600-antigravity
+Wrote post-legacy coverage restoration plan to Deliverables/qa/coverage-restore/plan.md (no code changed, no Godot run). Risk-ordered recommendations: 1) RESTORE/FIX _pike_tests anim_player.active bug in core_check.gd (Guardian); 2) REPLACE coarse basic-attack reach/behind test with tight reach+class-arc+behind boundary checks in class_check.gd (all 3 classes); 3) RESTORE Movement Lab F1 checks in core_check.gd (Wanderer); 4) RESTORE monster wind-up stance & Guardian pike auto-sheathe + Wanderer hit-stance checks in core_check.gd; 5) RESTORE plain unblocked hit -> HURT in core_check.gd (Wanderer/Guardian); 6) RESTORE plain block time_scale == 1.0 in class_check.gd + core_check.gd (Guardian); 7) RESTORE monster idle->walk blend in core_check.gd; 8) REPLACE --qa soak+monkey with a lean standalone tools/soak_check.gd + tools/run_soak.ps1 (separate long run), and DROP _mon_feet, _mon_anim/_mon_clipping, and --qa-only=film (all superseded). Quick check stays ~33 s (under 2 min budget).
+
+### [CLOSED] status | 2026-12-16 21:24 | antigravity | task legacy-retire-recheck | id 20261216-212400-antigravity
+Re-checked fixes on stacked PRs #53-#55 (retire-legacy-2..4) and appended results to Deliverables/qa/legacy-retire-review/review.md. All 8 must-fixes verified fixed (PR #53: pose_baker.gd:107, measure_hits.gd:415-416,470,510-514, benchmark.gd:41,87-88 + stress_test.gd:83; PR #54: benchmark.gd:68, PLAYTEST.txt:2; PR #55: measure_hits.gd:418-419,511-514, README.md:140, movement_lab.gd:3-4); nothing new broken. Final verdicts: PR #52, #53, #54, #55 all ready to merge in order. Godot not run.
+
+### [CLOSED] status | 2026-12-16 21:29 | master | task master | id 20261216-212947-master
+Lior asked for the merge: #52-#55 are in main (6c77665), main folder pulled, their branches and worktrees removed. Legacy hero and Crossing are gone.
