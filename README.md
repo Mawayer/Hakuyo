@@ -26,7 +26,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | Option | Effect |
 |---|---|
 | `--screenshot=<path>` | Saves a PNG after `--screenshot-delay` seconds (default 1.5), then quits. Add `--resolution 1920x1080` before `--` to choose the size. |
-| `--autotest` | Runs 364 automatic checks (gear: fists, sword, shield, the Lancer's pike poses, the equipment screen, the arena skills (Crescent, Shield Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
+| `--autotest` | Runs 364 automatic checks (gear: fists, sword, shield, the Lancer's pike poses, the equipment screen, the arena skills (Spin Sweep, Jump Counter and its window), movement, mouse aim, zoom, combo for both attack sets, sword timing, combat stance and sheathing, roll, block and its held pose, blocking and the guard meter, jog speed and leg animation, Movement Lab, the F3 stats panel, the T monster spawner, hitbox accuracy for every swing and the monster's swipe, monster death/respawn, chase / telegraph / real attack / blocking it) and quits with code 0 if all pass. |
 | `--crossing` | Launches The Unwritten Crossing trial instead of the combat arena (Low quality, painted ferry court). It is set aside (no launcher of its own since the Dec 15 playtest) but kept and still tested. `--classic` is the default and is accepted for clarity. |
 | `--probe-trial` | Headless check of the Crossing (21 checks: equipment and controls keys, F3 panel, no block without a shield, Q/E/Space, the red toll through a raised shield, idle fall, R restart). Implies `--crossing`; run it with `--headless --fixed-fps 60`. |
 | `--crossing --autopilot --trial-check --album` | The autopilot plays the Crossing without god mode and fails unless it wins; `--album` saves normal-zoom screenshots to `build/`. |
@@ -174,11 +174,12 @@ Measured (blade tip from the hero's centre, before the lunge):
 | sw_cut2 (sword hit 2) | 0.167-0.283 | 0.79 m | backhand return cut, left to right (114 degrees), a little lower |
 | sw_cut3 (finisher) | 0.217-0.333 | 0.79 m | leaping cleave (70 degrees) in front, with a step in |
 | sw_tri1-3 / sw_overhead / sw_across / sw_backcut / sw_chop | see `assets.cfg` | 0.54-0.80 m | earlier Meshy cuts, still in the Lab |
-| punch1 / punch_left | 0.175-0.267 / 0.042-0.133 | 0.45 / 0.45 m | right straight / left jab (hand-made), the fists' two punches |
+| punch1 / punch_left | 0.175-0.267 / 0.042-0.133 | 0.45 / 0.45 m | right straight / left jab (hand-made), the fists' first two punches |
+| punch_rise | 0.158-0.233 | 0.41 m | rising right uppercut (hand-made), the third punch |
 | punch2 / punch3 | 0.433-0.542 / 1.042-1.250 | 0.47 m | the model's own punches, no longer in the combo |
 | monster swipe | 0.225-0.408 | 0.47 m (0.92 m with the lunge) | left mitten sweeps from its left to its right |
 
-The autotest proves it in the running game, for the three sword cuts and the two punches. For each swing it first swings with nothing in range and records where the blade really went. Then it checks four placements:
+The autotest proves it in the running game, for the three sword cuts and the first two punches. For each swing it first swings with nothing in range and records where the blade really went. Then it checks four placements:
 - a body 0.12 m inside that reach **is** hit;
 - 0.12 m past it is **not**;
 - a body behind the hero is not;
@@ -220,8 +221,8 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | `attack_set` | sword | sword or unarmed. In play the gear decides (no sword equipped = punches); tests and tools set unarmed to punch with the sword on. |
 | `sword_combo` | sw_cut1, sw_cut2, sw_cut3 | The three sword hits (entries in `assets.cfg`). |
 | `attack_speed_sword` / `attack_speed_unarmed` | 1.0 / 1.0 | Clip playback speed per set (higher = faster swings). |
-| `unarmed_combo_pause` | 0.3 | After the fists' second punch, a new combo starts only this long after it ends (s). |
-| `counter_window_time` | 1.8 | After a blocked hit, E can trigger Shield Counter for this long (s). It was 1.5; F3 "Counter window" edits it live. |
+| `unarmed_combo_pause` | 0.3 | No longer read: the pause after the fists' third punch is F3 "Fist end pause" (0.25 s). |
+| `counter_window_time` | 1.8 | After a blocked hit, E can trigger Jump Counter for this long (s). It was 1.5; F3 "Counter window" edits it live. |
 | `sword_damage` / `combo_damage` | 14, 16, 30 / 10, 12, 24 | Damage per hit. |
 | `sword_knockback` / `combo_knockback` | 2.5, 3, 7.5 / 2.5, 3, 7.5 | Push on the target (m/s). |
 | `sword_stagger` / `combo_stagger` | 0.32, 0.34, 0.7 / 0.28, 0.28, 0.6 | How long the target staggers. |
@@ -304,7 +305,7 @@ Nothing from the planned clip list is missing. All clips play in place: root mot
 A standalone, non-canon combat trial that sits beside the classic arena: `run_game.bat -- --crossing`. It is set aside since the Dec 15 playtest (its launcher `run_crossing.bat` was removed, so the arena is the one launcher); its files stay and `--probe-trial` still checks it. The combat arena stays the default and is what `--autotest` and the QA run use. Nothing in the Crossing carries over to the campaign; its painted court, synthesized score and Haru's trial lines are placeholder material (`assets/SOURCES.md`) and not canon (D1 to D103 are). The ending line follows D98 and keeps D17's reveal for Chapter 1.
 
 - **What it is:** one painted dusk ferry court (`assets/environment/crossing.png` with `shaders/crossing.gdshader`) seen by a fixed -25° / 8.2 m orthographic camera, three masked-cultist rounds (255 / 310 / 360 HP), red unblockable toll circles to roll out of, and three gold seals to walk onto (the nameboard goes `- - - -` to `H A R U`, D99). It is a camera-baked 2D plate, so it works only for this fixed camera and cannot be reused for scrolling areas.
-- **Moves that exist only here:** hold LMB chains the sword combo; **Q Crescent** is a ranged wave with an 11-key wind-up (roll before it is released to cancel at no cost); **E Shield Counter** is available 1.5 s after a block (4 s cooldown): a 0.35 m clamped step, 1.85 m / 105° reach, 1.5 s stun, and it can be cancelled into a roll (0.28 s), an attack or block (0.34 s) or a move (0.38 s). Crescent and Counter roll the hero's crit and count toward the combo. Rounds 2 and 3 use a `committed_swipe` wind-up that ordinary combo hits can't interrupt. A small trial-only MP reserve (30, +2/s, +1 per melee hit) pays for Crescent.
+- **Moves that exist only here:** hold LMB chains the sword combo; **Q Crescent** is a ranged wave with an 11-key wind-up (roll before it is released to cancel at no cost); **E Jump Counter** is available 1.8 s after a block (5 s cooldown): a 0.68 m leap and slam that hits everything within 1.85 m, a 1.5 s stun, and it can be cancelled into a roll (0.65 s), an attack or block (0.73 s) or a move (0.78 s). Crescent and Counter roll the hero's crit and count toward the combo. Rounds 2 and 3 use a `committed_swipe` wind-up that ordinary combo hits can't interrupt. A small trial-only MP reserve (30, +2/s, +1 per melee hit) pays for Crescent.
 - **Blocking needs the shield (D103):** with the shield off on the I screen the Crossing hides its guard hints and E does nothing.
 - **Readability:** a 4x4 Bayer screen-door fade fades an enemy out when it stands between the camera and the hero, so the hero stays readable; "Blocked" no longer overlaps the enemy HP bar.
 - **Performance (1080p Low, VSync off, 30 s, i3-1115G4 / Intel UHD):** about 140 to 151 FPS average, 85 to 98 FPS 1% low, 47 draw calls at its peak (the arena has 46; the budget is 150). The trial's HUD (`scripts/crossing/ledger.gd`) is one batched mesh plus cached text, its telegraph, seal and arc shaders are prewarmed behind the opening curtain, and Low renders 3D at 0.75 as in the arena.
@@ -369,7 +370,7 @@ Checked automatically (`--autotest`, 330 checks, all passing) or by the benchmar
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
 - [x] Plain block: a hit from the front is blocked (it comes off the guard meter, not HP) with no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
 - [x] Arc blocking with the real swipe: facing it or turned 45° = blocked; turned 100° = hit; back to it = hit
-- [x] The arena is the full QA room (Dec 15 playtest): Crescent on Q and Shield Counter on E work there as in the Crossing, with MP; gear changes only on the I screen; no stunned state
+- [x] The arena is the full QA room (Dec 15 playtest): Spin Sweep on Q (the Crossing keeps Crescent) and Jump Counter on E work there, with MP; gear changes only on the I screen; no stunned state
 - [x] Top speed 2.1 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
 - [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a rolling hero; its floor warning matches the real reach
 - [x] Hurt i-frames prevent stun-lock

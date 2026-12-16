@@ -155,7 +155,7 @@ Combat is the core of the game. The hero starts on fists (a 3-hit combo and a ro
 | Input | Action | Status |
 | --- | --- | --- |
 | W A S D or arrow keys | Move, relative to the screen (W moves up the screen) | Built |
-| Mouse | Aim; the hero faces the aim point on the floor | Built |
+| Mouse | Hybrid aim (default): the hero faces and attacks the way WASD moves him; a skill turns him to the cursor as it is cast | Built |
 | Left mouse button | Attack, the class's combo | Built |
 | Right mouse button (hold) | Block (Lancer only) | Built |
 | Space | Roll (fists, Swordsman) or backstep (Lancer) | Built |
@@ -166,7 +166,7 @@ Combat is the core of the game. The hero starts on fists (a 3-hit combo and a ro
 | I | Equipment screen: weapon and shield slots; pauses the game | Built |
 | Esc | Pause; the game also pauses when the window loses focus | Built |
 | Enter or F5 | Restart after the hero dies | Built, replaced by shrine respawn |
-| F2 to F12 | Debug tools: F2 hitboxes, F3 arena stats panel (session-only stat edits), F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F10 cycle fists, sword, sword and buckler, F11 fullscreen, F12 screenshot | Built |
+| F2 to F12 | Debug tools: F2 hitboxes, F3 arena stats panel (session-only stat edits), F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F10 cycle the aim (hybrid, WASD only, full mouse), F11 fullscreen, F12 screenshot | Built |
 
 Keys are bound by physical position, so they work on any keyboard layout. Key remapping, text size and high-contrast telegraphs are promised at launch. A controller is not planned.
 
@@ -232,7 +232,7 @@ The POC uses 100 HP and 30 MP, and its HP must change to the value above. Core s
 
 ### Targeting
 
-Aim follows the mouse on the floor plane. Aim assist keeps a 25° cone; there is no lock-on. **Built.**
+Aim is hybrid by default: WASD faces the hero and aims basic attacks, and skills go to the cursor on the floor plane. F10 cycles hybrid, WASD only and full mouse aim. Aim assist keeps a 25° cone; there is no lock-on. **Built.**
 
 ### Status effects
 
@@ -246,7 +246,7 @@ Three icons and three timers appear on the hero and on monsters. Applying an eff
 
 ### Feel
 
-Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white and throw sparks and a damage number. Finishers and crits add a camera zoom punch. Death slows time and dissolves the body into violet motes. Slash trails, sparks, rings and damage numbers use red and violet; crits are gold. **Built.**
+Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white and throw sparks and a damage number. Finishers and crits add a camera zoom punch. A monster's death pauses nothing and dissolves the body into violet motes; only the hero's own death slows time. Slash trails, sparks, rings and damage numbers use red and violet; crits are gold. **Built.**
 
 ## Class skills
 
