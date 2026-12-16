@@ -180,13 +180,36 @@ static func hit_text(h: Dictionary) -> String:
 			"yes" if h.is_crit else "no", "yes" if h.was_blocked else "no"]
 
 
+## What the class hero is doing, in the names the player knows.
+func _state_name() -> String:
+	var guardian := hero.role == Hero.Role.LANCER
+	match hero.state:
+		Hero.State.MOVE: return "Moving / idle"
+		Hero.State.ATTACK:
+			return "%s %d" % [["", "Fist Combo", "Thrust", "Blade Combo"][hero.role], hero.combo_index + 1]
+		Hero.State.BLOCK: return "Guard"
+		Hero.State.DASH: return ["", "Roll", "Step Back", "Dash"][hero.role]
+		Hero.State.HURT: return "Hurt"
+		Hero.State.DEAD: return "Down"
+		Hero.State.GUARD_BREAK: return "Guard Break"
+		Hero.State.CRESCENT: return "Blade Spiral"
+		Hero.State.COUNTER: return "Shieldquake"
+		Hero.State.CROSS: return "Twin Cross"
+		Hero.State.RUSH: return "Breakthrough" if guardian else "Passing Cut"
+	return ""
+
+
 func _hero_text() -> String:
 	var lines := PackedStringArray()
 	lines.append("HP %.1f / %.1f" % [hero.hp, hero.max_hp])
 	if hero.role in [Hero.Role.LANCER,Hero.Role.LEGACY]: lines.append("Guard %.1f / %.1f%s" % [hero.guard_meter, hero.guard_max, "  (BROKEN)" if hero.guard_broken else ""])
 	var clip := String(hero.visual.current_clip())
-	var anim := "idle / run blend" if clip == "" else "%s %.2fs" % [clip, hero.visual.current_time()]
-	lines.append("%s | %s" % [("SPIN" if hero.state == Hero.State.CRESCENT else Hero.State.keys()[hero.state]), anim])
+	if hero.role == Hero.Role.LEGACY:
+		var anim := "idle / run blend" if clip == "" else "%s %.2fs" % [clip, hero.visual.current_time()]
+		lines.append("%s | %s" % [("SPIN" if hero.state == Hero.State.CRESCENT else Hero.State.keys()[hero.state]), anim])
+	else: # display names only: state and clip ids are the code's own
+		var timed := "" if clip == "" else " | %.2fs" % hero.visual.current_time()
+		lines.append(_state_name() + timed)
 	if hero.role in [Hero.Role.LANCER,Hero.Role.LEGACY]: lines.append("Shield %s | blocking %s | arc %.0f°" % ["on" if hero.has_shield_equipped() else "off",
 			"yes" if hero.state == Hero.State.BLOCK else "no", hero.block_arc()])
 	var atk := hero.attack_damages()

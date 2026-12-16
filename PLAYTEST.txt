@@ -14,9 +14,9 @@ Launch
 - If you switch windows, press Esc to resume.
 
 Arena classes (Astra brief 06): what to try
-- 1 / 2 / 3 switch Fists / Lancer / Swordsman. Press H for each class's keys.
-- Swordsman: Space twice (two roll charges, pips under the HP bar), then R.
-- Lancer: hold RMB to take a hit, then Q within 1.8 s; try E at a wall.
+- 1 / 2 / 3 switch Wanderer / Guardian / Duelist. Press H for each class's keys.
+- Duelist: Space twice (two dash charges, pips under the HP bar), then R.
+- Guardian: hold RMB to take a hit, then Q within 1.8 s; try E at a wall.
 - Run with swords while enemies are near, then walk until they are sheathed.
 
 Combat flow pass (Astra brief 03): what to try in the arena

@@ -199,7 +199,7 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 
 ### Block
 
-- **Decided:** only the Guardian can block. Fists and the Duelist have no block and no guard meter.
+- **Decided:** only the Guardian can block. The Wanderer and the Duelist have no block and no guard meter.
 - **Decided, built:** the right mouse button raises the buckler and covers a fixed 120° arc in front, 60° on each side (D84). The hero stays planted while blocking and is not knocked back; the shield turns after the mouse cursor (720°/s), in every aim mode, and thrusts thrown from the guard go the same way.
 - **Decided, built:** a blocked hit readies the fast Shieldquake, as a combo does.
 - **Decided, built:** blocking needs a shield in the shield slot; without one the button does nothing and the guard meter bar is hidden (D103).
