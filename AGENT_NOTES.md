@@ -585,3 +585,6 @@ Key findings in `review.md`: (1) Direct contradiction — Lancer E Rush skips th
 
 ### [CLOSED] status | 2026-12-16 11:12 | claude/playtest-07 | task playtest-07 | id 20261216-111254-claude-playtest-07
 Started claude/playtest-07 (Astra brief 07 + Lior's playtest notes + Neon's brief07 QA findings). Touches hero.gd, hero_moves.cfg, moves.res, pose_baker.gd, class_check.gd, UI panels. One Godot at a time.
+
+### [CLOSED] status | 2026-12-16 11:25 | claude/playtest-07 | task playtest-07 | id 20261216-112547-claude-playtest-07
+PR #41 open and ready for review: https://github.com/Mawayer/Hakuyo/pull/41 (brief 07, playtest changes, QA findings handled). Autotest 365 passed, class checks 148/0. Needs a reviewer session and Lior's playtest. Not merged.
