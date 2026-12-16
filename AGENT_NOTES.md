@@ -653,3 +653,6 @@ Started claude/pike-clip (apply Astra 08 pike patch: hero_moves.cfg, moves.res).
 
 ### [CLOSED] status | 2026-12-16 15:21 | chore/cleanup-dec16 | task cleanup-dec16 | id 20261216-152106-chore-cleanup-dec16
 User-approved cleanup done: removed six merged worktrees and branches plus backup/pike-weapon-pre-rebase (was af70112), and deleted Hakuyo-backup, deliverables-aside, astra-03-aside and Hakuyo-preview. Cleanup PR opened from chore/cleanup-dec16 (worktree cleanup-dec16), not merged; merge it with a merge commit. claude/pike-clip was left untouched; Godot not started.
+
+### [CLOSED] decision | 2026-12-16 15:25 | master | task master | id 20261216-152516-master
+The user told Claude to merge PR #43 with a merge commit and waive the autotests (documents only). Merged as 9c486c7, main folder pulled, the two leftover QA folders (with their screenshots) removed, cleanup-dec16 worktree and branch deleted. claude/pike-clip and astra 09 untouched.
