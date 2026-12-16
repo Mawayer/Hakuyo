@@ -1,7 +1,6 @@
 extends CanvasLayer
 ## Controls list (H): every key, grouped, in one panel that toggles on and off. It starts
 ## closed; the one-line hint along the bottom only has the basics and points here.
-## What shows depends on the mode: the class arena and the --legacy one differ.
 
 var _panel: PanelContainer
 
@@ -24,31 +23,12 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## [title, [[keys, what], ...]] for this mode.
+## [title, [[keys, what], ...]]
 static func groups() -> Array:
-	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Faces too: basic attacks go where you face"], ["Mouse", "Skills turn you to the cursor as you cast"], ["F10", "Aim: hybrid / WASD only / mouse"], ["Space", "Roll"]]
-	var combat: Array = [["LMB", "3-hit sword or fist combo, nearest frontal enemy"],
-			["RMB (hold)", "Block (needs the shield equipped)"]]
-	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"], ["F12", "Screenshot"]]
-	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"]]
-	var title := "STATS"
-	combat.append(["I", "Equipment: sword, shield (the only gear switch)"])
-	combat.append(["E", "Jump Counter · block a hit, then slam nearby foes"])
-	combat.append(["Q", "Spin Sweep · all targets around you (sword, MP)"])
-	move.append(["Wheel", "Zoom"])
-	game.append(["Enter / F5", "Restart (after death)"])
-	title = "DEBUG / ARENA"
-	extra.append(["T", "Monster spawner"])
-	extra.append(["F1", "Movement Lab"])
-	extra.append(["F2", "Hitboxes"])
-	extra.append(["F6", "Reload tuning"])
-	extra.append(["F7", "Monsters passive"])
-	extra.append(["F8", "God mode"])
-	extra.append(["F9", "Respawn monsters"])
-	extra.append(["[  ]", "Move speed - / +"])
-	if Game.class_mode():
-		move[4] = ["Space", "Roll (Wanderer) / Step Back (Guardian) / Dash (Duelist)"]
-		combat = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
+	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Faces too: basic attacks go where you face"],
+			["Mouse", "Skills turn you to the cursor as you cast"], ["F10", "Aim: hybrid / WASD only / mouse"],
+			["Space", "Roll (Wanderer) / Step Back (Guardian) / Dash (Duelist)"], ["Wheel", "Zoom"]]
+	var combat: Array = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
 			["LMB", "Area hit · Fist Combo / Thrust / Blade Combo"],
 			["Wanderer", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
 			["Guardian", "Guardian's Pike and Kite Shield"],
@@ -58,7 +38,12 @@ static func groups() -> Array:
 			["Duelist", "Twin Blades"],
 			["Duelist  Space", "Dash: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
 			["Duelist  Q / E / R", "Twin Cross (a combo: faster, half CD) / Passing Cut / Blade Spiral (MP)"]]
-	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], [title, extra]]
+	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
+			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
+	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],
+			["F1", "Movement Lab"], ["F2", "Hitboxes"], ["F6", "Reload tuning"], ["F7", "Monsters passive"],
+			["F8", "God mode"], ["F9", "Respawn monsters"], ["[  ]", "Move speed - / +"]]
+	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], ["DEBUG / ARENA", extra]]
 
 
 func _build() -> void:

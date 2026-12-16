@@ -141,7 +141,7 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 		monster._try_hit_hero(Vector3.ZERO)
 		var lost := hero.max_hp - hero.hp
 		_check(is_equal_approx(lost, case[2]) and monster.last_hit_dealt.is_crit == (case[1] > 0.0) and is_equal_approx(hero.last_hit_taken.final, case[2]),
-				"monster hit, %s, %.0f%% crit: hero loses %.1f (%.2f)" % [Hero.Role.keys()[case[0]], case[1] * 100.0, case[2], lost])
+				"monster hit, %s, %.0f%% crit: hero loses %.1f (%.2f)" % [Hero.Role.find_key(case[0]), case[1] * 100.0, case[2], lost])
 
 	# --- minimum 1 on a live hit
 	_use(hero, Hero.Role.LANCER)
@@ -695,7 +695,7 @@ func _move_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(foot_path.size() > 6, "legs animate while moving (blend tree running, %d foot positions)" % foot_path.size())
 	_check(String(vis.tree.get("parameters/mode/current_state")) == "loco", "locomotion goes through the walk/run blend")
 	var idle_node := (vis._loco.get_blend_point_node(0) as AnimationNodeBlendTree).get_node(&"calm") as AnimationNodeAnimation
-	_check(String(idle_node.animation) == t.hero_idle_clip, "idle uses the chosen clip '%s'" % t.hero_idle_clip)
+	_check(String(idle_node.animation) == "idle_calm", "the calm idle is 'idle_calm'")
 	await _seconds(0.5)
 
 
@@ -880,7 +880,7 @@ func _body_tests(hero: Hero) -> void:
 	var push := CombatMath.flat(monster.global_position - m0).length()
 	_check(push < 0.01, "a roll through a standing monster doesn't push it (moved %.3f m; 1.52 before)" % push)
 	_check(hero.global_position.z < -0.5, "the hero comes out on the far side (z %.2f)" % hero.global_position.z)
-	await _seconds(t.dash_cooldown)
+	await _seconds(0.45)
 	# --- ... nor a chasing one (no step faster than its own walk)
 	await _place(hero, monster)
 	hero.global_position = Vector3(0, 0, 1.2)
@@ -906,7 +906,7 @@ func _body_tests(hero: Hero) -> void:
 	monster.passive = true
 	var walk_step := t.monster_move_speed * tick
 	_check(crossed and mpath > 0.1 and mstep < walk_step + 0.008, "a roll through a chasing monster doesn't shove it (it walked %.2f m, fastest step %.3f m, its walk %.3f, bodies crossed %s)" % [mpath, mstep, walk_step, crossed])
-	await _seconds(t.dash_cooldown)
+	await _seconds(0.45)
 	# --- a roll that ends inside the monster eases the hero out (no snap), monster stays
 	await _place(hero, monster)
 	monster.passive = true
@@ -932,7 +932,7 @@ func _body_tests(hero: Hero) -> void:
 	_check(inside, "test setup: this roll ends inside the monster")
 	_check(hstep < 0.03 and apart >= 0.0 and apart < 0.5, "a roll ending inside the monster eases out (fastest step %.3f m, apart after %.2f s)" % [hstep, apart])
 	_check(CombatMath.flat(monster.global_position - m0).length() < 0.01, "... and the monster isn't moved")
-	await _seconds(t.dash_cooldown)
+	await _seconds(0.45)
 	# --- an attack pressed mid-roll waits: full roll, then the swing
 	await _place(hero, monster)
 	monster.global_position = Vector3(3, 0, 3)
@@ -984,7 +984,7 @@ func _attack_tests(hero: Hero) -> void:
 	var t := Game.tuning
 	var tps := float(Engine.physics_ticks_per_second)
 	for role: int in [Hero.Role.FISTS, Hero.Role.LANCER]:
-		var who: String = Hero.Role.keys()[role]
+		var who: String = Hero.Role.find_key(role)
 		_use(hero, role)
 		for moving in [false, true]:
 			await _place(hero, monster)
@@ -1084,7 +1084,7 @@ func _attack_tests(hero: Hero) -> void:
 	await _tap(&"dash")
 	await _ticks(2)
 	_check(hero.state == Hero.State.DASH, "a roll cancels the end of an attack (%s)" % Hero.State.keys()[hero.state])
-	await _seconds(t.dash_cooldown + t.dash_duration + 0.3)
+	await _seconds(t.dash_duration + 0.75)
 
 
 ## The H panel, pause, the [ ] speed keys, and the guard bar only with a shield.
@@ -1125,7 +1125,7 @@ func _ui_tests(hero: Hero) -> void:
 		_use(hero, role)
 		await _ticks(3)
 		_check(hud != null and hud._guard_bar.visible == (role == Hero.Role.LANCER),
-				"%s: the guard bar shows only with a shield" % Hero.Role.keys()[role])
+				"%s: the guard bar shows only with a shield" % Hero.Role.find_key(role))
 
 
 ## The Lancer or Fists hero 1.3 m from the arena's monster, both fresh, aiming at it.
@@ -1137,7 +1137,6 @@ func _place(hero: Hero, monster: Monster, _cam: Camera3D = null) -> void:
 	hero.guard_meter = hero.guard_max
 	hero.guard_broken = false
 	hero._combo_rest = 0.0
-	hero._dash_cd = 0.0
 	hero._roll_t = 0.0
 	hero.rolls = hero.max_rolls()
 	hero._iframes = 0.0
@@ -1195,7 +1194,6 @@ func _monster_swipe_result(hero: Hero, monster: Monster, cam: Camera3D, hero_pos
 				break
 		hero._buffer = &"dash"
 		hero._buffer_age = 0.0
-		hero._dash_cd = 0.0
 	await _until_swipe_done(monster)
 	monster.attack_landed.disconnect(cb)
 	if results.has(&"hit"):

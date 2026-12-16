@@ -45,17 +45,9 @@ extends Resource
 ## Leg animation speed multiplier. 1.0 = feet matched to ground speed; raise for quicker steps.
 @export var loco_anim_rate := 1.0
 ## Animation choices (names of clips in hero.glb).
-@export var hero_idle_clip := "idle_calm"
-@export var hero_run_clip := "run"
 @export var hero_dash_clip := "roll"
-## Idle while in the combat stance (after attacking, blocking or being attacked); its arms
-## are also the upper body of the combat walk. "combat_idle" is baked from
-## config/hero_moves.cfg (sword held out to the side); "idle_stance" is the old Meshy clip.
-@export var hero_combat_idle_clip := "combat_idle"
-## The unarmed set's combat idle: "fist_guard" (baked, both fists up, no buckler).
+## The Wanderer's combat idle: "fist_guard" (baked, both fists up).
 @export var hero_unarmed_idle_clip := "fist_guard"
-## Block clip (assets.cfg block_clips gives where it starts and the pose it holds).
-@export var hero_block_clip := "shield_block"
 ## Seconds without attacking, blocking or being attacked before the hero relaxes and
 ## puts the sword back on its back.
 @export var combat_stance_time := 5.0
@@ -65,14 +57,6 @@ extends Resource
 @export var input_buffer_time := 0.25
 
 @export_group("Combo (per hit: 1, 2, 3)")
-## Attack set: "sword" (default) or "unarmed" (punches). In play the gear decides: with no
-## sword equipped (the I screen) the hero always punches. Tests and tools set "unarmed" to
-## punch with the sword still equipped; equipping the sword on the I screen sets "sword" again.
-@export var attack_set := "sword"
-## The sword combo: three clip entries from the hero's clips table in assets.cfg
-## (only the sword-and-buckler hero uses it). Each entry gives start / impact / end
-## times in clip seconds; the swing's timing comes from the clip at this playback speed.
-@export var sword_combo := PackedStringArray(["sw_cut1", "sw_cut2", "sw_cut3"])
 @export var attack_speed_sword := 1.0
 @export var attack_speed_unarmed := 1.0
 ## The fists' combo is two punches (right, then left; assets.cfg attack_sets). After the
@@ -116,16 +100,9 @@ extends Resource
 @export var hero_shield_defense_bonus := 4.0
 @export var monster_base_defense := 1.0
 
-@export_group("Shield Counter (E)")
-## After a blocked hit, E triggers Shield Counter within this many seconds (1.5 before the
-## Dec 15 playtest). The F3 stats panel edits it live ("Counter window").
-@export var counter_window_time := 1.8
-
 @export_group("Block")
 ## Block stops hits coming from within this frontal arc (half on each side of the hero's facing).
 @export var block_arc_deg := 120.0
-## Blocking means standing still: 0 = the hero can't walk with the shield up (only turn).
-@export var block_move_speed_mult := 0.0
 ## Push-back when blocking a hit (m/s). 0 = the feet stay planted; the shield recoil still plays.
 @export var block_knockback := 0.0
 
@@ -149,7 +126,6 @@ extends Resource
 @export var dash_duration := 0.32
 ## Short slow-down after the dash before you can move freely.
 @export var dash_recovery := 0.08
-@export var dash_cooldown := 0.45
 
 @export_group("Hero")
 @export var hero_max_hp := 100.0

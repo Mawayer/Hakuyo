@@ -241,7 +241,7 @@ func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, wid
 	mi.set_instance_shader_parameter("traveling", 1.0 if velocity != Vector3.ZERO else 0.0)
 	_slash_vel[i] = velocity
 	mi.visible = true
-	if Game.class_mode(): mi.reset_physics_interpolation()
+	mi.reset_physics_interpolation()
 
 
 # ================================================================ rings / sparks
@@ -263,7 +263,7 @@ func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0) -> void:
 	var p := _sparks[_spark_next]
 	_spark_next = (_spark_next + 1) % SPARK_POOL
 	p.global_position = pos
-	if Game.class_mode(): p.reset_physics_interpolation()
+	p.reset_physics_interpolation()
 	var d := CombatMath.flat(dir).normalized()
 	if d == Vector3.ZERO:
 		d = Vector3.FORWARD
@@ -342,7 +342,7 @@ func streak(origin: Vector3, dir: Vector3, length: float, width: float, color: C
 	mi.set_instance_shader_parameter("traveling", 0.0)
 	_slash_vel[i] = Vector3.ZERO
 	mi.visible = true
-	if Game.class_mode(): mi.reset_physics_interpolation()
+	mi.reset_physics_interpolation()
 
 
 func spawn_puff(pos: Vector3) -> void:
@@ -386,7 +386,7 @@ func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8,
 	_num_life[i] = life
 	l.visible = true
 	# Reused damage labels must start at the new contact on the first rendered frame.
-	if Game.class_mode(): l.reset_physics_interpolation()
+	l.reset_physics_interpolation()
 
 
 # ================================================================ hit feel
