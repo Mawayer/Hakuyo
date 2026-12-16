@@ -750,3 +750,6 @@ The user told Claude to squash-merge PR #51 (fe2bdb8). Main folder pulled; the o
 
 ### [CLOSED] status | 2026-12-16 20:20 | master | task master | id 20261216-202006-master
 PR 52 (retire legacy, part 1: Lab sword pickers and their entries) ready for review: https://github.com/Mawayer/Hakuyo/pull/52. Removing Role.LEGACY waits on the user's decision about the Crossing. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-16 20:41 | claude/retire-legacy-4 | task retire-legacy-4 | id 20261216-204145-claude-retire-legacy-4
+Legacy retirement is up for review as stacked PRs: #52, #53 (tools on a class), #54 (Crossing + autotest/qa removed, D108), #55 (Role.LEGACY and the equipment screen removed). Merge in order; none merged. Review needed by another session. Unused hero.glb / moves.res clips kept. Godot free.
