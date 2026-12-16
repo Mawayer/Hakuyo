@@ -36,6 +36,6 @@ All assistant outputs live in this folder for Claude's review. Nothing here has 
 | File | What it is |
 | --- | --- |
 | `content/story_consistency_check.md`, `content/area1_plan_v2.md`, `content/fresh_eyes_review.md` | Story and Area 1 review documents. |
-| `design/creative_review_assessment.md`, `design/boss_differentiation.md`, `design/playtest_fixes_spec.md`, `design/quest_rework.md` | Design write-ups; decisions from them are in `docs/Hakuyo-game-design.md`. |
+| `design/creative_review_assessment.md`, `design/boss_differentiation.md`, `design/playtest_fixes_spec.md`, `design/quest_rework.md`, `design/one_handed_pike_plan.md` | Design write-ups and implementor plans; decisions from earlier docs are in `docs/Hakuyo-game-design.md`. `one_handed_pike_plan.md` awaits orchestrator dispatch. |
 | `qa/sword_combat_qa.md`, `qa/sword_combat_recheck.md`, `qa/project_audit_2026-12-15.md` | Neon's QA reports. The audit's fixes are in the PR from `claude/align-fixes`. Screenshots stay untracked. |
 | `astra/` | Output of Astra (ChatGPT) for the briefs in `AstraInbox/`; each folder has a `NOTES.md`. |
