@@ -735,10 +735,15 @@ func _skill_stop(shield: bool, key: String, first_hp: float, second_hp: float, s
 	TimeManager.clear_all()
 	Input.action_press(key)
 	var slowest := 1.0
-	for i in 150:
+	# game time, not frames: hit-stop lasts real milliseconds, which fast machines fill with more frames
+	var tick := -1
+	var played := 0.0
+	while played < 150.0:
 		await get_tree().physics_frame
+		played += Engine.time_scale
+		tick += 1
 		slowest = minf(slowest, Engine.time_scale)
-		if i == 2: Input.action_release(key)
+		if tick == 2: Input.action_release(key)
 	var dead := 0
 	for i in 2:
 		if foes[i].state == Monster.State.DEAD:
@@ -783,9 +788,14 @@ func _cross_feel_checks() -> void:
 	var stops := [] # seconds of each new hit-stop request
 	var shakes := []
 	var last := -1
-	for i in 120:
+	# game time, not frames: hit-stop lasts real milliseconds, which fast machines fill with more frames
+	var tick := -1
+	var played := 0.0
+	while played < 120.0:
 		await get_tree().physics_frame
-		if i == 2: Input.action_release("crescent")
+		played += Engine.time_scale
+		tick += 1
+		if tick == 2: Input.action_release("crescent")
 		var r: Dictionary = TimeManager._requests.get(&"hitstop", {})
 		if not r.is_empty() and r.until_us != last:
 			last = r.until_us
