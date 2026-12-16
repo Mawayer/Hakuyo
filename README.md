@@ -68,8 +68,9 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Key | Action |
 |---|---|
 | W A S D (or arrows) | Move, relative to the screen (W = up the screen) |
-| WASD | The hero faces the way you move; attacks and skills go that way (the mouse aims nothing) |
-| F10 (or `--mouse-aim`) | The old mouse aim on / off, to compare |
+| WASD | The hero faces the way you move; basic attacks go that way |
+| Mouse cursor | Skills (Q, E, R) turn the hero to the cursor as they are cast and go that way. It aims nothing else |
+| F10 | Cycles the aim: hybrid (default), WASD only, full mouse aim (`--mouse-aim` starts there) |
 | F3, "Voices" box | Hero and monster cries (hurt, death, wind-up growl). Muted at every start |
 | Left mouse | Attack: 3-hit sword combo (press again during a swing to chain; presses are buffered). The first attack draws the sword. With no sword equipped: 2 punches, right then left, then a short pause (`unarmed_combo_pause`, 0.3 s) before a new combo |
 | Right mouse (hold) | Shield block (needs the shield equipped): the hero brings the buckler straight out in front of the chest, facing forward, and holds it there (slight crouch, small breathing sway). Blocking means **standing still**: the hero stops and only turns to face the aim. **Block covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP), the feet stay planted, and the shield recoils. The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking (from the side, from behind) |

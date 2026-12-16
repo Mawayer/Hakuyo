@@ -27,7 +27,7 @@ func _input(event: InputEvent) -> void:
 ## [title, [[keys, what], ...]] for this mode.
 static func groups() -> Array:
 	var trial: bool = Game.crossing
-	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Also aims: attacks and skills go where you face"], ["F10", "Old mouse aim on / off"], ["Space", "Roll"]]
+	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Faces too: basic attacks go where you face"], ["Mouse", "Skills turn you to the cursor as you cast"], ["F10", "Aim: hybrid / WASD only / mouse"], ["Space", "Roll"]]
 	var combat: Array = [[("LMB (hold)" if trial else "LMB"), "3-hit sword or fist combo, nearest frontal enemy"],
 			["RMB (hold)", "Block (needs the shield equipped)"]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"], ["F12", "Screenshot"]]

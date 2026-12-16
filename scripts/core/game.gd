@@ -27,6 +27,9 @@ var crossing := false
 ## The old controls: the mouse aims attacks and skills (F10 or --mouse-aim). Off, the hero faces
 ## the WASD direction only. The tools that aim the hero through aim_override turn it on.
 var mouse_facing := false
+## Hybrid (the default, with mouse_facing off): a skill turns the hero to the cursor as it
+## is cast. Off: skills go the facing way too (WASD only).
+var cast_to_cursor := true
 
 ## True where the arena runs the test classes (1 / 2 / 3: fists, Lancer, Swordsman). The Crossing,
 ## `--legacy` and the tests and tools built on the sword-and-buckler hero keep that loadout.
@@ -298,8 +301,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			for m in get_tree().get_nodes_in_group("enemy"):
 				m.respawn()
 		KEY_F10:
-			mouse_facing = not mouse_facing
-			note_posted.emit("Mouse aim ON (old controls)" if mouse_facing else "Facing follows WASD")
+			cycle_aim_mode()
 		KEY_F11:
 			_toggle_fullscreen()
 		KEY_F12:
@@ -409,6 +411,20 @@ func _take_cli_screenshot() -> void:
 	print("[Game] CLI screenshot -> %s (err %d)" % [_cli_screenshot_path, err])
 	Engine.time_scale = 1.0
 	get_tree().quit(0 if err == OK else 1)
+
+
+## F10: hybrid -> WASD only -> full mouse aim -> hybrid.
+func cycle_aim_mode() -> void:
+	if mouse_facing:
+		mouse_facing = false
+		cast_to_cursor = true
+		note_posted.emit("Aim: hybrid (WASD faces, skills go to the cursor)")
+	elif cast_to_cursor:
+		cast_to_cursor = false
+		note_posted.emit("Aim: WASD only")
+	else:
+		mouse_facing = true
+		note_posted.emit("Aim: full mouse (old controls)")
 
 
 func save_screenshot(path: String = "") -> Error:

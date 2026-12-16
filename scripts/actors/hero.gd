@@ -808,6 +808,9 @@ func _try_aegis() -> bool:
 		var towards := CombatMath.flat(_block_source.global_position - global_position)
 		if towards.length_squared() > 0.0001:
 			_cast_direction = towards.normalized()
+	if not Game.mouse_facing and Game.cast_to_cursor:
+		_turn_to_cursor()
+		_cast_direction = aim_dir
 	if _cast_direction.is_zero_approx():
 		_cast_direction = forward()
 	_lunge_dir = _cast_direction
@@ -866,7 +869,23 @@ func combo_q_ready() -> bool:
 	return _q_window > 0.0
 
 
+## Hybrid controls: a skill turns the hero to the cursor at the moment it is cast. Walking
+## and basic attacks never use it.
+func _turn_to_cursor() -> void:
+	if Game.mouse_facing or not Game.cast_to_cursor or _rig == null:
+		return
+	var point: Vector3 = aim_override if aim_override_on else _rig.screen_to_ground(get_viewport().get_mouse_position())
+	var to := CombatMath.flat(point - global_position)
+	if to.length() < Game.tuning.aim_deadzone:
+		return
+	aim_point = point
+	aim_dir = to.normalized()
+	_aim_off = 0.0
+	facing_yaw = yaw_of(aim_dir)
+
+
 func _begin_cast(next: State) -> void:
+	_turn_to_cursor()
 	_cast_direction = aim_dir.normalized() if aim_dir.length_squared() > 0.001 else forward()
 	_aim_off = 0.0
 	state = next
@@ -1020,6 +1039,7 @@ func _try_sweep() -> bool:
 	_released = false
 	_felt = false
 	_struck.clear()
+	_turn_to_cursor()
 	_cast_direction = forward() if Game.mouse_facing else aim_dir
 	_spin_mp = flow.spin_cost
 	if _blade_trail:
@@ -1039,6 +1059,7 @@ func _try_crescent() -> bool:
 	state_time = 0.0
 	_move_vel = Vector3.ZERO
 	_released = false
+	_turn_to_cursor()
 	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 15.0, 6.0) if Game.mouse_facing else aim_dir
 	visual.play(&"crescent", 1.0, 0.0, 0.055)
 	return true

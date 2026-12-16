@@ -35,6 +35,7 @@ func _place(sword: bool, shield: bool, spots: Array) -> void:
 	h.aim_override_on = true
 	h.aim_override = Vector3.FORWARD * 4
 	Game.mouse_facing = false
+	Game.cast_to_cursor = false # the older checks cast the way the hero faces
 	h._attack_yaw = 0.0
 	h._aim_off = 0.0
 	h._chain_stages.clear()
@@ -100,6 +101,7 @@ func _run() -> void:
 	await _ticks(18)
 	h = get_tree().get_first_node_in_group("hero")
 	_assert(h.role == Hero.Role.FISTS, "start on fists")
+	_assert(Game.cast_to_cursor and not Game.mouse_facing, "hybrid aim by default")
 	h.god_mode = true
 	h.crit_rate = 0.0
 	foes.append(get_tree().get_first_node_in_group("enemy"))
@@ -492,6 +494,36 @@ func _facing_checks() -> void:
 	_assert(h.forward().dot(Vector3.BACK) > 0.7, "mouse aim (F10) turns a swing to the cursor " + str(h.forward()))
 	Game.mouse_facing = false
 	await _ticks(40)
+	# F10: hybrid -> WASD only -> full mouse -> hybrid
+	Game.cast_to_cursor = true
+	var modes := []
+	for i in 3:
+		Game.cycle_aim_mode()
+		modes.append([Game.mouse_facing, Game.cast_to_cursor and not Game.mouse_facing])
+	_assert(modes == [[false, false], [true, false], [false, true]], "F10 cycles the three aim modes " + str(modes))
+	# hybrid: walking and basic attacks ignore the cursor, a skill turns to it
+	for who in [[true,true,"counter","Lancer E"],[true,true,"crescent","Aegis Impact"],
+			[true,false,"counter","Swordsman E"],[true,false,"crescent","Crosscut"],[true,false,"skill_r","Spin"]]:
+		await _place(who[0],who[1],[])
+		Game.cast_to_cursor = true
+		h.aim_override = Vector3.BACK * 4
+		h.facing_yaw = Hero.yaw_of(_right())
+		await _tap("attack")
+		await _ticks(20)
+		_assert(h.forward().dot(_right()) > 0.7, "hybrid: a basic attack keeps the facing, %s %s" % [who[3], h.forward()])
+		await _sec(1.0)
+		await _tap(who[2])
+		await _ticks(2)
+		_assert(h.forward().dot(Vector3.BACK) > 0.99 and (who[2] == "skill_r" or h._cast_direction.dot(Vector3.BACK) > 0.99),
+				"hybrid: %s goes to the cursor %s %s" % [who[3], h.forward(), h._cast_direction])
+		await _sec(1.6)
+	# WASD only: the same cast keeps the facing
+	await _place(true,false,[])
+	h.aim_override = Vector3.BACK * 4
+	await _tap("counter")
+	await _ticks(2)
+	_assert(h._cast_direction.dot(Vector3.FORWARD) > 0.99, "WASD only: a skill keeps the facing " + str(h._cast_direction))
+	await _sec(1.0)
 
 func _reach_checks() -> void:
 	# the extra fist reach lands punches that fell short before

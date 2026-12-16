@@ -36,7 +36,7 @@ gold seal. Three seals restore the court. Nothing carries over to the campaign.
 Controls (Crossing; the arena's keys are in README.md or on H)
 ---------------------------------------------------------------
 WASD / Arrows  Move
-               (you attack the way you face; F10: old mouse aim)
+               (you attack the way you face; skills turn to the cursor; F10: aim modes)
 Hold LMB       Chain 3-hit sword combo (close hits restore MP)
 Hold RMB       Guard frontal violet swipes (needs the shield equipped)
 E              Jump counter (within 1.8 s of a blocked hit: jump and slam the
