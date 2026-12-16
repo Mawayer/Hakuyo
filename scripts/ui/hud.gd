@@ -8,6 +8,7 @@ const MON_COLOR := Color(0.62, 0.26, 0.95)
 const GUARD_COLOR := Color(0.55, 0.75, 0.98)
 const GUARD_BROKEN_COLOR := Color(0.85, 0.6, 0.3)
 
+var _charges: ChargePips
 var _role_name: Label
 var _skills: Label
 var _note: Label
@@ -57,6 +58,11 @@ func _ready() -> void:
 	_dash_pip.position = Vector2(146, 84)
 	_dash_pip.size = Vector2(150, 34)
 	root.add_child(_dash_pip)
+	_charges = ChargePips.new()
+	_charges.position = Vector2(146, 84)
+	_charges.size = Vector2(60, 34)
+	_charges.visible = false
+	root.add_child(_charges)
 	_role_name = Label.new()
 	_skills = Label.new()
 	for badge in [_role_name,_skills]:
@@ -147,7 +153,7 @@ func _ready() -> void:
 		_note_t = 2.0)
 
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
-	if not Game.class_preview(): add_sibling.call_deferred(preload("res://scripts/ui/inventory_screen.gd").new())
+	if not Game.class_mode(): add_sibling.call_deferred(preload("res://scripts/ui/inventory_screen.gd").new())
 	add_sibling.call_deferred(preload("res://scripts/ui/controls_panel.gd").new())  # H
 	_bind.call_deferred()
 	_add_stats_panel.call_deferred()
@@ -188,35 +194,48 @@ func _process(_delta: float) -> void:
 		if not hero.is_sword():
 			hint = hint.replace("Q spin · ", "")  # Spin is a sword skill
 		if hero.role != Hero.Role.LEGACY:
-			var q := "Ready" if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
-			var rush := "Ready" if hero.rush_cd<=0 else "%.1fs" % hero.rush_cd
 			var color := [Color.WHITE,Color("f6dfc5"),Color("ffda88"),Hero.ICE][hero.role] as Color
 			if _role_name.get_theme_color("font_color") != color:
 				_role_name.add_theme_color_override("font_color",color)
 				_skills.add_theme_color_override("font_color",color)
 			_role_name.text = ["","01   FISTS","02   LANCER","03   SWORDSMAN"][hero.role]
-			hint = "1 Fists   ·   2 Lancer   ·   3 Swordsman     |     WASD move   ·   LMB attack   ·   H controls   ·   F3 stats   ·   T spawn"
+			hint = "1 Fists   ·   2 Lancer   ·   3 Swordsman     |     WASD move   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn"
+			var rush := "Ready" if hero.rush_cd <= 0 else "%.1fs" % hero.rush_cd
 			match hero.role:
 				Hero.Role.FISTS:
 					_skills.text = "LMB   Right, left, rising finish"
 				Hero.Role.LANCER:
-					if hero.rush_cd <= 0.0: rush = "%.1fs OPEN" % hero.counter_window if hero.counter_window>0 else "Block first"
-					if hero.crescent_cd<=0.0 and hero.reserve.mp < hero.flow.spin_cost: q = "Low MP"
-					_skills.text = "Q  Spin   %s    E  Rush   %s    MP  %d\nRMB  Guard" % [q,rush,roundi(hero.reserve.mp)]
+					var aegis := "Block first"
+					if hero.counter_cd > 0.0: aegis = "%.1fs" % hero.counter_cd
+					elif hero.counter_window > 0.0: aegis = "%.1fs OPEN" % hero.counter_window
+					_skills.text = "Q  Aegis   %s    E  Rush   %s\nRMB  Guard" % [aegis, rush]
 				Hero.Role.SWORDSMAN:
-					var guard := "Ready" if hero.cross_block_cd <= 0 else "%.1fs" % hero.cross_block_cd
-					_skills.text = "Q  Crosscut   %s    E  Rush   %s\nRMB  Block   %s" % [q,rush,guard] + ("     LMB  RIPOSTE  %.1fs" % hero.riposte_time if hero.riposte_time>0.0 else "")
+					var q := "Ready" if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
+					var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
+					if hero.r_cd <= 0.0 and hero.reserve.mp < hero.flow.spin_cost: sweep = "Low MP"
+					_skills.text = "Q  Crosscut   %s    E  Rush   %s\nR  Spin Sweep   %s    MP  %d" % [q, rush, sweep, roundi(hero.reserve.mp)]
 		if _hint.text != hint:
 			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
 				Game.tuning.guard_reblock_frac)
-		var caption: String = ["SPACE  roll","SPACE  Dash","SPACE  Backstep","SPACE  Flash"][hero.role]
-		if hero.role in [Hero.Role.SWORDSMAN,Hero.Role.LANCER] and hero._dash_cd > 0:
-			caption += "   %.1fs" % (ceilf(hero._dash_cd * 10.0)*0.1)
+		var caption: String = ["SPACE  roll","SPACE  roll","SPACE  backstep","SPACE  roll"][hero.role]
+		var cooling := hero.dash_cooldown_frac()
+		var pips := hero.role == Hero.Role.SWORDSMAN
+		if pips:
+			_charges.set_state(hero.rolls, hero.max_rolls(), 1.0 - hero.roll_wait() / hero.roll_period())
+			caption = "SPACE  roll  %d/%d" % [hero.rolls, hero.max_rolls()]
+			if hero.roll_wait() > 0.0:
+				caption += "   %.1fs" % (ceilf(hero.roll_wait() * 10.0) * 0.1)
+		elif hero.role != Hero.Role.LEGACY and hero.roll_wait() > 0.0:
+			caption += "   %.1fs" % (ceilf(hero.roll_wait() * 10.0) * 0.1)
+		_charges.visible = pips
+		if _dash_pip.bar_hidden != pips:
+			_dash_pip.bar_hidden = pips
+			_dash_pip.queue_redraw()
 		if _dash_pip.caption != caption:
 			_dash_pip.caption = caption
 			_dash_pip.queue_redraw()
-		_dash_pip.cooldown = hero.dash_cooldown_frac()
+		_dash_pip.cooldown = cooling
 		var dead := hero.state == Hero.State.DEAD
 		if dead:
 			_death_t += dt
@@ -330,6 +349,7 @@ class GuardBar extends Control:
 ## with a "SPACE  roll" caption. Flashes when it becomes ready again.
 class DashPip extends Control:
 	var caption := "SPACE  roll"
+	var bar_hidden := false  ## the Swordsman shows charge pips in the bar's place
 	var cooldown := 0.0  # 1 = just used, 0 = ready
 	var _flash := 0.0
 	var _was_ready := true
@@ -365,16 +385,43 @@ class DashPip extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
-		var bar := Rect2(Vector2(0, 4), Vector2(56, 16))
-		draw_style_box(_sb_bg, bar.grow(3))
-		var u := 1.0 - cooldown
-		if u > 0.001:
-			draw_style_box(_sb_fill if cooldown <= 0.001 else _sb_wait, Rect2(bar.position, Vector2(bar.size.x * u, bar.size.y)))
-		if _flash > 0.0:
-			draw_rect(bar.grow(2), Color(1, 1, 1, 0.6 * _flash), false, 2.0)
+		if not bar_hidden:
+			var bar := Rect2(Vector2(0, 4), Vector2(56, 16))
+			draw_style_box(_sb_bg, bar.grow(3))
+			var u := 1.0 - cooldown
+			if u > 0.001:
+				draw_style_box(_sb_fill if cooldown <= 0.001 else _sb_wait, Rect2(bar.position, Vector2(bar.size.x * u, bar.size.y)))
+			if _flash > 0.0:
+				draw_rect(bar.grow(2), Color(1, 1, 1, 0.6 * _flash), false, 2.0)
 		var font := ThemeDB.fallback_font
 		draw_string_outline(font, Vector2(66, 19), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.2, 0.1, 0.22))
 		draw_string(font, Vector2(66, 19), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 1))
+
+
+## One pip per roll charge; the next one to return fills as it recharges.
+class ChargePips extends Control:
+	var _have := 0
+	var _most := 0
+	var _next := 0.0
+
+	func set_state(have: int, most: int, progress: float) -> void:
+		var next := clampf(progress, 0.0, 1.0) if have < most else 0.0
+		if have == _have and most == _most and is_equal_approx(next, _next):
+			return
+		_have = have
+		_most = most
+		_next = next
+		queue_redraw()
+
+	func _draw() -> void:
+		var w := 58.0 / maxi(_most, 1)
+		for i in _most:
+			var r := Rect2(i * w, 8, w - 5.0, 12)
+			draw_rect(r.grow(2), Color(0.2, 0.1, 0.22))
+			if i < _have:
+				draw_rect(r, Color("74e9ff"))
+			elif i == _have:
+				draw_rect(Rect2(r.position, Vector2(r.size.x * _next, r.size.y)), Color("3a7f99"))
 
 
 ## Portrait placeholder: a tiny drawn chibi face (silver hair, red scarf).

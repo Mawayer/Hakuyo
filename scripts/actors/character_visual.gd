@@ -1143,35 +1143,3 @@ func _build_monster(root: Node3D) -> void:
 	_part(root, ring, Vector3(0, 0.88, -0.17), trim, Vector3(90, 0, 0))
 	for sx in [-1.0, 1.0]:
 		_part(root, _sphere(0.055), Vector3(0.08 * sx, 0.88, -0.27), Color(0.08, 0.06, 0.08))
-
-# One frozen pose per travelling Flashstep. Share the rendered mesh and skin.
-func flash_echo() -> void:
-	if _hand_meshes.is_empty() or DisplayServer.get_name() == "headless": return
-	var snap := Skeleton3D.new()
-	snap.top_level = true
-	add_child(snap)
-	snap.global_transform = skeleton.global_transform
-	for i in skeleton.get_bone_count():
-		snap.add_bone(skeleton.get_bone_name(i))
-	for i in skeleton.get_bone_count():
-		snap.set_bone_parent(i,skeleton.get_bone_parent(i))
-		snap.set_bone_rest(i,skeleton.get_bone_rest(i))
-		snap.set_bone_pose(i,skeleton.get_bone_pose(i))
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.31,0.88,1.0,0.31)
-	for entry in _hand_meshes:
-		var src := entry[0] as MeshInstance3D
-		var shade := MeshInstance3D.new()
-		shade.mesh = src.mesh
-		shade.skin = src.skin
-		shade.skeleton = NodePath("..")
-		shade.material_override = mat
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		snap.add_child(shade)
-		shade.global_transform = src.global_transform
-	snap.reset_physics_interpolation()
-	var fade := snap.create_tween()
-	fade.tween_property(mat,"albedo_color:a",0.0,0.18)
-	fade.tween_callback(snap.queue_free)

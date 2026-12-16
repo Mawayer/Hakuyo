@@ -62,7 +62,7 @@ func _run() -> void:
 		return
 	for node in get_tree().current_scene.get_children():
 		if node is CanvasLayer: node.visible = false
-	for info in [[3,"idle",78],[3,"walk",70],[3,"run",65],[3,"combat-run",68],[3,"combat-side",66],[3,"block",55],[3,"flash",48],[3,"rush",63],[2,"return",65],[2,"backstep",50],[1,"dash",48],[3,"crosscut",51],[3,"parry",65],[3,"twins",86],[3,"ready",88],[2,"thrusts",94],[2,"spin",63],[1,"fists",96],[2,"guard",55],[2,"charge",62],[3,"draw",148]]:
+	for info in [[3,"idle",78],[3,"walk",70],[3,"run",65],[3,"combat-run",68],[3,"combat-side",66],[3,"roll",60],[3,"rush",63],[2,"return",65],[2,"aegis",72],[2,"backstep",50],[1,"dash",48],[3,"crosscut",51],[3,"spin",63],[3,"twins",86],[3,"ready",88],[2,"thrusts",94],[1,"fists",96],[2,"guard",55],[2,"charge",62],[3,"draw",148]]:
 		if "--only" in OS.get_cmdline_user_args() and not info[1] in OS.get_cmdline_user_args(): continue
 		await _take(info[0],info[1],info[2])
 	print("[06] capture complete")
@@ -70,12 +70,12 @@ func _run() -> void:
 
 func _take(role: int,id: String,n: int) -> void:
 	TimeManager.clear_all()
-	for a in ["block","attack","counter","crescent","move_down","move_right","move_up","move_left","dash"]:
+	for a in ["block","attack","counter","crescent","skill_r","move_down","move_right","move_up","move_left","dash"]:
 		Input.action_release(a)
 	h.switch_class(role)
 	dir = Vector3(0.97,0,0.22).normalized()
 	if id in ["return","guard","thrusts","charge","backstep"]: dir = Vector3(-0.47,0,0.88).normalized()
-	if id in ["idle","ready","crosscut","parry"]: dir = Vector3(0.47,0,0.88).normalized()
+	if id in ["idle","ready","crosscut"]: dir = Vector3(0.47,0,0.88).normalized()
 	if id in ["idle","draw"]: dir = Vector3(-0.86,0,-0.51).normalized()
 	if id=="block": dir = Vector3(0.68,0,0.735).normalized()
 	if id in ["rush","return"]: dir = Vector3(0.75,0,-0.66).normalized()
@@ -90,8 +90,8 @@ func _take(role: int,id: String,n: int) -> void:
 		h.combat_time = 60.0
 		h.visual.set_combat_idle(true,true)
 	m.hp = 800
-	m.visible = id in ["rush","return","parry"]
-	m.position = dir * (1.02 if id=="parry" else 2.95 if id in ["return","rush"] else (1.57 if m.visible else 6.0))
+	m.visible = id in ["rush","return","aegis"]
+	m.position = dir * (2.95 if id in ["return","rush"] else 1.15 if id=="aegis" else (1.57 if m.visible else 6.0))
 	m.rotation.y = Hero.yaw_of(-dir)
 	m.reset_physics_interpolation()
 	anchor = Vector3.ZERO
@@ -109,14 +109,12 @@ func _take(role: int,id: String,n: int) -> void:
 		"crosscut":
 			anchor = dir*0.46
 			cam.size = 2.93
-		"parry","dash","backstep","flash":
+		"dash","backstep","roll":
 			cam.size = 2.91
 			anchor = dir.cross(Vector3.UP)*0.52
 			if id=="dash": anchor = dir*0.91
 			if id=="backstep": anchor = -dir*0.71
-			if id=="parry":
-				cam.size = 3.35
-				anchor += dir*0.36
+			if id=="roll": anchor = dir*0.75
 		"walk","run","charge","combat-run","combat-side":
 			var dead := InputMap.action_get_deadzone("move_right")
 			var keys := ["move_up","move_right"] if id in ["walk","run"] else ["move_down","move_right"]
@@ -137,23 +135,27 @@ func _take(role: int,id: String,n: int) -> void:
 			if i in taps: Input.action_press("attack")
 			if i-2 in taps: Input.action_release("attack")
 		if i == 6:
-			if id in ["parry","dash","backstep","flash"]: Input.action_press("dash")
-			if id in ["spin","crosscut"]: Input.action_press("crescent")
+			if id in ["dash","backstep","roll"]: Input.action_press("dash")
+			if id=="crosscut": Input.action_press("crescent")
+			if id=="spin": Input.action_press("skill_r")
+			if id=="aegis": Input.action_press("block")
 			if id in ["return","rush"]: Input.action_press("counter")
 			if id in ["guard","block"]: Input.action_press("block")
 		if i==9:
-			for a in ["dash","crescent","counter"]: Input.action_release(a)
-		if (id=="block" and i==22) or (id=="parry" and i==9) or (id=="return" and i==1) or (id=="guard" and i==29):
+			for a in ["dash","crescent","counter","skill_r"]: Input.action_release(a)
+		if (id=="aegis" and i==12) or (id=="guard" and i==29):
 			var hit := HitInfo.new()
 			hit.attacker = m
-			hit.source_pos = m.position
+			hit.source_pos = m.position if id=="aegis" else dir*1.2
 			hit.kind = &"monster"
 			hit.raw_damage = 10.0
 			hit.knock_dir = -dir
-			hit.on_shield = role == 2
+			hit.on_shield = true
 			print("[06] ",id," ",h.receive_hit(hit))
-		if id=="parry" and i==18: Input.action_press("attack")
-		if id=="parry" and i==21: Input.action_release("attack")
+		if id=="aegis" and i==18: Input.action_press("crescent")
+		if id=="aegis" and i==21:
+			Input.action_release("crescent")
+			Input.action_release("block")
 		await _step(1)
 		if id in ["return","rush"] and m.hp<800 and i%6==0: print("[impact] ",id," ",i," ",m.hp)
 		if i % 2 == 0: _save(id,i)

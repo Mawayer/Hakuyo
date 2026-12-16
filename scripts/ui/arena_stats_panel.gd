@@ -14,12 +14,12 @@ const HERO_ROWS := [
 	["fist_hits", "Fist hits", 2, 3, 1, 1.0, "%.0f"],
 	["target_cap", "Normal targets", 1, 6, 1, 1.0, "%.0f"],
 	["front_arc", "Front cone", 30, 180, 5, 1.0, "%.2f °"],
+	["fists_roll_cd", "Fists roll recharge", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["sword_roll_cd", "Sword roll recharge", 0.5, 10, 0.25, 1.0, "%.2f s"],
+	["sword_rolls", "Sword roll charges", 1, 3, 1, 1.0, "%.0f"],
 	["backstep_cd", "Backstep CD", 0.5, 10, 0.25, 1.0, "%.2f s"],
-	["flash_cd", "Flash CD", 0.5, 10, 0.25, 1.0, "%.2f s"],
-	["twin_rush_cd", "Twin rush CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
-	["parry_window", "Parry window", 0.02, 0.28, 0.01, 1.0, "%.2f s"],
-	["block_cd", "Twin block CD", 1, 12, 0.25, 1.0, "%.2f s"],
 	["cross_cd", "Crosscut CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["twin_rush_cd", "Sword rush CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["rush_cd", "Lancer rush CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["rush_range", "Rush range", 1, 6, 0.1, 1.0, "%.1f m"],
 	["spin_radius", "Spin radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
@@ -43,7 +43,7 @@ const HERO_ROWS := [
 	["guard_mult", "Guard meter", 0.25, 5.0, 0.25, 1.0, "%.2fx"],
 	["block_arc", "Block angle", 0.0, 180.0, 5.0, 1.0, "%.0f°"],
 	["move_speed", "Move speed", 1.0, 6.0, 0.1, 1.0, "%.1f"],
-	["counter_window", "Rush window", 0.2, 4.0, 0.1, 1.0, "%.1f s"],
+	["counter_window", "Aegis window", 0.2, 4.0, 0.1, 1.0, "%.1f s"],
 ]
 const ENEMY_ROWS := [
 	["hp", "HP", 0.0, 5000.0, 5.0, 1.0, "%.0f"],
@@ -192,11 +192,11 @@ func _hero_text() -> String:
 	lines.append("Swing %s s | crit %.0f%% x%.2f | move %.1f m/s" % [" / ".join(swing), hero.crit_rate * 100.0,
 			hero.crit_damage, hero.move_speed()])
 	if hero.role == Hero.Role.SWORDSMAN:
-		lines.append("Crosscut %.1fs | Rush %.1fs | Block %.1fs | Riposte %.2fs" % [hero.crescent_cd,hero.rush_cd,hero.cross_block_cd,hero.riposte_time])
+		lines.append("Rolls %d/%d | Q %.1fs | Rush %.1fs | Spin %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.reserve.mp])
 	elif hero.role == Hero.Role.FISTS:
-		lines.append("Fists   |   Space to sidestep")
+		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:
-		lines.append("MP %.0f  |  Spin %.1fs  |  Rush CD %.1fs  |  Window %.1fs" % [hero.reserve.mp,hero.crescent_cd,hero.rush_cd,hero.counter_window])
+		lines.append("Aegis CD %.1fs, window %.1fs | Rush CD %.1fs" % [hero.counter_cd, hero.counter_window, hero.rush_cd])
 	elif hero.reserve:
 		lines.append("MP %.0f/%.0f | Spin %.0f dmg (cd %.1f) | Counter %.0f dmg (cd %.1f, window %.1f s)" % [
 				hero.reserve.mp, Hero.MP_MAX, atk[0] * float(hero.flow.spin_power), hero.crescent_cd, atk[0] * float(hero.flow.slam_power), hero.counter_cd,
@@ -281,7 +281,7 @@ func _build() -> void:
 	box.add_child(HSeparator.new())
 	for row in HERO_ROWS:
 		var control := _stat_row("hero", row)
-		if Game.class_preview() and (row[0]=="target_cap" or str(row[0]).begins_with("slam_")): control.hide()
+		if Game.class_mode() and row[0] == "target_cap": control.hide()
 		box.add_child(control)
 	var foot := HBoxContainer.new()
 	foot.add_child(_button("Full HP", func() -> void: set_stat("hero", "hp", hero.max_hp)))

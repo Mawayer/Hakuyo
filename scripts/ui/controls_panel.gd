@@ -51,15 +51,16 @@ static func groups() -> Array:
 		extra.append(["F8", "God mode"])
 		extra.append(["F9", "Respawn monsters"])
 		extra.append(["[  ]", "Move speed - / +"])
-	if Game.class_preview():
-		move[2] = ["Space","Dash / backstep / flash"]
-		combat = [["1 / 2 / 3","Fists / Lancer / Swordsman · close T first"],
-			["LMB","Single target · 3 punches / 3 thrusts / 4 cuts"],
-			["2   RMB","Hold to block · shield and guard meter"],
-			["2   Q / E","Spin Sweep / shield hit after guard"],
-			["3   Q / E","Crosscut / Rush and strike first foe"],
-			["3   RMB","Cross block · one hit, 5 s cooldown"],
-			["3   Space","Flash · perfect timing opens riposte"]]
+	if Game.class_mode():
+		move[2] = ["Space", "Roll (fists, swords) / backstep (Lancer)"]
+		combat = [["1 / 2 / 3", "Fists / Lancer / Swordsman · close T first"],
+			["LMB", "Single target · 3 punches / 3 thrusts / 4 cuts"],
+			["Fists", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
+			["Lancer  RMB", "Hold to block · shield and guard meter"],
+			["Lancer  Q", "Aegis Reversal, after a block"],
+			["Lancer  E", "Rush into a shield hit"],
+			["Swords  Space", "Roll: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
+			["Swords  Q / E / R", "Crosscut / Rush / Spin Sweep (MP)"]]
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], [title, extra]]
 
 

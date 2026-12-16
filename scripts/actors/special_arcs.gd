@@ -87,9 +87,10 @@ func _bursts() -> void:
 		for i in 13:
 			var d := (_dir(TAU*i/13) + Vector3.UP*(0.28 + sin(i*3.9))).normalized()
 			var p := hits[j] + d*(0.055+t*(0.21+0.14*sin(i*4.23)))
-			_spark(p, d*0.15*(1.0-t),0.021*(1.0-t),IVORY if i%3 else GOLD,1.0-t)
+			_spark(p, d*0.15*(1.0-t),0.021*(1.0-t),_tint(IVORY if i%3 else GOLD),1.0-t)
 
 func wind_up() -> void:
+	twin = h.role == Hero.Role.SWORDSMAN
 	mode = &"charge"
 	age = 0.0
 
@@ -107,15 +108,31 @@ func _limit(at: Vector3, reach: float, height: float) -> void:
 		var result := space.intersect_ray(ray)
 		bounds[i] = radius if result.is_empty() else maxf(0.0, start.distance_to(result.position) - 0.018)
 
+## Gold effects turn silver-cyan for the two swords.
+func _tint(c: Color) -> Color:
+	if not twin:
+		return c
+	if c == IVORY:
+		return Hero.SILVER
+	if c == GOLD:
+		return Hero.ICE
+	return Color("1384de")
+
+
 func release(at: Vector3, reach: float) -> void:
+	twin = h.role == Hero.Role.SWORDSMAN
 	mode = &"spin"
 	age = 0.0
 	swept = 0.0
 	_limit(at, reach, 0.51)
 	var blade := h.visual.blade_world()
 	trail_angle = Hero.yaw_of(blade[1] - origin) if blade.size() > 1 else h.facing_yaw
+	var left := h.visual.left_blade()
+	left_angle = Hero.yaw_of(left[1] - origin) if left.size() > 1 else trail_angle + PI
+	left_swept = 0.0
 
 func land(at: Vector3, reach: float) -> void:
+	twin = false
 	mode = &"land"
 	age = 0.0
 	_limit(at, reach, 0.24)
@@ -156,27 +173,44 @@ func _ring(r: float, width: float, col: Color, opacity: float) -> void:
 		_strip(p+_dir(a)*inner,p+_dir(a)*r,p+_dir(b)*inner,p+_dir(b)*r,col,0.0,opacity)
 
 func _charge() -> void:
-	var blade := h.visual.blade_world()
+	_gleam(h.visual.blade_world())
+	if twin:
+		_gleam(h.visual.left_blade())
+
+
+func _gleam(blade: PackedVector3Array) -> void:
 	if blade.size() < 2: return
 	var k := smoothstep(0.0,0.18,age)
 	var end: Vector3 = blade[0].lerp(blade[1], k)
 	var offset := Vector3.UP * (0.009 + 0.025*k)
-	_strip(blade[0]-offset,blade[0]+offset,end-offset,end+offset,GOLD,k*0.75,k)
+	_strip(blade[0]-offset,blade[0]+offset,end-offset,end+offset,_tint(GOLD),k*0.75,k)
 	for i in 6:
-		_spark(end,_dir(i*TAU/6)*k*0.10,0.012,IVORY,k)
+		_spark(end,_dir(i*TAU/6)*k*0.10,0.012,_tint(IVORY),k)
+
 
 func _spin() -> void:
-	var blade := h.visual.blade_world()
+	var fade := 1.0 - smoothstep(0.35,0.535,age)
+	_ring(radius,0.027,_tint(GOLD),fade * 0.26)
+	var right := h.visual.blade_world()
+	if right.size() > 1 and age < 0.41:
+		var next := Hero.yaw_of(right[1]-origin)
+		swept = minf(PI, swept + absf(angle_difference(trail_angle,next)))
+		trail_angle = next
+	_wake(right, trail_angle, swept, fade)
+	if not twin: return
+	var left := h.visual.left_blade()
+	if left.size() > 1 and age < 0.41:
+		var next := Hero.yaw_of(left[1]-origin)
+		left_swept = minf(PI, left_swept + absf(angle_difference(left_angle,next)))
+		left_angle = next
+	_wake(left, left_angle, left_swept, fade)
+
+
+func _wake(blade: PackedVector3Array, lead: float, turned: float, fade: float) -> void:
 	var y := 0.48
 	if blade.size() > 1 and age < 0.41:
-		var next := Hero.yaw_of(blade[1]-origin)
-		var step := angle_difference(trail_angle,next)
-		swept = minf(PI, swept + absf(step))
-		trail_angle += step
 		y = clampf(blade[1].y - origin.y,0.28,0.69)
-	var fade := 1.0 - smoothstep(0.35,0.535,age)
-	_ring(radius,0.027,GOLD,fade * 0.26)
-	var span := maxf(0.024, swept * fade)
+	var span := maxf(0.024, turned * fade)
 	var root := 0.75 if blade.size() < 2 else clampf(CombatMath.flat(blade[1] - origin).length(),0.43,0.86)
 	# Feather both sides of a white core. Two fine detached wind lines peel off the wake.
 	for band in 5:
@@ -185,7 +219,7 @@ func _spin() -> void:
 		var old_bound := 0.0
 		for i in 65:
 			var u := i / 64.0
-			var a := trail_angle - span * u - (0.22 if band > 2 else 0.0)
+			var a := lead - span * u - (0.22 if band > 2 else 0.0)
 			var limit := _clip(a)
 			var d := _dir(a)
 			var taper := pow(1.0-u,0.72)
@@ -194,26 +228,26 @@ func _spin() -> void:
 			var v := y - 0.15 * u + sin(u*PI)*0.062
 			var lo := r - 1.71*w
 			var hi := r
-			var col := Color("f13e1f").lerp(Color("ff871f"),taper)
+			var col := _tint(Color("f13e1f")).lerp(_tint(Color("ff871f")),taper)
 			var power := 1.0
 			var inside := 0.0
 			match band:
 				1:
 					lo = r - 0.28*w
 					hi = r + 0.024*w
-					col = GOLD.lerp(IVORY,minf(1.0,taper*1.6))
+					col = _tint(GOLD).lerp(_tint(IVORY),minf(1.0,taper*1.6))
 					power = 1.0
 					inside = 0.92
 				2:
 					lo = minf(radius,r + 0.41*w)
 					hi = r
-					col = Color("ff581b")
+					col = _tint(Color("ff581b"))
 					power = 0.95
 				3,4:
 					hi = r * (1.06 if band == 3 else 0.73)
 					lo = hi - 0.034*taper
 					v += (0.074 if band == 3 else -0.093) * sin(u*PI)
-					col = IVORY
+					col = _tint(IVORY)
 					power = 0.83*sin(PI*u)
 			var base := origin + Vector3.UP*v
 			var inner := base + d * minf(lo,limit)
@@ -223,15 +257,15 @@ func _spin() -> void:
 			old_a = inner
 			old_b = outer
 			old_bound = limit
-	if swept < 0.18: return
+	if turned < 0.18: return
 	for i in 19:
 		var u := fposmod(i*0.618 + age*1.7,1.0)
-		var a := trail_angle - u*span
+		var a := lead - u*span
 		var d := _dir(a)
 		var r := radius * (0.64 + 0.33*fposmod(i*0.414,1.0))
 		if r + 0.045 > _clip(a): continue
 		var p := origin + d*r + Vector3.UP*(y+0.21*sin(i*12.1 + age*6.0))
-		_spark(p, d.cross(Vector3.UP)*(0.04 + 0.14*u)*fade + Vector3.UP*0.013,0.009,IVORY,fade*sin(u*PI))
+		_spark(p, d.cross(Vector3.UP)*(0.04 + 0.14*u)*fade + Vector3.UP*0.013,0.009,_tint(IVORY),fade*sin(u*PI))
 
 func _land() -> void:
 	if age == 0.0:
@@ -259,10 +293,15 @@ func _land() -> void:
 		if age < 0.105 and (rim+d*0.26-origin).length() < _clip(Hero.yaw_of(rim+d*0.26-origin)):
 			_spark(rim,d*0.26 + Vector3.UP*0.047,0.047,IVORY,1.0-age/0.105)
 
+## The Swordsman's Spin Sweep: silver-cyan, one wake per blade.
+var twin := false
+var left_angle := 0.0
+var left_swept := 0.0
 var strike_axis := Vector3.FORWARD
 var second_age := -1.0
 
 func cross_cut(at: Vector3, direction: Vector3, second: bool) -> void:
+	twin = true
 	if not second:
 		mode = &"cross"
 		age = 0.0
