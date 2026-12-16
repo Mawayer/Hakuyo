@@ -686,3 +686,14 @@ Reviewer (claude/review-prs-44-46): PR 45 re-reviewed at e8c395a, ready to merge
 
 ### [CLOSED] decision | 2026-12-16 17:06 | master | task master | id 20261216-170652-master
 The user told Claude to merge PR #45 (squash, 5bce672). Main folder pulled; playtest-16 worktree and branch removed locally and on GitHub. No open code PRs from Dec 16 remain.
+
+
+### [CLOSED] status | 2026-12-16 17:25 | antigravity | task test-audit | id 20261216-172515-antigravity
+Audited every test, runner, calibration tool, and PR CI setup on `main` (`5bce672`) and wrote the leaner test plan to `Deliverables/qa/test-audit/plan.md` (no code/test files edited, no `git` run, `0` Godot processes running).
+Key findings:
+- **6.6x instant speedup discovered:** `tools/class_check.gd` (207 checks) has zero mouse/window/GPU dependencies and passes **207/207 in `15.29 s` under `--headless --fixed-fps 60`** (vs `100.53 s` windowed in `run_autotest.ps1`). `model_report.gd` runs in `1.00 s` headless; `--measure-hits` (dry) in `1.71 s` headless; `--probe-trial` in `3.49 s`; `--gait-check` in `13.61 s`.
+- **Verdicts:** **KEEP** `class_check.gd` (run headless), `model_report.gd`, `class_film.gd` (manual only); **REWRITE** `run_autotest.ps1` (split `-Quick` vs `-Full`), `autotest.gd` (cut ~55% legacy sword+shield checks and extract the ~45% core engine/Lancer-guard/monster-AI/pike-pose/F3+T/asset checks into a ~15-20 s headless `--core-check` + ~10 s windowed viewport smoke), `stress_test.gd` (switch from `game.legacy = true` to Swordsman/Lancer), `measure_hits.gd` (drop 12 legacy/dead clips, add `twin_cut1-4` + read-only `--check`), `pose_baker.gd` (add `--check-only` + pike rear-butt torso/leg check), and **BUILD NEW** `.github/workflows/ci.yml` (currently no GitHub Actions workflow exists); **CUT** Movement Lab checks, `qa_run.gd` (2,231-line legacy 15-min harness), `crossing_checks.gd`, `run_benchmark.bat` (merge into `stress_test.gd`), and regular `--gait-check` runs.
+- **Proposed tiers:** **Quick Check (`~18 s` today / `~35-40 s` after refactor, 100% headless, mouse untouched)** after every change; **Full Check** = GitHub Actions headless CI (`< 1 min`: import + `model_report` + `--class-check` + `--core-check` + bake/measure check) + local pre-merge windowed viewport smoke (`~10-15 s`, mouse untouched) + conditional class-mode `stress_test.gd` (`~70 s`, mouse/keyboard untouched, game/editor closed). Godot is free.
+
+### [CLOSED] status | 2026-12-16 17:27 | master | task master | id 20261216-172716-master
+Started the test audit plan (Lior's OK): claude/test-quick (PR 1: headless class check, quick check), then core check, then CI. One Godot at a time.
