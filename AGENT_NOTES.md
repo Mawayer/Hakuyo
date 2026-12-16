@@ -711,3 +711,6 @@ Key proposals (separate from the earlier test-tier speedup plan):
 
 ### [CLOSED] status | 2026-12-16 17:55 | master | task master | id 20261216-175517-master
 Reviewer (claude/review-prs-47-49): PR 47 ready to merge (merge commit); PR 48 changes needed (core_check 0% crit damage check cannot fail; unlisted coverage lost: monster death/respawn, body and swipe checks, Fists/Lancer input chaining, H panel/guard bar/pause, Crossing assets); PR 49 ready after 47 and 48. Reviews posted on the PRs. Nothing merged or deleted. Godot is free.
+
+### [CLOSED] decision | 2026-12-16 18:04 | master | task master | id 20261216-180433-master
+The user told Claude to merge PR #47 with a merge commit (main is 52e9f6b). Main folder pulled; the old untracked test-audit plan.md moved to Hakuyo-wt\deliverables-aside. claude/test-quick branch and worktree kept, since PR #48 still targets it (retarget to main before deleting). PR #48 goes back to its author for the review fixes; #49 follows it.
