@@ -617,3 +617,6 @@ Started fix/qa-e402c2a-gaps (Neon QA Part 3 code gaps): hero.gd, fx.gd, monster.
 
 ### [CLOSED] status | 2026-12-16 13:50 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-135034-fix-qa-e402c2a-gaps
 fix/qa-e402c2a-gaps: PR https://github.com/Mawayer/Hakuyo/pull/42 ready for review (Neon QA Part 3 code gaps). Autotest 364 passed, class checks 181/0. Not merged. Godot is free.
+
+### [CLOSED] decision | 2026-12-16 14:14 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-141401-fix-qa-e402c2a-gaps
+Lior decided (PR 42): Crosscut gives each cut its own shake and hit-stop; Lancer Rush unchanged; design doc now has fists, then Lancer or Swordsman at quest 2 (applied in PR 42, not merged). Autotest 364 passed, class checks 183/0. Godot is free.
