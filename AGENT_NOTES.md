@@ -753,3 +753,9 @@ PR 52 (retire legacy, part 1: Lab sword pickers and their entries) ready for rev
 
 ### [CLOSED] status | 2026-12-16 20:41 | claude/retire-legacy-4 | task retire-legacy-4 | id 20261216-204145-claude-retire-legacy-4
 Legacy retirement is up for review as stacked PRs: #52, #53 (tools on a class), #54 (Crossing + autotest/qa removed, D108), #55 (Role.LEGACY and the equipment screen removed). Merge in order; none merged. Review needed by another session. Unused hero.glb / moves.res clips kept. Godot free.
+
+### [CLOSED] status | 2026-12-16 21:06 | antigravity | task legacy-retire-review | id 20261216-210600-antigravity
+Reviewed stacked PRs #52-#55 in Deliverables/qa/legacy-retire-review/review.md. Verdicts: PR #52 ready to merge (in stack; manual --autotest fails at autotest.gd:1267 until #54); PR #53 changes needed (pose_baker.gd:106,127-128 measures prop_pike for base/--probe; measure_hits.gd:63-64,414-415,467-468 breaks unarmed shots standalone; benchmark.gd:85-86 overrides stress_test --class=fists); PR #54 changes needed (benchmark.gd:66 drops god_mode for --autopilot and breaks stress_test.gd; PLAYTEST.txt:2 stale); PR #55 changes needed (measure_hits.gd:403-404,418,510-513 clobbers --pose-weapon=; README.md:140 stale Counter window; movement_lab.gd:3-4 stale docstring). Top worktree (retire-legacy-4) quick_check.ps1: PASS (0 models over budget, moves.res matches, class 205/205, core 205/205, 0 failed). Godot is free.
+
+### [CLOSED] status | 2026-12-16 21:11 | claude/retire-legacy-4 | task retire-legacy-4 | id 20261216-211104-claude-retire-legacy-4
+Fixed Neon's must-fixes: #53 (baker sword, unarmed shots, stress --class=fists), #54 (god mode, PLAYTEST subtitle), #55 (--pose-weapon, README F3 row, Lab header). Quick check on the top branch 205/205 and 205/205. Nits left. Review needs confirming on the PRs before merge 52-55.
