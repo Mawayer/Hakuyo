@@ -51,6 +51,7 @@ foreach ($line in (git -C $here worktree list --porcelain)) {
 
 $plan = @()
 $kept = @()
+$held = @()  # kept here, so its branch on origin stays too
 foreach ($line in (git -C $here for-each-ref --format='%(refname:short) %(objectname)' refs/heads)) {
     $branch, $tip = $line -split ' '
     if ($protected -contains $branch) { continue }
@@ -59,10 +60,10 @@ foreach ($line in (git -C $here for-each-ref --format='%(refname:short) %(object
     $tree = $trees[$branch]
     $note = ''
     if ($tree) {
-        if ((Resolve-Path $tree).Path -eq (Resolve-Path $here).Path) { $kept += "$branch (this folder)"; continue }
-        if ((Resolve-Path $tree).Path -eq (Resolve-Path $main).Path) { $kept += "$branch (checked out in the main folder)"; continue }
+        if ((Resolve-Path $tree).Path -eq (Resolve-Path $here).Path) { $kept += "$branch (this folder)"; $held += $branch; continue }
+        if ((Resolve-Path $tree).Path -eq (Resolve-Path $main).Path) { $kept += "$branch (checked out in the main folder)"; $held += $branch; continue }
         $dirty = @(git -C $tree status --porcelain)
-        if ($LASTEXITCODE -ne 0 -or $dirty.Count -gt 0) { $kept += "$branch (merged, but $tree has uncommitted or untracked files)"; continue }
+        if ($LASTEXITCODE -ne 0 -or $dirty.Count -gt 0) { $kept += "$branch (merged, but $tree has uncommitted or untracked files)"; $held += $branch; continue }
         $lost = @(git -C $tree status --porcelain --ignored | Where-Object { $_ -like '!!*' -and $_ -notlike '!! .godot/*' } | ForEach-Object { $_.Substring(3) })
         if ($lost) { $note = "ignored files go too: $($lost -join ', ')" }
     }
@@ -71,7 +72,7 @@ foreach ($line in (git -C $here for-each-ref --format='%(refname:short) %(object
 foreach ($line in (git -C $here for-each-ref --format='%(refname) %(objectname)' refs/remotes/origin)) {
     $ref, $tip = $line -split ' '
     $branch = $ref -replace '^refs/remotes/origin/', ''
-    if ($protected -contains $branch) { continue }
+    if ($protected -contains $branch -or $held -contains $branch) { continue }
     $pr = Get-MergedPr $branch $tip
     if ($pr) { $plan += [pscustomobject]@{ Kind = 'remote'; Branch = $branch; Tip = $tip; Tree = $null; Pr = $pr.number; Note = '' } }
 }

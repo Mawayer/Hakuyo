@@ -152,15 +152,15 @@ try {
             $keep = New-Object System.Collections.Generic.List[string]
             $move = [ordered]@{}
             $limit = (Get-Date).AddDays(-$Days).ToString('yyyy-MM-dd HH:mm')
-            $open = @([regex]::Matches($text, '(?m)^### \[OPEN\] .*\| id (\S+)\s*$') | ForEach-Object { $_.Groups[1].Value })
+            $openIds = @([regex]::Matches($text, '(?m)^### \[OPEN\] .*\| id (\S+)\s*$') | ForEach-Object { $_.Groups[1].Value })
             $at = 0
             foreach ($part in $parts) {
                 $isEntry = $at -ge ($marker.Index + $marker.Length) -and $part -match '^### \[(OPEN|CLOSED)\] [^|]*\| (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \|'
                 $at += $part.Length
                 if (-not $isEntry) { if ($keep.Count -eq 0) { [void]$head.Append($part) } else { $keep.Add($part) }; continue }
                 $state = $Matches[1]; $when = $Matches[2]
-                $re = if ($part -match '(?m)^Re: (\S+)') { $Matches[1] } else { '' }
-                if ($state -eq 'CLOSED' -and $when -lt $limit -and $open -notcontains $re) {
+                $replyTo = if ($part -match '(?m)^Re: (\S+)') { $Matches[1] } else { '' }
+                if ($state -eq 'CLOSED' -and $when -lt $limit -and $openIds -notcontains $replyTo) {
                     $month = $when.Substring(0, 7)
                     if (-not $move.Contains($month)) { $move[$month] = New-Object System.Collections.Generic.List[string] }
                     $move[$month].Add($part)
