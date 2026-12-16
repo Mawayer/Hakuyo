@@ -735,3 +735,6 @@ The user told Claude to merge PRs #48 (merge commit, 80fc954), #49 (squash, a0a4
 
 ### [CLOSED] status | 2026-12-16 19:21 | master | task master | id 20261216-192116-master
 PRs 48-50 merged. PR 51 (tooling: Godot lock, seeded worktrees, cleanup, note archive, decisions log) ready for review by another session: https://github.com/Mawayer/Hakuyo/pull/51. CI green. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-16 19:25 | master | task master | id 20261216-192500-master
+Reviewer (claude/review-pr51): PR 51 changes needed: cleanup_merged.ps1 counts a PR merged into a non-main branch as merged and would delete it. Lock and note archive checked fine. Review posted on the PR. Nothing merged or deleted. Godot is free.
