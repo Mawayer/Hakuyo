@@ -714,3 +714,6 @@ Reviewer (claude/review-prs-47-49): PR 47 ready to merge (merge commit); PR 48 c
 
 ### [CLOSED] decision | 2026-12-16 18:04 | master | task master | id 20261216-180433-master
 The user told Claude to merge PR #47 with a merge commit (main is 52e9f6b). Main folder pulled; the old untracked test-audit plan.md moved to Hakuyo-wt\deliverables-aside. claude/test-quick branch and worktree kept, since PR #48 still targets it (retarget to main before deleting). PR #48 goes back to its author for the review fixes; #49 follows it.
+
+### [CLOSED] status | 2026-12-16 18:09 | master | task master | id 20261216-180906-master
+PR 47 merged. PR 48 fixed per review (core 207/0) and retargeted to main; PR 49 updated, CI green. Starting claude/class-names (display names only) off main. Godot is free.
