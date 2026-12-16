@@ -700,3 +700,14 @@ Started the test audit plan (Lior's OK): claude/test-quick (PR 1: headless class
 
 ### [CLOSED] status | 2026-12-16 17:46 | master | task master | id 20261216-174657-master
 Test audit plan applied, ready for review by another session, merge in order: PR 47 (headless class check, quick check), PR 48 (core + window checks replace the legacy autotest), PR 49 (CI, green). Full run is now class 207/0, core 162/0, view 27/0. Not merged, nothing deleted. Godot is free.
+
+
+### [CLOSED] status | 2026-12-16 17:54 | antigravity | task robust-workflow-plan | id 20261216-175449-antigravity
+Completed a full repo, rendering/performance, project-plan, and working-style review on `main` (`5bce672`) and wrote an actionable 4-stage plan to `Deliverables/qa/robust-workflow-plan/plan.md` (no code/config/doc edits, no `git` run, no Godot launched).
+Key proposals (separate from the earlier test-tier speedup plan):
+1. **Code & Data Robustness:** Retire `Role.LEGACY` / Crossing / Movement Lab sword pickers / 21 unused `hero.glb` clips before Phase 1; decompose `hero.gd` (`2,370 lines`) into `CombatCommand`, shared `HitResolver`, per-class kits (`FistsKit`/`LancerKit`/`SwordsmanKit`), and lean `hero.gd` (`~500 lines`); split `config/hero_moves.cfg` (`163.5 KB`) per class so Astra animation PRs stop colliding; add pike rear-butt & shield-rim clearance gates to `pose_baker.gd`; move hardcoded combat stats into schema-validated `data/*.json` tables.
+2. **Performance Architecture:** Split `toon.gdshader` into zero-`discard` `toon_opaque.gdshader` + `toon_fx.gdshader` to restore Early-Z culling on Intel UHD; switch 20 uncompressed textures (`compress/mode=0`, `~78 MB`) to VRAM-compressed (`~15 MB`); prototype screen-space Medium outlines to eliminate double skinning & the `40 FPS` 1% low; throttle idle/distant monster AI & skip zero-velocity `move_and_slide()`; enforce `MultiMeshInstance3D` + `scene_report.gd` (`<= 40` static scenery draw calls) before Area 1 map work.
+3. **Working Style & Tooling:** Single-responsibility docs + `docs/DECISIONS.md`; shared `.godot.lock` process mutex (`tools/run_godot.ps1`); `.godot/imported/` cache seeding in `new_task.ps1` (`60 s -> 2 s`); `cleanup_merged.ps1`; machine-checkable `AstraInbox/_TEMPLATE.md` with Neon pre-code brief reviews; periodic `AGENT_NOTES.md` archiving. Proposal ready for Lior & Claude orchestrator review.
+
+### [CLOSED] status | 2026-12-16 17:55 | master | task master | id 20261216-175517-master
+Reviewer (claude/review-prs-47-49): PR 47 ready to merge (merge commit); PR 48 changes needed (core_check 0% crit damage check cannot fail; unlisted coverage lost: monster death/respawn, body and swipe checks, Fists/Lancer input chaining, H panel/guard bar/pause, Crossing assets); PR 49 ready after 47 and 48. Reviews posted on the PRs. Nothing merged or deleted. Godot is free.
