@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
 	_release_next.clear()
 	if not _bind():
 		return
-	_hero.god_mode = measure
+	_hero.god_mode = true
 	if _hero.state == Hero.State.DEAD:
 		Game.restart()
 		return
