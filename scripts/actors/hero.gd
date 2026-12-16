@@ -23,7 +23,6 @@ extends CharacterBody3D
 
 signal hp_changed(hp: float, max_hp: float)
 signal combo_changed(count: int)
-signal crescent_released(origin: Vector3, direction: Vector3)
 signal dashed
 signal died
 
@@ -64,13 +63,6 @@ var aim_override := Vector3.ZERO
 var mouse_locked := false
 
 const MP_MAX := 30.0
-# The optional Crossing trial keeps its Crescent wave (Q); the other modes have Spin Sweep.
-const CRESCENT_COST := 9.0
-const CRESCENT_CD := 3.0
-## Crescent recovery after the release (the clip's impact): roll, then block / attack, then walk out.
-const CRESCENT_ROLL_AFTER := 0.081
-const CRESCENT_ACT_AFTER := 0.161
-const CRESCENT_MOVE_AFTER := 0.231
 const FLOW_DEFAULTS := {
 	"cross_cd": 4.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
 	"backstep_cd": 1.5, "fists_roll_cd": 4.5, "sword_roll_cd": 2.25, "sword_rolls": 2.0,
@@ -433,11 +425,8 @@ func _physics_process(delta: float) -> void:
 			_tick_hurt(delta)
 		State.COUNTER:
 			extra = _tick_counter(delta)
-		State.CRESCENT:
-			if Game.crossing:
-				_tick_crescent(delta)
-			else:
-				_tick_spin(delta)
+		State.CRESCENT:  # Spin Sweep (the state keeps its old name)
+			_tick_spin(delta)
 		State.CROSS, State.RUSH:
 			extra = _skill_tick(delta)
 		State.GUARD_BREAK:
@@ -605,8 +594,7 @@ func _update_aim() -> void:
 
 func _poll_inputs(delta: float) -> void:
 	_buffer_age += delta
-	var repeat := Game.crossing and Input.is_action_pressed("attack") and _buffer == &"" and not Input.is_action_pressed("block") and state in [State.MOVE,State.ATTACK]
-	if (Input.is_action_just_pressed("attack") or repeat) and not _mouse_blocked():
+	if Input.is_action_just_pressed("attack") and not _mouse_blocked():
 		_buffer = &"attack"
 		_buffer_age = 0.0
 	if Input.is_action_just_pressed("crescent") and not _mouse_blocked():
@@ -1044,7 +1032,7 @@ func _try_spin() -> bool:
 			if _buffer == &"skill_r": return _try_sweep()
 		Role.LEGACY:
 			if _buffer == &"crescent":
-				return _try_crescent() if Game.crossing else _try_sweep()
+				return _try_sweep()
 	return false
 
 
@@ -1071,38 +1059,6 @@ func _try_sweep() -> bool:
 	_special.wind_up()
 	visual.play(&"spin", 1.0, 0.0, 0.055)
 	return true
-
-
-func _try_crescent() -> bool:
-	if crescent_cd > 0.0 or not reserve or reserve.mp < CRESCENT_COST or not is_sword():
-		return false
-	_consume()
-	enter_combat()
-	state = State.CRESCENT
-	state_time = 0.0
-	_move_vel = Vector3.ZERO
-	_released = false
-	_turn_to_cursor()
-	_cast_direction = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), 15.0, 6.0) if Game.mouse_facing else aim_dir
-	visual.play(&"crescent", 1.0, 0.0, 0.055)
-	return true
-
-
-func _tick_crescent(delta: float) -> void:
-	var pose := visual.clip(&"crescent")
-	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(ATTACK_TURN_DEG) * delta)
-	if not _released and state_time >= float(pose.impact):
-		_released = true
-		reserve.mp -= CRESCENT_COST
-		crescent_cd = CRESCENT_CD
-		crescent_released.emit(global_position, _cast_direction)
-	var release := float(pose.impact)
-	if (not _released or state_time > release + CRESCENT_ROLL_AFTER) and _try_dash():
-		return
-	if state_time > release + CRESCENT_ACT_AFTER and (_try_block() or _try_attack()):
-		return
-	if state_time >= float(pose.end) or (state_time > release + CRESCENT_MOVE_AFTER and move_input != Vector3.ZERO):
-		_enter_move()
 
 
 func _tick_spin(_delta: float) -> void:

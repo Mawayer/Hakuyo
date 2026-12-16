@@ -42,19 +42,6 @@ func _enter_tree() -> void:
 		InputMap.action_add_event(action, mb)
 
 
-## Some Windows remote and on-screen keyboards only send a virtual key.
-## Keep real scan codes authoritative even on a non-Latin layout.
-func _input(event: InputEvent) -> void:
-	if not Game.crossing or not event is InputEventKey:
-		return
-	if event.physical_keycode not in [KEY_NONE, KEY_UNKNOWN] or event.keycode in [KEY_NONE, KEY_UNKNOWN]:
-		return
-	var normalized := event.duplicate() as InputEventKey
-	normalized.physical_keycode = event.keycode
-	get_viewport().set_input_as_handled()
-	Input.parse_input_event(normalized)
-
-
 ## Releases every gameplay action (used on focus loss / pause so nothing stays "held").
 func release_all() -> void:
 	for action in KEYS:

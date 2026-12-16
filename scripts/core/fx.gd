@@ -323,26 +323,6 @@ func dash(from: Vector3, dir: Vector3, distance: float, duration: float) -> void
 	sparks(from + Vector3(0, 0.08, 0), -d, Color(0.9, 0.8, 0.62), 0.6)
 
 
-## The travelling Crescent wave released at `at` (chest height) along `dir` (Astra brief 02):
-## one bright warm-gold leading edge, and behind it a softer, shorter trail that fades
-## before the wave reaches its range. Both stop where finish_crescent() is called.
-func crescent_wave(at: Vector3, dir: Vector3, speed: float, max_range: float) -> void:
-	var travel := max_range / speed
-	var edge := Color("ffd98a")
-	var trail := Color("ffb347")
-	trail.a = 0.55
-	slash(at - dir * 0.81, dir, 0.81, 110, 0.26, edge, travel, false, 0.18, dir * speed)
-	slash(at - dir * 0.69, dir, 0.69, 92, 0.13, trail, travel * 0.6, false, 0.18, dir * speed)
-
-
-## A single Ward can only have one Crescent in flight.
-func finish_crescent() -> void:
-	for i in _slashes.size():
-		if _slashes[i].visible and _slash_vel[i] != Vector3.ZERO:
-			_slash_vel[i] = Vector3.ZERO
-			_slash_t[i] = maxf(_slash_t[i], _slash_life[i] * 0.8)
-
-
 ## Straight ribbon from `origin` along `dir` (uses the slash pool and shader).
 func streak(origin: Vector3, dir: Vector3, length: float, width: float, color: Color, life: float) -> void:
 	var key := Vector3i(-1, int(length * 100.0), int(width * 100.0))

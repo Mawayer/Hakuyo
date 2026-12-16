@@ -1,5 +1,7 @@
 # ChibiValley QA / UAT report: hero, monster, combat
 
+> Historical record. The `--qa` harness and `--autotest` described here were removed in December 2026 (DECISIONS.md D108).
+
 Date: 2026-12-13. Build: revision 3 (`8af4a21`) plus the fixes in this report.
 
 ## How it was tested

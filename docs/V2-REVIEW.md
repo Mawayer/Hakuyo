@@ -1,5 +1,7 @@
 # Hakuyō V2 Independent Review
 
+> Historical record. The Crossing described here were removed in December 2026 (DECISIONS.md D108).
+
 **Scope:** Local review of `C:\AI PROJECTS 2027\Inkbound Vale\V2-Hakuyo` (branch `codex/hakuyo-revision`, base `origin/main` `01dce2e`, V2 commits `c1e5adc`..`8bbbf9f`) against the current project design (`docs/Hakuyo-game-design.md`, `AntigravityInbox/04_decisions.md` `D1–D102`), `docs/PERF_BUDGET.md`, and the existing classic combat arena.
 
 ## Verdict

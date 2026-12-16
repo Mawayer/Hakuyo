@@ -22,8 +22,6 @@ var quality := Quality.MEDIUM
 var debug_draw := false
 ## True when launched for automated capture/benchmark: no focus-loss pause.
 var automated := false
-## True in the Unwritten Crossing trial (`--crossing`); false in the classic combat arena, the default.
-var crossing := false
 ## The old controls: the mouse aims attacks and skills (F10 or --mouse-aim). Off, the hero faces
 ## the WASD direction only. The tools that aim the hero through aim_override turn it on.
 var mouse_facing := false
@@ -34,13 +32,13 @@ var cast_to_cursor := true
 ## Set by a tool that loads the arena itself and needs the sword-and-buckler hero (stress_test.gd).
 var legacy := false
 
-## True where the arena runs the test classes (1 / 2 / 3: fists, Lancer, Swordsman). The Crossing,
-## `--legacy` and the tests and tools built on the sword-and-buckler hero keep that loadout.
+## True where the arena runs the test classes (1 / 2 / 3: fists, Lancer, Swordsman). `--legacy`,
+## the Movement Lab and stress_test.gd keep the sword-and-buckler loadout.
 func class_mode() -> bool:
-	if crossing or legacy:
+	if legacy:
 		return false
 	for arg in OS.get_cmdline_user_args():
-		if arg in ["--legacy", "--autotest", "--qa", "--lab"]:
+		if arg in ["--legacy", "--lab"]:
 			return false
 	return true
 
@@ -72,19 +70,8 @@ var _perf_timer := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	# The classic combat arena is the default. The Crossing trial is opt-in (`--crossing`, or its probe).
 	for arg in OS.get_cmdline_user_args():
-		if arg in ["--crossing", "--probe-trial", "--trial-check"]:
-			crossing = true
-	# The test and tooling modes always run the unmodified arena.
-	for arg in OS.get_cmdline_user_args():
-		if arg in ["--classic", "--lab", "--autotest", "--qa", "--bake-moves", "--measure-hits", "--gait-check", "--arena-stats"]:
-			crossing = false
-	if crossing:
-		quality = Quality.LOW
-	for arg in OS.get_cmdline_user_args():
-		if arg in ["--mouse-aim", "--autotest", "--qa", "--measure-hits", "--gait-check", "--benchmark", "--autopilot",
-				"--probe-trial", "--trial-check"]:
+		if arg in ["--mouse-aim", "--measure-hits", "--gait-check", "--benchmark", "--autopilot"]:
 			mouse_facing = true
 	_load_tuning()
 	arena_gear.grant(Equipment.SWORD)
@@ -121,16 +108,6 @@ func _ready() -> void:
 		elif arg == "--bake-moves":
 			automated = true
 			add_child.call_deferred(load("res://tools/pose_baker.gd").new())
-		elif arg == "--qa":
-			automated = true
-			add_child.call_deferred(load("res://scripts/core/qa_run.gd").new())
-		elif arg == "--probe-trial" and crossing:
-			automated = true
-			add_child.call_deferred(load("res://tools/crossing_checks.gd").new())
-		elif arg == "--autotest":
-			automated = true
-			var at: Node = load("res://scripts/core/autotest.gd").new()
-			add_child.call_deferred(at)
 	get_tree().root.size_changed.connect(_apply_render_scale)
 	_apply_quality()
 	if _cli_screenshot_path != "":
@@ -268,8 +245,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if crossing and key.physical_keycode in [KEY_F1, KEY_F6, KEY_F7, KEY_F8, KEY_F9, KEY_BRACKETLEFT, KEY_BRACKETRIGHT]:
-		return
 	match key.physical_keycode:
 		KEY_F1:
 			var lab := get_tree().get_first_node_in_group("movement_lab")
@@ -279,7 +254,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			debug_draw = not debug_draw
 			debug_draw_changed.emit(debug_draw)
 		KEY_F3:
-			# the combat arena and the Crossing trial have the stats panel (with its own perf lines); elsewhere read-only perf
+			# the combat arena has the stats panel (with its own perf lines); elsewhere read-only perf
 			var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 			if panel:
 				_perf_label.visible = false

@@ -1,5 +1,7 @@
 > [ARCHIVED: merged in PR #29; the current notes are in `docs/V2-HANDOFF.md`. The V2-Hakuyo checkout and `build\Hakuyo-V2.exe` named below no longer exist.]
 
+> Historical record. The Crossing and `--autotest` described here were removed in December 2026 (DECISIONS.md D108).
+
 # Hakuyō V2 • First Light
 ## Resume here
 Work in the separate V2-Hakuyo checkout on codex/hakuyo-revision, based on Mawayer/Hakuyo main. Leave ChibiValley, master and the original settings alone. Lior authorized a fresh branch, independent creative revisions and a first playtest when ready. Only Lior merges. No paid generation, private uploads to asset services or work on other agents’ files. Preserve the old arena as a test lab and make V2 reversible.

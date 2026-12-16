@@ -42,7 +42,6 @@ var attack_damage_override := -1.0
 var move_speed_override := -1.0
 ## F7 toggles: a passive monster never attacks (still notices and turns).
 var passive := false
-var committed_swipe := false
 var stunned := 0.0
 
 var _knock := Vector3.ZERO
@@ -560,14 +559,14 @@ func take_hit(hit: HitInfo) -> void:
 		hit.killed = true
 		_die()
 		return
-	# On later crossings a violet windup resists normal cuts. A counter
+	# A counter
 	# guarantees a full stun even if subsequent combo hits would shorten it.
 	if hit.kind == &"counter":
 		stunned = hit.stagger
-	elif stunned > 0.0 or (committed_swipe and is_attacking() and hit.kind == &"combo"):
+	elif stunned > 0.0:
 		return
 	# stagger unless recently staggered (no stun-lock); finishers always stagger
-	if hit.stagger > 0.0 and (_stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin", &"crescent"]):
+	if hit.stagger > 0.0 and (_stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin"]):
 		_stagger_time = hit.stagger
 		_set_state(State.HURT)
 	elif state == State.IDLE:
@@ -588,7 +587,7 @@ func _tick_dead(_delta: float) -> void:
 		_dissolve = minf((state_time - start) / 0.9, 1.0)
 		visual.set_dissolve(_dissolve)
 		blob.set_instance_shader_parameter("opacity", 1.0 - _dissolve)
-	if not Game.crossing and state_time >= t.monster_respawn_delay:
+	if state_time >= t.monster_respawn_delay:
 		respawn()
 
 
@@ -657,8 +656,8 @@ func _update_telegraph(delta: float) -> void:
 		_prewarm_frames -= 1
 		telegraph.visible = true
 		if _prewarm_frames > 0:
-			telegraph.position.y = 0.03 if Game.crossing else -0.5
-			telegraph.scale = Vector3.ONE * 0.001 if Game.crossing else Vector3.ONE
+			telegraph.position.y = -0.5
+			telegraph.scale = Vector3.ONE
 		else:
 			telegraph.position.y = 0.03
 			telegraph.scale = Vector3.ONE
@@ -680,7 +679,7 @@ func _update_telegraph(delta: float) -> void:
 
 # ================================================================ placeholder animation
 ## Chasing: idle -> walk -> run by speed, the legs timed to the ground speed (ref speeds
-## measured with --qa --qa-only=gaitcal, so the planted foot stays put).
+## measured with --measure-hits --gait-cal, so the planted foot stays put).
 func _locomote() -> void:
 	var v := _move_vel.length()
 	if v < 0.2:

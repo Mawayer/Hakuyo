@@ -65,12 +65,8 @@ func _physics_process(delta: float) -> void:
 	_release_next.clear()
 	if not _bind():
 		return
-	_hero.god_mode = measure or not Game.crossing
+	_hero.god_mode = true
 	if _hero.state == Hero.State.DEAD:
-		if Game.crossing:
-			print("[crossing] FAIL: hero fell")
-			get_tree().quit(1)
-			return
 		Game.restart()
 		return
 	_drive(delta)
@@ -94,45 +90,14 @@ func _drive(delta: float) -> void:
 	var dist := to.length()
 	var dir := to.normalized() if dist > 0.01 else _hero.forward()
 	_hero.aim_override = _monster.global_position
-	if Game.crossing:
-		var c = get_tree().current_scene
-		if c.stage == c.Stage.WAIT: return
-		if c.stage == c.Stage.HOME:
-			_steer(Vector3.ZERO)
-			_hold(&"block", false)
-			if c.age>1.3:
-				if measure:
-					Game.restart()
-				elif "--trial-check" in OS.get_cmdline_user_args():
-					var ok: bool = c.returned == 3 and c.impacts>0 and _hero.counters_landed>0 and c.bells>0 and c.dodges>0 and _hero.hp>0
-					print("[crossing] ", "PASS" if ok else "FAIL", " time ",c.elapsed," seconds")
-					get_tree().quit(0 if ok else 1)
-			return
-		if c.stage == c.Stage.LETTER:
-			_hold(&"block",false)
-			_steer(_hero.global_position.direction_to(c.seal))
-			return
-		if c.warning > 0 and c.warning < 0.43 and _hero.global_position.distance_to(c.seal)<1.68:
-			_hold(&"block",false)
-			_steer(-_hero.global_position.normalized() if _hero.global_position.length()>1.5 else dir)
-			if _hero.state != Hero.State.DASH: _tap(&"dash")
-			return
-		if _hero.counter_window > 0 and _hero.counter_cd <= 0 and dist < 1.8:
-			_hold(&"block", false)
-			_tap(&"counter")
-			return
-		if _hero.crescent_cd <= 0 and _hero.reserve.mp >= Hero.CRESCENT_COST and dist>1.1 and dist<5.9 and _hero.state==Hero.State.MOVE and _monster.can_be_hit():
-			_hold(&"block",false)
-			_tap(&"crescent")
-			return
 	var alive := _monster.state != Monster.State.DEAD
 
 	# --- defend against the telegraphed attack (alternate block / dash through)
 	if alive and _monster.state == Monster.State.WINDUP and dist < 3.0:
 		var t := Game.tuning
-		if _monster.state_time >= t.monster_windup - (0.32 if Game.crossing else 0.1) and not _defended:
+		if _monster.state_time >= t.monster_windup - 0.1 and not _defended:
 			_defended = true
-			_defend_choice = 0 if Game.crossing and _hero.counter_cd<=0 else (_defend_choice + 1) % 2
+			_defend_choice = (_defend_choice + 1) % 2
 			if _defend_choice == 1:
 				_steer(dir)  # dash through the swipe
 				_tap(&"dash")
@@ -143,7 +108,7 @@ func _drive(delta: float) -> void:
 			return
 	else:
 		_defended = false
-		if _pressed.has(&"block") and _hero.state_time > 0.35 and (not Game.crossing or _monster.state != Monster.State.ATTACK):
+		if _pressed.has(&"block") and _hero.state_time > 0.35:
 			_hold(&"block", false)
 			_tap(&"attack")  # punish the recovery
 

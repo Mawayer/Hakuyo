@@ -1,5 +1,5 @@
 HAKUYO    /    PLAYTEST NOTES
-Two ways to play, one project
+The combat arena
 
 Launch
 ------
@@ -7,10 +7,8 @@ Launch
   Three classes on 1 / 2 / 3 (below), and the T spawner with every monster type
   in chosen counts. The older sword-and-buckler hero with the I screen:
   run_game.bat -- --legacy
-- The Unwritten Crossing (standalone dusk-ferry trial, set aside since the
-  Dec 15 playtest, no launcher of its own): run_game.bat -- --crossing
-- The Crossing starts windowed on Low (0.75 3D scale, native 1080p HUD). Press F4
-  to compare Medium (1.0 3D scale + character outlines) or F11 for fullscreen.
+- F4 compares Low (0.75 3D scale, native 1080p HUD) with Medium (1.0 3D scale +
+  character outlines); F11 is fullscreen.
 - If you switch windows, press Esc to resume.
 
 Arena classes (Astra brief 06): what to try
@@ -28,77 +26,27 @@ Combat flow pass (Astra brief 03): what to try in the arena
 - With the sword out, a short red ribbon follows the blade during each cut. If you
   prefer only the crescent arc, set blade_trail = false in config/tuning.tres.
 
-The Crossing: goal (standalone, non-canon trial)
----------------------------------
-The ferry ledger has lost its name. Defeat each masked echo and walk onto the
-gold seal. Three seals restore the court. Nothing carries over to the campaign.
-
-Controls (Crossing; the arena's keys are in README.md or on H)
----------------------------------------------------------------
-WASD / Arrows  Move
-               (you attack the way you face; skills turn to the cursor; F10: aim modes)
-Hold LMB       Chain 3-hit sword combo (close hits restore MP)
-Hold RMB       Guard frontal violet swipes (needs the shield equipped)
-E              Jump counter (within 1.8 s of a blocked hit: jump and slam the
-               shield down; stuns foes around you)
-Q              Crescent ranged wave (costs MP; roll before release to cancel free)
-Space          Roll (use to escape red unblockable toll circles)
-I              Equipment screen (sword required for Q, shield required for E)
-M              Mute / unmute sound
-R              Restart the trial
-Voices         Muted by default. F3, tick "Voices" at the top of the hero column.
-F3             Stats panel: shows and EDITS your combat stats live (Crossing and
-               combat arena). Left = hero, right = enemy + FPS / draw calls.
-               Hero: HP, Max HP, Attack scale (damage), Attack speed, Defense,
-               Shield DEF, Crit Rate, Crit Damage, Guard meter, Block angle, Move
-               speed, Counter window. The readout above the sliders also shows swing times, MP,
-               Crescent / Counter damage and cooldowns, last hit taken / dealt.
-               "Reset Defaults" restores tuning. Session only, never saved.
-H              Controls panel: every key, grouped (movement, combat, game,
-               stats / debug). Toggles on and off; the bottom line only keeps
-               the basics.
-T              (combat arena only) Monster spawner: 1-4 pick a type, , and .
-               change the count (1-12), G spawn, X clear spawned; the Mix rows
-               set a count per type, B spawns them all together ("One of each"
-               for a quick mixed wave). Mouse works on the panel too. Max 12
-               enemies at once (perf budget). Caster / Summoner / Boss are their
-               own models on the cultist melee AI (placeholder stats).
-F4             Toggle Low / Medium quality
-F11            Toggle fullscreen
-Esc            Pause / resume
-Alt+F4         Exit
-
 Manual Playtest Focus (Not Covered by Autopilot)
 ------------------------------------------------
-1. Guard -> E Shield Counter: does the forward step connect reliably after
-   block knockback, and do recovery cancels into roll / slash feel snappy?
-2. Q Crescent: does the aim feel accurate, and is pre-release Space cancel clean?
-3. Close-range readability: does the enemy HP bar stay clear of "Blocked" and
-   damage numbers, and does the 4x4 fade keep the Ward readable when overlapped?
-4. Low (0.75) vs Medium (F4): toggle F3 + F4 to check sharpness and frame pacing.
-5. Gear edge case: press I mid-trial to unequip sword or shield and confirm Q/E
-   prompts and fist fallback behave cleanly.
-6. Animation polish (Astra brief 02), in the arena: the 10% slower sword cuts
-   (combo 1.32 s) still feel quick at contact; the block leans in with the
-   shield clear of the face; E right away and late in the 1.8 s window both
-   launch from the held guard (catch, brace, bash) and the gold pulse matches
-   who gets hit (T then B for a group: one freeze per bash); Q's longer wind-up
-   and slower 11 m/s wave read as one gold arc; fists (I, take the sword off):
-   right straight then left jab run as one move, also on a late second click.
-7. Camera: the arena now starts at the "Balanced" view (8.272, one wheel step in
-   from 9.4). Wheel out once for the old view. Check feet, shield outline and
-   incoming attackers stay visible in a crowded fight.
+1. Low (0.75) vs Medium (F4): toggle F3 + F4 to check sharpness and frame pacing.
+2. Camera: the arena starts at the "Balanced" view (8.272, one wheel step in from
+   9.4). Wheel out once for the old view. Check feet, shield outline and incoming
+   attackers stay visible in a crowded fight.
 
 Arena tools
 -----------
 run_game.bat, then F3 (stats) and T (spawner). Both start closed, so the arena is
-unchanged until you use them. In the Crossing, F3 is the same panel.
+unchanged until you use them.
+F3   Stats panel: shows and EDITS your combat stats live. Left = hero, right =
+     enemy + FPS / draw calls. "Reset Defaults" restores tuning. Session only.
+     Voices are muted by default: tick "Voices" at the top of the hero column.
+T    Monster spawner: 1-4 pick a type, , and . change the count (1-12), G spawn,
+     X clear spawned; the Mix rows set a count per type, B spawns them all
+     together. Max 12 enemies at once (perf budget). Caster / Summoner / Boss are
+     their own models on the cultist melee AI (placeholder stats).
+H    Every key of the current class.
 
 Benchmark command (30 s, 1080p Low, VSync off)
 ----------------------------------------------
 run_game.bat --resolution 1920x1080 --borderless -- --benchmark --low-only
-run_game.bat --resolution 1920x1080 --borderless -- --crossing --benchmark --low-only
-The first is the arena, the second the Crossing. Each writes benchmark_last.txt.
-
-Blocking needs the shield equipped (D103): with it off on the I screen, RMB and E do
-nothing in both modes.
+It writes benchmark_last.txt.

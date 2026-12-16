@@ -68,6 +68,10 @@ func _run() -> void:
 		await _idle_shots(hero, monster, _arg("--idle-shots="))
 		get_tree().quit(0)
 		return
+	if _arg("--gait-cal") != "":
+		await _gait_cal(hero, monster)
+		get_tree().quit(0)
+		return
 	if _arg("--gait-check") != "":
 		await _gait_check(hero)
 		get_tree().quit(0)
@@ -722,3 +726,40 @@ func _write_config() -> void:
 	w.close()
 	AssetConfig.reload()
 	print("[measure] wrote %d clips to %s" % [_results.size(), AssetConfig.PATH])
+
+
+## `--measure-hits --gait-cal`: each walk / run clip played in place at rate 1. The planted
+## foot's speed backward is the ground speed the clip's feet match at 1x (assets.cfg ref_speed).
+func _gait_cal(hero: Hero, monster: Monster) -> void:
+	monster.set_physics_process(false)
+	hero.set_physics_process(false)
+	hero.set_process(false)
+	for spec in [[hero, 1.0, "hero walk"], [hero, 2.0, "hero run"], [hero, 1.6, "hero jog 1.6"],
+			[monster, 1.0, "monster walk"], [monster, 2.0, "monster run"]]:
+		var a: Node3D = spec[0]
+		var v: CharacterVisual = a.visual
+		v.locomote(float(spec[1]), 1.0, 0.0)
+		for i in 60:
+			await get_tree().physics_frame
+		var samples := [[], []]
+		var prev := [v.bone_world("LeftFoot"), v.bone_world("RightFoot")]
+		for n in 360:
+			await get_tree().physics_frame
+			for k in 2:
+				var p := v.bone_world("LeftFoot" if k == 0 else "RightFoot")
+				samples[k].append([p.y - a.global_position.y,
+						CombatMath.flat(p - prev[k]).length() * Engine.physics_ticks_per_second])
+				prev[k] = p
+		var out := ""
+		for k in 2:
+			var low := 9.0
+			for sample in samples[k]:
+				low = minf(low, sample[0])
+			var total := 0.0
+			var count := 0
+			for sample in samples[k]:
+				if sample[0] < low + 0.012:  # the foot is planted
+					total += sample[1]
+					count += 1
+			out += "  %s %.2f m/s (%d samples)" % ["L" if k == 0 else "R", total / maxf(count, 1), count]
+		print("[gait-cal] %-13s%s" % [spec[2], out])

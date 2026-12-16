@@ -1,5 +1,7 @@
 # Hakuyō V2: what is in `main` and how to work on it
 
+> Historical record. The Crossing and `--autotest` / `--qa` described here were removed in December 2026 (DECISIONS.md D108).
+
 V2 was built in a separate checkout (`Inkbound Vale\V2-Hakuyo`, branch `codex/hakuyo-revision`, commits `c1e5adc` to `50ee11e`, based on `01dce2e`) and merged into `main` as one PR (`claude/v2-merge`). There is now a single version of the game. `docs/V2-REVIEW.md` is the review that shaped the performance and feel fixes; `docs/V2-PLAN.md` is the old plan. Both are records. Rules for agents are in `AGENTS.md`; the design source is `docs/Hakuyo-game-design.md`; canon is `AntigravityInbox/04_decisions.md` (D1 to D103).
 
 ## Two ways to launch

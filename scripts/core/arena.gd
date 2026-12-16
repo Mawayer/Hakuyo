@@ -5,7 +5,7 @@ extends Node3D
 const WALL_THICKNESS := 1.0
 const WALL_HEIGHT := 3.0
 
-## The combat test arena (D81): where the F3 stats panel and the T spawner live (the Crossing trial has the panel too).
+## The combat test arena (D81): where the F3 stats panel and the T spawner live.
 @export var is_combat_arena := true
 
 @onready var floor_mesh: MeshInstance3D = $Floor

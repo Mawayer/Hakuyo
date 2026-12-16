@@ -677,7 +677,7 @@ var _baking := ""
 var _last_t := -1.0
 ## closest gaps of the move being baked: key -> [gap m, clip time]
 var _clear := {}
-const TORSO_R := 0.10  # as in qa_run.gd
+const TORSO_R := 0.10
 const SHIELD_GAP := 0.05  # the blade (or forearm) closer than this to the shield disc = through it
 
 
@@ -970,7 +970,7 @@ static func _ramp(from: float, to: float, t: float) -> float:
 	return smoothstep(from, to, t)
 
 
-## The hands and the shield against the head, as qa_run.gd checks them (the sword is on the
+## The hands and the shield against the head, the self-clipping the old QA harness looked for (the sword is on the
 ## back in a roll, so the blade is not checked): gap > 0 = clear.
 func _check_hands(t: float) -> void:
 	var xf := sk.global_transform

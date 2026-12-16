@@ -59,9 +59,7 @@ func _asset_tests() -> void:
 	for id in ["cultist_caster", "cultist_summoner", "boss_dungeon_1"]:
 		var path := "res://assets/characters/%s/%s.glb" % [id, id]
 		_check(load(path) is PackedScene, "%s loads from the import cache (the T spawner would fall back to a capsule)" % path)
-	for path in ["res://assets/environment/crossing.png", "res://assets/sfx/ferry_bell.wav", "res://assets/sfx/ferry_dusk.wav"]:
-		_check(load(path) != null, "%s loads from the import cache" % path)
-	for path in ["res://scripts/crossing/crossing.gd", "res://scripts/core/game.gd", "res://scripts/actors/hero.gd", "res://scripts/actors/monster.gd"]:
+	for path in ["res://scripts/core/game.gd", "res://scripts/actors/hero.gd", "res://scripts/actors/monster.gd"]:
 		var s := load(path) as GDScript
 		_check(s != null and s.can_instantiate(), "%s compiles" % path)
 	for m in get_tree().get_nodes_in_group("enemy"):
