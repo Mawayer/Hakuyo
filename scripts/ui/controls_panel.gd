@@ -54,7 +54,7 @@ static func groups() -> Array:
 	if Game.class_mode():
 		move[4] = ["Space", "Roll (fists, swords) / backstep (Lancer)"]
 		combat = [["1 / 2 / 3", "Fists / Lancer / Swordsman · close T first"],
-			["LMB", "Single target · 3 punches / 3 thrusts / 4 cuts"],
+			["LMB", "Area hit · 3 punches / 3 thrusts / 4 cuts"],
 			["Fists", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
 			["Lancer  RMB", "Hold to guard: planted, shield follows the mouse"],
 			["Lancer  Q", "Aegis Impact: jump slam, faster after a combo or block"],

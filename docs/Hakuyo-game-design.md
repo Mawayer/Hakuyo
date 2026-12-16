@@ -182,7 +182,7 @@ Keys are bound by physical position, so they work on any keyboard layout. Key re
 
 ### Basic attack
 
-A combo on the left mouse button. **Decided:** every basic attack is an area attack: it hits every enemy in its arc and reach, once per swing (arcs: fists 90°, Lancer 70°, Swordsman 150°). All of the Swordsman's attacks are area attacks.
+A combo on the left mouse button. **Decided:** every basic attack is an area attack: it hits every enemy in its arc and reach, once per swing (arc widths are tuning values, now fists 90°, Lancer 70°, Swordsman 150°). All of the Swordsman's attacks are area attacks.
 
 | Class | Combo | Damage in the POC |
 | --- | --- | --- |

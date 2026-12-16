@@ -613,6 +613,24 @@ func _playtest_checks() -> void:
 	Input.action_release("move_up")
 	Input.action_release("block")
 	await _sec(0.7)
+	# RMB held with no guard up (broken, or pressed mid-swing): an ordinary thrust, steps and all
+	for broken in [true, false]:
+		await _place(true, true, [])
+		h.aim_override = Vector3.BACK * 4
+		if broken:
+			h.guard_meter = 0.0
+			h.guard_broken = true
+			Input.action_press("block")
+			await _ticks(10)
+		await _tap("attack")
+		Input.action_press("block")
+		await _sec(0.3)
+		_assert(h.state == Hero.State.ATTACK and h.forward().dot(Vector3.FORWARD) > 0.99 and h.position.z < -0.05,
+				"thrust without a raised guard (broken %s): steps in, ignores the cursor %s %s" % [broken, h.forward(), h.position])
+		Input.action_release("block")
+		await _sec(0.7)
+		h.guard_broken = false
+		h.guard_meter = h.guard_max
 	# a block readies the fast Aegis Impact
 	await _place(true, true, [Vector3(0,0,-1.1)])
 	Input.action_press("block")

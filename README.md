@@ -236,7 +236,7 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the sword set, `c
 | `guard_meter_mult` | 1.0 | Guard meter size as a multiple of max HP. |
 | `guard_refill_delay` / `guard_refill_time` | 2.0 s / 4.0 s | Wait after lowering the shield; time from empty to full. |
 | `guard_break_stagger` / `guard_reblock_frac` | 0.5 s / 0.3 | Stagger when the meter empties; how full it must be to block again. |
-| `block_move_speed_mult` / `block_knockback` | 0.0 / 0.0 | Walk speed while blocking (0 = standing still); push-back on a blocked hit (0 = feet planted). |
+| `block_move_speed_mult` / `block_knockback` | 0.0 / 0.0 | Sword-and-buckler hero only (the Lancer's guard is always planted): walk speed while blocking (0 = standing still); push-back on a blocked hit (0 = feet planted). |
 | `dash_distance` / `dash_duration` | 1.5 m / 0.32 s | Roll length and time (invulnerable for all of it). |
 | `dash_recovery` / `dash_cooldown` | 0.08 s / 0.45 s | Short slow-down after it; wait before the next dash. |
 | `hero_hurt_iframes` | 0.8 | Invulnerable after being hit (no stun-lock). |

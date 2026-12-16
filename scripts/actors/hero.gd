@@ -1143,6 +1143,8 @@ func _try_attack() -> bool:
 func _start_attack(i: int) -> void:
 	var t := Game.tuning
 	enter_combat()
+	if state != State.ATTACK: # the chain's later hits keep what its first one had
+		_from_guard = role == Role.LANCER and state == State.BLOCK
 	state = State.ATTACK
 	state_time = 0.0
 	combo_index = i
@@ -1259,7 +1261,8 @@ func _tick_attack(delta: float) -> Vector3:
 	_move_vel = _move_vel.move_toward(Vector3.ZERO, t.deceleration * delta)
 	var lunge := Vector3.ZERO
 	# a thrust from the Lancer's held guard stays planted and goes the cursor's way
-	var guarding := role == Role.LANCER and _block_held()
+	# (held RMB alone is not enough: with a broken guard, or pressed mid-swing, no shield is up)
+	var guarding := _from_guard and _block_held()
 	if guarding:
 		_aim_at_cursor()
 		_lunge_left = 0.0
@@ -1936,6 +1939,8 @@ var _roll_t := 0.0
 var r_cd := 0.0
 ## RMB held through a class switch: no guard until it is pressed again.
 var _block_latched := false
+## The current combo began from the raised guard.
+var _from_guard := false
 var _left_trail := BladeTrail.new()
 var rush_cd := 0.0
 var _rush_enemy: Monster
