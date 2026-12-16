@@ -641,3 +641,6 @@ PR 42: Neon's three QA leftovers fixed and pushed. Autotest 364 passed, class ch
 
 ### [CLOSED] status | 2026-12-16 14:54 | master | task master | id 20261216-145420-master
 Reviewer (Claude /code-review): PR #42 at 8a966ec reviewed, review posted on the PR. Ready to merge; 4 non-blocking nits. Autotests not rerun by the reviewer. Not merged.
+
+### [CLOSED] status | 2026-12-16 14:58 | fix/qa-e402c2a-gaps | task qa-e402c2a-gaps | id 20261216-145857-fix-qa-e402c2a-gaps
+PR #42 https://github.com/Mawayer/Hakuyo/pull/42 : reviewed ready to merge at 8a966ec; added doc fix e132463 (arena speed 2.1); autotest PASS (364 game + 184 class). Waiting for the user to merge.
