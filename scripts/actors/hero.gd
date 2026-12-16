@@ -92,7 +92,13 @@ const FLOW_DEFAULTS := {
 	"fist_reach": 0.15,
 	"q_combo_rate": 1.00,
 	"q_slow_rate": 0.70,
-	"q_window": 1.60
+	"q_window": 1.60,
+	"aegis_slow_rate": 0.55,
+	"cross_combo_cd": 0.50,
+	"block_turn": 720.0,
+	"fists_arc": 90.0,
+	"lancer_arc": 70.0,
+	"sword_arc": 150.0
 }
 var flow := FLOW_DEFAULTS.duplicate()
 var _block_source: Node3D
@@ -447,7 +453,7 @@ func _physics_process(delta: float) -> void:
 	# don't feel the hero (layer 2), so a roll never shoves a monster. A roll that ends
 	# inside one stays a "ghost" and eases only the hero out, then collides again.
 	var sep := _ghost_separation()
-	var ghost := (role != Role.LANCER and state == State.DASH) or sep != Vector3.ZERO
+	var ghost := state == State.DASH or sep != Vector3.ZERO
 	set_collision_mask_value(3, not ghost)
 	set_collision_layer_value(2, solid_body and not ghost)
 	velocity = _move_vel + _knock + extra + sep
@@ -539,9 +545,9 @@ func is_invulnerable() -> bool:
 	return _evading()
 
 
-## A roll covers its whole length, recovery included; the Lancer's backstep only its first part.
+## A roll covers its whole length, recovery included, and so does the Lancer's backstep.
 func _evading() -> bool:
-	return state == State.DASH and (role != Role.LANCER or state_time < _step_safe)
+	return state == State.DASH
 
 
 ## 0 = dash ready, 1 = just used (for the HUD).
@@ -854,15 +860,16 @@ func _try_aegis_impact() -> bool:
 	counter_cd = flow.slam_cd
 	_begin_cast(State.COUNTER)
 	_released = false
-	_q_rate = _take_q_rate()
+	_q_rate = _take_q_rate(float(flow.aegis_slow_rate))
 	_travel_left = flow.slam_travel
 	visual.play(&"knight_aegis", _q_rate, get_physics_process_delta_time() * _q_rate, 0.06)
 	return true
 
 
-## Combo speed right after a successful 3-hit combo, else the standard one. Uses it up.
-func _take_q_rate() -> float:
-	var rate := float(flow.q_combo_rate if _q_window > 0.0 else flow.q_slow_rate)
+## Combo speed right after a successful 3-hit combo (or, for the Lancer, a block), else `slow`
+## (the Q's own standard speed). Uses the window up.
+func _take_q_rate(slow: float) -> float:
+	var rate := float(flow.q_combo_rate) if _q_window > 0.0 else slow
 	_q_window = 0.0
 	return clampf(rate, 0.25, 3.0)
 
@@ -1139,7 +1146,6 @@ func _start_attack(i: int) -> void:
 	state = State.ATTACK
 	state_time = 0.0
 	combo_index = i
-	_other_prev = PackedVector3Array()
 	_left_trail.clear()
 	_hit_set.clear()
 	_slash_done = false
@@ -1147,6 +1153,8 @@ func _start_attack(i: int) -> void:
 	debug_sweep.resize(0)
 	if _blade_trail:
 		_blade_trail.clear()  # a new swing never joins the old one's ribbon
+	_felt = false # one shake and one hit-stop per swing, however many it hits
+	_stopped = false
 	if i == 0:
 		_chain_stages.clear()
 	var dir := aim_dir
@@ -1250,6 +1258,11 @@ func _tick_attack(delta: float) -> Vector3:
 	var times := attack_times(i)
 	_move_vel = _move_vel.move_toward(Vector3.ZERO, t.deceleration * delta)
 	var lunge := Vector3.ZERO
+	# a thrust from the Lancer's held guard stays planted and goes the cursor's way
+	var guarding := role == Role.LANCER and _block_held()
+	if guarding:
+		_aim_at_cursor()
+		_lunge_left = 0.0
 	if _lunge_left > 0.0 and state_time >= _lunge_delay:
 		var frac := minf(delta, _lunge_left) / maxf(delta, 0.0001)
 		lunge = _lunge_dir * minf(_lunge_speed * frac, _lunge_room(delta) / maxf(delta, 0.0001))
@@ -1299,6 +1312,9 @@ func _finish_pause() -> void:
 
 func _tick_block(delta: float) -> void:
 	var t := Game.tuning
+	var planted := role == Role.LANCER
+	if planted:
+		_guard_toward_cursor(delta) # first, so a skill or backstep from the guard uses it
 	if _try_dash() or _try_counter():
 		return
 	if not _block_held() or not has_shield_equipped():
@@ -1307,8 +1323,30 @@ func _tick_block(delta: float) -> void:
 	_hold_block_pose(delta)
 	if _try_attack():
 		return
+	if planted:
+		_move_vel = Vector3.ZERO
+		_knock = Vector3.ZERO
+		return
 	_accelerate(move_input * move_speed() * t.block_move_speed_mult, delta)
 	_turn_toward(aim_dir, delta)
+
+
+## The Lancer's guard stands still and turns after the mouse cursor, whatever the aim mode;
+## thrusts and skills thrown from it go the same way.
+func _guard_toward_cursor(delta: float) -> void:
+	_aim_at_cursor()
+	facing_yaw = rotate_toward(facing_yaw, yaw_of(aim_dir), deg_to_rad(float(flow.block_turn)) * delta)
+	_aim_off = 0.0
+	_attack_yaw = facing_yaw
+
+
+## Aims at the mouse cursor (the facing, inside the dead zone).
+func _aim_at_cursor() -> void:
+	if _rig == null:
+		return
+	aim_point = aim_override if aim_override_on else _rig.screen_to_ground(get_viewport().get_mouse_position())
+	var to := CombatMath.flat(aim_point - global_position)
+	aim_dir = to.normalized() if to.length() >= Game.tuning.aim_deadzone else forward()
 
 
 func _tick_dash(_delta: float) -> void:
@@ -1498,7 +1536,7 @@ func hit_shape() -> Array:
 ## Sweeps the blade (or fist) from its last pose to this one against every enemy body.
 func _front_targets(i: int, fallback := false) -> Array[Monster]:
 	var ranked: Array[Monster] = []
-	var limit := maxi(1, int(flow.target_cap)) if role == Role.LEGACY else 1
+	var limit := maxi(1, int(flow.target_cap)) if role == Role.LEGACY else 1000 # a class hits them all
 	if _hit_set.size() >= limit:
 		return ranked
 	var c := visual.clip(_slash_clip(i))
@@ -1506,6 +1544,8 @@ func _front_targets(i: int, fallback := false) -> Array[Monster]:
 	if role == Role.FISTS:
 		reach += float(flow.fist_reach)
 	var arc := 140.0 if fallback else float(c.get("arc_deg", 140.0))
+	if role != Role.LEGACY:
+		arc = attack_arc()
 	var aim := forward().rotated(Vector3.UP, _aim_off)
 	for e in _enemies():
 		var m := e as Monster
@@ -1525,6 +1565,23 @@ func _front_targets(i: int, fallback := false) -> Array[Monster]:
 	return ranked
 
 
+## How wide a class's basic attack reaches (degrees).
+func attack_arc() -> float:
+	match role:
+		Role.FISTS: return float(flow.fists_arc)
+		Role.LANCER: return float(flow.lancer_arc)
+	return float(flow.sword_arc)
+
+
+## A class basic attack is an area attack: everyone in the arc and reach is hit once, whether
+## or not the drawn blade crosses them.
+func _sweep_area(i: int) -> void:
+	for n in _front_targets(i):
+		_hit_set[n.get_instance_id()] = true
+		var out := CombatMath.flat(n.global_position - global_position).normalized()
+		_land_hit(n, i, n.global_position + Vector3(0, CHEST_HEIGHT, 0) - out * n.hit_radius())
+
+
 func _sweep_blade(i: int, active: bool) -> void:
 	var shape := hit_shape()
 	if shape.is_empty():
@@ -1540,7 +1597,9 @@ func _sweep_blade(i: int, active: bool) -> void:
 	if active and debug_sweep.size() < SWEEP_LOG * 2:
 		debug_sweep.append(blade[0])
 		debug_sweep.append(blade[1])
-	if active and not _prev_blade.is_empty():
+	if active and role != Role.LEGACY:
+		_sweep_area(i)
+	elif active and not _prev_blade.is_empty():
 		for e in _front_targets(i):
 			var n := e as Node3D
 			var id := n.get_instance_id()
@@ -1549,14 +1608,10 @@ func _sweep_blade(i: int, active: bool) -> void:
 			var cap: Array = n.hurt_capsule()
 			var contact: Variant = Hitbox.sweep(_prev_blade[0], _prev_blade[1], blade[0], blade[1], float(shape[2]),
 					cap[0], cap[1], cap[2])
-			if contact == null and role == Role.SWORDSMAN and i == 3 and _other_prev.size() == 2:
-				var left := visual.left_blade()
-				contact = Hitbox.sweep(_other_prev[0],_other_prev[1],left[0],left[1],float(shape[2]),cap[0],cap[1],cap[2])
 			if contact != null:
 				_hit_set[id] = true
 				_land_hit(n, i, contact)
 	_prev_blade = blade
-	if role == Role.SWORDSMAN and i == 3: _other_prev = visual.left_blade()
 
 
 ## Placeholder model only (no sword): plain reach/arc check.
@@ -1590,26 +1645,42 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.contact = contact
 	target.take_hit(hit)  # resolves hit.damage against the target's defense
 	if role in [Role.LANCER, Role.SWORDSMAN]:
+		var landed := _chain_stages.size()
 		_chain_stages[i] = true
 		if _chain_stages.size() >= 3:
 			_q_window = float(flow.q_window)
+			if role == Role.SWORDSMAN and landed < 3:
+				_reward_combo()
 	last_hit_dealt = hit.snapshot()
-	Fx.hit_feel(hit)
+	var first := not _felt
+	if role == Role.LEGACY:
+		Fx.hit_feel(hit)
+	else:
+		_feel_cast(hit)
 	if role in [Role.LANCER,Role.SWORDSMAN]: _class_sparks(hit)
 	elif role == Role.FISTS: Fx.number(target.global_position + Vector3.UP*1.1,hit.damage,hit.is_crit)
 	else: Fx.enemy_hit(target.global_position,hit)
 	if not is_sword():
 		Fx.fist_impact(contact if contact != Vector3.ZERO else target.global_position + Vector3(0, 0.55, 0),
 				hit.knock_dir, hit.is_finisher)
-	Sfx.play(&"hit_crit" if hit.is_crit or hit.is_finisher else &"hit")
+	if first or role == Role.LEGACY:
+		Sfx.play(&"hit_crit" if hit.is_crit or hit.is_finisher else &"hit")
 	debug_hits.append(contact)
 	if debug_hits.size() > 8:
 		debug_hits.remove_at(0)
-	if reserve:
-		reserve.mp = minf(MP_MAX, reserve.mp + 1.0)
+	if reserve and (role == Role.LEGACY or _hit_set.size() == 1):
+		reserve.mp = minf(MP_MAX, reserve.mp + 1.0) # per swing, not per monster
 	combo_count += 1
 	_combo_timer = 1.6
 	combo_changed.emit(combo_count)
+
+
+## The Swordsman's finished combo halves Crosscut's cooldown: what is left of a running one,
+## or the whole of one cast inside the combo window.
+func _reward_combo() -> void:
+	_cd_reward = crescent_cd <= 0.0
+	if crescent_cd > 0.0:
+		crescent_cd *= float(flow.cross_combo_cd)
 
 
 ## Slash trail drawn along the swing's measured shape (reach, arc, height, direction).
@@ -1735,6 +1806,8 @@ func _block_hit(hit: HitInfo, from_dir: Vector3) -> void:
 	if guard_meter <= 0.001:
 		_break_guard(from_dir)
 		return
+	if role == Role.LANCER:
+		_q_window = float(flow.q_window) # a block readies the fast Aegis Impact, like a combo
 	if has_shield_equipped() and role == Role.LEGACY:
 		counter_window = counter_window_time()
 		_block_source = hit.attacker
@@ -1864,7 +1937,6 @@ var r_cd := 0.0
 ## RMB held through a class switch: no guard until it is pressed again.
 var _block_latched := false
 var _left_trail := BladeTrail.new()
-var _other_prev := PackedVector3Array()
 var rush_cd := 0.0
 var _rush_enemy: Monster
 var _impact_age := -1.0
@@ -1873,12 +1945,13 @@ var _skill_stage := 0
 var _travel_left := 0.0
 var _travelled := 0.0
 var _step_total := 0.0
-var _step_safe := 0.0
 var _step_distance := 0.0
 ## Stages of the current chain that landed, and how long Q keeps its combo speed (s).
 var _chain_stages := {}
 var _q_window := 0.0
 var _q_rate := 1.0
+## The Swordsman's combo cooldown reward waiting for the next Crosscut (see _reward_combo).
+var _cd_reward := false
 ## How far the Lancer's pike reaches in its thrusts (m from the hero's centre): --measure-hits
 ## prints 1.04 / 1.05 / 1.06 for knight_jab1-3 (0.87 when the Lancer held the sword).
 const LANCER_REACH := 1.05
@@ -1915,6 +1988,7 @@ func switch_class(next: int) -> void:
 	_combo_timer = 0.0
 	_chain_stages.clear()
 	_q_window = 0.0
+	_cd_reward = false
 	_aim_off = 0.0
 	combo_count = 0
 	combo_changed.emit(0)
@@ -2005,8 +2079,9 @@ func _backstep() -> void:
 	_dash_dir = -look
 	facing_yaw = yaw_of(look)
 	_step_total = 29.0 / 60.0
-	_step_safe = 0.22
 	_step_distance = 1.42
+	# through monsters from the first tick (solid terrain still stops it)
+	set_collision_mask_value(3, false)
 	visual.play(&"knight_step", 1.0, get_physics_process_delta_time(), 0.033)
 	Sfx.play(&"dash")
 	dashed.emit()
@@ -2017,7 +2092,10 @@ func _step_tick(delta: float) -> void:
 	var u := clampf(state_time / dur, 0.0, 1.0)
 	var prev := clampf((state_time - delta) / dur, 0.0, 1.0)
 	var distance := _step_distance * (smoothstep(0.0, 1.0, u) - smoothstep(0.0, 1.0, prev))
-	var advance := _safe_stride(_dash_dir, distance, delta)
+	var advance := distance
+	var wall := move_and_collide(_dash_dir * distance, true) if distance > 0.0 else null
+	if wall:
+		advance = minf(distance, maxf(0.0, wall.get_travel().dot(_dash_dir) - 0.005))
 	if advance < distance - 0.00001:
 		_step_distance = 0.0
 	_move_vel = _dash_dir * advance / maxf(delta, 0.00001)
@@ -2050,16 +2128,18 @@ func _start_skill(rush: bool) -> bool:
 	_blade_trail.clear()
 	var dt := get_physics_process_delta_time()
 	if rush:
-		if role == Role.LANCER:
-			_knock = Vector3.ZERO
+		_knock = Vector3.ZERO
 		rush_cd = flow.rush_cd if role == Role.LANCER else flow.twin_rush_cd
 		_travel_left = flow.rush_range
 		Sfx.play(&"dash")
 		visual.play(&"knight_rush" if role == Role.LANCER else &"twin_rush", 1.0, dt, 0.048)
 	else:
 		crescent_cd = flow.cross_cd
+		if _cd_reward and _q_window > 0.0:
+			crescent_cd *= float(flow.cross_combo_cd)
+		_cd_reward = false
 		_travel_left = 0.24
-		_q_rate = _take_q_rate()
+		_q_rate = _take_q_rate(float(flow.q_slow_rate))
 		visual.play(&"twin_cross", _q_rate, dt * _q_rate, 0.048)
 	return true
 

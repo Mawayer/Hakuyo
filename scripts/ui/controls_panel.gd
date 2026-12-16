@@ -56,11 +56,11 @@ static func groups() -> Array:
 		combat = [["1 / 2 / 3", "Fists / Lancer / Swordsman · close T first"],
 			["LMB", "Single target · 3 punches / 3 thrusts / 4 cuts"],
 			["Fists", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
-			["Lancer  RMB", "Hold to block · shield and guard meter"],
-			["Lancer  Q", "Aegis Impact: jump slam, faster after a 3-hit combo"],
+			["Lancer  RMB", "Hold to guard: planted, shield follows the mouse"],
+			["Lancer  Q", "Aegis Impact: jump slam, faster after a combo or block"],
 			["Lancer  E", "Rush: charge, then 3 thrusts on the enemy"],
 			["Swords  Space", "Roll: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
-			["Swords  Q / E / R", "Crosscut (faster after a combo) / Rush slash / Spin (MP)"]]
+			["Swords  Q / E / R", "Crosscut (a combo: faster, half CD) / Rush slash / Spin (MP)"]]
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], [title, extra]]
 
 
