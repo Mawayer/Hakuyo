@@ -35,6 +35,11 @@ var _act_len := 1.0
 var _act_loop := false
 var _loco_speed := 1.0
 var _loco_pos := 0.0
+## True after a seek/transition until AnimationTree (-10) has evaluated it on one physics tick.
+var _tree_dirty := true
+## True only while CharacterVisual itself put tree.active = false (so external tools like
+## pose_baker.gd that disable tree.active manually are never re-enabled behind their back).
+var _tree_sleeping := false
 ## Transitions blend from the pose that is on screen (a snapshot of the skeleton), not
 ## from the clip that was playing. So a new action in the middle of a blend, or a jump
 ## of the locomotion blend (the monster's idle <-> walk), never pops.
@@ -188,13 +193,45 @@ func _physics_process(delta: float) -> void:
 		_idle_mix = move_toward(_idle_mix, _idle_mix_target, delta / maxf(idle_fade_time, 0.01))
 		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
 		tree.set("parameters/upper_blend/blend_amount", _idle_mix)
+	_tree_dirty = false
 	if _in_loco:
+		_sync_tree_active()
 		return
 	_act_time += delta * _act_speed
 	if _act_loop:
 		_act_time = fposmod(_act_time, maxf(_act_len, 0.001))
 	else:
 		_act_time = minf(_act_time, _act_len)
+
+
+## Wakes AnimationTree (if CharacterVisual put it to sleep) and visual physics ticking so a new
+## pose, blend or seek evaluates on the next tick.
+func _wake_tree() -> void:
+	_tree_dirty = true
+	if _tree_sleeping:
+		_tree_sleeping = false
+		if tree != null:
+			tree.active = true
+	if not is_physics_processing():
+		set_physics_process(true)
+
+
+## Puts AnimationTree and visual physics ticking to sleep while a standing locomotion pose is
+## completely frozen (loco_speed == 0, no active crossfade or idle-mix fade, seek already evaluated).
+func _sync_tree_active() -> void:
+	if tree == null:
+		return
+	var frozen := _in_loco and _loco_speed == 0.0 and _xf_dur <= 0.0 and _idle_mix == _idle_mix_target and not _tree_dirty
+	if frozen:
+		if tree.active:
+			tree.active = false
+			_tree_sleeping = true
+	elif _tree_sleeping:
+		_tree_sleeping = false
+		tree.active = true
+	var need_phys := _tree_dirty or (not _in_loco) or _xf_dur > 0.0 or _idle_mix != _idle_mix_target
+	if is_physics_processing() != need_phys:
+		set_physics_process(need_phys)
 
 
 # ================================================================ public API
@@ -255,6 +292,7 @@ func play(logical: StringName, speed := 1.0, from := -1.0, blend := 0.08, restar
 	_begin_pose_blend(blend)
 	_mode_node.xfade_time = 0.0
 	tree.set("parameters/mode/transition_request", "act%d" % _slot)
+	_wake_tree()
 
 
 ## Locomotion: blend position (0 idle, 1 walk, 2 run; fractions mix) and playback rate.
@@ -270,7 +308,11 @@ func locomote(blend_pos: float, speed := 1.0, blend := 0.15) -> void:
 	# a jump of the blend position (not the hero's smooth speed-driven changes) is blended
 	elif not _in_loco or absf(blend_pos - _loco_pos) > 0.3:
 		_begin_pose_blend(blend)
+	var changed := (not _in_loco) or setting_off or _loco_pos != blend_pos or _loco_speed != speed
 	_loco_pos = blend_pos
+	# Sync walk+run timelines only while actually moving; at pure idle (0.0) skip evaluating walk/run.
+	if _loco.sync != (blend_pos > 0.0):
+		_loco.sync = blend_pos > 0.0
 	tree.set("parameters/loco/blend_position", blend_pos)
 	_loco_speed = speed
 	tree.set("parameters/loco_speed/scale", speed)
@@ -279,6 +321,8 @@ func locomote(blend_pos: float, speed := 1.0, blend := 0.15) -> void:
 		_current = &"loco"
 		_mode_node.xfade_time = 0.0
 		tree.set("parameters/mode/transition_request", "loco")
+	if changed or speed != 0.0:
+		_wake_tree()
 
 
 ## Drops a running transition: the next tick shows the new pose as it is (a respawn).
@@ -326,9 +370,11 @@ func set_loco_clip(point: int, anim_name: String) -> void:
 	_strip_root_motion(a)
 	if point == 0:
 		(_idle_node.get_node(&"calm") as AnimationNodeAnimation).animation = anim_name
+		_wake_tree()
 		return
 	(_loco.get_blend_point_node(point) as AnimationNodeAnimation).animation = anim_name
 	_sync_gait()
+	_wake_tree()
 
 
 ## The idle used in the combat stance (blended with the calm idle by set_combat_idle).
@@ -341,6 +387,7 @@ func set_combat_idle_clip(anim_name: String) -> void:
 	(_idle_node.get_node(&"combat") as AnimationNodeAnimation).animation = anim_name
 	if _upper_anim:
 		_upper_anim.animation = anim_name
+	_wake_tree()
 
 
 ## Fades the idle between calm (false) and the combat stance (true) over idle_fade_time.
@@ -350,6 +397,9 @@ func set_combat_idle(on: bool, instant := false) -> void:
 		_idle_mix = _idle_mix_target
 		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
 		tree.set("parameters/upper_blend/blend_amount", _idle_mix)
+		_wake_tree()
+	elif _idle_mix != _idle_mix_target:
+		_wake_tree()
 
 
 ## 0 = calm idle, 1 = combat idle (mid-fade in between).
@@ -423,6 +473,7 @@ func seek_action(t: float) -> void:
 		return
 	_act_time = t
 	tree.set("parameters/act%d_seek/seek_request" % _slot, t)
+	_wake_tree()
 
 
 ## Walk and run play on one shared cycle length (each stretched to it) and start offset
@@ -482,11 +533,20 @@ func set_speed(speed: float) -> void:
 	if tree == null:
 		return
 	if _in_loco:
+		if _loco_speed == speed:
+			return
 		_loco_speed = speed
 		tree.set("parameters/loco_speed/scale", speed)
+		if speed != 0.0:
+			_wake_tree()
+		else:
+			_sync_tree_active()
 	else:
+		if _act_speed == speed:
+			return
 		_act_speed = speed
 		tree.set("parameters/act%d_speed/scale" % _slot, speed)
+		_wake_tree()
 
 
 ## Puts the locomotion cycle back on its first frame, blended from the pose shown now.
@@ -495,6 +555,7 @@ func rewind_loco(blend := 0.25) -> void:
 		return
 	tree.set("parameters/loco_seek/seek_request", 0.0)
 	_begin_pose_blend(blend)
+	_wake_tree()
 
 
 ## Seconds into the current action clip (0 while in locomotion).
