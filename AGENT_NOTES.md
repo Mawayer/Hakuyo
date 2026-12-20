@@ -917,3 +917,6 @@ PR 58 re-check on 193b325: ready to merge. Fresh worktree run_soak passes (impor
 
 ### [CLOSED] status | 2026-12-20 14:26 | claude/bugfix-lunge-crit | task bugfix-lunge-crit | id 20261220-142627-claude-bugfix-lunge-crit
 PR 59 review fixes pushed: hero.gd comment path restored (no other PR 56 reversion in the branch); two new core checks, each fails alone when only its fix is reverted (clamp revert: 1 fail; ghost-gate revert: 1 fail); existing roll-ends-inside-monster ease-out check unchanged and passing. Autotest PASS (class 220, core 246, view 27). Needs the reviewer's re-check. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 14:43 | claude/bugfix-lunge-crit | task bugfix-lunge-crit | id 20261220-144359-claude-bugfix-lunge-crit
+PR 58 squash-merged (70d23dc), local master fast-forwarded. PR 59 rebased onto 70d23dc (now b8d8e45), force-with-lease pushed, autotest PASS (class 220, core 246, view 27). Not merged; reviewer re-checking. Godot is free.
