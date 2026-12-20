@@ -173,5 +173,5 @@ So `Deliverables/` should hold only work still waiting for a decision. Nothing i
 ## Optional: protect `main` on GitHub
 
 Not available right now: the repo is private on GitHub Free, and GitHub turns on branch protection and rulesets for private repos only with GitHub Pro (or a public repo). Until then, "never push to `main`" is a rule the agents follow, not something GitHub enforces.
-With Pro, do this in the repo's **Settings â†’ Branches â†’ Add rule** for `main`: turn on "Require a pull request before merging" and block force pushes and deletions.
+With Pro, do this in the repo's **Settings → Branches → Add rule** for `main`: turn on "Require a pull request before merging" and block force pushes and deletions.
 GitHub does not let you approve your own PR, so leave "Required approvals" at 0. The review is the reviewer session's report.

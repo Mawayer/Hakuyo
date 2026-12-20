@@ -1,4 +1,4 @@
-# ChibiValley â€” combat-feel proof of concept
+# ChibiValley — combat-feel proof of concept
 
 A 2.5D chibi action RPG prototype in **Godot 4.8** (Compatibility renderer).
 Toon-shaded low-poly 3D characters with painted textures, one fixed orthographic camera,
@@ -30,7 +30,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--measure-hits --measure-shots=<dir>` | Also saves F2-view frames through every swing (sword cuts with the sword in hand, punches, the monster swipe). |
 | `--measure-hits --review-clips=a,b --review-dir=<dir>` | Prints where a clip's blade cuts (time, speed, reach, angle) and saves close-ups; for reviewing new clips. |
 | `--measure-hits --block-shots=<dir>` | F2 frames of the monster's swipe at a blocking hero: facing it (stopped at the shield) and turned away (hits the body). |
-| `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves/*.cfg` â†’ `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70Â° in one frame. Run `--measure-hits` afterwards. |
+| `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves/*.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70° in one frame. Run `--measure-hits` afterwards. |
 | `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the Guardian's Pike). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
 | `--measure-hits --gait-cal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; run it after changing a gait clip. |
@@ -71,14 +71,14 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F10 | Cycles the aim: hybrid (default), WASD only, full mouse aim (`--mouse-aim` starts there) |
 | F3, "Voices" box | Hero and monster cries (hurt, death, wind-up growl). Muted at every start |
 | Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
-| Right mouse (hold) | **Guardian only:** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120Â° arc in front** (60Â° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
+| Right mouse (hold) | **Guardian only:** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
 | Space | The dodge: Roll (Wanderer), Step Back (Guardian), Dash with two charges (Duelist). Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
 | 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
 | Q | Guardian: Shieldquake. Duelist: Twin Cross |
 | E | Guardian: Breakthrough. Duelist: Passing Cut |
 | R | Duelist: Blade Spiral (MP) |
-| `[` / `]` | Move speed âˆ’/+ 0.1 m/s while playing (a note shows the value; F1 â†’ Save keeps it) |
+| `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
@@ -263,7 +263,7 @@ Made with Meshy from the concept images (full log with task ids and prompts in `
 | Sword (right hand) | ~2k | - |
 | Buckler (left hand, made from a text prompt: dark metal, red ring) | ~2k | - |
 
-**Hand-made moves.** The Meshy sword and block clips were made for normal proportions; on the chibi body they twisted, crouched and swung the arms past the big head. So the sword cuts, the shield block, Counter, Crescent and the fists (guard, right straight, left jab; Astra brief 02) are built here from key poses. `config/hero_moves/*.cfg` lists, per move, keys with a time and an ease, and for each key the right-hand position and blade direction, the shield's centre and facing, and the body (hips drop, step, spine twist, lean, head turn), all in the hero's own space in metres. `tools/pose_baker.gd` (`--bake-moves`) solves each key on the real skeleton: two-bone IK for each arm with an elbow hint, the hand turned so the real blade (the same line the hitbox uses) points along the key's blade direction and the real buckler faces where asked, the forearm sharing the wrist's twist, the legs kept on the combat stance's feet. Every move starts and ends on the combat stance pose. It samples at 60 fps and writes an AnimationLibrary that the game merges into the model's clips. `--verify` showed every key solved exactly (blade 0Â° off, shield within 2 cm).
+**Hand-made moves.** The Meshy sword and block clips were made for normal proportions; on the chibi body they twisted, crouched and swung the arms past the big head. So the sword cuts, the shield block, Counter, Crescent and the fists (guard, right straight, left jab; Astra brief 02) are built here from key poses. `config/hero_moves/*.cfg` lists, per move, keys with a time and an ease, and for each key the right-hand position and blade direction, the shield's centre and facing, and the body (hips drop, step, spine twist, lean, head turn), all in the hero's own space in metres. `tools/pose_baker.gd` (`--bake-moves`) solves each key on the real skeleton: two-bone IK for each arm with an elbow hint, the hand turned so the real blade (the same line the hitbox uses) points along the key's blade direction and the real buckler faces where asked, the forearm sharing the wrist's twist, the legs kept on the combat stance's feet. Every move starts and ends on the combat stance pose. It samples at 60 fps and writes an AnimationLibrary that the game merges into the model's clips. `--verify` showed every key solved exactly (blade 0° off, shield within 2 cm).
 
 Nothing from the planned clip list is missing. All clips play in place: root motion is removed at load and the code moves the characters, so distances always match the tuning values. The roll plays its tumble (0.25-1.6 s of the clip) stretched to the roll time plus recovery, the hurt clip to the hurt time, and attack clips play at their set's speed (timing from the clip entries in `assets.cfg`).
 
@@ -307,7 +307,7 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 12. Revision 3:
     - **Hand-made moves:** sword cuts and shield block built from key poses for the chibi body (`config/hero_moves/*.cfg`, `tools/pose_baker.gd`, `--bake-moves`) instead of retargeted Meshy clips; reviewed in close-ups from front, side, behind and the game camera.
     - **Faster attacks:** blows land 0.20 / 0.20 / 0.28 s after the click (were 0.32-0.50 s).
-    - **Shield:** held straight out in front of the chest; hits from the front 120Â° are blocked (F2 draws the shield disc, where the sparks land).
+    - **Shield:** held straight out in front of the chest; hits from the front 120° are blocked (F2 draws the shield disc, where the sparks land).
     - **Roll:** the dodge is a short 1.5 m roll in 0.32 s, untouchable throughout.
 
 ## Acceptance checklist
@@ -322,7 +322,7 @@ The proof-of-concept checklist. It was checked by the old `--autotest` suite (re
 - [x] The game starts at the Balanced view (8.272) with the whole floor on screen and exact mouse aim; zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
 - [x] Plain block: a hit from the front is blocked (it comes off the guard meter, not HP) with no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
-- [x] Arc blocking with the real swipe: facing it or turned 45Â° = blocked; turned 100Â° = hit; back to it = hit
+- [x] Arc blocking with the real swipe: facing it or turned 45° = blocked; turned 100° = hit; back to it = hit
 - [x] The arena is the full QA room (Dec 15 playtest): Spin Sweep on Q and Jump Counter on E work there, with MP; gear changes only on the I screen; no stunned state
 - [x] Top speed 2.1 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
 - [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a rolling hero; its floor warning matches the real reach

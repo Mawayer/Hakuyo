@@ -19,7 +19,7 @@ V2 was built in a separate checkout (`Inkbound Vale\V2-Hakuyo`, branch `codex/ha
 - **Combat feel (Crossing only):** Shield Counter `E` has a 0.35 m clamped step, 1.85 m / 105° reach, recovery cancels (0.28 s roll, 0.34 s attack or block, 0.38 s move), a crit roll and combo credit; Crescent `Q` rolls crits and counts toward the combo; rounds 2 and 3 use `committed_swipe`; hold-LMB chains the combo.
 - **Readability:** a 4x4 Bayer screen-door fade for the Ward behind an enemy (`toon.gdshader`, `outline.gdshader`); "Blocked" no longer overlaps the enemy HP bar.
 - **Playtest tools (arena and Crossing):** F3 editable stats panel including attack speed; H grouped controls panel (`scripts/ui/controls_panel.gd`); T monster spawner in the arena only (`scripts/ui/monster_spawner.gd`).
-- **The Crossing scene:** `scripts/crossing/crossing.gd`, `ledger.gd`, `shaders/crossing.gdshader`, `seal.gdshader`, `assets/environment/crossing.png`, `assets/sfx/ferry_*.wav`, the baked Crescent and Counter in `assets/characters/hero/moves.res` (from `config/hero_moves.cfg`), and `tools/crossing_checks.gd` (`--probe-trial`), `tools/ferry_audio.gd`.
+- **The Crossing scene:** `scripts/crossing/crossing.gd`, `ledger.gd`, `shaders/crossing.gdshader`, `seal.gdshader`, `assets/environment/crossing.png`, `assets/sfx/ferry_*.wav`, the baked Crescent and Counter in `assets/characters/hero/moves.res` (from `config/hero_moves/*.cfg`), and `tools/crossing_checks.gd` (`--probe-trial`), `tools/ferry_audio.gd`.
 - **Tests:** new autotest checks for the T spawner, the controls panel, Counter and Crescent; `--probe-trial` for the Crossing.
 
 ## What did not come over
@@ -50,7 +50,7 @@ godot --path . --resolution 1920x1080 --position 0,0 --borderless -- --benchmark
 godot --path . --resolution 1920x1080 --position 0,0 --borderless -- --crossing --benchmark --low-only  # Crossing
 ```
 
-Re-bake `moves.res` only after editing `config/hero_moves.cfg`: `run_game.bat -- --bake-moves --verify`.
+Re-bake `moves.res` only after editing `config/hero_moves/*.cfg`: `run_game.bat -- --bake-moves --verify`.
 
 ## Dec 15 playtest changes (made in the port PR, `main` only)
 
