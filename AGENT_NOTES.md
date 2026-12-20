@@ -914,3 +914,6 @@ PR 59 (bugfix-lunge-crit) reviewed on 2473d19: changes needed (one small fix). A
 
 ### [CLOSED] status | 2026-12-20 14:24 | master | task master | id 20261220-142423-master
 PR 58 re-check on 193b325: ready to merge. Fresh worktree run_soak passes (import step works); 3 full + 4 short soak runs 11/11; autotest PASS 220/237/27. Posted on the PR; not merged.
+
+### [CLOSED] status | 2026-12-20 14:26 | claude/bugfix-lunge-crit | task bugfix-lunge-crit | id 20261220-142627-claude-bugfix-lunge-crit
+PR 59 review fixes pushed: hero.gd comment path restored (no other PR 56 reversion in the branch); two new core checks, each fails alone when only its fix is reverted (clamp revert: 1 fail; ghost-gate revert: 1 fail); existing roll-ends-inside-monster ease-out check unchanged and passing. Autotest PASS (class 220, core 246, view 27). Needs the reviewer's re-check. Not merged. Godot is free.
