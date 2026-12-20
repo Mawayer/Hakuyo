@@ -3,7 +3,7 @@ extends Node3D
 ## plus four invisible walls as a backup to the hard position clamp.
 ##
 ## In the combat arena, pressing B (with the T spawner closed) or launching with --boss
-## toggles Boss 1 Arena Mode: expands the floor to 12x12 m and spawns The Bell Warden
+## toggles Boss 1 Arena Mode: expands the floor to 15.2x15.2 m and spawns The Bell Warden
 ## (2,700 HP preset, or --boss-hp=<n>) with the West Bell echo marker.
 
 const WALL_THICKNESS := 1.0

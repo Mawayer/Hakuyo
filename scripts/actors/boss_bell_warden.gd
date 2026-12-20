@@ -70,7 +70,7 @@ var _echo_t := 0.0
 var _echo_delay := 1.30
 var _echo_active := 0.16
 var _echo_radius := 2.2
-var _echo_pos := Vector3(-4.8, 0.0, -1.0)
+var _echo_pos := Vector3(-6.06, 0.0, -1.26)
 var _echo_hit_done := false
 var _echo_fx_done := false
 var _echo_flash := 0.0
@@ -147,11 +147,11 @@ func phase2_hp_frac() -> float:
 
 
 func arena_half_extent() -> float:
-	return float(cfg.boss.get("arena_half_extent", 6.0))
+	return float(cfg.boss.get("arena_half_extent", 7.58))
 
 
 func west_bell_pos() -> Vector3:
-	var p: Vector3 = cfg.boss.get("west_bell_pos", Vector3(-4.8, 0.0, -1.0))
+	var p: Vector3 = cfg.boss.get("west_bell_pos", Vector3(-6.06, 0.0, -1.26))
 	if _arena and _arena.has_method("clamp_to_floor"):
 		p = _arena.clamp_to_floor(p, 0.4)
 	p.y = 0.0
@@ -159,7 +159,7 @@ func west_bell_pos() -> Vector3:
 
 
 func boss_spawn_pos() -> Vector3:
-	var p: Vector3 = cfg.boss.get("spawn_pos", Vector3(0.0, 0.0, -1.8))
+	var p: Vector3 = cfg.boss.get("spawn_pos", Vector3(0.0, 0.0, -2.27))
 	if _arena and _arena.has_method("clamp_to_floor"):
 		p = _arena.clamp_to_floor(p, hit_radius())
 	p.y = 0.0
@@ -167,7 +167,7 @@ func boss_spawn_pos() -> Vector3:
 
 
 func hero_entry_pos() -> Vector3:
-	var p: Vector3 = cfg.boss.get("hero_entry_pos", Vector3(0.0, 0.0, 5.2))
+	var p: Vector3 = cfg.boss.get("hero_entry_pos", Vector3(0.0, 0.0, 6.57))
 	if _arena and _arena.has_method("clamp_to_floor"):
 		p = _arena.clamp_to_floor(p, Hero.RADIUS)
 	p.y = 0.0

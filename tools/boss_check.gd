@@ -56,8 +56,8 @@ func _spawn_and_config_tests(arena: Node, boss: Variant, hud: Node) -> void:
 			"Bell Warden uses boss_bell_warden.glb (not a placeholder capsule)")
 	_check(is_equal_approx(boss.max_hp, 2700.0) and is_equal_approx(boss.hp, 2700.0),
 			"Bell Warden arena preset HP is 2700.0 (got %.1f / %.1f)" % [boss.hp, boss.max_hp])
-	_check(is_equal_approx(arena.half_extent(), 6.0),
-			"Boss arena expands to 6.0 m half-extent / 12x12 m (got %.2f)" % arena.half_extent())
+	_check(is_equal_approx(arena.half_extent(), 7.58),
+			"Boss arena expands to 7.58 m half-extent / 15.2x15.2 m (got %.2f)" % arena.half_extent())
 	_check(is_equal_approx(boss.hit_radius(), 0.73) and is_equal_approx(boss.defense, 1.0)
 			and is_equal_approx(boss.move_speed(), 1.8),
 			"Bell Warden config stats: radius=%.2f (0.73), def=%.1f (1.0), p1 speed=%.2f (1.8)" % [
@@ -78,11 +78,11 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 	for move_id: StringName in BossScript.MOVE_IDS:
 		var m: Dictionary = boss.move_config(move_id)
 		# Place hero safely outside reach (far corner opposite boss & West Bell)
-		boss.global_position = Vector3(0.0, 0.0, -1.8)
+		boss.global_position = Vector3(0.0, 0.0, -2.27)
 		boss.facing_yaw = PI
 		boss.rotation.y = PI
 		boss.reset_physics_interpolation()
-		hero.global_position = Vector3(5.2, 0.0, 5.2)
+		hero.global_position = Vector3(6.57, 0.0, 6.57)
 		hero.reset_physics_interpolation()
 		hero.hp = hero.max_hp
 		var hp0 := hero.hp
@@ -315,6 +315,74 @@ func _red_slam_contract_tests(boss: Variant, hero: Hero) -> void:
 					cname, hero.hp, hero.max_hp, str(ev_res)])
 
 
+	await _walk_out_tests(boss, hero)
+
+
+## 4c. A zero-charge walk out of the slam ring (no dash, roll or step back): each class standing
+## at melee range of the body is measured against the ring when the 1.20 s wind-up ends (reported).
+## Melee gap = the class's weapon reach beyond the boss's body surface (estimates: Wanderer 0.9,
+## Guardian 1.05 = LANCER_REACH, Duelist 1.2). Prints the numbers whether it passes or not.
+func _walk_out_tests(boss: Variant, hero: Hero) -> void:
+	var ring: float = float(boss.move_config(&"crimson_bell_slam").get("radius", 3.5))
+	var windup: float = float(boss.move_config(&"crimson_bell_slam").get("windup", 1.2))
+	# which way does "move_down" take the hero? (the camera may rotate the input)
+	hero.switch_class(Hero.Role.FISTS)
+	boss.global_position = Vector3(0.0, 0.0, -6.0)
+	hero.global_position = Vector3(0.0, 0.0, 0.0)
+	hero.reset_physics_interpolation()
+	hero.velocity = Vector3.ZERO
+	await _ticks(2)
+	var p0 := hero.global_position
+	Input.action_press(&"move_down")
+	await _ticks(10)
+	Input.action_release(&"move_down")
+	var away := (hero.global_position - p0)
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else Vector3(0, 0, 1)
+	for role_id in [Hero.Role.FISTS, Hero.Role.LANCER, Hero.Role.SWORDSMAN]:
+		TimeManager.clear_all()
+		var cname: String = ["", "Wanderer", "Guardian", "Duelist"][role_id]
+		var gap: float = {Hero.Role.FISTS: 0.9, Hero.Role.LANCER: 1.05, Hero.Role.SWORDSMAN: 1.2}[role_id]
+		hero.switch_class(role_id)
+		hero.hp = hero.max_hp
+		hero._iframes = 0.0
+		hero.velocity = Vector3.ZERO
+		boss.global_position = Vector3(0.0, 0.0, 0.0)
+		boss.reset_physics_interpolation()
+		var d0: float = boss.hit_radius() + Hero.RADIUS + gap
+		hero.global_position = away * d0
+		hero.aim_override = boss.global_position
+		hero.reset_physics_interpolation()
+		var res: Array[StringName] = []
+		var wcb := func(r: StringName) -> void: res.append(r)
+		boss.attack_landed.connect(wcb)
+		boss.force_move(&"crimson_bell_slam")
+		Input.action_press(&"move_down")
+		await _seconds(windup)
+		var d_end: float = (hero.global_position - boss.global_position).length()
+		Input.action_release(&"move_down")
+		await _seconds(0.4)
+		boss.attack_landed.disconnect(wcb)
+		await _ticks(3)
+		var cleared: bool = not res.has(&"hit")
+		print("[boss] walk-out %s: start %.2f m, at impact %.2f m, ring edge %.2f m (+hero radius %.2f), %s" % [
+				cname, d0, d_end, ring, Hero.RADIUS, "CLEARED" if cleared else "HIT (cannot walk out in the wind-up)"])
+		# Reported, not enforced: the wind-up is a design number (D53). The PR lists the verdicts.
+		_check(d_end > d0 + 1.0 and res.size() >= 1,
+				"%s walk-out measured: %.2f m -> %.2f m of %.2f m ring, slam result %s" % [
+					cname, d0, d_end, ring, str(res)])
+		await _seconds(1.6)
+		boss._set_state(Monster.State.IDLE)
+		hero.hp = hero.max_hp
+	TimeManager.clear_all()
+	hero.velocity = Vector3.ZERO
+	hero.global_position = Vector3(0.0, 0.0, 2.2)
+	hero.reset_physics_interpolation()
+	boss._stagger_immune = 0.0
+	boss._spawn_immune = 0.0
+	await _ticks(10)
+
+
 # ================================================================ 5. D55 resistance
 func _resistance_d55_tests(boss: Variant, hero: Hero) -> void:
 	var dt := 1.0 / float(Engine.physics_ticks_per_second)
@@ -459,7 +527,7 @@ func _phase2_and_awakening_tests(boss: Variant, hero: Hero) -> void:
 	var p2_open: Array = boss.eligible_moves(2.0)
 	_check(&"echoing_toll" in p2_open, "Phase 2 unlocks echoing_toll (%s)" % str(p2_open))
 
-	hero.global_position = Vector3(5.2, 0.0, 5.2)
+	hero.global_position = Vector3(6.57, 0.0, 6.57)
 	hero.reset_physics_interpolation()
 	boss.force_move(&"crimson_bell_slam")
 	await _seconds(1.45)  # windup 1.20 + active 0.12 -> now in RECOVERY with CD & ring_gap set
