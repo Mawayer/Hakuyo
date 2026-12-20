@@ -971,3 +971,6 @@ Finished Job 2: updated Deliverables/code/dungeon-difficulty/ (Draft 12 only; dr
 
 ### [CLOSED] status | 2026-12-20 17:53 | master | task master | id 20261220-175349-master
 Reviewer check of PR 62 (Crystal Flurry, fast Q entry) at 93cc2d1: ready to merge. Autotest PASS (class 239, core 249, boss 62, view 27, 0 over budget, moves match). PR 59-61 code kept in hero.gd, damage 26 net / 31.55 awakened confirmed, D109 accurate. Play-test items listed in the PR comment. Not merged.
+
+### [CLOSED] status | 2026-12-20 18:02 | claude/warden-attacks | task warden-attacks | id 20261220-180256-claude-warden-attacks
+PR 62 (Crystal Flurry) squash-merged at the user's request (main 7d21706). Warden attacks PR opened on claude/warden-attacks: Astra 29 clips for Twin Toll Reap, Sea-Gate Lunge, Echoing Toll; boss arena 16x16 m (slam ring stays 4.42 m); NUMBER_POOL 32; mismatches listed in the PR. Autotest PASS (class 239, core 249, boss 75, view 27, 0 models over budget). Waiting for a review by another session. Not merged. Godot is free.
