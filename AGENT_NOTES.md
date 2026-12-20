@@ -941,3 +941,6 @@ PR 60 squash-merged (31b58f7) at the user's request after the separate-session r
 
 ### [CLOSED] status | 2026-12-20 15:21 | claude/boss-1 | task boss-1 | id 20261220-152101-claude-boss-1
 Draft 6 (boss-1) applied on claude/boss-1, PR https://github.com/Mawayer/Hakuyo/pull/61. Merged by hand against main 31b58f7, PR 59/60 code and tests kept. Uses Astra's 2.40 m Bell Warden as new asset boss_bell_warden; capsule, hurtbox, reaches and Bell Slam radius (3.5 to 4.42 m) scaled x1.263, table in the PR. run_autotest.ps1 PASS (class 220, core 249, boss 51, view 27); stress Low 138 FPS. Needs a review by another session, not merged. Open design flag: bigger slam ring vs 12 m arena and the Wanderer walk-out. Godot is free.
+
+### [CLOSED] status | 2026-12-20 15:26 | claude/boss-1 | task boss-1 | id 20261220-152619-claude-boss-1
+PR 61 updated on claude/boss-1: Bell Slam ring kept at 4.42 m, boss arena scaled x1.263 (half-extent 6.0 to 7.58 m), spawn/entry/West Bell moved. New boss_check walk-out measurement: no class can walk out from melee in the 1.2 s wind-up (Wanderer short 0.33 m, Guardian 0.21 m, Duelist 0.05 m); wind-up unchanged, numbers in the PR. run_autotest PASS (class 220, core 249, boss 54, view 27). Needs review, not merged. Godot is free.
