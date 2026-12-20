@@ -985,6 +985,75 @@ func _gait_tests(hero: Hero) -> void:
 		monster._set_state(Monster.State.IDLE)
 		_check(worst_jump < 0.05, "Monster IDLE -> CHASE: blends smoothly without hand pop (max %.3f m/tick)" % worst_jump)
 
+	# --- Idle optimization guard: sleeping idle holds pose, reacts on time when hero enters notice range,
+	#     wakes AnimationTree smoothly into walk, and moves toward the hero.
+	if monster.visual.has_anims():
+		var t := Game.tuning
+		var tps := float(Engine.physics_ticks_per_second)
+		hero.global_position = Vector3(4.0, 0.0, 4.0)
+		hero.reset_physics_interpolation()
+		monster.global_position = Vector3(-4.0, 0.0, -4.0)  # ~11.3 m > 7.0 m notice range
+		monster.reset_physics_interpolation()
+		monster.passive = false
+		monster._attack_cd = 99.0
+		monster._move_vel = Vector3.ZERO
+		monster._knock = Vector3.ZERO
+		monster._set_state(Monster.State.IDLE)
+		monster._standing = true
+		monster._looking = false
+		monster._look_t = 5.0
+		monster.visual.rewind_loco(0.05)
+		await _seconds(0.3)
+		var rh_idx := monster.visual.skeleton.find_bone("RightHand")
+		var pos0 := monster.global_position
+		var skel_pose0 := monster.visual.skeleton.get_bone_global_pose(rh_idx).origin
+		var pos_drift := 0.0
+		var skel_drift := 0.0
+		for k in 10:
+			await get_tree().physics_frame
+			pos_drift = maxf(pos_drift, monster.global_position.distance_to(pos0))
+			skel_drift = maxf(skel_drift, monster.visual.skeleton.get_bone_global_pose(rh_idx).origin.distance_to(skel_pose0))
+		_check(not monster.visual.tree.active and pos_drift < 0.0001 and skel_drift < 0.0001
+				and monster._breath > 0.5 and monster.state == Monster.State.IDLE,
+				"Monster sleeping IDLE: tree sleeps, holds pos & skeleton pose without drift (tree_active=%s pos_drift=%.5f m skel_drift=%.5f m breath=%.2f state=%s)" % [
+					str(monster.visual.tree.active), pos_drift, skel_drift, monster._breath, Monster.State.keys()[monster.state]])
+		# Move hero inside notice range (5.0 m < 7.0 m) and time IDLE -> NOTICE -> CHASE reaction
+		hero.global_position = Vector3(-4.0, 0.0, 1.0)
+		hero.reset_physics_interpolation()
+		var notice_tick := -1
+		var chase_tick := -1
+		for k in int(1.2 * tps):
+			await get_tree().physics_frame
+			if notice_tick < 0 and monster.state == Monster.State.NOTICE:
+				notice_tick = k + 1
+			if chase_tick < 0 and monster.state == Monster.State.CHASE:
+				chase_tick = k + 1
+				break
+		var react_s := float(chase_tick - notice_tick) / tps if notice_tick > 0 and chase_tick > 0 else -1.0
+		_check(notice_tick > 0 and notice_tick <= 2 and absf(react_s - t.monster_notice_time) <= 0.05,
+				"Monster IDLE reaction time: noticed in %d ticks (<=2), NOTICE->CHASE in %.3f s (want %.2f +/- 0.05)" % [
+					notice_tick, react_s, t.monster_notice_time])
+		# Check wake-up idle-to-walk blend smoothness, walk animation playback, and forward movement
+		var start_chase_pos := monster.global_position
+		var prev_rh := monster.visual.bone_world("RightHand") - monster.global_position
+		var lf0 := monster.visual.bone_world("LeftFoot") - monster.global_position
+		var wake_jump := 0.0
+		var foot_move := 0.0
+		for k in int(0.35 * tps):
+			await get_tree().physics_frame
+			var cur_rh := monster.visual.bone_world("RightHand") - monster.global_position
+			wake_jump = maxf(wake_jump, cur_rh.distance_to(prev_rh))
+			prev_rh = cur_rh
+			var cur_lf := monster.visual.bone_world("LeftFoot") - monster.global_position
+			foot_move = maxf(foot_move, cur_lf.distance_to(lf0))
+		var chased_dist := monster.global_position.distance_to(start_chase_pos)
+		_check(monster.visual.tree.active and wake_jump < 0.05 and foot_move > 0.03 and chased_dist > 0.25,
+				"Monster sleeping IDLE -> CHASE blend: tree_active=%s max_hand_jump=%.3f m (<0.05) foot_motion=%.3f m (>0.03) moved=%.3f m (>0.25)" % [
+					str(monster.visual.tree.active), wake_jump, foot_move, chased_dist])
+		monster.passive = true
+		monster._attack_cd = 0.0
+		monster._set_state(Monster.State.IDLE)
+
 
 func _stance_speed(a: Node3D, secs: float) -> float:
 	var v: CharacterVisual = a.visual

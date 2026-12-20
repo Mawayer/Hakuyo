@@ -85,6 +85,8 @@ var _standing := false
 var _looking := false
 var _look_t := 0.0  # seconds left in this look or this wait
 var _first_look := true
+var _idle_look_len := -1.0
+var _swipe_reach_cached := -1.0
 
 
 func _ready() -> void:
@@ -109,6 +111,7 @@ func load_combat_stats() -> void:
 	defense = t.monster_base_defense
 	crit_rate = t.monster_crit_chance
 	crit_damage = t.monster_crit_multiplier
+	_swipe_reach_cached = -1.0
 
 
 func effective_defense() -> float:
@@ -201,9 +204,11 @@ func swipe_shape() -> Dictionary:
 ## How far from where the attack starts the swipe can touch the hero's CENTRE:
 ## the measured hand path with the lunge, plus the hand's and the hero's radii.
 func swipe_reach_with_lunge() -> float:
-	var hand_r := float(AssetConfig.get_value("monster", "hand_hitbox_radius", 0.12))
-	var hero_r := float(AssetConfig.get_value("hero", "hurt_radius", Hero.RADIUS))
-	return swipe_shape().lunge_reach + hand_r + hero_r
+	if _swipe_reach_cached < 0.0:
+		var hand_r := float(AssetConfig.get_value("monster", "hand_hitbox_radius", 0.12))
+		var hero_r := float(AssetConfig.get_value("hero", "hurt_radius", Hero.RADIUS))
+		_swipe_reach_cached = swipe_shape().lunge_reach + hand_r + hero_r
+	return _swipe_reach_cached
 
 
 ## Starts an attack only when it can actually connect (tuning value, capped by the real reach).
@@ -267,22 +272,31 @@ func _physics_process(delta: float) -> void:
 			_move_vel = Vector3.ZERO
 			_tick_dead(delta)
 	velocity = _move_vel + _knock + lunge
-	_knock = _knock.move_toward(Vector3.ZERO, t.knockback_friction * delta)
-	move_and_slide()
-	var p := global_position
-	if _arena:
-		p = _arena.clamp_to_floor(p, RADIUS)
-	p.y = 0.0
-	global_position = p
-	rotation.y = facing_yaw
+	if _knock != Vector3.ZERO:
+		_knock = _knock.move_toward(Vector3.ZERO, t.knockback_friction * delta)
+	if velocity != Vector3.ZERO:
+		move_and_slide()
+		var p := global_position
+		if _arena:
+			p = _arena.clamp_to_floor(p, RADIUS)
+		p.y = 0.0
+		global_position = p
+	if not is_equal_approx(rotation.y, facing_yaw):
+		rotation.y = facing_yaw
 	_tick_look(delta)
 
 
 ## Eases in while a standing monster waits, out as it looks around or does anything else.
 func _tick_breath(delta: float, waiting: bool) -> void:
+	if not waiting and _breath <= 0.0:
+		return
 	if not visual.has_anims():
 		return  # the placeholder is animated by _update_pose
 	_breath = move_toward(_breath, 1.0 if waiting else 0.0, delta * 3.0)
+	if _breath <= 0.0:
+		visual.scale = Vector3.ONE
+		visual.rotation.z = 0.0
+		return
 	_breath_t = fmod(_breath_t + delta, BREATH_PERIOD * 2.0)
 	var breath := sin(_breath_t * TAU / BREATH_PERIOD) * BREATH_STRETCH * _breath
 	visual.scale = Vector3(1.0 - breath * 0.4, 1.0 + breath, 1.0 - breath * 0.4)
@@ -290,8 +304,8 @@ func _tick_breath(delta: float, waiting: bool) -> void:
 
 
 func _tick_look(delta: float) -> void:
-	var standing := state in [State.IDLE, State.NOTICE, State.RECOVERY] \
-			or (state == State.CHASE and _move_vel.length() < 0.2)
+	var standing := state == State.IDLE or state == State.NOTICE or state == State.RECOVERY \
+			or (state == State.CHASE and _move_vel.length_squared() < 0.04)
 	if not standing or visual.tree == null:
 		_standing = false
 		_tick_breath(delta, false)
@@ -301,12 +315,13 @@ func _tick_look(delta: float) -> void:
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_looking = not _looking
-		var length := visual.anim_player.get_animation(visual.clip(&"idle").clip).length / LOOK_RATE
+		if _idle_look_len < 0.0:
+			_idle_look_len = visual.anim_player.get_animation(visual.clip(&"idle").clip).length / LOOK_RATE
 		if _looking:
 			looks_started += 1
-			_look_t = length
+			_look_t = _idle_look_len
 		else:
-			_look_t = maxf(LOOK_EVERY - length + randf_range(-LOOK_SPREAD, LOOK_SPREAD), 0.2)
+			_look_t = maxf(LOOK_EVERY - _idle_look_len + randf_range(-LOOK_SPREAD, LOOK_SPREAD), 0.2)
 		visual.rewind_loco(0.1)
 	visual.set_speed(LOOK_RATE if _looking else 0.0)
 	_tick_breath(delta, not _looking)
@@ -387,35 +402,48 @@ func _decel(delta: float) -> void:
 
 # ================================================================ AI states
 func _tick_idle(delta: float) -> void:
-	_decel(delta)
-	if not _hero_alive():
+	if _move_vel != Vector3.ZERO:
+		_decel(delta)
+	var h := _hero_ref()
+	if h == null or h.state == Hero.State.DEAD:
 		return
-	_face_hero(delta, 200.0)
-	if _to_hero().length() <= Game.tuning.monster_notice_range:
+	var dx := h.global_position.x - global_position.x
+	var dz := h.global_position.z - global_position.z
+	var d2 := dx * dx + dz * dz
+	if d2 > 0.0025:
+		var target_yaw := atan2(-dx, -dz)
+		if not is_equal_approx(facing_yaw, target_yaw):
+			facing_yaw = rotate_toward(facing_yaw, target_yaw, deg_to_rad(200.0) * delta)
+	var nr := Game.tuning.monster_notice_range
+	if d2 <= nr * nr:
 		_set_state(State.NOTICE)
 
 
 func _tick_chase(delta: float) -> void:
 	var t := Game.tuning
-	if not _hero_alive():
+	var h := _hero_ref()
+	if h == null or h.state == Hero.State.DEAD:
 		_set_state(State.IDLE)
 		return
-	var to := _to_hero()
+	var to := CombatMath.flat(h.global_position - global_position)
 	var dist := to.length()
-	_face_hero(delta, t.monster_turn_speed_deg)
+	if dist > 0.05:
+		var target_yaw := Hero.yaw_of(to)
+		if not is_equal_approx(facing_yaw, target_yaw):
+			facing_yaw = rotate_toward(facing_yaw, target_yaw, deg_to_rad(t.monster_turn_speed_deg) * delta)
+	var atk_r := attack_range()
 	var want := Vector3.ZERO
-	if dist > attack_range() * 0.8:
+	if dist > atk_r * 0.8:
 		want = to / maxf(dist, 0.001) * move_speed()
-	_move_vel = _move_vel.move_toward(want, t.acceleration * 0.5 * delta)
+	if _move_vel != want:
+		_move_vel = _move_vel.move_toward(want, t.acceleration * 0.5 * delta)
 	if visual.has_anims():
 		_locomote()
 	if passive:
 		return
-	if dist <= attack_range() and _attack_cd <= 0.0:
+	if dist <= atk_r and _attack_cd <= 0.0:
 		_set_state(State.WINDUP)
-		var h := _hero_ref()
-		if h:
-			h.enter_combat()  # being attacked: the hero draws the sword
+		h.enter_combat()  # being attacked: the hero draws the sword
 
 
 func _tick_windup(delta: float) -> void:
@@ -707,7 +735,8 @@ func _update_telegraph(delta: float) -> void:
 func _locomote() -> void:
 	var v := _move_vel.length()
 	if v < 0.2:
-		visual.locomote(0.0, 1.0, 0.2)
+		if not _standing:
+			visual.locomote(0.0, 1.0, 0.2)
 		return
 	var walk_ref: float = float(visual.clip(&"walk").get("ref_speed", 0.57)) * visual.gait_scale(1)
 	var run_ref: float = float(visual.clip(&"run").get("ref_speed", 1.86)) * visual.gait_scale(2) if visual.has_clip(&"run") else walk_ref
