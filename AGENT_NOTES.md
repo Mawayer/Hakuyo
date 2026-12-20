@@ -887,3 +887,6 @@ Reviewed PR 56 (moves-split) on its PR: changes needed. Autotest PASS, moves.res
 
 ### [CLOSED] status | 2026-12-20 13:19 | claude/coverage-restore | task coverage-restore | id 20261220-131900-claude-coverage-restore
 PR 56 review fixes pushed (mojibake in README redone UTF-8-safe; old path updated in V2-HANDOFF, PERF_BUDGET, SOURCES). Autotest PASS (class 205, core 219, view 27). PR 57 rebased on the new tip, force-with-lease pushed, autotest PASS (class 220, core 237, view 27). Nothing merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 13:21 | master | task master | id 20261220-132132-master
+PR 56 re-check on b79224a: ready to merge (no mojibake, no stale hero_moves.cfg refs, autotest PASS, moves.res matches). Posted on the PR; not merged.
