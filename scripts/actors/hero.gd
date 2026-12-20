@@ -92,6 +92,8 @@ var _struck := {}
 var _felt := false
 ## This cast has had its hit-stop. A killing blow gives none, so a later one that survives still can.
 var _stopped := false
+## This swing or cast has already played the crit impact sound (so a crit on a 2nd target still chimes once).
+var _crit_sfx := false
 class TrialReserve:
 	var mp := MP_MAX
 
@@ -177,6 +179,8 @@ var _special := preload("res://scripts/actors/special_arcs.gd").new()
 var _landing_volume := CylinderShape3D.new()
 var _travel_probe := PhysicsShapeQueryParameters3D.new()
 var _ghost_dir := Vector3.ZERO
+## True only during and immediately after a roll/backstep until the hero clears overlapping enemies.
+var _ghosting := false
 var _blade_radius := 0.05
 
 var _roll_tucked := false  ## the sword went on the back for a roll (see _tuck_sword_for_roll)
@@ -594,6 +598,10 @@ func _turn_toward(dir: Vector3, delta: float, speed_mult := 1.0) -> void:
 ## GHOST_SEP_MAX m/s with a deep overlap down to GHOST_SEP_MIN as they part.
 func _ghost_separation() -> Vector3:
 	if state == State.DASH:
+		_ghosting = true
+		return Vector3.ZERO
+	if not _ghosting:
+		_ghost_dir = Vector3.ZERO
 		return Vector3.ZERO
 	for e: Node in _enemies():
 		var m := e as Monster
@@ -610,6 +618,7 @@ func _ghost_separation() -> Vector3:
 			_ghost_dir = roll if d.dot(roll) > -0.25 or d.length() < 0.01 else d.normalized()
 		return _ghost_dir * clampf(overlap * 8.0, GHOST_SEP_MIN, GHOST_SEP_MAX)
 	_ghost_dir = Vector3.ZERO
+	_ghosting = false
 	return Vector3.ZERO
 
 
@@ -775,6 +784,7 @@ func _begin_cast(next: State) -> void:
 	_struck.clear()
 	_felt = false
 	_stopped = false
+	_crit_sfx = false
 
 
 ## Aegis Impact on one clock in source frames (60 Hz, times the cast's rate).
@@ -855,7 +865,11 @@ func _radial(slam: bool, angle: float) -> void:
 			_special.burst(hit.contact)
 			Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		if not _felt:
-			Sfx.play(&"hit", hit.contact)
+			_crit_sfx = hit.is_crit
+			Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact)
+		elif hit.is_crit and not _crit_sfx:
+			_crit_sfx = true
+			Sfx.play(&"hit_crit", hit.contact)
 		_feel_cast(hit)
 
 
@@ -865,8 +879,11 @@ func _feel_cast(hit: HitInfo) -> void:
 	if not _felt:
 		_felt = true
 		Fx.hit_feel(hit)
-	elif not _stopped:
-		Fx.hit_stop(hit)
+	else:
+		if not _stopped:
+			Fx.hit_stop(hit)
+		if hit.is_crit and hit.kind == &"combo":
+			Fx.zoom_punch(0.015)
 	if not hit.killed:
 		_stopped = true
 
@@ -899,6 +916,7 @@ func _try_sweep() -> bool:
 	_released = false
 	_felt = false
 	_stopped = false
+	_crit_sfx = false
 	_struck.clear()
 	_turn_to_cursor()
 	_cast_direction = forward() if Game.mouse_facing else aim_dir
@@ -958,6 +976,7 @@ func _start_attack(i: int) -> void:
 		_blade_trail.clear()  # a new swing never joins the old one's ribbon
 	_felt = false # one shake and one hit-stop per swing, however many it hits
 	_stopped = false
+	_crit_sfx = false
 	if i == 0:
 		_chain_stages.clear()
 	var dir := aim_dir
@@ -1425,7 +1444,12 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 		Fx.fist_impact(contact if contact != Vector3.ZERO else target.global_position + Vector3(0, 0.55, 0),
 				hit.knock_dir, hit.is_finisher)
 	if first:
-		Sfx.play(&"hit_crit" if hit.is_crit or hit.is_finisher else &"hit")
+		var crit_sound := hit.is_crit or hit.is_finisher
+		_crit_sfx = crit_sound
+		Sfx.play(&"hit_crit" if crit_sound else &"hit")
+	elif hit.is_crit and not _crit_sfx:
+		_crit_sfx = true
+		Sfx.play(&"hit_crit")
 	debug_hits.append(contact)
 	if debug_hits.size() > 8:
 		debug_hits.remove_at(0)
@@ -1730,6 +1754,7 @@ func switch_class(next: int) -> void:
 	combo_count = 0
 	combo_changed.emit(0)
 	_ghost_dir = Vector3.ZERO
+	_ghosting = false
 	_enter_move()
 	_consume()
 	_move_vel = Vector3.ZERO
@@ -2019,7 +2044,7 @@ func _rush_thrust(beat: int) -> void:
 	record_skill_hit(hit)
 	_class_sparks(hit)
 	Fx.hit_feel(hit)
-	Sfx.play(&"hit",hit.contact)
+	Sfx.play(&"hit_crit" if hit.is_crit or hit.is_finisher else &"hit",hit.contact)
 
 
 ## The Swordsman's Rush ends in one wide cut through everyone in front.
@@ -2037,7 +2062,7 @@ func _rush_slash() -> void:
 		e.take_hit(hit)
 		record_skill_hit(hit)
 		_class_sparks(hit)
-		Sfx.play(&"hit",hit.contact)
+		Sfx.play(&"hit_crit" if hit.is_crit else &"hit",hit.contact)
 		_feel_cast(hit)
 
 
@@ -2069,6 +2094,7 @@ func _twin_strike(second: bool) -> void:
 	_special.cross_cut(global_position,_cast_direction,second)
 	_felt = false # each of the two cuts has its own shake and hit-stop
 	_stopped = false
+	_crit_sfx = false
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
 		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.42,106.0): continue
@@ -2096,5 +2122,6 @@ func _twin_strike(second: bool) -> void:
 func _class_sparks(hit: HitInfo) -> void:
 	var color := ICE if role == Role.SWORDSMAN else Fx.COLOR_GOLD
 	Fx.sparks(hit.contact,hit.knock_dir,color,0.62)
-	Fx.number(hit.contact+Vector3.UP*1.05,hit.damage,hit.is_crit,color)
-	if state == State.CROSS: Sfx.play(&"hit",hit.contact)
+	var num_color := Fx.COLOR_GOLD if hit.is_crit else (ICE if role == Role.SWORDSMAN else Fx.COLOR_WHITE)
+	Fx.number(hit.contact+Vector3.UP*1.05,hit.damage,hit.is_crit,num_color)
+	if state == State.CROSS: Sfx.play(&"hit_crit" if hit.is_crit else &"hit",hit.contact)
