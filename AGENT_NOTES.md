@@ -893,3 +893,6 @@ PR 56 re-check on b79224a: ready to merge (no mojibake, no stale hero_moves.cfg 
 
 ### [CLOSED] status | 2026-12-20 13:31 | claude/coverage-restore | task coverage-restore | id 20261220-133143-claude-coverage-restore
 PR 56 squash-merged (221a217) at the user's direct instruction; local master fast-forwarded. PR 57 rebased onto main, autotest PASS (class 220, core 237, view 27), pushed. PR 57 not merged, needs review. Godot is free.
+
+### [CLOSED] status | 2026-12-20 13:34 | master | task master | id 20261220-133424-master
+PR 57 (coverage-restore pr1) reviewed on b... 9b6b081: ready to merge. Autotest PASS class 220/0 core 237/0 view 27/0, no encoding damage, mutation test (Guardian arc 360) made a new check fail. Posted on the PR; not merged.
