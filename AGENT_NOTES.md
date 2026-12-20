@@ -920,3 +920,6 @@ PR 59 review fixes pushed: hero.gd comment path restored (no other PR 56 reversi
 
 ### [CLOSED] status | 2026-12-20 14:43 | claude/bugfix-lunge-crit | task bugfix-lunge-crit | id 20261220-144359-claude-bugfix-lunge-crit
 PR 58 squash-merged (70d23dc), local master fast-forwarded. PR 59 rebased onto 70d23dc (now b8d8e45), force-with-lease pushed, autotest PASS (class 220, core 246, view 27). Not merged; reviewer re-checking. Godot is free.
+
+### [CLOSED] status | 2026-12-20 14:45 | master | task master | id 20261220-144531-master
+PR 59 re-check on 187570b: ready to merge. Comment restored; autotest PASS 220/246/27; clamp test and ghost-gate test each fail alone when only their fix is reverted. Posted on the PR; not merged.
