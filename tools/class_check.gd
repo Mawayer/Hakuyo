@@ -38,8 +38,9 @@ func _place(sword: bool, shield: bool, spots: Array) -> void:
 	Game.cast_to_cursor = false # the older checks cast the way the hero faces
 	h._attack_yaw = 0.0
 	h._aim_off = 0.0
-	h._chain_stages.clear()
+	h._combo_rewarded = false
 	h._q_window = 0.0
+	h.q_entry_frame = 0.0
 	h._combo_rest = 0.0
 	h._consume()
 	h._iframes = 0.0
@@ -359,25 +360,36 @@ func _lancer_checks() -> void:
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.MOVE, "Lancer R is empty")
 	await _tap("crescent")
-	_assert(h.state == Hero.State.COUNTER and h.counter_cd > 4.9 and h.visual.current_clip() == &"knight_aegis", "Aegis Impact from combat stance, no block needed")
-	_assert(absf(h._q_rate - 0.55) < 0.001, "Aegis without a combo or block is the slow speed " + str(h._q_rate))
-	await _sec(0.8)
-	_assert(samples.is_empty(), "slow Aegis has not landed at 0.8 s")
-	await _sec(0.9)
-	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Aegis lands once " + str(samples))
+	_assert(h.state == Hero.State.COUNTER and h.counter_cd > 4.9 and h.visual.current_clip() == &"knight_aegis", "Guardian Shieldquake: starts from combat stance, no block needed")
+	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0), "Guardian Shieldquake: standalone starts at F0 at 1.0x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
+	await _sec(0.45)
+	_assert(samples.is_empty(), "Guardian Shieldquake: standalone F0 has not landed by 0.45 s " + str(samples))
+	await _sec(0.55)
+	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Guardian Shieldquake: standalone lands once and finishes " + str(samples))
+	# Breakthrough E arms fast entry for Shieldquake (F5)
 	await _tap("counter")
-	_assert(h.state == Hero.State.RUSH and h.rush_cd > 4.9, "Rush needs no block, 5 s cooldown")
-	# after a 3-hit combo Q is faster
+	_assert(h.state == Hero.State.RUSH and h.rush_cd > 4.9, "Guardian Breakthrough: needs no block, 5 s cooldown")
+	await _sec(1.0)
+	_assert(h.combo_q_ready(), "Guardian Breakthrough: finishing E arms Q fast entry")
+	h.counter_cd = 0.0
+	samples.clear()
+	await _tap("crescent")
+	_assert(h.state == Hero.State.COUNTER and is_equal_approx(h.q_entry_frame, 5.0) and is_equal_approx(h._q_rate, 1.0), "Guardian Shieldquake: fast entry after E starts at F5 at 1.0x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
+	await _sec(1.0)
+	# Last combo hit (Thrust 3) arms fast entry at F5; earlier thrusts alone do not
 	await _place(true, true, [Vector3(0,0,-0.9)])
-	for i in 3:
+	for i in 2:
 		h._start_attack(i)
 		await _sec(0.75)
-	_assert(h.combo_q_ready(), "3 landed thrusts arm the combo speed " + str(h._chain_stages))
+	_assert(not h.combo_q_ready(), "Guardian Thrust 1-2: does not arm Q fast entry before Thrust 3")
+	h._start_attack(2)
+	await _sec(0.70)
+	_assert(h.combo_q_ready(), "Guardian Thrust 3: last combo hit arms Q fast entry")
 	await _tap("crescent")
-	_assert(absf(h._q_rate - 1.0) < 0.001 and not h.combo_q_ready(), "combo Aegis at full speed, used up")
+	_assert(is_equal_approx(h.q_entry_frame, 5.0) and is_equal_approx(h._q_rate, 1.0) and not h.combo_q_ready(), "Guardian Shieldquake: fast entry after Thrust 3 starts at F5, used up")
 	samples.clear()
-	await _sec(0.55)
-	_assert(samples == {0:1}, "combo Aegis lands by 0.55 s " + str(samples))
+	await _sec(0.47)
+	_assert(samples == {0:1}, "Guardian Shieldquake: fast entry F5 lands by 0.47 s (earlier than standalone F0) " + str(samples))
 	# from idle, the held guard and a run
 	await _place(true, true, [])
 	h.combat_time = 0.0
@@ -444,9 +456,16 @@ func _sword_checks() -> void:
 	h.hp = h.max_hp
 	await _place(true, false, [Vector3(-0.52,0,-1.08), Vector3(0.52,0,-1.08), Vector3(0,0,1.05)])
 	await _tap("crescent")
-	await _sec(1.0)
-	_assert(samples == {0:2, 1:2} and h.crescent_cd > 2.5, "Crosscut: two beats in front " + str(samples))
+	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0), "Duelist Crystal Flurry: standalone Q starts at F0 at 1.0x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
+	await _sec(1.35)
+	_assert(samples == {0:11, 1:11} and h.crescent_cd > 2.5, "Duelist Crystal Flurry: 11 hits on frontal dummies, 0 behind " + str(samples))
 	_assert(h.r_cd == 0, "Q leaves R ready")
+	# Wider frontal cone on the F56 crystal fan: a dummy outside rapid reach (1.42+0.30) still takes the fan (1.85+0.30)
+	await _place(true, false, [Vector3(0,0,-1.95)])
+	await _tap("crescent")
+	await _sec(1.35)
+	_assert(samples == {0:1}, "Duelist Crystal Flurry: F56 crystal fan reaches farther frontal target (expected {0:1}, got %s)" % str(samples))
+	await _place(true, false, [Vector3(-0.52,0,-1.08), Vector3(0.52,0,-1.08), Vector3(0,0,1.05)])
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.CRESCENT and String(h.visual.clip(&"spin").clip) == "twin_spin", "R starts the twin Spin Sweep")
 	samples.clear()
@@ -458,7 +477,7 @@ func _sword_checks() -> void:
 	await _sec(1.0)
 	_assert(h.crescent_cd == 0, "R leaves Q ready")
 	await _tap("crescent")
-	_assert(h.state == Hero.State.CROSS, "Crosscut while the spin cools")
+	_assert(h.state == Hero.State.CROSS, "Crystal Flurry while Blade Spiral cools")
 
 func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
 	var b := StaticBody3D.new()
@@ -617,32 +636,90 @@ func _reach_checks() -> void:
 
 ## Lior's playtest of Dec 16.
 func _playtest_checks() -> void:
-	# Swordsman: three landed cuts halve Crosscut's running cooldown, once per chain
+	# Duelist: hit 3 alone does NOT halve CD or arm fast entry; hit 4 (last combo hit) does both once
 	await _place(true, false, [Vector3(0,0,-0.8)])
 	h.crescent_cd = 4.0
-	for i in 2:
-		h._start_attack(i)
-		await _ticks(40)
-	_assert(h.crescent_cd > 2.0, "two cuts leave the cooldown " + str(h.crescent_cd))
-	var was := h.crescent_cd
-	h._start_attack(2)
-	await _ticks(40)
-	_assert(h.crescent_cd < was * 0.5 and h.crescent_cd > was * 0.5 - 0.5, "the third cut halves it %.2f -> %.2f" % [was, h.crescent_cd])
-	was = h.crescent_cd
-	h._start_attack(3)
-	await _ticks(20)
-	_assert(h.crescent_cd > was - 0.5, "the fourth cut does not halve it again %.2f -> %.2f" % [was, h.crescent_cd])
-	# with Q ready, the combo's next Crosscut gets the half cooldown, at the combo speed
-	await _place(true, false, [Vector3(0,0,-0.8)])
 	for i in 3:
 		h._start_attack(i)
-		await _ticks(40)
+		await _sec(0.42)
+	_assert(h.crescent_cd > 2.0 and not h.combo_q_ready(), "Duelist Blade Combo 1-3: neither halves CD nor arms fast entry (cd=%.2f, ready=%s)" % [h.crescent_cd, h.combo_q_ready()])
+	var was := h.crescent_cd
+	h._start_attack(3)
+	await _sec(0.50)
+	_assert(h.crescent_cd < was * 0.5 and h.crescent_cd > was * 0.5 - 0.6 and h.combo_q_ready(), "Duelist Blade Combo 4: halves running CD %.2f -> %.2f and arms Q fast entry" % [was, h.crescent_cd])
+	# Fast entry from Hit 4: Q starts at F5 (25 ms blend, full 1.0x speed, half CD), first hit arrives earlier than standalone
+	await _place(true, false, [Vector3(0,0,-0.9)])
+	for i in 4:
+		h._start_attack(i)
+		await _sec(0.48)
+	_assert(h.combo_q_ready(), "Duelist Hit 4: fast-entry window armed after hit 4")
+	samples.clear()
 	await _tap("crescent")
-	_assert(absf(h.crescent_cd - 2.0) < 0.1 and absf(h._q_rate - 1.0) < 0.001, "combo Crosscut: half cooldown, full speed %.2f %.2f" % [h.crescent_cd, h._q_rate])
-	await _sec(2.2)
+	var fast_t0 := h.visual.current_time()
+	_assert(h.state == Hero.State.CROSS and is_equal_approx(h.q_entry_frame, 5.0) and is_equal_approx(h._q_rate, 1.0) and absf(h.crescent_cd - 2.0) < 0.1,
+			"Duelist Crystal Flurry after Hit 4: starts at F5 (t=%.3f s), 1.0x speed, half CD (cd=%.2f)" % [fast_t0, h.crescent_cd])
+	var fast_first := -1
+	for k in roundi(0.30 * Engine.physics_ticks_per_second):
+		if samples.get(0, 0) >= 1:
+			fast_first = k
+			break
+		await _ticks(1)
+	await _sec(1.25)
+	_assert(samples == {0:11}, "Duelist Crystal Flurry fast entry from Hit 4: all 11 hits land " + str(samples))
+	# Fast entry from E (Passing Cut): Q right after E starts at F5 at 1.0x speed
+	await _place(true, false, [Vector3(0,0,-1.0)])
+	await _tap("counter")
+	await _sec(0.58)
+	_assert(h.combo_q_ready(), "Duelist Passing Cut E: arms Q fast entry")
+	samples.clear()
 	await _tap("crescent")
-	_assert(h.crescent_cd > 3.8 and absf(h._q_rate - 0.7) < 0.001, "without a combo: full cooldown, same speed as before %.2f %.2f" % [h.crescent_cd, h._q_rate])
-	await _sec(1.2)
+	_assert(h.state == Hero.State.CROSS and is_equal_approx(h.q_entry_frame, 5.0) and is_equal_approx(h._q_rate, 1.0),
+			"Duelist Crystal Flurry after E: starts at F5 at 1.0x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
+	await _sec(1.25)
+	_assert(samples == {0:11}, "Duelist Crystal Flurry fast entry from E: all 11 hits land " + str(samples))
+	# Standalone Q (and after fast-entry window expires): starts at F0 at 1.0x speed, full CD
+	await _place(true, false, [Vector3(0,0,-0.9)])
+	h._start_attack(3)
+	await _sec(0.50 + Game.tuning.q_fast_entry_window + 0.10)
+	_assert(not h.combo_q_ready(), "Duelist Q fast-entry window expires after %.2f s" % Game.tuning.q_fast_entry_window)
+	samples.clear()
+	await _tap("crescent")
+	var solo_first := -1
+	for k in roundi(0.30 * Engine.physics_ticks_per_second):
+		if samples.get(0, 0) >= 1:
+			solo_first = k
+			break
+		await _ticks(1)
+	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0) and h.crescent_cd > 3.5,
+			"Duelist Crystal Flurry standalone: starts at F0, 1.0x speed, full CD (F%.1f, cd=%.2f)" % [h.q_entry_frame, h.crescent_cd])
+	_assert(fast_first >= 0 and solo_first > fast_first, "Duelist Crystal Flurry: fast entry first hit arrives earlier than standalone (%d vs %d ticks)" % [fast_first, solo_first])
+	await _sec(1.25)
+	# R (Blade Spiral) speed and start time are completely unchanged even while fast-entry is armed
+	await _place(true, false, [Vector3(0,0,-1.0)])
+	var r_times := []
+	for mode in ["standalone", "after_hit4", "after_e"]:
+		await _place(true, false, [Vector3(0,0,-1.0)])
+		if mode == "after_hit4":
+			h._start_attack(3)
+			await _sec(0.48)
+		elif mode == "after_e":
+			await _tap("counter")
+			await _sec(0.58)
+		samples.clear()
+		await _tap("skill_r")
+		var r_clip_t := h.visual.current_time()
+		var r_hit_tick := -1
+		for k in roundi(1.0 * Engine.physics_ticks_per_second):
+			if samples.get(0, 0) >= 1:
+				r_hit_tick = k
+				break
+			await _ticks(1)
+		_assert(h.state == Hero.State.CRESCENT or r_hit_tick >= 0, "Duelist Blade Spiral (%s): casts and hits" % mode)
+		_assert(r_clip_t < 0.06 and not h.combo_q_ready(), "Duelist Blade Spiral (%s): starts at 0.0s (got %.3fs), never skips prep" % [mode, r_clip_t])
+		r_times.append(r_hit_tick)
+		await _sec(0.8)
+	_assert(absi(r_times[0] - r_times[1]) <= 2 and absi(r_times[0] - r_times[2]) <= 2,
+			"Duelist Blade Spiral: R hit timing unchanged across standalone / Hit 4 / E (%s ticks)" % str(r_times))
 	# Lancer: guard is planted and follows the cursor, whatever WASD does
 	await _place(true, true, [])
 	h.aim_override = _right() * 4
@@ -678,7 +755,7 @@ func _playtest_checks() -> void:
 		await _sec(0.7)
 		h.guard_broken = false
 		h.guard_meter = h.guard_max
-	# a block readies the fast Aegis Impact
+	# plain block does not arm Q fast entry (only last combo hit or E do) and keeps time_scale at 1.0
 	await _place(true, true, [Vector3(0,0,-1.1)])
 	Input.action_press("block")
 	await _ticks(20)
@@ -686,10 +763,10 @@ func _playtest_checks() -> void:
 	var block_ts0 := Engine.time_scale
 	await _ticks(1)
 	var block_ts1 := Engine.time_scale
-	_assert(block_res == &"blocked" and h.combo_q_ready(), "a block arms the combo speed")
+	_assert(block_res == &"blocked" and not h.combo_q_ready(), "Guardian Guard: plain block does not arm Q fast entry")
 	_assert(is_equal_approx(block_ts0, 1.0) and is_equal_approx(block_ts1, 1.0), "Guardian Guard: plain block keeps time_scale at 1.0 (got %.2f then %.2f)" % [block_ts0, block_ts1])
 	await _tap("crescent")
-	_assert(h.state == Hero.State.COUNTER and absf(h._q_rate - 1.0) < 0.001, "Aegis after a block is full speed " + str(h._q_rate))
+	_assert(h.state == Hero.State.COUNTER and is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0), "Guardian Shieldquake: after a block starts at F0 at 1.0x (F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
 	Input.action_release("block")
 	await _sec(1.2)
 	# class dodges: invincible to their end, and through a monster
@@ -790,7 +867,8 @@ func _skill_stop(shield: bool, key: String, first_hp: float, second_hp: float, s
 	# game time, not frames: hit-stop lasts real milliseconds, which fast machines fill with more frames
 	var tick := -1
 	var played := 0.0
-	while played < 150.0:
+	var limit := 1.5 * Engine.physics_ticks_per_second
+	while played < limit:
 		await get_tree().physics_frame
 		played += Engine.time_scale
 		tick += 1
@@ -805,45 +883,51 @@ func _skill_stop(shield: bool, key: String, first_hp: float, second_hp: float, s
 	return [slowest, dead]
 
 func _hitstop_checks() -> void:
-	for skill in [[false,"counter","Swordsman Rush"], [false,"skill_r","Spin Sweep"], [true,"crescent","Aegis Impact"], [false,"crescent","Crosscut"]]:
-		# Crosscut's first cut does 14: both foes live through it unless they start under that
+	for skill in [[false,"counter","Passing Cut",1.0], [false,"skill_r","Blade Spiral",1.0], [true,"crescent","Shieldquake",1.0], [false,"crescent","Crystal Flurry",18.0]]:
+		# Crystal Flurry deals 15 net across the 10 rapid hits (<=17.5 even with 4 crits); 18 HP dies right on the F56 fan
 		var side := 1.0 if skill[1] == "skill_r" else -1.0
-		var r := await _skill_stop(skill[0], skill[1], 1.0, 500.0, side)
+		var hp0: float = float(skill[3])
+		var r := await _skill_stop(skill[0], skill[1], hp0, 500.0, side)
 		_assert(r[1] == 1 and r[0] < 0.5, "%s: the survivor still gets hit-stop after a kill %s" % [skill[2], r])
-		r = await _skill_stop(skill[0], skill[1], 1.0, 1.0, side)
+		r = await _skill_stop(skill[0], skill[1], hp0, hp0, side)
 		_assert(r[1] == 2 and is_equal_approx(r[0], 1.0), "%s: kills alone pause nothing %s" % [skill[2], r])
 
-## A Crosscut hit out of its second cut has nothing to draw in its last frames; run_autotest.ps1
-## fails on the engine's empty-surface error.
+## A Crystal Flurry interrupted before the F56 fan has nothing to draw in its late frames;
+## run_autotest.ps1 fails on the engine's empty-surface error.
 func _empty_arc_checks() -> void:
 	await _place(true, false, [])
 	await _tap("crescent")
-	for i in 60:
-		if h._special.mode == &"cross": break
+	for i in 40:
+		if h._special.mode == &"flurry" and h._special.mesh.get_surface_count() > 0: break
 		await _ticks(1)
-	await _ticks(3)
 	var drew := h._special.mesh.get_surface_count() > 0
-	_hit(foes[0]) # before the second cut
+	_hit(foes[0]) # interrupt well before F56
 	var late := 0
-	for i in 60:
+	for i in roundi(0.8 * Engine.physics_ticks_per_second):
 		await _ticks(1)
-		if h._special.mode == &"cross" and h._special.age > 0.32 and h._special.mesh.get_surface_count() == 0: late += 1
-	_assert(drew and late > 0 and h._special.second_age < 0.0, "an interrupted Crosscut draws, then ends on empty frames " + str(late))
+		if h._special.mode == &"flurry" and h._special.flurry_cutoff_frame >= 0.0 and h._special.mesh.get_surface_count() == 0:
+			late += 1
+	_assert(drew and late > 0 and h._special.flurry_cutoff_frame >= 0.0 and h._special.flurry_cutoff_frame < 56.0,
+			"Duelist Crystal Flurry: interrupted cast draws then ends cleanly on empty frames (late=%d, cutoff=%.1f)" % [late, h._special.flurry_cutoff_frame])
 
-## Each Crosscut cut freezes and shakes with its own values (the second is the heavier one).
+## Crystal Flurry feel: 11 hits total (26 net vs DEF 1), zero stop/shake on the 10 rapid hits,
+## brief hit-stop and small shake on the F56 crystal fan only, and independent rapid crit rolls.
 func _cross_feel_checks() -> void:
 	await _place(true, false, [Vector3(0,0,-1.0)])
+	var prev_crit := h.crit_rate
+	h.crit_rate = 0.0
 	var rig := get_tree().get_first_node_in_group("camera_rig")
 	TimeManager.clear_all()
 	rig.trauma = 0.0
+	var hp0 := foes[0].hp
 	Input.action_press("crescent")
 	var stops := [] # seconds of each new hit-stop request
 	var shakes := []
 	var last := -1
-	# game time, not frames: hit-stop lasts real milliseconds, which fast machines fill with more frames
 	var tick := -1
 	var played := 0.0
-	while played < 120.0:
+	var limit := 1.3 * Engine.physics_ticks_per_second
+	while played < limit:
 		await get_tree().physics_frame
 		played += Engine.time_scale
 		tick += 1
@@ -853,18 +937,57 @@ func _cross_feel_checks() -> void:
 			last = r.until_us
 			stops.append((r.until_us - Time.get_ticks_usec()) / 1000000.0)
 			shakes.append(rig.trauma / Game.tuning.shake_scale)
-	_assert(samples == {0:2} and stops.size() == 2 and stops[0] <= 0.025 and stops[1] > 0.035,
-			"Crosscut: each cut has its own hit-stop %s %s" % [samples, stops])
-	_assert(shakes.size() == 2 and shakes[0] <= 0.12 and shakes[1] > 0.2, "Crosscut: each cut has its own shake " + str(shakes))
+	var lost := hp0 - foes[0].hp
+	_assert(samples == {0:11} and absf(lost - 26.0) < 0.15,
+			"Duelist Crystal Flurry: 11 hits deal 26.0 net damage vs DEF 1 (hits=%s, lost=%.2f)" % [samples, lost])
+	_assert(stops.size() == 1 and stops[0] > 0.02 and stops[0] <= 0.06,
+			"Duelist Crystal Flurry: brief hit-stop on F56 fan only (stops=%s)" % str(stops))
+	_assert(shakes.size() == 1 and shakes[0] >= 0.10 and shakes[0] <= 0.25,
+			"Duelist Crystal Flurry: small camera shake on F56 fan only (shakes=%s)" % str(shakes))
+	# Independent crit roll per rapid hit: at 50% crit rate across 2 flurries (20 rapid hits), expect both crits and non-crits
+	await _place(true, false, [Vector3(0,0,-1.0)])
+	var crit_counts := [0, 0] # [crits, non-crits] on rapid hits only
+	h.crit_rate = 0.5
+	var check_crit := func(hit: HitInfo) -> void:
+		if not hit.is_finisher:
+			crit_counts[0 if hit.is_crit else 1] += 1
+	foes[0].damaged.connect(check_crit)
+	for n in 2:
+		h.crescent_cd = 0.0
+		foes[0].hp = 500.0
+		await _tap("crescent")
+		await _sec(1.25)
+	foes[0].damaged.disconnect(check_crit)
+	h.crit_rate = prev_crit
+	_assert(crit_counts[0] > 0 and crit_counts[1] > 0 and crit_counts[0] + crit_counts[1] == 20,
+			"Duelist Crystal Flurry: each rapid hit rolls crit independently (crits=%d, plain=%d)" % [crit_counts[0], crit_counts[1]])
 
 func _panel_checks() -> void:
+	var groups: Array = preload("res://scripts/ui/controls_panel.gd").groups()
 	var keys := []
-	for row: Array in preload("res://scripts/ui/controls_panel.gd").groups()[0][1]:
+	for row: Array in groups[0][1]:
 		keys.append(row[0])
 	_assert(keys.count("F10") == 1 and keys.count("Space") == 1, "H panel lists F10 and Space once each " + str(keys))
-	# the F3 readout names what the hero does, never a state or clip id
+	# Crystal Flurry display name in H panel, HUD, and F3 panel
+	var h_text := ""
+	for g: Array in groups:
+		for row: Array in g[1]:
+			h_text += String(row[0]) + " " + String(row[1]) + "\n"
+	_assert(h_text.contains("Crystal Flurry") and not h_text.contains("Twin Cross") and not h_text.contains("Crosscut"),
+			"H controls panel shows Crystal Flurry")
+	var hud := get_tree().get_first_node_in_group("hud")
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	var was_role := h.role
+	h.switch_class(Hero.Role.SWORDSMAN)
+	hud._process(0.016)
+	var hud_skills: String = hud._skills.text
+	_assert(hud_skills.contains("Crystal Flurry") and not hud_skills.contains("Twin Cross"), "HUD shows Crystal Flurry: " + hud_skills)
+	var f3_labels := ""
+	for row: Array in panel.HERO_ROWS:
+		f3_labels += String(row[1]) + "\n"
+	_assert(f3_labels.contains("Crystal Flurry") and not f3_labels.contains("Twin Cross") and not f3_labels.contains("Crosscut"),
+			"F3 stat editor labels show Crystal Flurry")
+	# the F3 readout names what the hero does, never a state or clip id
 	var leaks := []
 	for role: int in [1, 2, 3]:
 		h.switch_class(role)
@@ -873,11 +996,11 @@ func _panel_checks() -> void:
 			for clip: StringName in [&"", &"knight_aegis", &"twin_cross"]:
 				if clip != &"": h.visual.play(clip)
 				var text: String = panel._hero_text()
-				for id in ["knight_", "twin_", "RUSH", "CROSS", "COUNTER", "CRESCENT", "MOVE |", "Lancer", "Swordsman"]:
+				for id in ["knight_", "twin_", "RUSH", "CROSS", "COUNTER", "CRESCENT", "MOVE |", "Lancer", "Swordsman", "Twin Cross", "Crosscut"]:
 					if text.contains(id) and not leaks.has(id): leaks.append(id)
 	h.switch_class(was_role)
 	h._enter_move()
-	_assert(leaks.is_empty(), "F3 readout shows no internal names " + str(leaks))
+	_assert(leaks.is_empty(), "F3 readout shows no internal or old skill names " + str(leaks))
 
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")

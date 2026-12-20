@@ -252,13 +252,13 @@ Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white a
 
 ## Class skills
 
-Skills belong to the class; there is no skill tree and no skill points, and the Wanderer has none. A skill on cooldown or without MP does nothing. For 1.6 s after a basic-attack combo of 3 landed hits (and, for the Guardian, after a blocked hit) the next Q is at full speed. Otherwise Shieldquake runs at 0.55× and Twin Cross at 0.70×. **Decided:** the Duelist's 3 landed hits also halve Twin Cross's cooldown: what is left of a running one, or the whole of the next cast inside those 1.6 s. Values are the POC's and are tuning values.
+Skills belong to the class; there is no skill tree and no skill points, and the Wanderer has none. A skill on cooldown or without MP does nothing. Q always plays at full speed. It skips its first 5 frames (comes out fast) only when pressed within 0.35 s after the last hit of the basic combo or after E (the Guardian's block no longer counts); pressed any other time it starts from frame 0. **Decided (Lior):** the Duelist's Q is named Crystal Flurry (id `twin_cross`). The Duelist's finished 4-hit combo also halves its cooldown: what is left of a running one, or the whole of the next cast. Values are the POC's and are tuning values.
 
 | Class | Key | Skill | Damage in the POC | MP | Cooldown | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
 | Guardian | Q | Shieldquake | 28 | 0 | 5 s | A short leap that slams the shield rim down: hits everything within 1.85 m and stuns for 1.5 s. No block needed |
 | Guardian | E | Breakthrough | 9, 10, 13 | 0 | 5 s | Runs up to 3.6 m until he reaches an enemy, then makes three quick thrusts on it. With none, he thrusts at the end point |
-| Duelist | Q | Twin Cross | 14 and 14 | 0 | 4 s | Two crossing cuts in front, 1.42 m reach |
+| Duelist | Q | Crystal Flurry | 10 rapid cuts of 2.5, then a 12 fan | 0 | 4 s | Planted, 1.10 s: ten quick alternating cuts (1.42 m reach), then both blades cross in a wider crystal fan (1.85 m). 26 net damage against DEF 1, the same total as the old Twin Cross |
 | Duelist | E | Passing Cut | 24 | 0 | 3 s | Runs up to 3.6 m, then one wide cut through everyone in front |
 | Duelist | R | Blade Spiral | 24 | 9 | 3 s | A full turn with both swords, 1.55 m |
 

@@ -263,7 +263,7 @@ func _process(_delta: float) -> void:
 				var q := ("Ready FAST" if hero.combo_q_ready() else "Ready") if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
 				var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
 				if hero.r_cd <= 0.0 and hero.reserve.mp < hero.flow.spin_cost: sweep = "Low MP"
-				_skills.text = "Q  Twin Cross   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    MP  %d" % [q, rush, sweep, roundi(hero.reserve.mp)]
+				_skills.text = "Q  Crystal Flurry   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    MP  %d" % [q, rush, sweep, roundi(hero.reserve.mp)]
 		if _hint.text != hint:
 			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,

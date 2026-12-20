@@ -102,6 +102,7 @@ func _run() -> void:
 			hold)
 	_results[["monster", &"attack"]] = r
 	_lancer_reach(hero)
+	_duelist_flurry_measure(hero)
 	if _arg("--measure-shots=") != "":
 		await _shots(hero, monster, _arg("--measure-shots="))
 	if _arg("--measure-dump=") == "" or _arg("--measure-write") != "":
@@ -142,6 +143,52 @@ func _lancer_reach(hero: Hero) -> void:
 	ap.stop()
 	ap.active = false
 	vis.tree.active = true
+	vis.set_weapon(&"prop_sword")
+
+
+## The Duelist's Crystal Flurry (twin_cross): verifies every hit frame in Hero.FLURRY_FRAMES
+## against the baked clip and prints the active blade's reach, forward Z and height.
+func _duelist_flurry_measure(hero: Hero) -> void:
+	hero.switch_class(Hero.Role.SWORDSMAN)
+	var vis := hero.visual
+	var ap := vis.anim_player
+	if not ap.has_animation("twin_cross"):
+		push_warning("[measure] twin_cross missing from hero AnimationPlayer")
+		return
+	var anim := ap.get_animation("twin_cross")
+	vis.tree.active = false
+	ap.active = true
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	var inv := hero.global_transform.affine_inverse()
+	ap.play("twin_cross", 0.0)
+	ap.speed_scale = 0.0
+	var summary := PackedStringArray()
+	for i in Hero.FLURRY_FRAMES.size():
+		var f: float = float(Hero.FLURRY_FRAMES[i])
+		var t := f / 60.0
+		ap.seek(t, true)
+		var fan := i == Hero.FLURRY_FRAMES.size() - 1
+		var r_seg := vis.blade_world()
+		var l_seg := vis.left_blade()
+		var r_tip := inv * r_seg[1] if r_seg.size() > 1 else Vector3.ZERO
+		var l_tip := inv * l_seg[1] if l_seg.size() > 1 else Vector3.ZERO
+		if fan:
+			var r_reach := Vector2(r_tip.x, r_tip.z).length()
+			var l_reach := Vector2(l_tip.x, l_tip.z).length()
+			summary.append("F%.0f(FAN R%.2f/L%.2f z%.2f/%.2f)" % [f, r_reach, l_reach, -r_tip.z, -l_tip.z])
+		else:
+			var is_right := i % 2 == 0
+			var tip := r_tip if is_right else l_tip
+			var reach := Vector2(tip.x, tip.z).length()
+			summary.append("F%.0f(%s %.2fm z%.2f y%.2f)" % [f, "R" if is_right else "L", reach, -tip.z, tip.y])
+	print("[measure] Duelist twin_cross (%.2f s, %d hits): %s" % [anim.length, Hero.FLURRY_FRAMES.size(), "  ".join(summary)])
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
+	hero.switch_class(Hero.Role.LANCER)
 	vis.set_weapon(&"prop_sword")
 
 

@@ -22,6 +22,7 @@ jog_blend = 1.0
 loco_anim_rate = 1.0
 hero_dash_clip = "roll"
 input_buffer_time = 0.25
+q_fast_entry_window = 0.35
 sword_damage = PackedFloat32Array(14, 16, 30)
 sword_knockback = PackedFloat32Array(2.5, 3, 7.5)
 sword_stagger = PackedFloat32Array(0.32, 0.34, 0.7)
