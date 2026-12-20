@@ -285,6 +285,9 @@ func force_move(move_id: StringName) -> bool:
 	_move_windup = float(m.get("windup", 0.8))
 	_move_active = float(m.get("active", 0.2))
 	_move_recovery = float(m.get("recovery", 0.9))
+	if bool(m.get("plant_through_echo", false)):
+		# echo_delay counts from the strike; recovery counts from the echo
+		_move_recovery = maxf(_move_recovery, float(m.get("echo_delay", 0.0)) + float(m.get("recovery", 0.9)) - _move_active)
 	if move_id == &"twin_reap":
 		_move_duration = float(m.get("hit2_delay", 0.55)) + float(m.get("hit2_active", 0.20))
 	else:
@@ -371,7 +374,12 @@ func _physics_process(delta: float) -> void:
 	if not is_equal_approx(rotation.y, facing_yaw):
 		rotation.y = facing_yaw
 	if not in_transition:
-		_tick_look(delta)
+		if state == State.RECOVERY and current_move in FULL_CLIP_MOVES:
+			# no idle look while Astra's clip plays out its recovery (set_speed(0) would freeze it)
+			_standing = false
+			_tick_breath(delta, false)
+		else:
+			_tick_look(delta)
 
 
 func _process(delta: float) -> void:

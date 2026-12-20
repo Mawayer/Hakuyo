@@ -106,7 +106,7 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 				wave2_seen[0] = true
 		boss.move_hit_window.connect(cb)
 
-		while total_ticks < 360:
+		while total_ticks < 600:
 			await get_tree().physics_frame
 			total_ticks += 1
 			if boss.state == Monster.State.WINDUP:
@@ -127,6 +127,8 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 		var want_w := float(m.windup)
 		var want_a := float(m.hit2_delay) + float(m.hit2_active) if move_id == &"twin_reap" else float(m.active)
 		var want_r := float(m.recovery)
+		if bool(m.get("plant_through_echo", false)):
+			want_r = float(m.echo_delay) + float(m.recovery) - float(m.active)
 		var got_w := float(windup_ticks) * dt
 		var got_a := float(attack_ticks) * dt
 		var got_r := float(recovery_ticks) * dt
@@ -183,6 +185,10 @@ func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
 		var at_hit2 := -1.0
 		var at_recovery := -1.0
 		var clip_at_recovery := &""
+		var last_rec_time := -1.0
+		var echo_pending_at_chase := true
+		var pos0 := Vector3.INF  # where RECOVERY starts
+		var drift := 0.0
 		for i in 400:
 			await get_tree().physics_frame
 			if boss.state == Monster.State.ATTACK and at_attack < 0.0:
@@ -193,7 +199,14 @@ func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
 			if boss.state == Monster.State.RECOVERY and at_recovery < 0.0:
 				at_recovery = boss.visual.current_time()
 				clip_at_recovery = boss.visual.current_clip()
+			if boss.state == Monster.State.RECOVERY:
+				last_rec_time = boss.visual.current_time()
+				if move_id == &"echoing_toll":
+					if pos0 == Vector3.INF:
+						pos0 = boss.global_position
+					drift = maxf(drift, (boss.global_position - pos0).length())
 			if boss.state == Monster.State.CHASE:
+				echo_pending_at_chase = boss._echo_pending
 				break
 		var impact := float(c.get("impact", 0.0))
 		_check(clip_at_attack == clip_id and absf(at_attack - impact) <= tol,
@@ -205,6 +218,14 @@ func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
 		var want_rec := float(m.get("windup", 0.0)) + (float(m.get("hit2_delay", 0.0)) + float(m.get("hit2_active", 0.0)) if move_id == &"twin_reap" else float(m.get("active", 0.0)))
 		_check(clip_at_recovery == clip_id and absf(at_recovery - want_rec) <= tol,
 				"%s: clip keeps running into RECOVERY (%s at %.3f s, want %.3f)" % [move_id, clip_at_recovery, at_recovery, want_rec])
+		# the clip really plays on through RECOVERY (it is not frozen or cut to idle): at the last
+		# RECOVERY tick it is at its last frame
+		_check(absf(last_rec_time - float(c.get("end", 0.0))) <= tol,
+				"%s: the clip plays out its recovery (clip time %.3f at the end of RECOVERY, want %.3f)" % [move_id, last_rec_time, float(c.get("end", 0.0))])
+		if move_id == &"echoing_toll":
+			_check(not echo_pending_at_chase and drift <= 0.01,
+					"echoing_toll: the Warden stays planted (moved %.3f m) until the echo is out (echo pending when it moves again: %s)" % [
+						drift, str(echo_pending_at_chase)])
 		await _seconds(1.0)
 		boss._echo_pending = false
 		boss.echo_telegraph.visible = false
