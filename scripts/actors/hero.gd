@@ -4,9 +4,9 @@ extends CharacterBody3D
 ## actor's -Z is "forward". The Visual child holds the model (CharacterVisual).
 ##
 ## Three classes (1 / 2 / 3): the Wanderer's fists and roll; the Guardian's pike, shield
-## block, Step Back, Shieldquake and Breakthrough; the Duelist's twin blades, dashes, Twin
-## Cross, Passing Cut and Blade Spiral. Feel values come from Game.tuning and flow; attack
-## timing comes from the clip entries in assets.cfg (start / impact / end) and CLASS_CLIPS.
+## block, Step Back, Shieldquake and Breakthrough; the Duelist's twin blades, dashes,
+## Crystal Flurry, Passing Cut and Blade Spiral. Feel values come from Game.tuning and flow;
+## attack timing comes from the clip entries in assets.cfg (start / impact / end) and CLASS_CLIPS.
 ##
 ## Guard meter: a blocked hit comes off the meter, not HP. It refills a while after the
 ## hero stops blocking. Emptying it staggers the hero, and the shield stays down until
@@ -77,10 +77,6 @@ const FLOW_DEFAULTS := {
 	"slam_power": 2.00,
 	"slam_stop": 0.10,
 	"fist_reach": 0.15,
-	"q_combo_rate": 1.00,
-	"q_slow_rate": 0.70,
-	"q_window": 1.60,
-	"aegis_slow_rate": 0.55,
 	"cross_combo_cd": 0.50,
 	"block_turn": 720.0,
 	"fists_arc": 90.0,
@@ -763,7 +759,8 @@ func _aegis_step(request: float) -> float:
 	return maxf(0.0, request * safe[0] - (0.003 if safe[0] < 1.0 else 0.0))
 
 
-## Lancer Q: no block needed, from idle, run, combat stance or the raised shield.
+## Guardian Q: no block needed, from idle, run, combat stance or the raised shield.
+## Fast entry after Thrust 3 or Breakthrough E skips preparation and starts at F5.
 func _try_aegis_impact() -> bool:
 	if counter_cd > 0 or not has_shield_equipped():
 		return false
@@ -773,18 +770,27 @@ func _try_aegis_impact() -> bool:
 	counter_cd = flow.slam_cd
 	_begin_cast(State.COUNTER)
 	_released = false
-	_q_rate = _take_q_rate(float(flow.aegis_slow_rate))
+	q_entry_frame = _take_q_entry()
+	_q_rate = 1.0
 	_travel_left = flow.slam_travel
-	visual.play(&"knight_aegis", _q_rate, get_physics_process_delta_time() * _q_rate, 0.06)
+	var dt := get_physics_process_delta_time()
+	var start_s := q_entry_frame / 60.0
+	var blend_s := Q_FAST_ENTRY_BLEND if q_entry_frame > 0.0 else 0.06
+	visual.play(&"knight_aegis", 1.0, start_s + dt, blend_s)
 	return true
 
 
-## Combo speed right after a successful 3-hit combo (or, for the Lancer, a block), else `slow`
-## (the Q's own standard speed). Uses the window up.
-func _take_q_rate(slow: float) -> float:
-	var rate := float(flow.q_combo_rate) if _q_window > 0.0 else slow
+## Arms the universal Q fast-entry window (seconds from Game.tuning.q_fast_entry_window).
+func _arm_q_fast_entry() -> void:
+	_q_window = maxf(Game.tuning.q_fast_entry_window, 0.0)
+
+
+## Fast entry right after the last combo hit or right after E skips F0-F5 preparation
+## and starts at F5 (full 1.0x speed). Consumes the window.
+func _take_q_entry() -> float:
+	var start := Q_FAST_ENTRY_FRAME if _q_window > 0.0 else 0.0
 	_q_window = 0.0
-	return clampf(rate, 0.25, 3.0)
+	return start
 
 
 func combo_q_ready() -> bool:
@@ -822,9 +828,9 @@ func _begin_cast(next: State) -> void:
 	_crit_sfx = false
 
 
-## Aegis Impact on one clock in source frames (60 Hz, times the cast's rate).
+## Shieldquake on one clock in source frames (60 Hz, always 1.0x; fast entry starts at F5).
 func _tick_aegis(delta: float) -> Vector3:
-	var frame := state_time * 60.0 * _q_rate
+	var frame := q_entry_frame + state_time * 60.0
 	var velocity_step := Vector3.ZERO
 	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1200.0) * delta)
 	if frame >= 7.0 and _travel_left > 0.0:
@@ -930,8 +936,8 @@ func record_skill_hit(hit: HitInfo) -> void:
 	combo_changed.emit(combo_count)
 
 
-## The Duelist's Q (Twin Cross) and R (Blade Spiral). The "crescent" input ID and the CRESCENT
-## state keep their old names.
+## The Duelist's Q (Crystal Flurry) and R (Blade Spiral). The "crescent" input ID and the CRESCENT
+## state keep their old names. R never speeds up or uses fast entry.
 func _try_spin() -> bool:
 	if role == Role.SWORDSMAN:
 		if _buffer == &"crescent": return _start_skill(false)
@@ -943,6 +949,7 @@ func _try_sweep() -> bool:
 	if r_cd > 0.0 or not reserve or reserve.mp < float(flow.spin_cost) or not is_sword():
 		return false
 	_finish_pause()
+	_q_window = 0.0
 	_consume()
 	enter_combat()
 	state = State.CRESCENT
@@ -1012,8 +1019,9 @@ func _start_attack(i: int) -> void:
 	_felt = false # one shake and one hit-stop per swing, however many it hits
 	_stopped = false
 	_crit_sfx = false
+	_q_window = 0.0
 	if i == 0:
-		_chain_stages.clear()
+		_combo_rewarded = false
 	var dir := aim_dir
 	if Game.mouse_facing:
 		dir = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), t.aim_assist_deg, t.aim_assist_range)
@@ -1037,6 +1045,7 @@ func _start_attack(i: int) -> void:
 
 func _enter_block() -> void:
 	_finish_pause()
+	_q_window = 0.0
 	enter_combat()
 	state = State.BLOCK
 	state_time = 0.0
@@ -1053,6 +1062,7 @@ func _start_dash() -> void:
 		_backstep()
 		return
 	_finish_pause()
+	_q_window = 0.0
 	var t := Game.tuning
 	state = State.DASH
 	state_time = 0.0
@@ -1135,10 +1145,12 @@ func _tick_attack(delta: float) -> Vector3:
 	# dash cancels the wind-up or the recovery, never the swing itself
 	if not active and _try_dash():
 		return lunge
+	var last := i >= combo_entries().size() - 1
+	if last and state_time >= times[0]:
+		_arm_q_fast_entry()
 	if state_time >= times[1]:
 		if _try_counter() or _try_spin():
 			return lunge
-		var last := i >= combo_entries().size() - 1
 		if _buffer == &"attack" and not last:
 			_consume()
 			_start_attack(i + 1)
@@ -1161,6 +1173,7 @@ func _end_attack() -> void:
 func _finish_pause() -> void:
 	if state == State.ATTACK and combo_index == combo_entries().size() - 1 and state_time >= attack_times(combo_index)[0]:
 		_combo_rest = flow.sword_pause if is_sword() else flow.fist_pause
+		_arm_q_fast_entry()
 
 
 func _tick_block(delta: float) -> void:
@@ -1251,6 +1264,7 @@ func _break_guard(from_dir: Vector3) -> void:
 	state = State.GUARD_BREAK
 	state_time = 0.0
 	combo_index = 0
+	_q_window = 0.0
 	_recoil_t = -1.0
 	_move_vel = Vector3.ZERO
 	visual.play(&"hurt", visual.speed_to_fit(&"hurt", maxf(t.guard_break_stagger, 0.15)), -1.0, 0.04)
@@ -1463,13 +1477,11 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.shake = _arr(&"shake", i)
 	hit.contact = contact
 	target.take_hit(hit)  # resolves hit.damage against the target's defense
-	if role in [Role.LANCER, Role.SWORDSMAN]:
-		var landed := _chain_stages.size()
-		_chain_stages[i] = true
-		if _chain_stages.size() >= 3:
-			_q_window = float(flow.q_window)
-			if role == Role.SWORDSMAN and landed < 3:
-				_reward_combo()
+	if hit.is_finisher:
+		_arm_q_fast_entry()
+		if role == Role.SWORDSMAN and not _combo_rewarded:
+			_combo_rewarded = true
+			_reward_combo()
 	last_hit_dealt = hit.snapshot()
 	var first := not _felt
 	_feel_cast(hit)
@@ -1578,6 +1590,9 @@ func receive_hit(hit: HitInfo) -> StringName:
 		state = State.HURT
 		state_time = 0.0
 		combo_index = 0
+		_q_window = 0.0
+		if _blade_trail: _blade_trail.clear()
+		_left_trail.clear()
 		# hurt keeps the combat idle's arms (config/hero_moves/*.cfg clip_hurt); a little more blend
 		# than 0.04 for a hit taken mid-swing (the arm comes back from the cut)
 		visual.play(&"hurt", visual.speed_to_fit(&"hurt", _hurt_time), -1.0, 0.07)
@@ -1604,8 +1619,6 @@ func _block_hit(hit: HitInfo, from_dir: Vector3) -> void:
 	if guard_meter <= 0.001:
 		_break_guard(from_dir)
 		return
-	if role == Role.LANCER:
-		_q_window = float(flow.q_window) # a block readies the fast Aegis Impact, like a combo
 	Fx.blocked(global_position + Vector3(0, 1.38, 0))
 	# the shield recoils, then settles back into the held pose
 	var c := visual.clip(&"block")
@@ -1626,6 +1639,7 @@ func _apply_damage(amount: float) -> void:
 func _die() -> void:
 	state = State.DEAD
 	state_time = 0.0
+	_q_window = 0.0
 	TimeManager.request(&"hero_death", 0.3, 1.2, TimeManager.PRIO_DEATH)
 	Sfx.play(&"hero_death")
 	visual.play(&"death", 1.0, -1.0, 0.06)
@@ -1743,11 +1757,26 @@ var _travel_left := 0.0
 var _travelled := 0.0
 var _step_total := 0.0
 var _step_distance := 0.0
-## Stages of the current chain that landed, and how long Q keeps its combo speed (s).
-var _chain_stages := {}
+## Universal Q fast-entry: skips F0-F5 preparation (25 ms blend) after last combo hit or E.
+const Q_FAST_ENTRY_FRAME := 5.0
+const Q_FAST_ENTRY_BLEND := 0.025
+## Crystal Flurry (clip twin_cross): 10 rapid alternating hits + 1 wide crystal fan at F56.
+const FLURRY_FRAMES := [7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 42.0, 47.0, 51.0, 56.0]
+const FLURRY_RAPID_DAMAGE := 2.5
+const FLURRY_FAN_DAMAGE := 12.0
+const FLURRY_RAPID_REACH := 1.42
+const FLURRY_RAPID_ARC := 96.0
+const FLURRY_FAN_REACH := 1.85
+const FLURRY_FAN_ARC := 120.0
+## Whether the current combo chain already granted the Crystal Flurry cooldown reward,
+## how long Q fast-entry remains armed (s), and which source frame the current Q started on.
+var _combo_rewarded := false
 var _q_window := 0.0
 var _q_rate := 1.0
-## The Swordsman's combo cooldown reward waiting for the next Crosscut (see _reward_combo).
+var q_entry_frame := 0.0
+var _flurry_right_trail := false
+var _flurry_left_trail := false
+## The Duelist's combo cooldown reward waiting for the next Crystal Flurry (see _reward_combo).
 var _cd_reward := false
 ## How far the Lancer's pike reaches in its thrusts (m from the hero's centre): --measure-hits
 ## prints 1.04 / 1.05 / 1.06 for knight_jab1-3 (0.87 when the Lancer held the sword).
@@ -1782,8 +1811,11 @@ func switch_class(next: int) -> void:
 	r_cd = 0.0
 	_block_latched = Input.is_action_pressed("block")
 	_combo_timer = 0.0
-	_chain_stages.clear()
+	_combo_rewarded = false
 	_q_window = 0.0
+	q_entry_frame = 0.0
+	_flurry_right_trail = false
+	_flurry_left_trail = false
 	_cd_reward = false
 	_aim_off = 0.0
 	combo_count = 0
@@ -1865,6 +1897,7 @@ func _safe_stride(direction: Vector3, wanted: float, delta: float) -> float:
 ## The Lancer's Space: a hop straight back from where the hero faces, shield kept forward.
 func _backstep() -> void:
 	_finish_pause()
+	_q_window = 0.0
 	enter_combat()
 	state = State.DASH
 	state_time = 0.0
@@ -1923,6 +1956,7 @@ func _start_skill(rush: bool) -> bool:
 	_blade_trail.clear()
 	var dt := get_physics_process_delta_time()
 	if rush:
+		_q_window = 0.0
 		_knock = Vector3.ZERO
 		rush_cd = flow.rush_cd if role == Role.LANCER else flow.twin_rush_cd
 		_travel_left = flow.rush_range
@@ -1933,9 +1967,15 @@ func _start_skill(rush: bool) -> bool:
 		if _cd_reward and _q_window > 0.0:
 			crescent_cd *= float(flow.cross_combo_cd)
 		_cd_reward = false
-		_travel_left = 0.24
-		_q_rate = _take_q_rate(float(flow.q_slow_rate))
-		visual.play(&"twin_cross", _q_rate, dt * _q_rate, 0.048)
+		_travel_left = 0.0
+		q_entry_frame = _take_q_entry()
+		_q_rate = 1.0
+		_flurry_right_trail = false
+		_flurry_left_trail = false
+		var start_s := q_entry_frame / 60.0
+		var blend_s := Q_FAST_ENTRY_BLEND if q_entry_frame > 0.0 else 0.048
+		visual.play(&"twin_cross", 1.0, start_s + dt, blend_s)
+		_special.start_flurry(global_position, _cast_direction, q_entry_frame)
 	return true
 
 
@@ -2003,30 +2043,43 @@ func _start_rush_impact(heavy: bool) -> void:
 	visual.play(&"knight_impact" if heavy else &"twin_impact",1.0,get_physics_process_delta_time(),0.05)
 
 
-func _cross_tick(delta: float) -> Vector3:
-	var frame := state_time * 60.0 * _q_rate + 0.0001
-	var velocity_step := Vector3.ZERO
-	if frame >= 4.98 and _travel_left > 0.0:
-		var u := smoothstep(4.98, 10.8, frame)
-		var request := minf(_travel_left, maxf(0.0, (_travel_left+_travelled)*u-_travelled))
-		var advance := _safe_stride(_cast_direction, request, delta)
-		_travel_left = 0.0 if advance < request-0.00001 else _travel_left-advance
-		velocity_step = _cast_direction*advance/maxf(delta,0.00001)
-		_travelled += advance
-	if frame >= 9.0 and frame < 22.0: _draw_twin_trails(true,true)
-	if frame >= 12.0 and _skill_stage == 0:
-		_skill_stage = 1
-		_twin_strike(false)
-	if frame >= 18.0 and _skill_stage < 2:
-		_skill_stage = 2
-		_twin_strike(true)
-	if frame >= 25.0 and _try_dash(): return velocity_step
-	if frame >= 36.0: _enter_move()
-	return velocity_step
+func _cross_tick(_delta: float) -> Vector3:
+	var frame := q_entry_frame + state_time * 60.0 + 0.0001
+	var right_on := (frame >= 55.0 and frame <= 59.0) or _flurry_hand_ribbon(frame, true)
+	var left_on := (frame >= 55.0 and frame <= 59.0) or _flurry_hand_ribbon(frame, false)
+	if right_on and not _flurry_right_trail and _blade_trail:
+		_blade_trail.clear()
+	if left_on and not _flurry_left_trail:
+		_left_trail.clear()
+	_flurry_right_trail = right_on
+	_flurry_left_trail = left_on
+	if right_on or left_on:
+		_draw_twin_trails(right_on, left_on)
+	while _skill_stage < FLURRY_FRAMES.size() and frame >= float(FLURRY_FRAMES[_skill_stage]):
+		var beat := _skill_stage
+		_skill_stage += 1
+		_flurry_strike(beat)
+	if frame >= 59.0 and _try_dash():
+		return Vector3.ZERO
+	if frame >= 62.0 and move_input != Vector3.ZERO:
+		_enter_move()
+		return Vector3.ZERO
+	if frame >= 66.0:
+		_enter_move()
+	return Vector3.ZERO
 
 
-## Frames after the stop. Lancer: thrusts at +6 / +14 / +22, over at +32. Swordsman: one wide
-## cut at +8, over at +21. A roll can cut the recovery short, never the hits.
+static func _flurry_hand_ribbon(frame: float, right: bool) -> bool:
+	var start_idx := 0 if right else 1
+	for idx in range(start_idx, FLURRY_FRAMES.size() - 1, 2):
+		var cut_f := float(FLURRY_FRAMES[idx])
+		if frame >= cut_f - 1.0 and frame <= cut_f + 2.0:
+			return true
+	return false
+
+
+## Frames after the stop. Guardian: thrusts at +6 / +14 / +22, over at +32. Duelist: one wide
+## cut at +8, over at +21. Arms Q fast-entry after the strike; roll or Q can cancel recovery.
 func _rush_follow_through(delta: float, heavy: bool) -> void:
 	_impact_age += delta
 	var frame := _impact_age * 60.0 + 0.0001
@@ -2034,13 +2087,21 @@ func _rush_follow_through(delta: float, heavy: bool) -> void:
 		while _skill_stage < 3 and frame >= float(LANCER_RUSH_HITS[_skill_stage]):
 			_skill_stage += 1
 			_rush_thrust(_skill_stage - 1)
-		if frame >= 24.0 and _try_dash(): return
+		if _skill_stage >= 3:
+			_arm_q_fast_entry()
+		if frame >= 24.0:
+			if _try_dash(): return
+			if _buffer == &"crescent" and _try_aegis_impact(): return
 	else:
 		if frame >= 3.0 and frame <= 11.0: _draw_twin_trails(true,false)
 		if frame >= 8.0 and _skill_stage == 0:
 			_skill_stage = 1
 			_rush_slash()
-		if frame >= 13.0 and _try_dash(): return
+		if _skill_stage >= 1:
+			_arm_q_fast_entry()
+		if frame >= 13.0:
+			if _try_dash(): return
+			if _buffer == &"crescent" and _start_skill(false): return
 	if frame >= (32.0 if heavy else 21.0):
 		_rush_enemy = null
 		_enter_move()
@@ -2127,34 +2188,61 @@ func _draw_twin_trails(right: bool,left: bool) -> void:
 		_left_trail.color = KINTSUGI_CORE if weapon_awakened else SILVER
 		_left_trail.add(b[0],b[1])
 
-func _twin_strike(second: bool) -> void:
-	Sfx.play(&"swing_heavy" if second else &"swing")
-	_special.cross_cut(global_position,_cast_direction,second)
-	_felt = false # each of the two cuts has its own shake and hit-stop
+## One beat of Crystal Flurry: beats 0-9 are rapid alternating cuts (no stop/shake/push,
+## independent crit rolls); beat 10 (F56) is the wide crystal fan with brief hit-stop & shake.
+func _flurry_strike(beat: int) -> void:
+	var fan := beat == FLURRY_FRAMES.size() - 1
+	if fan:
+		Sfx.play(&"swing_heavy")
+	else:
+		Sfx.play(&"swing", Vector3.ZERO, -5.0, 0.12)
+	var reach := FLURRY_FAN_REACH if fan else FLURRY_RAPID_REACH
+	var arc := FLURRY_FAN_ARC if fan else FLURRY_RAPID_ARC
+	var dmg := FLURRY_FAN_DAMAGE if fan else FLURRY_RAPID_DAMAGE
+	_felt = false
 	_stopped = false
 	_crit_sfx = false
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
-		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.42,106.0): continue
+		if not CombatMath.in_arc(global_position, _cast_direction, e.global_position, e.hit_radius(), reach, arc): continue
 		var id := e.get_instance_id()
-		if _struck.get(id,0) == _skill_stage: continue
+		if _struck.get(id, 0) == _skill_stage: continue
 		_struck[id] = _skill_stage
 		var hit := HitInfo.new()
 		hit.attacker = self
 		hit.source_pos = global_position
 		hit.kind = &"combo"
-		hit.knock_dir = CombatMath.flat(e.global_position-global_position).normalized()
-		hit.raw_damage = 14.0*effective_attack_mult()
-		hit.is_crit = randf()<crit_rate
+		hit.knock_dir = CombatMath.flat(e.global_position - global_position).normalized()
+		if hit.knock_dir == Vector3.ZERO:
+			hit.knock_dir = _cast_direction
+		hit.raw_damage = dmg * effective_attack_mult()
+		hit.is_crit = randf() < crit_rate
 		hit.crit_multiplier = crit_damage
-		hit.contact = e.global_position + Vector3.UP*0.48 - hit.knock_dir*e.hit_radius()
-		hit.knockback = 2.6 if second else 0.18
-		hit.stagger = 0.38 if second else 0.19
-		hit.hitstop = 0.058 if second else 0.024
-		hit.shake = 0.29 if second else 0.11
+		hit.is_finisher = fan
+		hit.contact = e.global_position + Vector3.UP * (0.50 if fan else 0.48) - hit.knock_dir * e.hit_radius()
+		hit.knockback = 2.6 if fan else 0.0
+		hit.stagger = 0.38 if fan else 0.0
+		hit.hitstop = 0.045 if fan else 0.0
+		hit.shake = 0.18 if fan else 0.0
 		e.take_hit(hit)
 		record_skill_hit(hit)
-		_class_sparks(hit)
+		if fan:
+			_class_sparks(hit)
+			if _special.draw_effects:
+				_special.burst(hit.contact)
+		else:
+			var num_color := Fx.COLOR_GOLD if hit.is_crit else ICE
+			Fx.number(hit.contact + Vector3.UP * 1.02, hit.damage, hit.is_crit, num_color)
+			if hit.is_crit:
+				Fx.sparks(hit.contact, hit.knock_dir, KINTSUGI_GOLD if weapon_awakened else Fx.COLOR_GOLD, 0.55)
+			if _special.draw_effects:
+				_special.flurry_hit(hit.contact, hit.is_crit)
+		if not _felt:
+			_crit_sfx = hit.is_crit
+			Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, 0.0 if fan or hit.is_crit else -4.0)
+		elif hit.is_crit and not _crit_sfx:
+			_crit_sfx = true
+			Sfx.play(&"hit_crit", hit.contact)
 		_feel_cast(hit)
 
 func _class_sparks(hit: HitInfo) -> void:
@@ -2162,4 +2250,3 @@ func _class_sparks(hit: HitInfo) -> void:
 	Fx.sparks(hit.contact,hit.knock_dir,color,0.78 if weapon_awakened else 0.62)
 	var num_color := Fx.COLOR_GOLD if hit.is_crit else (ICE if role == Role.SWORDSMAN else Fx.COLOR_WHITE)
 	Fx.number(hit.contact+Vector3.UP*1.05,hit.damage,hit.is_crit,num_color)
-	if state == State.CROSS: Sfx.play(&"hit_crit" if hit.is_crit else &"hit",hit.contact)

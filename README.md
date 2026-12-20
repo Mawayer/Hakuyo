@@ -48,8 +48,8 @@ The arena starts on the Wanderer (fists). `1` / `2` / `3` switch Wanderer / Guar
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
 | Wanderer | Fist Combo: 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
-| Guardian (Guardian's Pike, Kite Shield) | Thrust: 3 pike thrusts | Step Back, 1.5 s cooldown | **RMB** Guard (hold): planted, the shield follows the mouse (guard meter). **Q** Shieldquake (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; faster right after a 3-hit combo or a blocked hit, slow otherwise). **E** Breakthrough: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s) |
-| Duelist (Twin Blades) | Blade Combo: 4 alternating cuts | Dash, two charges, one back every 2.25 s | **Q** Twin Cross (3 landed cuts halve its cooldown), **E** Passing Cut (3 s), **R** Blade Spiral (MP). No block or guard meter |
+| Guardian (Guardian's Pike, Kite Shield) | Thrust: 3 pike thrusts | Step Back, 1.5 s cooldown | **RMB** Guard (hold): planted, the shield follows the mouse (guard meter). **Q** Shieldquake (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; comes out fast right after the last combo hit or E). **E** Breakthrough: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s) |
+| Duelist (Twin Blades) | Blade Combo: 4 alternating cuts | Dash, two charges, one back every 2.25 s | **Q** Crystal Flurry (a finished combo halves its cooldown; comes out fast right after the last combo hit or E), **E** Passing Cut (3 s), **R** Blade Spiral (MP). No block or guard meter |
 
 The Guardian fights with a **pike** (1.1 m, `assets.cfg` `[prop_pike]`, model `assets/props/pike/`), the Duelist with swords. The Guardian's moves (`knight_*` in `config/hero_moves/guardian.cfg`) are baked with the pike in the hand (`weapon="prop_pike"`), so the pike points where the sword used to; out of combat it rides on the back. `--measure-hits` prints how far the pike reaches in each Guardian thrust.
 
@@ -75,7 +75,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
 | Space | The dodge: Roll (Wanderer), Step Back (Guardian), Dash with two charges (Duelist). Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
 | 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
-| Q | Guardian: Shieldquake. Duelist: Twin Cross |
+| Q | Guardian: Shieldquake. Duelist: Crystal Flurry |
 | E | Guardian: Breakthrough. Duelist: Passing Cut |
 | R | Duelist: Blade Spiral (MP) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |

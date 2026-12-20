@@ -17,7 +17,7 @@ const HERO_ROWS := [
 	["sword_roll_cd", "Duelist dash recharge", 0.5, 10, 0.25, 1.0, "%.2f s"],
 	["sword_rolls", "Duelist dash charges", 1, 3, 1, 1.0, "%.0f"],
 	["backstep_cd", "Step Back CD", 0.5, 10, 0.25, 1.0, "%.2f s"],
-	["cross_cd", "Twin Cross CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["cross_cd", "Crystal Flurry CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["twin_rush_cd", "Passing Cut CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["rush_cd", "Breakthrough CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["rush_range", "E skill range", 1, 6, 0.1, 1.0, "%.1f m"],
@@ -31,15 +31,11 @@ const HERO_ROWS := [
 	["slam_power", "Shieldquake damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
 	["slam_stop", "Shieldquake hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
 	["fist_reach", "Fist extra reach", 0, 0.6, 0.05, 1.0, "%.2f m"],
-	["q_combo_rate", "Q combo speed", 0.5, 2.0, 0.05, 1.0, "%.2fx"],
-	["q_slow_rate", "Twin Cross standard speed", 0.3, 1.5, 0.05, 1.0, "%.2fx"],
-	["aegis_slow_rate", "Shieldquake standard speed", 0.3, 1.5, 0.05, 1.0, "%.2fx"],
-	["cross_combo_cd", "Twin Cross CD after combo", 0.1, 1.0, 0.05, 1.0, "%.2f ×"],
+	["cross_combo_cd", "Crystal Flurry CD after combo", 0.1, 1.0, 0.05, 1.0, "%.2f ×"],
 	["block_turn", "Guard turn speed", 90, 1440, 30, 1.0, "%.0f °/s"],
 	["fists_arc", "Fist Combo arc", 20, 180, 5, 1.0, "%.0f °"],
 	["lancer_arc", "Thrust arc", 20, 180, 5, 1.0, "%.0f °"],
 	["sword_arc", "Blade Combo arc", 20, 180, 5, 1.0, "%.0f °"],
-	["q_window", "Q combo window", 0, 4.0, 0.1, 1.0, "%.1f s"],
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
 	["attack", "Attack scale", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
@@ -191,7 +187,7 @@ func _state_name() -> String:
 		Hero.State.GUARD_BREAK: return "Guard Break"
 		Hero.State.CRESCENT: return "Blade Spiral"
 		Hero.State.COUNTER: return "Shieldquake"
-		Hero.State.CROSS: return "Twin Cross"
+		Hero.State.CROSS: return "Crystal Flurry"
 		Hero.State.RUSH: return "Breakthrough" if guardian else "Passing Cut"
 	return ""
 
@@ -219,11 +215,11 @@ func _hero_text() -> String:
 	lines.append("Swing %s s | crit %.0f%% x%.2f | move %.1f m/s" % [" / ".join(swing), hero.crit_rate * 100.0,
 			hero.crit_damage, hero.move_speed()])
 	if hero.role == Hero.Role.SWORDSMAN:
-		lines.append("Dash %d/%d | Twin Cross %.1fs | Passing Cut %.1fs | Blade Spiral %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.reserve.mp])
+		lines.append("Dash %d/%d | Crystal Flurry %.1fs | Passing Cut %.1fs | Blade Spiral %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.reserve.mp])
 	elif hero.role == Hero.Role.FISTS:
 		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:
-		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs" % [hero.counter_cd, " (combo speed)" if hero.combo_q_ready() else "", hero.rush_cd])
+		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs" % [hero.counter_cd, " (fast entry)" if hero.combo_q_ready() else "", hero.rush_cd])
 	lines.append("Taken: " + hit_text(hero.last_hit_taken))
 	lines.append("Dealt: " + hit_text(hero.last_hit_dealt))
 	return "\n".join(lines)

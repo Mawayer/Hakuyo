@@ -669,7 +669,7 @@ func _phase2_and_awakening_tests(boss: Variant, hero: Hero) -> void:
 	_check(not boss.in_transition and boss.can_be_hit() and is_equal_approx(boss.move_speed(), 2.0),
 			"After 2.2 s transition: active in Phase 2 at 2.0 m/s (got %.2f)" % boss.move_speed())
 
-	# Awakened +15% flat damage verified on Guardian Thrust 1 and Duelist Twin Cross
+	# Awakened +15% flat damage verified on Guardian Thrust 1 and Duelist Crystal Flurry
 	hero._land_hit(boss, 0, boss.global_position)
 	var post_awaken_dmg: float = boss.last_hit_taken.final  # 14 * 1.15 - 1 = 15.1
 	_check(is_equal_approx(pre_awaken_dmg, 13.0) and is_equal_approx(post_awaken_dmg, 15.1),

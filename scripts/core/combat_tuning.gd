@@ -55,6 +55,9 @@ extends Resource
 @export_group("Input")
 ## A press is remembered this long, so it fires as soon as the current action allows.
 @export var input_buffer_time := 0.25
+## Seconds after the last combo hit or right after E during which pressing Q
+## skips preparation and starts at source frame F5 (25 ms blend). R never speeds up.
+@export var q_fast_entry_window := 0.35
 
 @export_group("Combo (per hit: 1, 2, 3)")
 @export var attack_speed_sword := 1.0
