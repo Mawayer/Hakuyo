@@ -977,3 +977,6 @@ PR 62 (Crystal Flurry) squash-merged at the user's request (main 7d21706). Warde
 
 ### [CLOSED] status | 2026-12-20 18:16 | master | task master | id 20261220-181614-master
 Reviewer check of PR 63 (warden-attacks) at f6cfeda: ready to merge. Autotest PASS (class 239, core 249, boss 75, view 27, 0 over budget, moves match). Nothing lost from main; clip-alignment and 16 m arena checks bite (mutations caught). Echoing Toll recovery and look need a play-test. Comment posted on the PR. Not merged.
+
+### [CLOSED] status | 2026-12-20 18:18 | claude/warden-attacks | task warden-attacks | id 20261220-181840-claude-warden-attacks
+PR 63 (warden-attacks): added after the review started, on the user's call: Warden stays planted through Echoing Toll (plant_through_echo), plus a fix so Astra's three clips are not frozen in RECOVERY. Autotest PASS (class 239, core 249, boss 79, view 27). PR text updated. Not merged; waiting for the reviewer to re-check. Godot is free.
