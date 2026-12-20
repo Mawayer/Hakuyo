@@ -902,3 +902,6 @@ PR 57 squash-merged (a6560a7) at the user's instruction, local master fast-forwa
 
 ### [CLOSED] status | 2026-12-20 14:11 | claude/bugfix-lunge-crit | task bugfix-lunge-crit | id 20261220-141151-claude-bugfix-lunge-crit
 Draft 4 (bugfix-lunge-crit) applied on claude/bugfix-lunge-crit from main a6560a7. run_autotest PASS (class 220, core 244, view 27, no moves change). PR opened, needs review, not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 14:14 | master | task master | id 20261220-141418-master
+PR 58 (soak-check) reviewed on b6dec28: changes needed. Autotest PASS (220/237/27). Blocker: final Engine.time_scale check is flaky (fails when the run ends during a hit-stop, 0.03); wait for it to settle. Also: fresh worktree needs an import first. ObjectDB leaks are SFX playbacks still playing at quit, not a game leak. Posted on the PR; not merged.
