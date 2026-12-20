@@ -374,6 +374,31 @@ func _walk_out_tests(boss: Variant, hero: Hero) -> void:
 		await _seconds(1.6)
 		boss._set_state(Monster.State.IDLE)
 		hero.hp = hero.max_hp
+	# 4d. The same start, but with the class's Space move (Wanderer roll, Guardian Step Back, Duelist
+	# roll/Dash), pressed press_t seconds after the wind-up begins (walking away too). Hard assert: a
+	# press at REACT_T (a reasonable reaction to the telegraph) must not be hit. Prints the window of
+	# press times that survive; the margin is the latest safe press minus REACT_T.
+	for role_id in [Hero.Role.FISTS, Hero.Role.LANCER, Hero.Role.SWORDSMAN]:
+		var cname2: String = ["", "Wanderer", "Guardian", "Duelist"][role_id]
+		var gap2: float = {Hero.Role.FISTS: 0.9, Hero.Role.LANCER: 1.05, Hero.Role.SWORDSMAN: 1.2}[role_id]
+		var d02: float = boss.hit_radius() + Hero.RADIUS + gap2
+		var safe_times: Array[float] = []
+		var react_ok := false
+		var t_press := 0.0
+		while t_press <= windup + 0.001:
+			var safe: bool = await _space_trial(boss, hero, role_id, away, d02, windup, t_press)
+			if safe:
+				safe_times.append(t_press)
+			if is_equal_approx(t_press, REACT_T) and safe:
+				react_ok = true
+			t_press += 0.05
+		var lo: float = safe_times[0] if safe_times.size() > 0 else -1.0
+		var hi: float = safe_times[safe_times.size() - 1] if safe_times.size() > 0 else -1.0
+		print("[boss] space-escape %s: safe presses %.2f..%.2f s after wind-up start (%d of %d tried), reaction margin %.2f s over the %.2f s reaction" % [
+				cname2, lo, hi, safe_times.size(), int(windup / 0.05) + 1, hi - REACT_T, REACT_T])
+		_check(react_ok,
+				"%s clears the %.2f m slam ring with its Space move pressed %.2f s into the wind-up (safe window %.2f..%.2f s, margin %.2f s)" % [
+					cname2, ring, REACT_T, lo, hi, hi - REACT_T])
 	TimeManager.clear_all()
 	hero.velocity = Vector3.ZERO
 	hero.global_position = Vector3(0.0, 0.0, 2.2)
@@ -381,6 +406,43 @@ func _walk_out_tests(boss: Variant, hero: Hero) -> void:
 	boss._stagger_immune = 0.0
 	boss._spawn_immune = 0.0
 	await _ticks(10)
+
+
+const REACT_T := 0.35  ## s into the slam wind-up a player is assumed to press Space (reaction to the red ring)
+
+
+## One slam, hero at melee range walking away, Space pressed at press_t. True if the slam did not hit.
+func _space_trial(boss: Variant, hero: Hero, role_id: int, away: Vector3, d0: float, windup: float, press_t: float) -> bool:
+	TimeManager.clear_all()
+	hero.switch_class(role_id)
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	hero.velocity = Vector3.ZERO
+	hero.rolls = hero.max_rolls()
+	boss.global_position = Vector3(0.0, 0.0, 0.0)
+	boss._set_state(Monster.State.IDLE)
+	boss.reset_physics_interpolation()
+	hero.global_position = away * d0
+	hero.aim_override = boss.global_position
+	hero.reset_physics_interpolation()
+	await _ticks(2)
+	var res: Array[StringName] = []
+	var cb := func(r: StringName) -> void: res.append(r)
+	boss.attack_landed.connect(cb)
+	boss.force_move(&"crimson_bell_slam")
+	Input.action_press(&"move_down")
+	await _seconds(press_t)
+	Input.action_press(&"dash")
+	await _ticks(2)
+	Input.action_release(&"dash")
+	await _seconds(maxf(windup - press_t - 2.0 / float(Engine.physics_ticks_per_second), 0.0) + 0.25)
+	Input.action_release(&"move_down")
+	boss.attack_landed.disconnect(cb)
+	var safe: bool = not res.has(&"hit") and is_equal_approx(hero.hp, hero.max_hp)
+	boss._set_state(Monster.State.IDLE)
+	TimeManager.clear_all()
+	await _ticks(2)
+	return safe
 
 
 # ================================================================ 5. D55 resistance
