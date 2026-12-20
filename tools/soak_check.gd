@@ -168,6 +168,11 @@ func _run() -> void:
 
 	_check(_bounds_reported.is_empty(), "all actors stayed finite and inside arena bounds (violations=%d)" % _bounds_reported.size())
 	_check(_stuck_reported.is_empty(), "hero never got stuck in any action state (violations=%d)" % _stuck_reported.size())
+	# A normal hit-stop can be running when the last tick ends: wait (real time, up to 3 s) for it to
+	# finish before judging the final time_scale. A scale that stays slowed still fails.
+	var wait_until := Time.get_ticks_msec() + 3000
+	while Engine.time_scale < 0.999 and Time.get_ticks_msec() < wait_until:
+		await process_frame
 	_check(not _slow_reported and is_equal_approx(Engine.time_scale, 1.0),
 			"Engine.time_scale never stuck slowed (current=%.2f)" % Engine.time_scale)
 	_check(int(_hero.get("state")) != 5, "god mode kept hero alive throughout soak/monkey (state=%d)" % int(_hero.get("state")))

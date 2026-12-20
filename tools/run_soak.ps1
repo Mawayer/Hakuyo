@@ -21,6 +21,12 @@ if (-not (Test-Path $godotRunner)) {
     exit 2
 }
 
+# A fresh worktree has no import cache, and godot.ps1 does not import: without this the run logs
+# dozens of SCRIPT ERRORs for missing assets. --import is quick when the cache is already current.
+Write-Host '[soak] Importing assets (quick when the cache is current)...'
+& $godotRunner --headless --import | Out-Null
+if ($LASTEXITCODE -ne 0) { Write-Host "[soak] Import exited with code $($LASTEXITCODE) (continuing)." }
+
 Write-Host "[soak] Running headless soak (${SoakSeconds}s autopilot + ${MonkeySeconds}s monkey, god mode on)..."
 $bad = New-Object System.Collections.Generic.List[string]
 $done = $false
