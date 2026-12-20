@@ -24,6 +24,12 @@ const COLOR_WHITE := Color(1.0, 0.96, 0.98, 1.0)
 const COLOR_HURT := Color(1.0, 0.45, 0.5, 1.0)  ## damage numbers on the hero
 const COLOR_ENEMY_CRIT := Color(1.0, 0.58, 0.3, 1.0)  ## an enemy's crit on the hero
 const COLOR_BLOCKED := Color(0.78, 0.88, 0.98, 1.0)
+## Shiori healer palette (non-clashing with crit gold, Guardian white, Duelist ice).
+const COLOR_JADE := Color(0.37, 0.91, 0.61, 1.0)  ## #5ee89c regular 12% heal
+const COLOR_MINT := Color(0.55, 1.0, 0.75, 1.0)  ## #8dffbe emergency 40% heal
+const COLOR_SEAFOAM := Color(0.65, 0.96, 0.83, 1.0)  ## #a6f5d4 Purify cleanse
+const COLOR_JADE_OUTLINE := Color(0.06, 0.18, 0.13, 1.0)  ## #0f2d22 deep pine outline
+const COLOR_DEFAULT_OUTLINE := Color(0.16, 0.06, 0.14, 1.0)
 
 var _slash_mat: ShaderMaterial
 var _slashes: Array[MeshInstance3D] = []
@@ -369,13 +375,26 @@ func guard_break(pos: Vector3) -> void:
 	text(pos, "Guard Break!", COLOR_GOLD, 1.15, 1.0, 0.5, 0.35, 0.0)
 
 
+func heal_number(pos: Vector3, amount: float, emergency := false) -> void:
+	var txt := "+" + str(maxi(1, int(round(amount))))
+	if emergency:
+		text(pos, txt, COLOR_MINT, 1.18, 0.85, 0.42, 0.60, 0.12, COLOR_JADE_OUTLINE)
+	else:
+		text(pos, txt, COLOR_JADE, 0.90, 0.72, 0.28, 0.48, 0.14, COLOR_JADE_OUTLINE)
+
+
+func cleansed(pos: Vector3) -> void:
+	text(pos, "Cleansed", COLOR_SEAFOAM, 0.72, 0.60, 0.16, 0.38, 0.06, COLOR_JADE_OUTLINE)
+
+
 func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8,
-		pop := 0.6, rise := 0.55, jitter := 0.15) -> void:
+		pop := 0.6, rise := 0.55, jitter := 0.15, outline := COLOR_DEFAULT_OUTLINE) -> void:
 	var i := _num_next
 	_num_next = (_num_next + 1) % NUMBER_POOL
 	var l := _numbers[i]
 	l.text = txt
 	l.modulate = color
+	l.outline_modulate = outline
 	l.outline_modulate.a = 1.0
 	_num_base[i] = pos + Vector3(randf_range(-jitter, jitter), 0.0, randf_range(-jitter, jitter))
 	l.global_position = _num_base[i]

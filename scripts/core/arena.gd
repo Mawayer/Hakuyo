@@ -10,6 +10,8 @@ const WALL_THICKNESS := 1.0
 const WALL_HEIGHT := 3.0
 const BOSS_SCENE := preload("res://scenes/boss_bell_warden.tscn")
 const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
+const SHIORI_SCENE := preload("res://scenes/shiori_companion.tscn")
+const ShioriScript := preload("res://scripts/actors/shiori_companion.gd")
 
 ## The combat test arena (D81): where the F3 stats panel and the T spawner live.
 @export var is_combat_arena := true
@@ -17,7 +19,9 @@ const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
 ## Session override for arena half-extent (0 = use Game.tuning.arena_half_extent).
 var half_extent_override := 0.0
 var boss_mode := false
+var shiori_enabled := false
 var _boss: Monster
+var _shiori: CharacterBody3D
 var _saved_cultist: Monster
 var _bell_marker: MeshInstance3D
 
@@ -43,18 +47,25 @@ func _ready() -> void:
 	Game.tuning_reloaded.connect(rebuild)
 	if is_combat_arena and Game.start_boss:
 		set_boss_mode.call_deferred(true)
+	if is_combat_arena and Game.start_shiori:
+		set_shiori_enabled.call_deferred(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_combat_arena:
 		return
 	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo or key.physical_keycode != KEY_B:
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.physical_keycode != KEY_B and key.physical_keycode != KEY_N:
 		return
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if spawner and spawner.visible:
 		return
-	set_boss_mode(not boss_mode)
+	if key.physical_keycode == KEY_B:
+		set_boss_mode(not boss_mode)
+	else:
+		set_shiori_enabled(not shiori_enabled)
 	get_viewport().set_input_as_handled()
 
 
@@ -136,6 +147,14 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 		Fx.spawn_puff(bspot)
 		if hud and hud.has_method("set_target"):
 			hud.set_target(boss)
+		if is_instance_valid(_shiori) and hero:
+			var sspot := clamp_to_floor(hspot - hero.forward() * 2.6, float(ShioriScript.RADIUS) + 0.1)
+			sspot.y = 0.0
+			_shiori.global_position = sspot
+			_shiori.reset_physics_interpolation()
+			_shiori.on_boss_entered()
+			if not boss.died.is_connected(_shiori.on_boss_defeated):
+				boss.died.connect(_shiori.on_boss_defeated)
 		Game.note_posted.emit("Boss 1: The Bell Warden (%.0f HP arena preset)   ·   B exits boss mode" % boss.max_hp)
 		return boss
 
@@ -163,6 +182,49 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 		if hud and hud.has_method("set_target"):
 			hud.set_target(_saved_cultist)
 	Game.note_posted.emit("Arena: Hooded Cultist restored")
+	return null
+
+
+## Toggles Shiori (AI follower healer) in the combat arena (N hotkey or --shiori CLI flag).
+## Combinable with Boss 1 mode (--boss / B).
+func set_shiori_enabled(enabled: bool) -> CharacterBody3D:
+	if enabled == shiori_enabled:
+		return _shiori if enabled and is_instance_valid(_shiori) else null
+	var hero := get_tree().get_first_node_in_group("hero") as Hero
+	if enabled:
+		shiori_enabled = true
+		var s: Variant = SHIORI_SCENE.instantiate()
+		get_parent().add_child(s)
+		_shiori = s
+		var spot := Vector3(0.0, 0.0, 2.8)
+		if hero:
+			var behind := -hero.forward()
+			if behind.length_squared() < 0.01:
+				behind = Vector3.BACK
+			spot = clamp_to_floor(hero.global_position + behind.normalized() * 2.8, float(ShioriScript.RADIUS) + 0.1)
+		spot.y = 0.0
+		s.global_position = spot
+		s.reset_physics_interpolation()
+		Fx.ring(spot, 1.2, ShioriScript.JADE, 0.38)
+		if boss_mode and is_instance_valid(_boss):
+			s.on_boss_entered()
+			if not _boss.died.is_connected(s.on_boss_defeated):
+				_boss.died.connect(s.on_boss_defeated)
+		else:
+			s.say(&"entry")
+		Game.note_posted.emit("Shiori joined (AI healer)   ·   N dismisses")
+		return s
+
+	shiori_enabled = false
+	if is_instance_valid(_shiori):
+		for e in get_tree().get_nodes_in_group("enemy"):
+			var m := e as Monster
+			if m:
+				m.clear_threat_for(_shiori)
+		_shiori.remove_from_group("shiori")
+		_shiori.queue_free()
+	_shiori = null
+	Game.note_posted.emit("Shiori dismissed")
 	return null
 
 

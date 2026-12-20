@@ -33,6 +33,10 @@ var kind := &"combo"
 var contact := Vector3.ZERO
 ## True when the attack touched the raised shield (it is blocked), not the body.
 var on_shield := false
+## Optional status_burn payload (Tide Cave Rooms 3-5 Casters: 3%/s x 4 s).
+var applies_burn := false
+var burn_duration := 4.0
+var burn_dps_frac := 0.03
 
 
 ## Called by the target: fills after_defense_damage, damage, guard_damage and was_blocked

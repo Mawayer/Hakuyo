@@ -8,7 +8,12 @@ const MON_COLOR := Color(0.62, 0.26, 0.95)
 const BOSS_COLOR := Color(0.76, 0.16, 0.34)
 const GUARD_COLOR := Color(0.55, 0.75, 0.98)
 const GUARD_BROKEN_COLOR := Color(0.85, 0.6, 0.3)
+const SHIORI_JADE := Color(0.37, 0.91, 0.61)
+const SHIORI_REFORM := Color(0.62, 0.58, 0.72)
+const SHIORI_WARN := Color(1.0, 0.74, 0.32)
+const BURN_CRIMSON := Color("ff3b1f")  # ember crimson: distinct from crit gold, Guardian white, Duelist ice, Shiori jade
 const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
+const ShioriScript := preload("res://scripts/actors/shiori_companion.gd")
 
 var _charges: ChargePips
 var _role_name: Label
@@ -19,7 +24,15 @@ var _awaken_banner: Label
 var _awaken_t := 0.0
 var hero: Hero
 var monster: Monster
+var shiori: CharacterBody3D
+var _shiori_frame: Control
+var _shiori_portrait: ShioriPortrait
+var _shiori_label: Label
+var _shiori_bar: Bar
+var _shiori_cast_bar: ShioriCastBar
+var _shiori_emerg_pip: EmergencyPip
 var _hp_bar: Bar
+var _burn_badge: BurnBadge
 var _guard_bar: GuardBar
 ## The scene's controls line, which lists the block only while there is a shield.
 @onready var _hint: Label = get_node("../UI/Hint")
@@ -52,6 +65,12 @@ func _ready() -> void:
 	_hp_bar.size = Vector2(360, 26)
 	_hp_bar.fill = HP_COLOR
 	root.add_child(_hp_bar)
+	# burn debuff badge beside the hero HP bar (visible only while status_burn is active)
+	_burn_badge = BurnBadge.new()
+	_burn_badge.position = Vector2(514, 39)
+	_burn_badge.size = Vector2(78, 28)
+	_burn_badge.visible = false
+	root.add_child(_burn_badge)
 	# guard meter: a thin bar right under the HP bar
 	_guard_bar = GuardBar.new()
 	_guard_bar.position = Vector2(146, 72)
@@ -77,6 +96,42 @@ func _ready() -> void:
 		root.add_child(badge)
 	_role_name.position = Vector2(147,10)
 	_skills.position = Vector2(147,114)
+
+	# --- Shiori companion frame (docked below hero frame; hidden when inactive or F3 open)
+	_shiori_frame = Control.new()
+	_shiori_frame.position = Vector2(28, 166)
+	_shiori_frame.size = Vector2(248, 46)
+	_shiori_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shiori_frame.visible = false
+	root.add_child(_shiori_frame)
+	_shiori_portrait = ShioriPortrait.new()
+	_shiori_portrait.position = Vector2(0, 4)
+	_shiori_portrait.size = Vector2(38, 38)
+	_shiori_frame.add_child(_shiori_portrait)
+	_shiori_label = Label.new()
+	_shiori_label.position = Vector2(46, 0)
+	_shiori_label.size = Vector2(202, 18)
+	_shiori_label.text = "SHIORI"
+	_shiori_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shiori_label.add_theme_font_size_override("font_size", 14)
+	_shiori_label.add_theme_color_override("font_color", SHIORI_JADE)
+	_shiori_label.add_theme_color_override("font_outline_color", Color("0f2d22"))
+	_shiori_label.add_theme_constant_override("outline_size", 5)
+	_shiori_frame.add_child(_shiori_label)
+	_shiori_bar = Bar.new()
+	_shiori_bar.position = Vector2(46, 20)
+	_shiori_bar.size = Vector2(196, 12)
+	_shiori_bar.fill = SHIORI_JADE
+	_shiori_frame.add_child(_shiori_bar)
+	_shiori_cast_bar = ShioriCastBar.new()
+	_shiori_cast_bar.position = Vector2(46, 36)
+	_shiori_cast_bar.size = Vector2(130, 4)
+	_shiori_cast_bar.visible = false
+	_shiori_frame.add_child(_shiori_cast_bar)
+	_shiori_emerg_pip = EmergencyPip.new()
+	_shiori_emerg_pip.position = Vector2(186, 33)
+	_shiori_emerg_pip.size = Vector2(56, 12)
+	_shiori_frame.add_child(_shiori_emerg_pip)
 
 	# --- combo (right)
 	_combo_label = Label.new()
@@ -190,7 +245,9 @@ func _bind() -> void:
 		hero.combo_changed.connect(_on_combo)
 		hero.dashed.connect(func() -> void: _dash_pip.used())
 		hero.weapon_awakened_changed.connect(_on_weapon_awakened)
+		hero.status_changed.connect(_update_burn_badge)
 		_hp_bar.snap(hero.hp / hero.max_hp)
+		_update_burn_badge()
 	var boss := get_tree().get_first_node_in_group("boss") as Monster
 	set_target(boss if boss else get_tree().get_first_node_in_group("enemy") as Monster)
 
@@ -242,6 +299,7 @@ func _process(_delta: float) -> void:
 	_last_us = now
 	if hero:
 		_hp_bar.set_value(hero.hp / hero.max_hp)
+		_update_burn_badge()
 		var shield := hero.has_shield_equipped()  # no shield, no block (D103)
 		_guard_bar.visible = shield
 		var color := [Color.WHITE,Color("f6dfc5"),Color("ffda88"),Hero.ICE][hero.role] as Color
@@ -250,7 +308,7 @@ func _process(_delta: float) -> void:
 			_skills.add_theme_color_override("font_color",color)
 		var base_name: String = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
 		_role_name.text = base_name + ("   ★ AWAKENED" if hero.weapon_awakened and hero.role != Hero.Role.FISTS else "")
-		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss"
+		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss   ·   N shiori"
 		var rush := "Ready" if hero.rush_cd <= 0 else "%.1fs" % hero.rush_cd
 		match hero.role:
 			Hero.Role.FISTS:
@@ -258,7 +316,8 @@ func _process(_delta: float) -> void:
 			Hero.Role.LANCER:
 				var aegis := "Ready FAST" if hero.combo_q_ready() else "Ready"
 				if hero.counter_cd > 0.0: aegis = "%.1fs" % hero.counter_cd
-				_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nRMB  Guard" % [aegis, rush]
+				var roar := "Ready" if hero.r_cd <= 0.0 else "%.1fs" % hero.r_cd
+				_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nR  Guardian's Roar   %s    RMB  Guard" % [aegis, rush, roar]
 			Hero.Role.SWORDSMAN:
 				var q := ("Ready FAST" if hero.combo_q_ready() else "Ready") if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
 				var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
@@ -307,7 +366,9 @@ func _process(_delta: float) -> void:
 		_mon_panel.modulate.a = 0.35 if monster.state == Monster.State.DEAD else 1.0
 	_hp_bar.tick(dt)
 	_mon_bar.tick(dt)
+	_shiori_bar.tick(dt)
 	_dash_pip.tick(dt)
+	_update_shiori_hud()
 	if _combo_pop > 0.0:
 		_combo_pop = maxf(_combo_pop - dt * 5.0, 0.0)
 		_combo_label.scale = Vector2.ONE * (1.0 + 0.35 * _combo_pop)
@@ -318,6 +379,45 @@ func _on_combo(count: int) -> void:
 	if count >= 2:
 		_combo_label.text = "%d HITS" % count
 		_combo_pop = 1.0
+
+
+func _update_burn_badge() -> void:
+	if _burn_badge == null:
+		return
+	if hero == null or not is_instance_valid(hero) or not hero.has_burn():
+		_burn_badge.set_burn(0.0)
+	else:
+		_burn_badge.set_burn(hero.burn_time)
+
+
+func _update_shiori_hud() -> void:
+	if shiori == null or not is_instance_valid(shiori) or not shiori.is_in_group("shiori"):
+		shiori = get_tree().get_first_node_in_group("shiori") as CharacterBody3D
+		if shiori:
+			_shiori_bar.snap(float(shiori.get("spirit_hp")) / maxf(float(shiori.get("max_spirit")), 1.0))
+	var f3 := get_tree().get_first_node_in_group("arena_stats_panel")
+	var f3_open := f3 != null and bool(f3.visible)
+	_shiori_frame.visible = shiori != null and not f3_open
+	if not _shiori_frame.visible:
+		return
+	var s: Variant = shiori
+	var dispersed: bool = int(s.state) == ShioriScript.State.DISPERSED
+	_shiori_portrait.set_dim(dispersed)
+	_shiori_bar.fill = SHIORI_REFORM if dispersed else SHIORI_JADE
+	_shiori_bar.set_value(float(s.spirit_hp) / maxf(float(s.max_spirit), 1.0))
+	if dispersed:
+		_shiori_label.text = "SHIORI  ·  REFORMING %.1fs" % float(s.reform_left)
+		_shiori_label.add_theme_color_override("font_color", SHIORI_REFORM)
+	elif float(s.under_attack_t) > 0.0:
+		_shiori_label.text = "SHIORI  ·  UNDER ATTACK"
+		_shiori_label.add_theme_color_override("font_color", SHIORI_WARN)
+	else:
+		_shiori_label.text = "SHIORI"
+		_shiori_label.add_theme_color_override("font_color", SHIORI_JADE)
+	_shiori_cast_bar.visible = bool(s.is_casting())
+	if _shiori_cast_bar.visible:
+		_shiori_cast_bar.set_progress(float(s.cast_progress()), s.cast_kind == &"emergency")
+	_shiori_emerg_pip.set_ready(float(s.emergency_ready_frac()))
 
 
 # ================================================================ widgets
@@ -502,3 +602,124 @@ class Portrait extends Control:
 		draw_rect(Rect2(c + Vector2(-r * 0.4, -6), Vector2(r * 0.8, 22)), Color(0.98, 0.86, 0.78))
 		draw_circle(c + Vector2(-11, 8), 4.5, Color(0.55, 0.32, 0.1))
 		draw_circle(c + Vector2(11, 8), 4.5, Color(0.55, 0.32, 0.1))
+
+
+## Compact 38x38 Shiori companion portrait badge (pale shrine hood & jade rim).
+class ShioriPortrait extends Control:
+	var _dim := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_dim(d: bool) -> void:
+		if d != _dim:
+			_dim = d
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := size.x * 0.5
+		var rim := Color(0.58, 0.55, 0.68, 0.85) if _dim else Color(0.37, 0.91, 0.61, 0.95)
+		draw_circle(c, r + 2.0, Color(0.06, 0.16, 0.12, 0.92))
+		draw_circle(c, r, rim)
+		draw_circle(c, r - 2.0, Color(0.16, 0.24, 0.24) if _dim else Color(0.14, 0.28, 0.25))
+		var hood := Color(0.72, 0.74, 0.78, 0.7) if _dim else Color(0.92, 0.98, 0.95, 1.0)
+		draw_circle(c + Vector2(0, 1), r * 0.58, hood)
+		draw_circle(c + Vector2(0, 3), r * 0.40, Color(0.95, 0.88, 0.84, 0.75 if _dim else 1.0))
+
+
+## Thin 130x4 jade cast progress bar shown while Shiori is channeling.
+class ShioriCastBar extends Control:
+	var _p := 0.0
+	var _emerg := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_progress(p: float, emergency: bool) -> void:
+		p = clampf(p, 0.0, 1.0)
+		if not is_equal_approx(p, _p) or emergency != _emerg:
+			_p = p
+			_emerg = emergency
+			queue_redraw()
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.18, 0.14, 0.85))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * _p, size.y)),
+				Color(0.55, 1.0, 0.75) if _emerg else Color(0.37, 0.91, 0.61))
+
+
+## Micro indicator for Shiori's 40% Emergency Mend readiness (20 s CD).
+class EmergencyPip extends Control:
+	var _ready_frac := 1.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_ready(frac: float) -> void:
+		frac = clampf(frac, 0.0, 1.0)
+		if absf(frac - _ready_frac) > 0.01:
+			_ready_frac = frac
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := Vector2(6, 6)
+		var ready := _ready_frac >= 0.999
+		draw_circle(c, 5.0, Color(0.08, 0.18, 0.14, 0.9))
+		draw_circle(c, 3.6, Color(0.55, 1.0, 0.75) if ready else Color(0.28, 0.48, 0.40))
+		if not ready:
+			draw_arc(c, 4.4, -PI * 0.5, -PI * 0.5 + TAU * _ready_frac, 16, Color(0.55, 1.0, 0.75, 0.85), 1.5)
+		var font := ThemeDB.fallback_font
+		draw_string(font, Vector2(14, 10), "40%", HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
+				Color(0.75, 1.0, 0.86) if ready else Color(0.55, 0.68, 0.62))
+
+
+## Compact hero status_burn badge (ember crimson — distinct from crit gold, Guardian white,
+## Duelist ice, and Shiori jade). Shows remaining burn seconds and hides when cleansed/expired.
+class BurnBadge extends Control:
+	const BG := Color(0.20, 0.04, 0.04, 0.92)
+	const BORDER := Color("ff3b1f")
+	const FLAME_OUTER := Color("ff4426")
+	const FLAME_INNER := Color("ff7a5c")
+	const TEXT_COLOR := Color("ff9b85")
+	var remaining := 0.0
+	var badge_text := ""
+	var _shown_tenths := -1
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_burn(secs: float) -> void:
+		if secs <= 0.0:
+			remaining = 0.0
+			badge_text = ""
+			_shown_tenths = -1
+			if visible:
+				visible = false
+			return
+		remaining = secs
+		var tenths := maxi(1, int(ceil(secs * 10.0)))
+		if not visible or tenths != _shown_tenths:
+			_shown_tenths = tenths
+			badge_text = "%.1fs" % (float(tenths) * 0.1)
+			visible = true
+			queue_redraw()
+
+	func _draw() -> void:
+		if not visible:
+			return
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, BG)
+		draw_rect(r, BORDER, false, 2.0)
+		# Crisp crimson flame silhouette on the left (zero yellow/gold)
+		var outer := PackedVector2Array([
+			Vector2(14, 5), Vector2(20, 14), Vector2(18, 22),
+			Vector2(14, 24), Vector2(10, 22), Vector2(8, 14),
+		])
+		var inner := PackedVector2Array([
+			Vector2(14, 11), Vector2(17, 17), Vector2(14, 21), Vector2(11, 17),
+		])
+		draw_colored_polygon(outer, FLAME_OUTER)
+		draw_colored_polygon(inner, FLAME_INNER)
+		var font := ThemeDB.fallback_font
+		draw_string(font, Vector2(26, 19), badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT_COLOR)

@@ -17,11 +17,15 @@ signal damaged(hit: HitInfo)
 signal died
 signal respawned
 signal attack_landed(result: StringName)
+signal shades_summoned(shades: Array)
 
 enum State { IDLE, NOTICE, CHASE, WINDUP, ATTACK, RECOVERY, HURT, DEAD }
 
 const RADIUS := 0.38
 const CHEST_HEIGHT := 0.5
+## Soft cap on how many enemies may target Shiori at once (locked §3 / §7 Q1).
+const MAX_SHIORI_ATTACKERS := 2
+const THREAT_SWITCH_HYSTERESIS := 1.25
 
 @export var spawn_yaw_deg := 45.0
 
@@ -43,6 +47,33 @@ var move_speed_override := -1.0
 ## F7 toggles: a passive monster never attacks (still notices and turns).
 var passive := false
 var stunned := 0.0
+## Threat, targeting, taunt & Tide Cave archetype support (D50/D52/D58/Shiori).
+var threat: Dictionary = {}
+var target: Node3D
+var taunt_target: Node3D
+var taunt_time := 0.0
+var _target_is_shiori := false
+var pack_attack_tokens := 0  ## 0 = unlimited (standalone arena); 1-2 in Tide Cave rooms (D52)
+var respawn_enabled := true  ## false for Tide Cave room waves so clearing triggers Spirit refill
+var archetype := &"melee"  ## &"melee", &"caster", &"summoner", &"shade", &"elite"
+var applies_burn := false  ## Room 3-5 Tide Casters: 3%/s x 4 s (locked §7 Q4)
+var burn_duration := 4.0
+var burn_dps_frac := 0.03
+var is_elite := false  ## D58: only skills and finishers stagger
+var max_shades_alive := 2
+var max_shades_total := 4
+var summon_interval := 8.0
+var summon_batch := 2
+var summon_first_delay := 1.5
+var summon_cast_time := 1.0
+var _shades_summoned := 0
+var _summon_cd := 0.0
+var _summoning := false
+var _summon_cast_t := 0.0
+var _shade_pool: Array[Monster] = []
+var _is_pooled_shade := false
+var _shade_owner: Monster = null
+var _shiori: Node3D
 
 var _knock := Vector3.ZERO
 var _move_vel := Vector3.ZERO
@@ -213,6 +244,8 @@ func swipe_reach_with_lunge() -> float:
 
 ## Starts an attack only when it can actually connect (tuning value, capped by the real reach).
 func attack_range() -> float:
+	if archetype == &"caster" or archetype == &"summoner":
+		return 5.8
 	return minf(Game.tuning.monster_attack_range, swipe_reach_with_lunge() - 0.1)
 
 
@@ -235,6 +268,123 @@ func is_attacking() -> bool:
 	return state == State.WINDUP or state == State.ATTACK
 
 
+func is_in_combat() -> bool:
+	return state in [State.CHASE, State.WINDUP, State.ATTACK, State.RECOVERY]
+
+
+func is_targeting_shiori() -> bool:
+	return _target_is_shiori and state != State.DEAD and is_instance_valid(target)
+
+
+func add_threat(actor: Node3D, amount: float) -> void:
+	if actor == null or not is_instance_valid(actor) or amount <= 0.0 or state == State.DEAD:
+		return
+	var id := actor.get_instance_id()
+	threat[id] = float(threat.get(id, 0.0)) + amount
+
+
+func threat_of(actor: Node3D) -> float:
+	if actor == null or not is_instance_valid(actor):
+		return 0.0
+	return float(threat.get(actor.get_instance_id(), 0.0))
+
+
+func taunt(actor: Node3D, duration: float) -> void:
+	if actor == null or not is_instance_valid(actor) or state == State.DEAD:
+		return
+	taunt_target = actor
+	taunt_time = maxf(taunt_time, duration)
+	target = actor
+	_target_is_shiori = actor.is_in_group("shiori")
+	if state == State.IDLE or state == State.NOTICE:
+		_set_state(State.CHASE)
+
+
+func clear_threat_for(actor: Node3D) -> void:
+	if actor == null:
+		return
+	threat.erase(actor.get_instance_id())
+	if taunt_target == actor:
+		taunt_target = null
+		taunt_time = 0.0
+	if target == actor:
+		target = _hero_ref()
+		_target_is_shiori = false
+
+
+func _shiori_ref() -> Node3D:
+	if _shiori == null or not is_instance_valid(_shiori):
+		_shiori = get_tree().get_first_node_in_group("shiori") as Node3D
+	return _shiori
+
+
+func _shiori_attacker_count() -> int:
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == self:
+			continue
+		var m := e as Monster
+		if m and m.is_targeting_shiori():
+			n += 1
+	return n
+
+
+func _actor_alive(a: Node3D) -> bool:
+	if a == null or not is_instance_valid(a):
+		return false
+	if a is Hero:
+		return (a as Hero).state != Hero.State.DEAD
+	if a.has_method("can_be_targeted"):
+		return bool(a.call("can_be_targeted"))
+	return true
+
+
+## Resolves the active combat target (taunt > threat with 1.25x hysteresis & max-2 Shiori cap > hero).
+func active_target() -> Node3D:
+	if taunt_time > 0.0 and _actor_alive(taunt_target):
+		target = taunt_target
+		_target_is_shiori = target.is_in_group("shiori")
+		return target
+	var h := _hero_ref()
+	var sh := _shiori_ref()
+	if sh == null or not sh.has_method("can_be_targeted") or not bool(sh.call("can_be_targeted")):
+		target = h
+		_target_is_shiori = false
+		return target
+	if h == null or h.state == Hero.State.DEAD:
+		target = h
+		_target_is_shiori = false
+		return target
+	var h_th := threat_of(h)
+	var s_th := threat_of(sh)
+	if _target_is_shiori:
+		if s_th <= 0.0 or (h_th > 0.0 and h_th >= s_th):
+			target = h
+			_target_is_shiori = false
+		else:
+			target = sh
+	else:
+		if s_th > maxf(h_th, 0.001) * THREAT_SWITCH_HYSTERESIS and _shiori_attacker_count() < MAX_SHIORI_ATTACKERS:
+			target = sh
+			_target_is_shiori = true
+		else:
+			target = h
+	return target
+
+
+func _pack_tokens_allow_attack() -> bool:
+	if pack_attack_tokens <= 0:
+		return true
+	var busy := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == self:
+			continue
+		var m := e as Monster
+		if m and m.is_attacking():
+			busy += 1
+	return busy < pack_attack_tokens
+
+
 # ================================================================ loop
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
@@ -243,6 +393,12 @@ func _physics_process(delta: float) -> void:
 	_stagger_immune = maxf(_stagger_immune - delta, 0.0)
 	_spawn_immune = maxf(_spawn_immune - delta, 0.0)
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
+	if archetype == &"summoner" and is_in_combat() and not _summoning and not passive:
+		_summon_cd = maxf(_summon_cd - delta, 0.0)
+	if taunt_time > 0.0:
+		taunt_time = maxf(taunt_time - delta, 0.0)
+		if taunt_time <= 0.0:
+			taunt_target = null
 	var lunge := Vector3.ZERO
 	match state:
 		State.IDLE:
@@ -386,8 +542,8 @@ func _hero_alive() -> bool:
 
 
 func _to_hero() -> Vector3:
-	var h := _hero_ref()
-	return CombatMath.flat(h.global_position - global_position) if h else Vector3.ZERO
+	var tgt := target if _actor_alive(target) else _hero_ref()
+	return CombatMath.flat(tgt.global_position - global_position) if tgt else Vector3.ZERO
 
 
 func _face_hero(delta: float, deg_per_s: float, offset_deg := 0.0) -> void:
@@ -425,7 +581,11 @@ func _tick_chase(delta: float) -> void:
 	if h == null or h.state == Hero.State.DEAD:
 		_set_state(State.IDLE)
 		return
-	var to := CombatMath.flat(h.global_position - global_position)
+	var tgt := active_target()
+	if tgt == null:
+		_set_state(State.IDLE)
+		return
+	var to := CombatMath.flat(tgt.global_position - global_position)
 	var dist := to.length()
 	if dist > 0.05:
 		var target_yaw := Hero.yaw_of(to)
@@ -441,9 +601,30 @@ func _tick_chase(delta: float) -> void:
 		_locomote()
 	if passive:
 		return
-	if dist <= atk_r and _attack_cd <= 0.0:
+	if archetype == &"summoner" and not _shade_pool.is_empty():
+		if _summoning:
+			_decel(delta)
+			_face_hero(delta, t.monster_turn_speed_deg)
+			_summon_cast_t -= delta
+			if _summon_cast_t <= 0.0:
+				_summoning = false
+				_complete_summon()
+				_summon_cd = summon_interval
+			return
+		if _summon_cd <= 0.0 and _shades_summoned < max_shades_total and alive_shade_count() < max_shades_alive:
+			_summoning = true
+			_summon_cast_t = summon_cast_time
+			_move_vel = Vector3.ZERO
+			if visual.has_anims():
+				var rite: StringName = &"summon_rite" if visual.has_clip(&"summon_rite") else &"attack"
+				visual.play(rite, 1.0, 0.0, 0.08)
+			Fx.ring(global_position, 1.35, Fx.COLOR_VIOLET, 0.45)
+			Sfx.play(&"monster_windup", global_position)
+			return
+	if dist <= atk_r and _attack_cd <= 0.0 and _pack_tokens_allow_attack():
 		_set_state(State.WINDUP)
-		h.enter_combat()  # being attacked: the hero draws the sword
+		if tgt is Hero:
+			(tgt as Hero).enter_combat()  # being attacked: the hero draws the sword
 
 
 func _tick_windup(delta: float) -> void:
@@ -454,7 +635,7 @@ func _tick_windup(delta: float) -> void:
 	_face_hero(delta, t.monster_windup_turn_deg, -float(visual.clip(&"attack").get("reach_angle_deg", 0.0)))
 	if state_time >= t.monster_windup:
 		_attack_dir = forward()  # direction locks here
-		_lunge_left = t.monster_lunge_time
+		_lunge_left = 0.0 if archetype in [&"caster", &"summoner"] else t.monster_lunge_time
 		_hit_done = false
 		_set_state(State.ATTACK)
 
@@ -462,6 +643,12 @@ func _tick_windup(delta: float) -> void:
 func _tick_attack(delta: float) -> Vector3:
 	var t := Game.tuning
 	_move_vel = Vector3.ZERO
+	if archetype in [&"caster", &"summoner"]:
+		if not _hit_done and state_time >= t.monster_attack_active_start:
+			_fire_caster_bolt()
+		if state_time >= t.monster_attack_duration:
+			_set_state(State.RECOVERY)
+		return Vector3.ZERO
 	var lunge := Vector3.ZERO
 	if _lunge_left > 0.0:
 		var frac := minf(delta, _lunge_left) / maxf(delta, 0.0001)
@@ -486,14 +673,40 @@ func _tick_attack(delta: float) -> Vector3:
 	return lunge
 
 
+## Ranged bolt for Tide Cave Casters & Summoners (blockable violet; Rooms 3-5 Casters apply Burn).
+func _fire_caster_bolt() -> void:
+	_hit_done = true
+	var tgt := active_target()
+	if tgt == null:
+		return
+	var to := CombatMath.flat(tgt.global_position - global_position)
+	var dist := to.length()
+	var dir := to.normalized() if dist > 0.01 else _attack_dir
+	var col := Color(1.0, 0.42, 0.18) if applies_burn else Fx.COLOR_VIOLET
+	Fx.streak(global_position + Vector3(0, CHEST_HEIGHT, 0), dir, minf(dist, 6.2), 0.16, col, 0.20)
+	Sfx.play(&"monster_swipe", global_position)
+	if dist <= 6.4:
+		var contact := tgt.global_position + Vector3(0, CHEST_HEIGHT, 0) - dir * 0.28
+		var on_shield := false
+		if tgt is Hero:
+			var sh: Array = (tgt as Hero).shield_disc()
+			on_shield = not sh.is_empty() and CombatMath.flat(sh[1]).normalized().dot(-dir) > 0.35
+		_deliver_target_hit(tgt, contact, on_shield)
+
+
 ## How far (m) the lunge may still go this tick before the monster would push into a standing
-## hero's body capsule (mirrors Hero._lunge_room; ignores a dead, dashing or non-solid hero).
+## target's body capsule (mirrors Hero._lunge_room; ignores a dead, dashing or non-solid hero).
 func _lunge_room(want: float) -> float:
-	var h := _hero_ref()
-	if h == null or h.state == Hero.State.DEAD or h.state == Hero.State.DASH or not h.solid_body:
+	var tgt := target if _actor_alive(target) else _hero_ref()
+	if tgt == null:
 		return want
-	var stop := Hero.RADIUS + RADIUS + 0.02
-	var d := CombatMath.flat(h.global_position - global_position)
+	if tgt is Hero:
+		var h := tgt as Hero
+		if h.state == Hero.State.DEAD or h.state == Hero.State.DASH or not h.solid_body:
+			return want
+	var tgt_r := Hero.RADIUS if tgt is Hero else (float(tgt.call("hit_radius")) if tgt.has_method("hit_radius") else 0.3)
+	var stop := tgt_r + RADIUS + 0.02
+	var d := CombatMath.flat(tgt.global_position - global_position)
 	var along := d.dot(_attack_dir)
 	if along <= 0.0:
 		return want
@@ -525,16 +738,16 @@ func _sweep_hand(active: bool) -> void:
 	if active and debug_sweep.size() < 96:
 		debug_sweep.append(seg[0])
 		debug_sweep.append(seg[1])
-	var h := _hero_ref()
-	if active and not _hit_done and not _prev_hand.is_empty() and h:
+	var tgt := target if _actor_alive(target) else _hero_ref()
+	if active and not _hit_done and not _prev_hand.is_empty() and tgt:
 		var contact: Variant = null
 		var on_shield := false
-		var sh: Array = h.shield_disc()  # where the hand meets a raised shield, for the sparks
+		var sh: Array = tgt.shield_disc() if tgt.has_method("shield_disc") else []
 		if not sh.is_empty():
 			contact = Hitbox.sweep_disc(_prev_hand[0], _prev_hand[1], seg[0], seg[1], seg[2], sh[0], sh[1], sh[2])
 			on_shield = contact != null
 		if contact == null:
-			var cap: Array = h.hurt_capsule()
+			var cap: Array = tgt.hurt_capsule()
 			contact = Hitbox.sweep(_prev_hand[0], _prev_hand[1], seg[0], seg[1], seg[2], cap[0], cap[1], cap[2])
 			# the body sits behind the raised shield: a hand that reaches it through the
 			# shield (shield between the hand and the body's centre line) is stopped by it
@@ -548,25 +761,28 @@ func _sweep_hand(active: bool) -> void:
 			debug_hits.append(contact)
 			if debug_hits.size() > 4:
 				debug_hits.remove_at(0)
-			_try_hit_hero(contact, on_shield)
+			_deliver_target_hit(tgt, contact, on_shield)
 	_prev_hand = seg
 
 
 ## Placeholder model only (no hand bones): plain reach/arc check.
 func _fallback_hit() -> void:
-	var h := _hero_ref()
-	if h and CombatMath.in_arc(global_position, _attack_dir, h.global_position, Hero.RADIUS, 1.35, 110.0):
-		# no hand to sweep: a raised shield facing this monster stops it
-		var sh: Array = h.shield_disc()
-		var to_me := CombatMath.flat(global_position - h.global_position).normalized()
+	var tgt := target if _actor_alive(target) else _hero_ref()
+	var r := Hero.RADIUS if tgt is Hero else 0.3
+	if tgt and CombatMath.in_arc(global_position, _attack_dir, tgt.global_position, r, 1.35, 110.0):
+		var sh: Array = tgt.shield_disc() if tgt.has_method("shield_disc") else []
+		var to_me := CombatMath.flat(global_position - tgt.global_position).normalized()
 		var on_shield := not sh.is_empty() and CombatMath.flat(sh[1]).normalized().dot(to_me) > 0.5
-		_try_hit_hero(h.global_position + Vector3(0, CHEST_HEIGHT, 0), on_shield)
+		_deliver_target_hit(tgt, tgt.global_position + Vector3(0, CHEST_HEIGHT, 0), on_shield)
 
 
 func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
+	_deliver_target_hit(_hero_ref(), contact, on_shield)
+
+
+func _deliver_target_hit(tgt: Node3D, contact: Vector3, on_shield := false) -> void:
 	var t := Game.tuning
-	var h := _hero_ref()
-	if h == null:
+	if tgt == null or not is_instance_valid(tgt):
 		return
 	_hit_done = true
 	var hit := HitInfo.new()
@@ -576,16 +792,19 @@ func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
 	hit.raw_damage = attack_damage()
 	hit.is_crit = randf() < crit_rate
 	hit.crit_multiplier = crit_damage
-	hit.knock_dir = CombatMath.flat(h.global_position - global_position).normalized()
+	hit.knock_dir = CombatMath.flat(tgt.global_position - global_position).normalized()
 	if hit.knock_dir == Vector3.ZERO:
 		hit.knock_dir = _attack_dir
 	hit.knockback = t.monster_knockback
 	hit.stagger = t.hero_hurt_duration
-	hit.hitstop = t.monster_hitstop
-	hit.shake = t.monster_shake
+	hit.hitstop = t.monster_hitstop if tgt is Hero else 0.0
+	hit.shake = t.monster_shake if tgt is Hero else 0.0
 	hit.contact = contact
 	hit.on_shield = on_shield
-	var result := h.receive_hit(hit)
+	hit.applies_burn = applies_burn
+	hit.burn_duration = burn_duration
+	hit.burn_dps_frac = burn_dps_frac
+	var result: StringName = tgt.call("receive_hit", hit)
 	if result == &"evaded":
 		_hit_done = false  # a dash through the swipe does not use it up
 	else:
@@ -602,6 +821,9 @@ func take_hit(hit: HitInfo) -> void:
 		return
 	hit.resolve(effective_defense())
 	last_hit_taken = hit.snapshot()
+	if hit.attacker != null and is_instance_valid(hit.attacker):
+		var tmult := 1.5 if (hit.is_finisher or hit.kind in [&"counter", &"spin", &"roar"]) else 1.0
+		add_threat(hit.attacker, hit.raw_damage * tmult)
 	hp = maxf(hp - hit.damage, 0.0)
 	hp_changed.emit(hp, max_hp)
 	damaged.emit(hit)
@@ -617,8 +839,10 @@ func take_hit(hit: HitInfo) -> void:
 		stunned = hit.stagger
 	elif stunned > 0.0:
 		return
-	# stagger unless recently staggered (no stun-lock); finishers always stagger
-	if hit.stagger > 0.0 and (_stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin"]):
+	# stagger unless recently staggered (no stun-lock); finishers always stagger (D58 elites: skills/finishers only)
+	var skill_or_fin := hit.is_finisher or hit.kind in [&"counter", &"spin", &"roar"]
+	if hit.stagger > 0.0 and (not is_elite or skill_or_fin) and (_stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin"]):
+		_summoning = false
 		_stagger_time = hit.stagger
 		_set_state(State.HURT)
 	elif state == State.IDLE:
@@ -626,10 +850,184 @@ func take_hit(hit: HitInfo) -> void:
 
 
 func _die() -> void:
+	_summoning = false
 	collision.set_deferred("disabled", true)
+	threat.clear()
+	taunt_target = null
+	taunt_time = 0.0
+	_target_is_shiori = false
 	_dissolve = 0.0
 	_set_state(State.DEAD)
 	died.emit()
+	_notify_if_room_cleared()
+
+
+func _exit_tree() -> void:
+	if not _shade_pool.is_empty():
+		free_shade_pool()
+
+
+## Pre-allocates a reusable pool of `max_shades_alive` Bound Shades (zero combat instantiations).
+func configure_summoner(parent: Node, shade_cfg: Dictionary, arena_preset := true,
+		alive_cap := 2, total_cap := 4, interval := 8.0, batch := 2,
+		first_delay := 1.5, cast_time := 1.0) -> void:
+	free_shade_pool()
+	max_shades_alive = maxi(alive_cap, 1)
+	max_shades_total = maxi(total_cap, 1)
+	summon_interval = maxf(interval, 0.2)
+	summon_batch = maxi(batch, 1)
+	summon_first_delay = maxf(first_delay, 0.0)
+	summon_cast_time = maxf(cast_time, 0.05)
+	_shades_summoned = 0
+	_summon_cd = summon_first_delay
+	_summoning = false
+	_summon_cast_t = 0.0
+	var scene := load("res://scenes/monster.tscn") as PackedScene
+	if scene == null or parent == null:
+		return
+	var hp_val := float(shade_cfg.get("poc_hp", 60.0)) if arena_preset else float(shade_cfg.get("l4_hp", 40.0))
+	var dmin := float(shade_cfg.get("poc_dmg_min", 7.0)) if arena_preset else float(shade_cfg.get("l4_dmg_min", 5.0))
+	var dmax := float(shade_cfg.get("poc_dmg_max", 10.0)) if arena_preset else float(shade_cfg.get("l4_dmg_max", 7.0))
+	var sc := float(shade_cfg.get("scale", 0.88))
+	var spd := float(shade_cfg.get("move_speed", 2.45))
+	for _i in max_shades_alive:
+		var s := scene.instantiate() as Monster
+		var vis := s.get_node("Visual") as CharacterVisual
+		vis.config_section = String(shade_cfg.get("config_section", "monster"))
+		s.archetype = &"shade"
+		s.is_elite = false
+		s.pack_attack_tokens = pack_attack_tokens
+		s.respawn_enabled = false
+		s.applies_burn = false
+		s._is_pooled_shade = true
+		s._shade_owner = self
+		s.set_meta("kind_label", String(shade_cfg.get("label", "Bound Shade")))
+		parent.add_child(s)
+		s.max_hp = hp_val
+		s.hp = hp_val
+		s.attack_damage_override = (dmin + dmax) * 0.5
+		s.move_speed_override = spd
+		s.visual.scale = Vector3.ONE * sc
+		s._set_pooled_dormant(true)
+		_shade_pool.append(s)
+
+
+func free_shade_pool() -> void:
+	for s in _shade_pool:
+		if is_instance_valid(s):
+			s.remove_from_group("enemy")
+			s.queue_free()
+	_shade_pool.clear()
+
+
+func pooled_shade_count() -> int:
+	return _shade_pool.size()
+
+
+func alive_shade_count() -> int:
+	var n := 0
+	for s in _shade_pool:
+		if is_instance_valid(s) and s.is_in_group("enemy") and s.state != State.DEAD:
+			n += 1
+	return n
+
+
+func active_shades() -> Array[Monster]:
+	var out: Array[Monster] = []
+	for s in _shade_pool:
+		if is_instance_valid(s) and s.is_in_group("enemy") and s.state != State.DEAD:
+			out.append(s)
+	return out
+
+
+func shades_summoned_total() -> int:
+	return _shades_summoned
+
+
+func _complete_summon() -> void:
+	var room := mini(max_shades_alive - alive_shade_count(), max_shades_total - _shades_summoned)
+	var want := mini(summon_batch, room)
+	if want <= 0:
+		return
+	var spawned: Array[Monster] = []
+	var right := forward().cross(Vector3.UP).normalized()
+	if right.length_squared() < 0.01:
+		right = Vector3.RIGHT
+	for s in _shade_pool:
+		if spawned.size() >= want:
+			break
+		if not is_instance_valid(s):
+			continue
+		if s.is_in_group("enemy") and s.state != State.DEAD:
+			continue
+		var side := -1.0 if (spawned.size() % 2) == 0 else 1.0
+		var spot := global_position + right * (side * 1.15) + forward() * 0.55
+		if _arena and _arena.has_method("clamp_to_floor"):
+			spot = _arena.clamp_to_floor(spot, RADIUS + 0.1)
+		spot.y = 0.0
+		s._activate_from_pool(spot, facing_yaw)
+		_shades_summoned += 1
+		spawned.append(s)
+	if not spawned.is_empty():
+		shades_summoned.emit(spawned)
+
+
+func _set_pooled_dormant(dormant: bool) -> void:
+	if dormant:
+		remove_from_group("enemy")
+		visible = false
+		process_mode = Node.PROCESS_MODE_DISABLED
+		if collision:
+			collision.set_deferred("disabled", true)
+		state = State.DEAD
+		threat.clear()
+		taunt_target = null
+		taunt_time = 0.0
+		_target_is_shiori = false
+
+
+func _activate_from_pool(spot: Vector3, yaw: float) -> void:
+	if not is_in_group("enemy"):
+		add_to_group("enemy")
+	visible = true
+	process_mode = Node.PROCESS_MODE_INHERIT
+	if collision:
+		collision.set_deferred("disabled", false)
+	hp = max_hp
+	threat.clear()  # spawns with 0 hero threat so Shiori heals / Guardian Roar are tested (design §5)
+	taunt_target = null
+	taunt_time = 0.0
+	_target_is_shiori = false
+	_knock = Vector3.ZERO
+	_move_vel = Vector3.ZERO
+	_flash = 0.0
+	_dissolve = 0.0
+	_attack_cd = 0.45
+	_stagger_immune = 0.0
+	_spawn_immune = 0.15
+	stunned = 0.0
+	visual.set_dissolve(0.0)
+	visual.set_flash(0.0)
+	blob.set_instance_shader_parameter("opacity", 1.0)
+	global_position = spot
+	facing_yaw = yaw
+	rotation.y = yaw
+	reset_physics_interpolation()
+	_set_state(State.CHASE)
+	visual.cancel_blend()
+	Fx.spawn_puff(spot)
+	hp_changed.emit(hp, max_hp)
+
+
+func _notify_if_room_cleared() -> void:
+	var sh := _shiori_ref()
+	if sh == null or not sh.has_method("on_room_cleared"):
+		return
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var m := e as Monster
+		if m and m != self and m.state != State.DEAD:
+			return
+	sh.call("on_room_cleared")
 
 
 func _tick_dead(_delta: float) -> void:
@@ -639,7 +1037,10 @@ func _tick_dead(_delta: float) -> void:
 		_dissolve = minf((state_time - start) / 0.9, 1.0)
 		visual.set_dissolve(_dissolve)
 		blob.set_instance_shader_parameter("opacity", 1.0 - _dissolve)
-	if state_time >= t.monster_respawn_delay:
+	if _is_pooled_shade and _dissolve >= 1.0:
+		_set_pooled_dormant(true)
+		return
+	if respawn_enabled and state_time >= t.monster_respawn_delay:
 		respawn()
 
 
@@ -647,6 +1048,10 @@ func _tick_dead(_delta: float) -> void:
 func respawn() -> void:
 	var t := Game.tuning
 	hp = max_hp
+	threat.clear()
+	taunt_target = null
+	taunt_time = 0.0
+	_target_is_shiori = false
 	_knock = Vector3.ZERO
 	_move_vel = Vector3.ZERO
 	_flash = 0.0

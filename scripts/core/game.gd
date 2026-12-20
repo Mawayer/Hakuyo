@@ -34,6 +34,8 @@ var start_class := 1
 ## Arena boss mode: `--boss` spawns Boss 1 (The Bell Warden, 2,700 HP preset by default).
 var start_boss := false
 var boss_hp_override := -1.0
+## Arena companion mode: `--shiori` spawns Shiori (AI follower healer, combinable with --boss).
+var start_shiori := false
 
 ## Stats edited in the arena panel (F3): slot -> {stat: value}. Memory only, so it lasts
 ## until the game closes, across restarts.
@@ -82,6 +84,8 @@ func _ready() -> void:
 			start_class = 2
 		elif arg == "--boss":
 			start_boss = true
+		elif arg == "--shiori":
+			start_shiori = true
 		elif arg.begins_with("--boss-hp="):
 			boss_hp_override = float(arg.get_slice("=", 1))
 		elif arg == "--debug":
@@ -91,7 +95,7 @@ func _ready() -> void:
 			var bm: Node = load("res://scripts/core/benchmark.gd").new()
 			bm.set("measure", arg == "--benchmark")
 			add_child.call_deferred(bm)
-		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check"]:
+		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check", "--shiori-check"]:
 			automated = true
 			var runner := "res://tools/%s.gd" % arg.trim_prefix("--").replace("-", "_")
 			add_child.call_deferred(load(runner).new())

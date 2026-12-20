@@ -103,6 +103,7 @@ func _run() -> void:
 	_results[["monster", &"attack"]] = r
 	_lancer_reach(hero)
 	_duelist_flurry_measure(hero)
+	_guardian_roar_measure(hero)
 	if _arg("--measure-shots=") != "":
 		await _shots(hero, monster, _arg("--measure-shots="))
 	if _arg("--measure-dump=") == "" or _arg("--measure-write") != "":
@@ -189,6 +190,40 @@ func _duelist_flurry_measure(hero: Hero) -> void:
 	ap.active = false
 	vis.tree.active = true
 	hero.switch_class(Hero.Role.LANCER)
+	vis.set_weapon(&"prop_sword")
+
+
+## Guardian's Roar (knight_roar, 0.55 s, shout & taunt on F13): inspects key beats (F0, F8 plant,
+## F13 shout, F15 crest, F33 return) against the baked clip (shield height + pike butt height).
+func _guardian_roar_measure(hero: Hero) -> void:
+	hero.switch_class(Hero.Role.LANCER)
+	var vis := hero.visual
+	var ap := vis.anim_player
+	if not ap.has_animation("knight_roar"):
+		push_warning("[measure] knight_roar missing from hero AnimationPlayer")
+		return
+	var anim := ap.get_animation("knight_roar")
+	vis.set_weapon(&"prop_pike")
+	vis.tree.active = false
+	ap.active = true
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	ap.play("knight_roar", 0.0)
+	ap.speed_scale = 0.0
+	var summary := PackedStringArray()
+	for f: float in [0.0, 8.0, 13.0, 15.0, 33.0]:
+		ap.seek(f / 60.0, true)
+		var sh := vis.shield_disc()
+		var sh_y := float((sh[0] as Vector3).y) if not sh.is_empty() else 0.0
+		var b := vis.blade_world()
+		var tip_y := float(b[1].y) if b.size() > 1 else 0.0
+		summary.append("F%.0f(shY=%.3fm tipY=%.3fm)" % [f, sh_y, tip_y])
+	print("[measure] Guardian knight_roar (%.3f s, shout F13): %s" % [anim.length, "  ".join(summary)])
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
 	vis.set_weapon(&"prop_sword")
 
 

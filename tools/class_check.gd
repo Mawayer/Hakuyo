@@ -358,7 +358,11 @@ func _block(n := 1) -> void:
 func _lancer_checks() -> void:
 	await _place(true, true, [Vector3(0,0,-1.1)])
 	await _tap("skill_r")
-	_assert(h.state == Hero.State.MOVE, "Lancer R is empty")
+	_assert(h.state == Hero.State.ROAR and h.r_cd > 9.5 and h.visual.current_clip() == &"knight_roar", "Guardian Roar: R starts knight_roar with 10 s cooldown")
+	await _sec(0.65)
+	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Guardian Roar: lands once and finishes " + str(samples))
+	samples.clear()
+	h.r_cd = 0.0
 	await _tap("crescent")
 	_assert(h.state == Hero.State.COUNTER and h.counter_cd > 4.9 and h.visual.current_clip() == &"knight_aegis", "Guardian Shieldquake: starts from combat stance, no block needed")
 	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0), "Guardian Shieldquake: standalone starts at F0 at 1.0x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
@@ -975,6 +979,8 @@ func _panel_checks() -> void:
 			h_text += String(row[0]) + " " + String(row[1]) + "\n"
 	_assert(h_text.contains("Crystal Flurry") and not h_text.contains("Twin Cross") and not h_text.contains("Crosscut"),
 			"H controls panel shows Crystal Flurry")
+	_assert(h_text.contains("Guardian's Roar") and h_text.contains("Shiori"),
+			"H controls panel shows Guardian's Roar and Shiori (N)")
 	var hud := get_tree().get_first_node_in_group("hud")
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	var was_role := h.role
@@ -982,21 +988,26 @@ func _panel_checks() -> void:
 	hud._process(0.016)
 	var hud_skills: String = hud._skills.text
 	_assert(hud_skills.contains("Crystal Flurry") and not hud_skills.contains("Twin Cross"), "HUD shows Crystal Flurry: " + hud_skills)
+	h.switch_class(Hero.Role.LANCER)
+	hud._process(0.016)
+	var g_skills: String = hud._skills.text
+	_assert(g_skills.contains("Guardian's Roar"), "HUD shows Guardian's Roar: " + g_skills)
 	var f3_labels := ""
 	for row: Array in panel.HERO_ROWS:
 		f3_labels += String(row[1]) + "\n"
 	_assert(f3_labels.contains("Crystal Flurry") and not f3_labels.contains("Twin Cross") and not f3_labels.contains("Crosscut"),
 			"F3 stat editor labels show Crystal Flurry")
+	_assert(f3_labels.contains("Guardian's Roar"), "F3 stat editor labels show Guardian's Roar")
 	# the F3 readout names what the hero does, never a state or clip id
 	var leaks := []
 	for role: int in [1, 2, 3]:
 		h.switch_class(role)
 		for state: int in Hero.State.values():
 			h.state = state as Hero.State
-			for clip: StringName in [&"", &"knight_aegis", &"twin_cross"]:
+			for clip: StringName in [&"", &"knight_aegis", &"knight_roar", &"twin_cross"]:
 				if clip != &"": h.visual.play(clip)
 				var text: String = panel._hero_text()
-				for id in ["knight_", "twin_", "RUSH", "CROSS", "COUNTER", "CRESCENT", "MOVE |", "Lancer", "Swordsman", "Twin Cross", "Crosscut"]:
+				for id in ["knight_", "twin_", "RUSH", "CROSS", "COUNTER", "CRESCENT", "ROAR", "MOVE |", "Lancer", "Swordsman", "Twin Cross", "Crosscut"]:
 					if text.contains(id) and not leaks.has(id): leaks.append(id)
 	h.switch_class(was_role)
 	h._enter_move()

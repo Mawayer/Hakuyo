@@ -32,6 +32,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--measure-hits --block-shots=<dir>` | F2 frames of the monster's swipe at a blocking hero: facing it (stopped at the shield) and turned away (hits the body). |
 | `--bake-moves` | Rebuilds the hand-made moves (`config/hero_moves/*.cfg` → `assets/characters/hero/moves.res`). `--verify` prints each key's wanted vs. solved hand, blade and shield. A move's optional `feet=` list is a step track timed to the game's lunge. The baker warns if the blade turns more than 70° in one frame. Run `--measure-hits` afterwards. |
 | `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the Guardian's Pike). |
+| `--shiori-check` | Headless check of Shiori, Guardian's Roar and the Tide Cave tuning (`tools/shiori_check.gd`, part of `run_autotest.ps1`). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
 | `--measure-hits --gait-cal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; run it after changing a gait clip. |
 | `--autopilot` | The hero fights on its own (god mode). Combine with `--screenshot` for captures. |
@@ -77,7 +78,8 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
 | Q | Guardian: Shieldquake. Duelist: Crystal Flurry |
 | E | Guardian: Breakthrough. Duelist: Passing Cut |
-| R | Duelist: Blade Spiral (MP) |
+| R | Guardian: Guardian's Roar (6 m taunt, no MP). Duelist: Blade Spiral (MP) |
+| N | Toggle Shiori, the AI healer follower (combat arena; also `--shiori`; works with `B` / `--boss`) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |

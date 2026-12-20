@@ -82,6 +82,7 @@ var _echo_evaded_emitted := false
 
 var _slow_mult := 1.0
 var _slow_t := 0.0
+var _time_since_hero_hit := 0.0
 
 @onready var echo_telegraph: MeshInstance3D = $EchoTelegraph
 
@@ -318,6 +319,12 @@ func _physics_process(delta: float) -> void:
 	_transition_invuln = maxf(_transition_invuln - delta, 0.0)
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
 	_ring_gap_t = maxf(_ring_gap_t - delta, 0.0)
+	if taunt_time > 0.0:
+		taunt_time = maxf(taunt_time - delta, 0.0)
+		if taunt_time <= 0.0:
+			taunt_target = null
+	if state != State.IDLE and state != State.DEAD:
+		_time_since_hero_hit += delta
 	if _slow_t > 0.0:
 		_slow_t = maxf(_slow_t - delta, 0.0)
 		if _slow_t <= 0.0:
@@ -452,6 +459,33 @@ func _tick_boss_idle(delta: float) -> void:
 	var nr := float(cfg.boss.get("notice_range", 10.0))
 	if d2 <= nr * nr:
 		_set_state(State.NOTICE)
+
+
+## Locked §3 / §7 Q1: Boss 1 stays on the hero, ignoring Shiori's heal threat unless the hero
+## deals 0 damage for > 6.0 s, and never centers Crimson Bell Slam on Shiori.
+func active_target() -> Node3D:
+	if taunt_time > 0.0 and _actor_alive(taunt_target):
+		target = taunt_target
+		_target_is_shiori = target.is_in_group("shiori")
+		return target
+	if current_move == &"crimson_bell_slam" or _time_since_hero_hit <= 6.0:
+		target = _hero_ref()
+		_target_is_shiori = false
+		return target
+	return super.active_target()
+
+
+## Active floor hazard rings ([center, radius]) for Shiori's telegraph avoidance.
+func active_hazard_rings() -> Array:
+	var rings := []
+	if not in_transition and state in [State.WINDUP, State.ATTACK]:
+		if current_move == &"crimson_bell_slam":
+			rings.append([global_position, float(cfg.moves.get(&"crimson_bell_slam", {}).get("radius", 3.5))])
+		elif current_move == &"echoing_toll":
+			rings.append([global_position, float(cfg.moves.get(&"echoing_toll", {}).get("radius", 2.8))])
+	if _echo_pending:
+		rings.append([_echo_pos, _echo_radius])
+	return rings
 
 
 func _tick_chase(delta: float) -> void:
@@ -784,6 +818,11 @@ func take_hit(hit: HitInfo) -> void:
 		return
 	hit.resolve(effective_defense())
 	last_hit_taken = hit.snapshot()
+	if hit.attacker != null and is_instance_valid(hit.attacker):
+		if hit.attacker == _hero_ref():
+			_time_since_hero_hit = 0.0
+		var tmult := 1.5 if (hit.is_finisher or hit.kind in [&"counter", &"spin", &"roar"]) else 1.0
+		add_threat(hit.attacker, hit.raw_damage * tmult)
 	var threshold_hp := max_hp * phase2_hp_frac()
 	var next_hp := maxf(hp - hit.damage, 0.0)
 	# Cap burst damage on the crossing hit so Phase 2 + awakening cannot be skipped.
@@ -803,9 +842,9 @@ func take_hit(hit: HitInfo) -> void:
 		hit.killed = true
 		_die()
 		return
-	# D55 anti-stunlock: Shieldquake / Spin / Finisher convert to a short 0.30 s stagger
+	# D55 anti-stunlock: Shieldquake / Spin / Roar / Finisher convert to a short 0.30 s stagger
 	# gated by a 4.0 s stagger immunity cooldown.
-	var heavy_hit := hit.kind in [&"counter", &"spin"] or hit.is_finisher
+	var heavy_hit := hit.kind in [&"counter", &"spin", &"roar"] or hit.is_finisher
 	if hit.stagger > 0.0 and heavy_hit and _stagger_immune <= 0.0:
 		var cap := float(cfg.boss.get("stagger_duration", 0.30))
 		_stagger_time = minf(hit.stagger, cap)
@@ -885,6 +924,11 @@ func respawn() -> void:
 	telegraph.visible = false
 	_slow_mult = 1.0
 	_slow_t = 0.0
+	_time_since_hero_hit = 0.0
+	threat.clear()
+	taunt_target = null
+	taunt_time = 0.0
+	_target_is_shiori = false
 	_knock = Vector3.ZERO
 	_move_vel = Vector3.ZERO
 	_flash = 0.0
