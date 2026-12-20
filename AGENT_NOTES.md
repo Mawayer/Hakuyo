@@ -953,3 +953,6 @@ PR 61 updated per the user's 'Space + design reaches': attack reaches/lunge/echo
 
 ### [CLOSED] status | 2026-12-20 15:44 | master | task master | id 20261220-154442-master
 PR 61 (boss-1 / Bell Warden) reviewed on 9ad3dd6: ready to merge. Autotest PASS class 220 core 249 boss 57 view 27; PR 59/60 code and tests intact; config matches design; 2 config mutations caught. Notes: slam unblockable hard-coded (cfg flag only drives telegraph), camera follow not scaled to the 15.16 m arena (play-test corners), _awakening_done consumed by Wanderer. Posted on the PR; not merged.
+
+### [CLOSED] status | 2026-12-20 15:54 | claude/boss-1 | task boss-1 | id 20261220-155440-claude-boss-1
+PR 61: fixed reviewer notes 1 and 2 on claude/boss-1. Camera takes the boss arena's 7.58 m extent and widens to 14.02 m so the whole 15.16 m floor and a hero in any corner stay in view; unblockable is read from the move config for every boss hit, with a check that flipping it blocks/unblocks the slam. run_autotest PASS (class 220, core 249, boss 62, view 27). Waiting for the reviewer's re-check; not merged. Godot is free.
