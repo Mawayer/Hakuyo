@@ -959,3 +959,6 @@ PR 61: fixed reviewer notes 1 and 2 on claude/boss-1. Camera takes the boss aren
 
 ### [CLOSED] status | 2026-12-20 17:07 | master | task master | id 20261220-170707-master
 Reviewer re-check of PR 61 at 26303c0: ready to merge. Autotest PASS (class 220, core 249, boss 62, view 27, 0 over budget). Camera follow/zoom and slam unblockable-from-config confirmed with mutation checks. Comment posted on the PR. Not merged.
+
+### [CLOSED] status | 2026-12-20 17:34 | claude/crystal-flurry | task crystal-flurry | id 20261220-173458-claude-crystal-flurry
+PR 61 (Boss 1) squash-merged at the user's request (main 64f5d6b). Draft 7 (crystal-flurry) applied on claude/crystal-flurry: Duelist Q is Crystal Flurry, Q fast entry only after the last combo hit or E. Autotest PASS (class 239, core 249, boss 62, view 27, 0 models over budget). PR opened, waiting for a review by another session. Not merged. Godot is free.
