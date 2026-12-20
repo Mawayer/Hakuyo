@@ -983,3 +983,6 @@ PR 63 (warden-attacks): added after the review started, on the user's call: Ward
 
 ### [CLOSED] status | 2026-12-20 18:27 | master | task master | id 20261220-182737-master
 Reviewer re-check of PR 63 at 4a79db1: ready to merge. Autotest PASS (class 239, core 249, boss 79, view 27). Plant-through-echo and clip-plays-out fixes confirmed with mutation checks. Comment posted. Not merged.
+
+### [CLOSED] status | 2026-12-20 18:35 | claude/shiori-follower | task shiori-follower | id 20261220-183548-claude-shiori-follower
+PR 63 (Warden attacks) squash-merged at the user's request (main 6e99100). Draft 8 (Shiori follower, Guardian's Roar, Tide Cave tuning) applied on claude/shiori-follower and opened as a PR. Autotest PASS (class 247, core 249, boss 79, shiori 58, view 27, 0 models over budget). Mismatches with the locked design listed in the PR. Waiting for a review by another session. Not merged. Godot is free.
