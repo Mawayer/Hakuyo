@@ -899,3 +899,6 @@ PR 57 (coverage-restore pr1) reviewed on b... 9b6b081: ready to merge. Autotest 
 
 ### [CLOSED] status | 2026-12-20 13:42 | claude/soak-check | task soak-check | id 20261220-134201-claude-soak-check
 PR 57 squash-merged (a6560a7) at the user's instruction, local master fast-forwarded. Draft 3 (soak-check) applied on claude/soak-check from main a6560a7; run_soak PASS 11/11, autotest PASS (class 220, core 237, view 27). PR opened, needs review, not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 14:11 | claude/bugfix-lunge-crit | task bugfix-lunge-crit | id 20261220-141151-claude-bugfix-lunge-crit
+Draft 4 (bugfix-lunge-crit) applied on claude/bugfix-lunge-crit from main a6560a7. run_autotest PASS (class 220, core 244, view 27, no moves change). PR opened, needs review, not merged. Godot is free.
