@@ -896,3 +896,6 @@ PR 56 squash-merged (221a217) at the user's direct instruction; local master fas
 
 ### [CLOSED] status | 2026-12-20 13:34 | master | task master | id 20261220-133424-master
 PR 57 (coverage-restore pr1) reviewed on b... 9b6b081: ready to merge. Autotest PASS class 220/0 core 237/0 view 27/0, no encoding damage, mutation test (Guardian arc 360) made a new check fail. Posted on the PR; not merged.
+
+### [CLOSED] status | 2026-12-20 13:42 | claude/soak-check | task soak-check | id 20261220-134201-claude-soak-check
+PR 57 squash-merged (a6560a7) at the user's instruction, local master fast-forwarded. Draft 3 (soak-check) applied on claude/soak-check from main a6560a7; run_soak PASS 11/11, autotest PASS (class 220, core 237, view 27). PR opened, needs review, not merged. Godot is free.
