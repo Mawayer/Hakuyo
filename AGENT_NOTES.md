@@ -980,3 +980,6 @@ Reviewer check of PR 63 (warden-attacks) at f6cfeda: ready to merge. Autotest PA
 
 ### [CLOSED] status | 2026-12-20 18:18 | claude/warden-attacks | task warden-attacks | id 20261220-181840-claude-warden-attacks
 PR 63 (warden-attacks): added after the review started, on the user's call: Warden stays planted through Echoing Toll (plant_through_echo), plus a fix so Astra's three clips are not frozen in RECOVERY. Autotest PASS (class 239, core 249, boss 79, view 27). PR text updated. Not merged; waiting for the reviewer to re-check. Godot is free.
+
+### [CLOSED] status | 2026-12-20 18:27 | master | task master | id 20261220-182737-master
+Reviewer re-check of PR 63 at 4a79db1: ready to merge. Autotest PASS (class 239, core 249, boss 79, view 27). Plant-through-echo and clip-plays-out fixes confirmed with mutation checks. Comment posted. Not merged.
