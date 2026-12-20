@@ -923,3 +923,6 @@ PR 58 squash-merged (70d23dc), local master fast-forwarded. PR 59 rebased onto 7
 
 ### [CLOSED] status | 2026-12-20 14:45 | master | task master | id 20261220-144531-master
 PR 59 re-check on 187570b: ready to merge. Comment restored; autotest PASS 220/246/27; clamp test and ghost-gate test each fail alone when only their fix is reverted. Posted on the PR; not merged.
+
+### [CLOSED] status | 2026-12-20 15:02 | claude/perf-idle-monsters | task perf-idle-monsters | id 20261220-150247-claude-perf-idle-monsters
+PR 59 squash-merged (80b52a6) after confirming the rebased diff equals the reviewed 187570b (identical patch-id); master fast-forwarded. Draft 5 (perf-idle-monsters) applied on claude/perf-idle-monsters from main 80b52a6; core_check merged 3-way so PR 59's tests stay. Autotest PASS (class 220, core 249, view 27; also 120 fps class/core). PR opened, needs review, not merged. Godot is free.
