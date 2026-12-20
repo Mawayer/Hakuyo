@@ -175,7 +175,7 @@ func hero_entry_pos() -> Vector3:
 
 
 func hit_radius() -> float:
-	return float(cfg.boss.get("radius", 0.73))
+	return float(cfg.boss.get("radius", 0.58))
 
 
 func move_speed() -> float:

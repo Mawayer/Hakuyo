@@ -58,9 +58,9 @@ func _spawn_and_config_tests(arena: Node, boss: Variant, hud: Node) -> void:
 			"Bell Warden arena preset HP is 2700.0 (got %.1f / %.1f)" % [boss.hp, boss.max_hp])
 	_check(is_equal_approx(arena.half_extent(), 7.58),
 			"Boss arena expands to 7.58 m half-extent / 15.2x15.2 m (got %.2f)" % arena.half_extent())
-	_check(is_equal_approx(boss.hit_radius(), 0.73) and is_equal_approx(boss.defense, 1.0)
+	_check(is_equal_approx(boss.hit_radius(), 0.58) and is_equal_approx(boss.defense, 1.0)
 			and is_equal_approx(boss.move_speed(), 1.8),
-			"Bell Warden config stats: radius=%.2f (0.73), def=%.1f (1.0), p1 speed=%.2f (1.8)" % [
+			"Bell Warden config stats: radius=%.2f (0.58), def=%.1f (1.0), p1 speed=%.2f (1.8)" % [
 				boss.hit_radius(), boss.defense, boss.move_speed()])
 	_check(hud != null and is_equal_approx(hud._mon_bar.notch, 0.45) and hud._mon_name.text.contains("WARDEN"),
 			"HUD top bar binds to Bell Warden with 0.45 phase notch (notch=%.2f, name='%s')" % [

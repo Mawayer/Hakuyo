@@ -7,7 +7,7 @@
 [ext_resource type="Shader" path="res://shaders/telegraph.gdshader" id="5_tele"]
 
 [sub_resource type="CapsuleShape3D" id="Shape_1"]
-radius = 0.73
+radius = 0.58
 height = 2.4
 
 [sub_resource type="ShaderMaterial" id="BlobMat_1"]
