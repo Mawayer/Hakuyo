@@ -148,7 +148,7 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 		if hud and hud.has_method("set_target"):
 			hud.set_target(boss)
 		if is_instance_valid(_shiori) and hero:
-			var sspot := clamp_to_floor(hspot - hero.forward() * 2.6, float(ShioriScript.RADIUS) + 0.1)
+			var sspot: Vector3 = boss.shiori_entry_pos()
 			sspot.y = 0.0
 			_shiori.global_position = sspot
 			_shiori.reset_physics_interpolation()

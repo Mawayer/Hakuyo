@@ -30,9 +30,9 @@ const SEAFOAM := Color("a6f5d4")
 
 const BARKS := {
 	&"entry": "Stay in the lantern light. I'll keep your thread tied.",
-	&"emergency": "Hold your footing — I've got you!",
+	&"emergency": ["Hold your footing — I've got you!", "Not here. Breathe."],
 	&"cleanse": "Ash off the skin.",
-	&"hit": "Behind you — pull them off!",
+	&"hit": ["Behind you — pull them off!", "Careful, they're reaching me!"],
 	&"roar_peel": "Thank you. Keep them on your rim.",
 	&"dispersed": "My tether's slipping… hold for a moment!",
 	&"reformed": "Back with you. Keep moving.",
@@ -84,6 +84,7 @@ var _last_hero_state := -1
 var _bob_t := 0.0
 var _flash := 0.0
 var _bark_cds := {}
+var _bark_next := {}  ## trigger -> index of the next line when a trigger has several
 var _bark_timer := 0.0
 
 ## Single pooled ImmediateMesh for Shiori's jade cast ring & tether arc (1 draw call).
@@ -263,7 +264,10 @@ func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 
 	# Hard leash Spirit-Blink catch-up
 	var blink_lim := _d("movement", "blink_dist_combat", 13.5) if in_c else _d("movement", "blink_dist_ooc", 12.0)
-	if dist > blink_lim or _stuck_t >= _d("movement", "stuck_blink_time", 2.0):
+	# Past the leash she only blinks when the hero is out of sight: in combat the leash needs
+	# a blocked line (design: "only if LOS blocked"); out of combat distance alone is enough.
+	var too_far := dist > blink_lim and (not in_c or _los_blocked())
+	if too_far or _stuck_t >= _d("movement", "stuck_blink_time", 2.0):
 		_spirit_blink()
 		return
 
@@ -348,6 +352,16 @@ func _hazard_avoidance() -> Vector3:
 			if away.length() < 2.2:
 				push += (away.normalized() if away.length() > 0.01 else Vector3.BACK) * 1.2
 	return push
+
+
+## True when a wall or pillar (physics layer 1) sits between Shiori's chest and the hero's chest.
+func _los_blocked() -> bool:
+	if _hero == null:
+		return false
+	var y := Vector3.UP * CHEST_HEIGHT
+	var ray := PhysicsRayQueryParameters3D.create(global_position + y, _hero.global_position + y, 1)
+	ray.hit_from_inside = true
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 func _spirit_blink() -> void:
@@ -607,10 +621,28 @@ func on_boss_defeated() -> void:
 	say(&"boss_defeated")
 
 
+## All lines of a trigger (one or two, from the design's bark table).
+static func bark_lines(trigger: StringName) -> Array:
+	var v: Variant = BARKS.get(trigger, "")
+	if v is Array:
+		return v
+	return [] if String(v) == "" else [String(v)]
+
+
+## Triggers with two lines alternate between them, so a repeat is never the same line twice in a row.
+func _pick_bark(trigger: StringName) -> String:
+	var lines := bark_lines(trigger)
+	if lines.is_empty():
+		return ""
+	var i := int(_bark_next.get(trigger, 0)) % lines.size()
+	_bark_next[trigger] = i + 1
+	return String(lines[i])
+
+
 func say(trigger: StringName) -> bool:
 	if float(_bark_cds.get(trigger, 0.0)) > 0.0:
 		return false
-	var line := String(BARKS.get(trigger, ""))
+	var line := _pick_bark(trigger)
 	if line == "":
 		return false
 	_bark_cds[trigger] = _d("defense", "bark_cooldown", 8.0)

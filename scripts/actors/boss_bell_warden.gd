@@ -179,6 +179,16 @@ func hero_entry_pos() -> Vector3:
 	return p
 
 
+## Shiori's start in the boss arena: Astra's BossShiori anchor (1.28, 5.22 in the cave frame)
+## translated like the Warden and hero entry (+2.0 m in z).
+func shiori_entry_pos() -> Vector3:
+	var p: Vector3 = cfg.boss.get("shiori_entry_pos", Vector3(1.28, 0.0, 7.22))
+	if _arena and _arena.has_method("clamp_to_floor"):
+		p = _arena.clamp_to_floor(p, 0.4)
+	p.y = 0.0
+	return p
+
+
 func hit_radius() -> float:
 	return float(cfg.boss.get("radius", 0.58))
 

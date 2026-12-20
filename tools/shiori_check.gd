@@ -54,6 +54,7 @@ func _run() -> void:
 		await _movement_and_follow_tests(arena, hero, shiori)
 		await _healing_and_cleanse_tests(hero, shiori)
 		await _threat_and_boss_tests(arena, hero, shiori, base_cultist)
+		await _blink_los_and_bark_tests(arena, hero, shiori)
 		await _guardian_roar_tests(arena, hero, shiori, base_cultist)
 		await _interrupt_and_reform_tests(arena, hero, shiori, base_cultist)
 		await _tide_cave_tests(arena, hero, shiori, hud, base_cultist)
@@ -329,6 +330,12 @@ func _threat_and_boss_tests(arena: Node, hero: Hero, shiori: Variant, base_culti
 	var boss: Variant = arena.set_boss_mode(true)
 	await _ticks(6)
 	if boss != null:
+		# Shiori starts at Astra's BossShiori anchor (1.28, 5.22 in the cave frame = (1.28, 7.22) here)
+		var s_anchor: Vector3 = boss.shiori_entry_pos()
+		var d_anchor := CombatMath.flat(shiori.global_position - Vector3(1.28, 0.0, 7.22)).length()
+		_check(d_anchor < 0.35 and CombatMath.flat(s_anchor - Vector3(1.28, 0.0, 7.22)).length() < 0.05,
+				"Boss entry places Shiori at Astra's BossShiori anchor (%.2f, %.2f), %.2f m off" % [
+					shiori.global_position.x, shiori.global_position.z, d_anchor])
 		boss.passive = true
 		boss.add_threat(shiori, 500.0)
 		boss._time_since_hero_hit = 0.0
@@ -361,6 +368,70 @@ func _threat_and_boss_tests(arena: Node, hero: Hero, shiori: Variant, base_culti
 		base_cultist.passive = true
 		base_cultist.global_position = Vector3(3.5, 0.0, -3.5)
 		base_cultist.reset_physics_interpolation()
+
+
+# ================================================================ 4b. blink needs a blocked line in combat; two bark lines
+func _blink_los_and_bark_tests(arena: Node, hero: Hero, shiori: Variant) -> void:
+	arena.half_extent_override = 10.0
+	arena.rebuild()
+	hero.switch_class(Hero.Role.LANCER)
+	hero.hp = hero.max_hp
+	_clear_temp_foes()
+	var far_hero := Vector3(-7.0, 0.0, -7.0)
+	var far_shiori := Vector3(7.0, 0.0, 7.0)
+
+	# Combat, clear line, > 13.5 m: she runs to you, she does not blink.
+	hero.combat_time = 6.0
+	hero.global_position = far_hero
+	hero.reset_physics_interpolation()
+	shiori.global_position = far_shiori
+	shiori.reset_physics_interpolation()
+	var blinks_0: int = int(shiori.blinks_count)
+	await _ticks(6)
+	var d_clear := CombatMath.flat(shiori.global_position - hero.global_position).length()
+	_check(int(shiori.blinks_count) == blinks_0 and d_clear > 13.5,
+			"In combat past 13.5 m with a clear line Shiori does not blink (blinks +%d, dist=%.2f m)" % [
+				int(shiori.blinks_count) - blinks_0, d_clear])
+
+	# Same spot with a wall between them: she blinks to within 3.6 m.
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 1
+	wall.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 3.0, 12.0)
+	cs.shape = box
+	wall.add_child(cs)
+	arena.add_child(wall)
+	wall.global_position = Vector3(0.0, 1.5, 0.0)
+	hero.combat_time = 6.0
+	hero.global_position = far_hero
+	hero.reset_physics_interpolation()
+	shiori.global_position = far_shiori
+	shiori.reset_physics_interpolation()
+	await _ticks(8)
+	var d_blocked := CombatMath.flat(shiori.global_position - hero.global_position).length()
+	_check(int(shiori.blinks_count) == blinks_0 + 1 and d_blocked <= 3.6,
+			"In combat past 13.5 m with a wall in the way Shiori blinks (blinks +%d, dist=%.2f m)" % [
+				int(shiori.blinks_count) - blinks_0, d_blocked])
+	wall.queue_free()
+	hero.combat_time = 0.0
+	await _ticks(2)
+
+	# Emergency Mend and being hit each have two lines; repeats alternate.
+	for trig in [&"emergency", &"hit"]:
+		var lines: Array = ShioriScript.bark_lines(trig)
+		shiori._bark_cds.clear()
+		shiori._bark_next.clear()
+		var got: Array = []
+		for i in 3:
+			shiori._bark_cds.clear()
+			shiori.say(trig)
+			got.append(String(shiori.last_bark))
+		_check(lines.size() == 2 and got[0] == lines[0] and got[1] == lines[1] and got[2] == lines[0] and got[0] != got[1],
+				"Shiori has two '%s' bark lines and alternates them (%s)" % [String(trig), " | ".join(got)])
+	shiori._bark_cds.clear()
+	shiori.last_bark = ""
 
 
 # ================================================================ 5. Guardian's Roar (R)
