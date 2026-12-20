@@ -8,10 +8,10 @@ extends Monster
 ##
 ## Moves:
 ##   1. claw_sweep        — Violet, blockable frontal sector
-##   2. twin_reap         — Violet, 2-hit blockable sector (<= 75% HP; placeholder clip: swipe_alt)
-##   3. sea_gate_lunge    — Violet, blockable corridor charge (> 3.5 m; placeholder clip: run + swipe_attack)
+##   2. twin_reap         — Violet, 2-hit blockable sector (<= 75% HP; Astra's Twin Toll Reap clip)
+##   3. sea_gate_lunge    — Violet, blockable corridor charge (> 3.5 m; Astra's Sea-Gate Lunge clip)
 ##   4. crimson_bell_slam — RED UNBLOCKABLE 3.5 m ring, pure hit damage (no Burn)
-##   5. echoing_toll      — Violet, blockable 2-wave ring (Phase 2 only; placeholder clip: red_slam)
+##   5. echoing_toll      — Violet, blockable 2-wave ring (Phase 2 only; Astra's Echoing Toll clip)
 ##
 ## Phase 2 triggers at 45% HP (capped so burst cannot skip it): 2.0 s invulnerability,
 ## harmless knockback wave (0 damage), weapon awakening (+15% flat damage + kintsugi trails
@@ -27,6 +27,10 @@ const BOSS_CFG_PATH := "res://config/boss_bell_warden.cfg"
 const MOVE_IDS: Array[StringName] = [
 	&"claw_sweep", &"twin_reap", &"sea_gate_lunge", &"crimson_bell_slam", &"echoing_toll"
 ]
+
+## Moves whose clip is Astra's own full animation (wind-up, strike and recovery in one clip, timed 1:1 with
+## config/boss_bell_warden.cfg): it keeps running through the whole move and is not cut to idle in RECOVERY.
+const FULL_CLIP_MOVES: Array[StringName] = [&"twin_reap", &"sea_gate_lunge", &"echoing_toll"]
 
 const VIOLET_FILL := Color(0.62, 0.22, 0.95, 0.42)
 const VIOLET_EDGE := Color(0.85, 0.35, 1.0, 0.92)
@@ -70,7 +74,7 @@ var _echo_t := 0.0
 var _echo_delay := 1.30
 var _echo_active := 0.16
 var _echo_radius := 2.2
-var _echo_pos := Vector3(-6.06, 0.0, -1.26)
+var _echo_pos := Vector3(-4.8, 0.0, 1.0)
 var _echo_hit_done := false
 var _echo_fx_done := false
 var _echo_flash := 0.0
@@ -147,11 +151,11 @@ func phase2_hp_frac() -> float:
 
 
 func arena_half_extent() -> float:
-	return float(cfg.boss.get("arena_half_extent", 7.58))
+	return float(cfg.boss.get("arena_half_extent", 8.0))
 
 
 func west_bell_pos() -> Vector3:
-	var p: Vector3 = cfg.boss.get("west_bell_pos", Vector3(-6.06, 0.0, -1.26))
+	var p: Vector3 = cfg.boss.get("west_bell_pos", Vector3(-4.8, 0.0, 1.0))
 	if _arena and _arena.has_method("clamp_to_floor"):
 		p = _arena.clamp_to_floor(p, 0.4)
 	p.y = 0.0
@@ -159,7 +163,7 @@ func west_bell_pos() -> Vector3:
 
 
 func boss_spawn_pos() -> Vector3:
-	var p: Vector3 = cfg.boss.get("spawn_pos", Vector3(0.0, 0.0, -2.27))
+	var p: Vector3 = cfg.boss.get("spawn_pos", Vector3(0.0, 0.0, 0.2))
 	if _arena and _arena.has_method("clamp_to_floor"):
 		p = _arena.clamp_to_floor(p, hit_radius())
 	p.y = 0.0
@@ -167,7 +171,7 @@ func boss_spawn_pos() -> Vector3:
 
 
 func hero_entry_pos() -> Vector3:
-	var p: Vector3 = cfg.boss.get("hero_entry_pos", Vector3(0.0, 0.0, 6.57))
+	var p: Vector3 = cfg.boss.get("hero_entry_pos", Vector3(0.0, 0.0, 7.2))
 	if _arena and _arena.has_method("clamp_to_floor"):
 		p = _arena.clamp_to_floor(p, Hero.RADIUS)
 	p.y = 0.0
@@ -281,6 +285,9 @@ func force_move(move_id: StringName) -> bool:
 	_move_windup = float(m.get("windup", 0.8))
 	_move_active = float(m.get("active", 0.2))
 	_move_recovery = float(m.get("recovery", 0.9))
+	if bool(m.get("plant_through_echo", false)):
+		# echo_delay counts from the strike; recovery counts from the echo
+		_move_recovery = maxf(_move_recovery, float(m.get("echo_delay", 0.0)) + float(m.get("recovery", 0.9)) - _move_active)
 	if move_id == &"twin_reap":
 		_move_duration = float(m.get("hit2_delay", 0.55)) + float(m.get("hit2_active", 0.20))
 	else:
@@ -367,7 +374,12 @@ func _physics_process(delta: float) -> void:
 	if not is_equal_approx(rotation.y, facing_yaw):
 		rotation.y = facing_yaw
 	if not in_transition:
-		_tick_look(delta)
+		if state == State.RECOVERY and current_move in FULL_CLIP_MOVES:
+			# no idle look while Astra's clip plays out its recovery (set_speed(0) would freeze it)
+			_standing = false
+			_tick_breath(delta, false)
+		else:
+			_tick_look(delta)
 
 
 func _process(delta: float) -> void:
@@ -381,29 +393,31 @@ func _process(delta: float) -> void:
 
 func _on_enter(s: State) -> void:
 	match s:
-		State.IDLE, State.NOTICE, State.RECOVERY:
+		State.IDLE, State.NOTICE:
 			visual.play(&"idle", 1.0, -1.0, 0.15)
+		State.RECOVERY:
+			# Twin Toll Reap, Sea-Gate Lunge and Echoing Toll carry their own recovery pose
+			# (assets.cfg "end" is the clip's last frame, which is the idle pose): let the clip run out.
+			if not current_move in FULL_CLIP_MOVES:
+				visual.play(&"idle", 1.0, -1.0, 0.15)
 		State.CHASE:
 			_locomote()
 		State.WINDUP:
 			var m: Dictionary = cfg.moves.get(current_move, {})
 			var clip_id := StringName(String(m.get("clip", "claw_sweep")))
-			if clip_id == &"lunge_charge":
-				visual.play(&"idle", 1.0, -1.0, 0.1)
-			else:
-				var c := visual.clip(clip_id)
-				var imp := float(c.get("impact", _move_windup))
-				var rate := clampf(imp / maxf(_move_windup, 0.05), 0.35, 3.0)
-				visual.play(clip_id, rate, 0.0, 0.08)
+			var c := visual.clip(clip_id)
+			var imp := float(c.get("impact", _move_windup))
+			var rate := clampf(imp / maxf(_move_windup, 0.05), 0.35, 3.0)
+			visual.play(clip_id, rate, 0.0, 0.08)
 			Sfx.play(&"monster_windup")
 		State.ATTACK:
 			var m: Dictionary = cfg.moves.get(current_move, {})
 			var clip_id := StringName(String(m.get("strike_clip", m.get("clip", "claw_sweep"))))
-			if current_move == &"sea_gate_lunge":
-				visual.play(&"lunge_charge", 1.4, -1.0, 0.06)
-			elif current_move == &"twin_reap":
-				visual.play(clip_id, 1.35, -1.0, 0.05, false)
-			elif current_move in [&"crimson_bell_slam", &"bell_toll", &"echoing_toll"]:
+			if current_move in FULL_CLIP_MOVES:
+				# the clip was started in WINDUP at impact/windup and reaches its impact frame right
+				# now: keep it running at its own speed (no re-seek)
+				visual.play(clip_id, 1.0, -1.0, 0.0, false)
+			elif current_move == &"crimson_bell_slam":
 				var c := visual.clip(clip_id)
 				visual.play(clip_id, 1.25, float(c.get("impact", 0.9)), 0.04)
 			else:

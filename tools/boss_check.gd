@@ -39,6 +39,7 @@ func _run() -> void:
 		boss.passive = true
 		boss.crit_rate = 0.0
 		await _timing_and_reach_tests(boss, hero)
+		await _clip_alignment_tests(boss, hero)
 		await _violet_block_contract_tests(boss, hero)
 		await _red_slam_contract_tests(boss, hero)
 		await _unblockable_flag_tests(boss, hero)
@@ -58,8 +59,8 @@ func _spawn_and_config_tests(arena: Node, boss: Variant, hud: Node) -> void:
 			"Bell Warden uses boss_bell_warden.glb (not a placeholder capsule)")
 	_check(is_equal_approx(boss.max_hp, 2700.0) and is_equal_approx(boss.hp, 2700.0),
 			"Bell Warden arena preset HP is 2700.0 (got %.1f / %.1f)" % [boss.hp, boss.max_hp])
-	_check(is_equal_approx(arena.half_extent(), 7.58),
-			"Boss arena expands to 7.58 m half-extent / 15.2x15.2 m (got %.2f)" % arena.half_extent())
+	_check(is_equal_approx(arena.half_extent(), 8.0),
+			"Boss arena expands to 8.0 m half-extent / 16x16 m (got %.2f)" % arena.half_extent())
 	_check(is_equal_approx(boss.hit_radius(), 0.58) and is_equal_approx(boss.defense, 1.0)
 			and is_equal_approx(boss.move_speed(), 1.8),
 			"Bell Warden config stats: radius=%.2f (0.58), def=%.1f (1.0), p1 speed=%.2f (1.8)" % [
@@ -80,11 +81,11 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 	for move_id: StringName in BossScript.MOVE_IDS:
 		var m: Dictionary = boss.move_config(move_id)
 		# Place hero safely outside reach (far corner opposite boss & West Bell)
-		boss.global_position = Vector3(0.0, 0.0, -2.27)
+		boss.global_position = Vector3(0.0, 0.0, 0.2)
 		boss.facing_yaw = PI
 		boss.rotation.y = PI
 		boss.reset_physics_interpolation()
-		hero.global_position = Vector3(6.57, 0.0, 6.57)
+		hero.global_position = Vector3(7.0, 0.0, 7.0)
 		hero.reset_physics_interpolation()
 		hero.hp = hero.max_hp
 		var hp0 := hero.hp
@@ -105,7 +106,7 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 				wave2_seen[0] = true
 		boss.move_hit_window.connect(cb)
 
-		while total_ticks < 360:
+		while total_ticks < 600:
 			await get_tree().physics_frame
 			total_ticks += 1
 			if boss.state == Monster.State.WINDUP:
@@ -126,6 +127,8 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 		var want_w := float(m.windup)
 		var want_a := float(m.hit2_delay) + float(m.hit2_active) if move_id == &"twin_reap" else float(m.active)
 		var want_r := float(m.recovery)
+		if bool(m.get("plant_through_echo", false)):
+			want_r = float(m.echo_delay) + float(m.recovery) - float(m.active)
 		var got_w := float(windup_ticks) * dt
 		var got_a := float(attack_ticks) * dt
 		var got_r := float(recovery_ticks) * dt
@@ -145,6 +148,95 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 	boss._move_cds.clear()
 	boss._ring_gap_t = 0.0
 	boss._echo_pending = false
+
+
+# ================================================================ 2b. Astra's attack clips line up with the config
+## Twin Toll Reap, Sea-Gate Lunge and Echoing Toll play their own clips (Astra 29). The clip's impact frame
+## must be the move's wind-up, the clip must be running at that frame when ATTACK starts, and it must keep
+## running (not be cut to idle) when RECOVERY starts.
+func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
+	var tol := 0.06  # 3-4 physics ticks of clip time
+	boss.phase = 2
+	for move_id: StringName in [&"twin_reap", &"sea_gate_lunge", &"echoing_toll"]:
+		var m: Dictionary = boss.move_config(move_id)
+		var clip_id := StringName(String(m.get("clip", "")))
+		var c: Dictionary = boss.visual.clip(clip_id)
+		var anim_name := String(c.get("clip", ""))
+		var has_anim: bool = boss.visual.anim_player != null and boss.visual.anim_player.has_animation(anim_name)
+		var len_s: float = boss.visual.anim_player.get_animation(anim_name).length if has_anim else -1.0
+		_check(anim_name == String(clip_id) and has_anim and absf(len_s - float(c.get("end", -9.0))) <= 0.01,
+				"%s plays its own clip '%s' (%.3f s, config end %.3f s)" % [move_id, anim_name, len_s, float(c.get("end", -1.0))])
+		_check(absf(float(c.get("impact", -1.0)) - float(m.get("windup", -2.0))) <= 0.001,
+				"%s clip impact %.3f s is the move's wind-up %.3f s" % [move_id, float(c.get("impact", -1.0)), float(m.get("windup", -2.0))])
+
+		boss.global_position = Vector3(0.0, 0.0, 0.2)
+		boss.facing_yaw = PI
+		boss.rotation.y = PI
+		boss.reset_physics_interpolation()
+		hero.global_position = Vector3(7.0, 0.0, 7.0)
+		hero.reset_physics_interpolation()
+		hero.hp = hero.max_hp
+		boss._move_cds.clear()
+		boss._ring_gap_t = 0.0
+		boss._echo_pending = false
+		boss.force_move(move_id)
+		var at_attack := -1.0
+		var clip_at_attack := &""
+		var at_hit2 := -1.0
+		var at_recovery := -1.0
+		var clip_at_recovery := &""
+		var last_rec_time := -1.0
+		var echo_pending_at_chase := true
+		var pos0 := Vector3.INF  # where RECOVERY starts
+		var drift := 0.0
+		for i in 400:
+			await get_tree().physics_frame
+			if boss.state == Monster.State.ATTACK and at_attack < 0.0:
+				at_attack = boss.visual.current_time()
+				clip_at_attack = boss.visual.current_clip()
+			if move_id == &"twin_reap" and boss._sub_stage == 2 and at_hit2 < 0.0:
+				at_hit2 = boss.visual.current_time()
+			if boss.state == Monster.State.RECOVERY and at_recovery < 0.0:
+				at_recovery = boss.visual.current_time()
+				clip_at_recovery = boss.visual.current_clip()
+			if boss.state == Monster.State.RECOVERY:
+				last_rec_time = boss.visual.current_time()
+				if move_id == &"echoing_toll":
+					if pos0 == Vector3.INF:
+						pos0 = boss.global_position
+					drift = maxf(drift, (boss.global_position - pos0).length())
+			if boss.state == Monster.State.CHASE:
+				echo_pending_at_chase = boss._echo_pending
+				break
+		var impact := float(c.get("impact", 0.0))
+		_check(clip_at_attack == clip_id and absf(at_attack - impact) <= tol,
+				"%s: clip '%s' is at its impact frame when ATTACK starts (%.3f s, want %.3f)" % [move_id, clip_at_attack, at_attack, impact])
+		if move_id == &"twin_reap":
+			var want2 := float(m.get("windup", 0.0)) + float(m.get("hit2_delay", 0.0))
+			_check(absf(at_hit2 - want2) <= tol, "twin_reap: second beat lands at clip time %.3f s (want %.3f)" % [at_hit2, want2])
+		# recovery: the clip carries on
+		var want_rec := float(m.get("windup", 0.0)) + (float(m.get("hit2_delay", 0.0)) + float(m.get("hit2_active", 0.0)) if move_id == &"twin_reap" else float(m.get("active", 0.0)))
+		_check(clip_at_recovery == clip_id and absf(at_recovery - want_rec) <= tol,
+				"%s: clip keeps running into RECOVERY (%s at %.3f s, want %.3f)" % [move_id, clip_at_recovery, at_recovery, want_rec])
+		# the clip really plays on through RECOVERY (it is not frozen or cut to idle): at the last
+		# RECOVERY tick it is at its last frame
+		_check(absf(last_rec_time - float(c.get("end", 0.0))) <= tol,
+				"%s: the clip plays out its recovery (clip time %.3f at the end of RECOVERY, want %.3f)" % [move_id, last_rec_time, float(c.get("end", 0.0))])
+		if move_id == &"echoing_toll":
+			_check(not echo_pending_at_chase and drift <= 0.01,
+					"echoing_toll: the Warden stays planted (moved %.3f m) until the echo is out (echo pending when it moves again: %s)" % [
+						drift, str(echo_pending_at_chase)])
+		await _seconds(1.0)
+		boss._echo_pending = false
+		boss.echo_telegraph.visible = false
+
+	boss.phase = 1
+	boss._move_cds.clear()
+	boss._ring_gap_t = 0.0
+	boss._echo_pending = false
+	hero.global_position = Vector3(0.0, 0.0, 7.2)
+	hero.reset_physics_interpolation()
+	await _ticks(10)
 
 
 # ================================================================ 3. violet block contract
@@ -503,7 +595,7 @@ func _camera_framing_tests(hero: Hero) -> void:
 	if rig == null:
 		_check(false, "scene has a camera rig")
 		return
-	var half := 7.58
+	var half := 8.0
 	_check(is_equal_approx(rig.follow_extent(), half) and rig.widest_size() >= half * 1.85 - 0.01
 			and is_equal_approx(rig.zoom_target, rig.widest_size()),
 			"Boss camera: follow extent %.2f (want %.2f), widest view %.2f m (>= %.2f), starts fully zoomed out (%.2f)" % [
@@ -540,7 +632,7 @@ func _camera_framing_tests(hero: Hero) -> void:
 			"Boss camera zoomed in: hero in the far corner stays on screen (%s of %s)" % [str(hp_screen), str(vp)])
 	rig.zoom_target = rig.widest_size()
 	rig.zoom_size = rig.zoom_target
-	hero.global_position = Vector3(0.0, 0.0, 6.57)
+	hero.global_position = Vector3(0.0, 0.0, 7.2)
 	hero.reset_physics_interpolation()
 	await _ticks(2)
 
@@ -689,7 +781,7 @@ func _phase2_and_awakening_tests(boss: Variant, hero: Hero) -> void:
 	var p2_open: Array = boss.eligible_moves(2.0)
 	_check(&"echoing_toll" in p2_open, "Phase 2 unlocks echoing_toll (%s)" % str(p2_open))
 
-	hero.global_position = Vector3(6.57, 0.0, 6.57)
+	hero.global_position = Vector3(7.0, 0.0, 7.0)
 	hero.reset_physics_interpolation()
 	boss.force_move(&"crimson_bell_slam")
 	await _seconds(1.45)  # windup 1.20 + active 0.12 -> now in RECOVERY with CD & ring_gap set
