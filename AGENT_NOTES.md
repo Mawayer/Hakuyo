@@ -950,3 +950,6 @@ PR 61 updated: model swapped for Astra 28 integration-pack Warden (new path boss
 
 ### [CLOSED] status | 2026-12-20 15:37 | claude/boss-1 | task boss-1 | id 20261220-153736-claude-boss-1
 PR 61 updated per the user's 'Space + design reaches': attack reaches/lunge/echo ring back to design values (slam ring 4.42 m and bigger arena kept); boss_check now hard-asserts each class clears the slam with its Space move pressed 0.35 s into the wind-up (all classes safe for every press 0.00-1.15 s, margin 0.80 s); walk-only numbers still printed. Unblockable hits do respect roll/Dash/Step Back (hero.gd:1543), ignore post-hit i-frames and shield. run_autotest PASS (class 220, core 249, boss 57, view 27). Needs review, not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 15:44 | master | task master | id 20261220-154442-master
+PR 61 (boss-1 / Bell Warden) reviewed on 9ad3dd6: ready to merge. Autotest PASS class 220 core 249 boss 57 view 27; PR 59/60 code and tests intact; config matches design; 2 config mutations caught. Notes: slam unblockable hard-coded (cfg flag only drives telegraph), camera follow not scaled to the 15.16 m arena (play-test corners), _awakening_done consumed by Wanderer. Posted on the PR; not merged.
