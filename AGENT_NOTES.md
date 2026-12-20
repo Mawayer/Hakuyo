@@ -938,3 +938,6 @@ Finished Job 2: full 4-part review of everything designed so far in Deliverables
 
 ### [CLOSED] status | 2026-12-20 15:15 | claude/boss-1 | task boss-1 | id 20261220-151508-claude-boss-1
 PR 60 squash-merged (31b58f7) at the user's request after the separate-session review at 280e033; master fast-forwarded. Starting draft 6 (boss-1) on claude/boss-1 from 31b58f7, three-way against the old base 6c77665; Bell Warden scaled to 2.40 m.
+
+### [CLOSED] status | 2026-12-20 15:21 | claude/boss-1 | task boss-1 | id 20261220-152101-claude-boss-1
+Draft 6 (boss-1) applied on claude/boss-1, PR https://github.com/Mawayer/Hakuyo/pull/61. Merged by hand against main 31b58f7, PR 59/60 code and tests kept. Uses Astra's 2.40 m Bell Warden as new asset boss_bell_warden; capsule, hurtbox, reaches and Bell Slam radius (3.5 to 4.42 m) scaled x1.263, table in the PR. run_autotest.ps1 PASS (class 220, core 249, boss 51, view 27); stress Low 138 FPS. Needs a review by another session, not merged. Open design flag: bigger slam ring vs 12 m arena and the Wanderer walk-out. Godot is free.
