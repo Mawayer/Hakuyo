@@ -947,3 +947,6 @@ PR 61 updated on claude/boss-1: Bell Slam ring kept at 4.42 m, boss arena scaled
 
 ### [CLOSED] status | 2026-12-20 15:28 | claude/boss-1 | task boss-1 | id 20261220-152824-claude-boss-1
 PR 61 updated: model swapped for Astra 28 integration-pack Warden (new path boss_bell_warden), body now Astra's measured numbers (capsule 0.58 x 2.40, hurtbox 0.46); slam ring 4.42 m and bigger arena kept. Walk-out misses by 0.48/0.36/0.20 m (Wanderer/Guardian/Duelist). Attack reaches still x1.263, listed as open point in PR. run_autotest PASS (class 220, core 249, boss 54, view 27). Needs review, not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 15:37 | claude/boss-1 | task boss-1 | id 20261220-153736-claude-boss-1
+PR 61 updated per the user's 'Space + design reaches': attack reaches/lunge/echo ring back to design values (slam ring 4.42 m and bigger arena kept); boss_check now hard-asserts each class clears the slam with its Space move pressed 0.35 s into the wind-up (all classes safe for every press 0.00-1.15 s, margin 0.80 s); walk-only numbers still printed. Unblockable hits do respect roll/Dash/Step Back (hero.gd:1543), ignore post-hit i-frames and shield. run_autotest PASS (class 220, core 249, boss 57, view 27). Needs review, not merged. Godot is free.
