@@ -15,6 +15,7 @@ const KINDS := {
 	"caster": {"model": "cultist_caster", "height": 1.15, "attack": "attack", "prop": ["cultist_staff", "RightHand"]},
 	"summoner": {"model": "cultist_summoner", "height": 1.15, "attack": "attack", "prop": ["cultist_censer", "RightHand"]},
 	"boss": {"model": "boss_dungeon_1", "height": 1.9, "attack": "swipe_attack"},
+	"bellwarden": {"model": "boss_bell_warden", "height": 2.4, "attack": "attack"},
 	"maiden": {"model": "shrine_maiden", "height": 1.15, "idle": "idle_float"},
 }
 

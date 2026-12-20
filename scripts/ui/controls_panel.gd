@@ -41,6 +41,7 @@ static func groups() -> Array:
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],
+			["B", "Boss 1: The Bell Warden (2,700 HP preset, close T first)"],
 			["F1", "Movement Lab"], ["F2", "Hitboxes"], ["F6", "Reload tuning"], ["F7", "Monsters passive"],
 			["F8", "God mode"], ["F9", "Respawn monsters"], ["[  ]", "Move speed - / +"]]
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], ["DEBUG / ARENA", extra]]

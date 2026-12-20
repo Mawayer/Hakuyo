@@ -5,14 +5,18 @@ extends CanvasLayer
 
 const HP_COLOR := Color(0.9, 0.22, 0.3)
 const MON_COLOR := Color(0.62, 0.26, 0.95)
+const BOSS_COLOR := Color(0.76, 0.16, 0.34)
 const GUARD_COLOR := Color(0.55, 0.75, 0.98)
 const GUARD_BROKEN_COLOR := Color(0.85, 0.6, 0.3)
+const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
 
 var _charges: ChargePips
 var _role_name: Label
 var _skills: Label
 var _note: Label
 var _note_t := 0.0
+var _awaken_banner: Label
+var _awaken_t := 0.0
 var hero: Hero
 var monster: Monster
 var _hp_bar: Bar
@@ -20,6 +24,7 @@ var _guard_bar: GuardBar
 ## The scene's controls line, which lists the block only while there is a shield.
 @onready var _hint: Label = get_node("../UI/Hint")
 var _mon_bar: Bar
+var _mon_name: Label
 var _mon_panel: Control
 var _dash_pip: DashPip
 var _combo_label: Label
@@ -94,17 +99,17 @@ func _ready() -> void:
 	_mon_panel.size = Vector2(520, 60)
 	_mon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_mon_panel)
-	var mname := Label.new()
-	mname.text = "Hooded Cultist"
-	mname.size = Vector2(520, 28)
-	mname.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_mon_name = Label.new()
+	_mon_name.text = "Hooded Cultist"
+	_mon_name.size = Vector2(520, 28)
+	_mon_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var mls := LabelSettings.new()
 	mls.font_size = 24
 	mls.font_color = Color(0.97, 0.93, 1.0)
 	mls.outline_size = 8
 	mls.outline_color = Color(0.2, 0.08, 0.25)
-	mname.label_settings = mls
-	_mon_panel.add_child(mname)
+	_mon_name.label_settings = mls
+	_mon_panel.add_child(_mon_name)
 	_mon_bar = Bar.new()
 	_mon_bar.position = Vector2(0, 32)
 	_mon_bar.size = Vector2(520, 18)
@@ -151,6 +156,21 @@ func _ready() -> void:
 		_note.text = text
 		_note_t = 2.0)
 
+	# --- weapon awakening banner (Boss 1 Phase 2)
+	_awaken_banner = Label.new()
+	_awaken_banner.position = Vector2(0, 152)
+	_awaken_banner.size = Vector2(1920, 56)
+	_awaken_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_awaken_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var als := LabelSettings.new()
+	als.font_size = 34
+	als.font_color = Color(1.0, 0.88, 0.45)
+	als.outline_size = 10
+	als.outline_color = Color(0.26, 0.12, 0.06)
+	_awaken_banner.label_settings = als
+	_awaken_banner.modulate.a = 0.0
+	root.add_child(_awaken_banner)
+
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
 	add_sibling.call_deferred(preload("res://scripts/ui/controls_panel.gd").new())  # H
 	_bind.call_deferred()
@@ -166,20 +186,57 @@ func _add_stats_panel() -> void:
 
 func _bind() -> void:
 	hero = get_tree().get_first_node_in_group("hero") as Hero
-	monster = get_tree().get_first_node_in_group("enemy") as Monster
 	if hero:
 		hero.combo_changed.connect(_on_combo)
 		hero.dashed.connect(func() -> void: _dash_pip.used())
+		hero.weapon_awakened_changed.connect(_on_weapon_awakened)
 		_hp_bar.snap(hero.hp / hero.max_hp)
-	if monster:
-		_mon_bar.snap(1.0)
-		monster.respawned.connect(func() -> void: _mon_bar.snap(1.0))
+	var boss := get_tree().get_first_node_in_group("boss") as Monster
+	set_target(boss if boss else get_tree().get_first_node_in_group("enemy") as Monster)
+
+
+func set_target(m: Monster) -> void:
+	if monster and is_instance_valid(monster) and monster.respawned.is_connected(_on_target_respawned):
+		monster.respawned.disconnect(_on_target_respawned)
+	monster = m
+	if monster == null or not is_instance_valid(monster):
+		_mon_panel.visible = false
+		return
+	_mon_panel.visible = true
+	if monster is BossScript:
+		var b: Variant = monster
+		_mon_name.text = String(b.boss_display_name())
+		_mon_bar.fill = BOSS_COLOR
+		_mon_bar.notch = float(b.phase2_hp_frac())
+	else:
+		_mon_name.text = str(monster.get_meta("kind_label", "Hooded Cultist"))
+		_mon_bar.fill = MON_COLOR
+		_mon_bar.notch = -1.0
+	_mon_bar.snap(monster.hp / maxf(monster.max_hp, 1.0))
+	if not monster.respawned.is_connected(_on_target_respawned):
+		monster.respawned.connect(_on_target_respawned)
+
+
+func _on_target_respawned() -> void:
+	_mon_bar.snap(1.0)
+
+
+func _on_weapon_awakened(awakened: bool) -> void:
+	if awakened:
+		_awaken_banner.text = "WEAPON AWAKENED   (+15% ATK)"
+		_awaken_t = 2.6
+	else:
+		_awaken_t = 0.0
+		_awaken_banner.modulate.a = 0.0
 
 
 func _process(_delta: float) -> void:
 	if _note_t > 0.0:
 		_note_t = maxf(_note_t - _delta, 0.0)
 		_note.modulate.a = clampf(_note_t / 0.4, 0.0, 1.0)
+	if _awaken_t > 0.0:
+		_awaken_t = maxf(_awaken_t - _delta, 0.0)
+		_awaken_banner.modulate.a = clampf(_awaken_t / 0.5, 0.0, 1.0)
 	var now := Time.get_ticks_usec()
 	var dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
 	_last_us = now
@@ -191,8 +248,9 @@ func _process(_delta: float) -> void:
 		if _role_name.get_theme_color("font_color") != color:
 			_role_name.add_theme_color_override("font_color",color)
 			_skills.add_theme_color_override("font_color",color)
-		_role_name.text = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
-		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn"
+		var base_name: String = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
+		_role_name.text = base_name + ("   ★ AWAKENED" if hero.weapon_awakened and hero.role != Hero.Role.FISTS else "")
+		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss"
 		var rush := "Ready" if hero.rush_cd <= 0 else "%.1fs" % hero.rush_cd
 		match hero.role:
 			Hero.Role.FISTS:
@@ -235,8 +293,17 @@ func _process(_delta: float) -> void:
 			_death_t = 0.0
 		_death_panel.visible = dead and _death_t > 0.9
 		_death_panel.modulate.a = clampf((_death_t - 0.9) / 0.5, 0.0, 1.0)
-	if monster:
-		_mon_bar.set_value(monster.hp / monster.max_hp)
+	if monster == null or not is_instance_valid(monster):
+		var boss := get_tree().get_first_node_in_group("boss") as Monster
+		var next := boss if boss else get_tree().get_first_node_in_group("enemy") as Monster
+		if next != monster:
+			set_target(next)
+	if monster and is_instance_valid(monster):
+		if monster is BossScript:
+			var bn := String(monster.call("boss_display_name"))
+			if _mon_name.text != bn:
+				_mon_name.text = bn
+		_mon_bar.set_value(monster.hp / maxf(monster.max_hp, 1.0))
 		_mon_panel.modulate.a = 0.35 if monster.state == Monster.State.DEAD else 1.0
 	_hp_bar.tick(dt)
 	_mon_bar.tick(dt)
@@ -259,6 +326,7 @@ class Bar extends Control:
 	var fill := Color.RED
 	var value := 1.0
 	var ghost := 1.0
+	var notch := -1.0
 	var _hold := 0.0
 	var _sb := {}  # colour key -> StyleBoxFlat, built once (no per-draw allocation)
 
@@ -297,6 +365,8 @@ class Bar extends Control:
 		if value > 0.001:
 			_rounded(Rect2(Vector2.ZERO, Vector2(size.x * value, size.y)), fill, rad)
 			_rounded(Rect2(Vector2(4, 3), Vector2(maxf(size.x * value - 8, 0), size.y * 0.3)), Color(1, 1, 1, 0.22), rad * 0.4)
+		if notch > 0.0 and notch < 1.0:
+			draw_rect(Rect2(Vector2(size.x * notch - 1.5, -2.0), Vector2(3.0, size.y + 4.0)), Color(1.0, 0.88, 0.45, 0.95))
 
 	func _rounded(r: Rect2, c: Color, rad: float) -> void:
 		var key := c.to_rgba32() ^ (int(rad) << 1)

@@ -23,6 +23,7 @@ signal hp_changed(hp: float, max_hp: float)
 signal combo_changed(count: int)
 signal dashed
 signal died
+signal weapon_awakened_changed(awakened: bool)
 
 enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER, CROSS, RUSH }
 
@@ -122,6 +123,11 @@ var guard_broken := false
 var _guard_rest := 0.0  ## seconds since the hero last blocked
 ## Session-only edits from the arena stats panel (F3); -1 = follow tuning. Never saved.
 var attack_mult := 1.0
+## Mid-fight weapon awakening from Boss 1 Phase 2 (locked decision #1 & #5: +15% flat in POC).
+var weapon_awakened := false
+var awakening_damage_mult := 1.0
+const KINTSUGI_GOLD := Color("ffd65a")
+const KINTSUGI_CORE := Color("fff5c2")
 ## Session-only attack speed multiplier from the arena panel (F3); 1 = as tuned.
 var attack_speed_mult := 1.0
 var block_arc_override := -1.0
@@ -255,12 +261,40 @@ func move_speed() -> float:
 	return move_speed_override if move_speed_override >= 0.0 else Game.tuning.move_speed
 
 
+## Effective attack multiplier including mid-fight weapon awakening (Wanderer skips weapon buff).
+func effective_attack_mult() -> float:
+	return attack_mult * (awakening_damage_mult if weapon_awakened and role != Role.FISTS else 1.0)
+
+
+## Awakens the Guardian's pike+shield or Duelist's twin blades (locked: +15% flat in POC).
+## Wanderer (fists) skips the weapon buff. Triggers once until reset_weapon_awakening().
+func awaken_weapon(mult := 1.15) -> bool:
+	if role == Role.FISTS or weapon_awakened:
+		return false
+	weapon_awakened = true
+	awakening_damage_mult = maxf(mult, 1.0)
+	Fx.ring(global_position, 2.4, KINTSUGI_GOLD, 0.55)
+	Fx.sparks(global_position + Vector3(0, CHEST_HEIGHT, 0), forward(), KINTSUGI_GOLD, 1.8)
+	Sfx.play(&"hit_crit")
+	weapon_awakened_changed.emit(true)
+	return true
+
+
+func reset_weapon_awakening() -> void:
+	if not weapon_awakened and is_equal_approx(awakening_damage_mult, 1.0):
+		return
+	weapon_awakened = false
+	awakening_damage_mult = 1.0
+	weapon_awakened_changed.emit(false)
+
+
 ## Damage of the three hits of the current set, before crit and the target's defense.
 func attack_damages() -> PackedFloat32Array:
+	var mult := effective_attack_mult()
 	if role == Role.SWORDSMAN:
-		return PackedFloat32Array([11*attack_mult,11*attack_mult,13*attack_mult,23*attack_mult])
-	return PackedFloat32Array([_arr(&"damage", 0) * attack_mult, _arr(&"damage", 1) * attack_mult,
-			_arr(&"damage", 2) * attack_mult])
+		return PackedFloat32Array([11*mult,11*mult,13*mult,23*mult])
+	return PackedFloat32Array([_arr(&"damage", 0) * mult, _arr(&"damage", 1) * mult,
+			_arr(&"damage", 2) * mult])
 
 
 ## The stats the arena panel can read and change.
@@ -320,6 +354,7 @@ func _set_max_hp(value: float) -> void:
 func reset_arena_stats() -> void:
 	flow = FLOW_DEFAULTS.duplicate()
 	attack_mult = 1.0
+	reset_weapon_awakening()
 	attack_speed_mult = 1.0
 	block_arc_override = -1.0
 	move_speed_override = -1.0
@@ -608,7 +643,7 @@ func _ghost_separation() -> Vector3:
 		if m == null or m.state == Monster.State.DEAD:
 			continue
 		var d := CombatMath.flat(global_position - m.global_position)
-		var overlap := (RADIUS + Monster.RADIUS) - d.length()
+		var overlap := (RADIUS + m.hit_radius()) - d.length()
 		if overlap <= -0.002:  # 2 mm clear before collisions come back (no depenetration nudge)
 			continue
 		# chosen once per overlap: on through, the way the roll went, unless the roll
@@ -633,11 +668,11 @@ func _accelerate(target_v: Vector3, delta: float) -> void:
 ## point-blank range otherwise carried the hero into and past the monster (QA recheck).
 func _lunge_room(delta: float) -> float:
 	var room := _lunge_speed * delta
-	var stop := RADIUS + Monster.RADIUS + LUNGE_STOP_GAP
 	for e: Node in _enemies():
 		var m := e as Monster
 		if m == null or m.state == Monster.State.DEAD:
 			continue
+		var stop := RADIUS + m.hit_radius() + LUNGE_STOP_GAP
 		var d := CombatMath.flat(m.global_position - global_position)
 		var along := d.dot(_lunge_dir)
 		if along <= 0.0:
@@ -1389,7 +1424,7 @@ func _sweep_blade(i: int, active: bool) -> void:
 	if active and role == Role.SWORDSMAN:
 		_draw_twin_trails(i != 1, i in [1,3])
 	elif active and is_sword() and _blade_trail and Game.tuning.blade_trail:
-		_blade_trail.color = Fx.COLOR_GOLD if role == Role.LANCER else (Fx.COLOR_FINISHER if i == 2 else Fx.COLOR_RED)
+		_blade_trail.color = KINTSUGI_GOLD if weapon_awakened else (Fx.COLOR_GOLD if role == Role.LANCER else (Fx.COLOR_FINISHER if i == 2 else Fx.COLOR_RED))
 		_blade_trail.add(blade[0], blade[1])
 	if active and debug_sweep.size() < SWEEP_LOG * 2:
 		debug_sweep.append(blade[0])
@@ -1415,7 +1450,7 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.attacker = self
 	hit.source_pos = global_position
 	hit.kind = &"combo"
-	hit.raw_damage = _arr(&"damage", i) * attack_mult
+	hit.raw_damage = _arr(&"damage", i) * effective_attack_mult()
 	hit.is_crit = randf() < crit_rate
 	hit.crit_multiplier = crit_damage
 	hit.knock_dir = CombatMath.flat(target.global_position - global_position).normalized()
@@ -1945,12 +1980,13 @@ func _rush_travel(delta: float, heavy: bool) -> Vector3:
 		var tail := minf(_travelled, 0.83)
 		var offset := _cast_direction.cross(Vector3.UP) * 0.165
 		if tail > 0.035:
+			var rush_col := KINTSUGI_GOLD if weapon_awakened else (Fx.COLOR_GOLD if heavy else ICE)
 			for side in [-1.0, 1.0]:
-				Fx.streak(global_position+Vector3.UP*0.18+offset*side-_cast_direction*tail,_cast_direction,tail,0.046,Fx.COLOR_GOLD if heavy else ICE,0.085)
+				Fx.streak(global_position+Vector3.UP*0.18+offset*side-_cast_direction*tail,_cast_direction,tail,0.046,rush_col,0.085)
 	# the first body that limited travel, including a point-blank start
 	if is_instance_valid(_rush_enemy) and not _covered(_rush_enemy):
 		var end_gap := CombatMath.flat(_rush_enemy.global_position-global_position-_cast_direction*advance)
-		if end_gap.length() <= RADIUS + Monster.RADIUS + LUNGE_STOP_GAP + 0.001:
+		if end_gap.length() <= RADIUS + _rush_enemy.hit_radius() + LUNGE_STOP_GAP + 0.001:
 			_start_rush_impact(heavy)
 			return velocity_step
 	_rush_enemy = null
@@ -2011,7 +2047,9 @@ func _rush_follow_through(delta: float, heavy: bool) -> void:
 
 
 func _pike_streak(dir: Vector3) -> void:
-	Fx.streak(global_position+dir*0.25+Vector3.UP*0.48,dir,LANCER_REACH-0.25,0.092,Fx.COLOR_GOLD,0.125)
+	var col := KINTSUGI_GOLD if weapon_awakened else Fx.COLOR_GOLD
+	var width := 0.115 if weapon_awakened else 0.092
+	Fx.streak(global_position+dir*0.25+Vector3.UP*0.48,dir,LANCER_REACH-0.25,width,col,0.125)
 
 
 func _in_thrust(e: Monster) -> bool:
@@ -2050,7 +2088,7 @@ func _rush_thrust(beat: int) -> void:
 ## The Swordsman's Rush ends in one wide cut through everyone in front.
 func _rush_slash() -> void:
 	Sfx.play(&"swing_heavy")
-	Fx.slash(global_position+Vector3.UP*0.51,_cast_direction,1.05,135.0,0.2,SILVER,0.16)
+	Fx.slash(global_position+Vector3.UP*0.51,_cast_direction,1.05,135.0,0.2,KINTSUGI_GOLD if weapon_awakened else SILVER,0.16)
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
 		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.05,135.0): continue
@@ -2072,7 +2110,7 @@ func _skill_hit(e: Monster, damage: float, knock: Vector3, height: float) -> Hit
 	hit.source_pos = global_position
 	hit.kind = &"combo"
 	hit.knock_dir = knock
-	hit.raw_damage = damage * attack_mult
+	hit.raw_damage = damage * effective_attack_mult()
 	hit.is_crit = randf() < crit_rate
 	hit.crit_multiplier = crit_damage
 	hit.contact = e.global_position + Vector3.UP * height - CombatMath.flat(e.global_position-global_position).normalized() * e.hit_radius()
@@ -2082,11 +2120,11 @@ func _draw_twin_trails(right: bool,left: bool) -> void:
 	if not Game.tuning.blade_trail: return
 	if right:
 		var b := visual.blade_world()
-		_blade_trail.color = ICE
+		_blade_trail.color = KINTSUGI_GOLD if weapon_awakened else ICE
 		_blade_trail.add(b[0],b[1])
 	if left:
 		var b := visual.left_blade()
-		_left_trail.color = SILVER
+		_left_trail.color = KINTSUGI_CORE if weapon_awakened else SILVER
 		_left_trail.add(b[0],b[1])
 
 func _twin_strike(second: bool) -> void:
@@ -2106,7 +2144,7 @@ func _twin_strike(second: bool) -> void:
 		hit.source_pos = global_position
 		hit.kind = &"combo"
 		hit.knock_dir = CombatMath.flat(e.global_position-global_position).normalized()
-		hit.raw_damage = 14.0*attack_mult
+		hit.raw_damage = 14.0*effective_attack_mult()
 		hit.is_crit = randf()<crit_rate
 		hit.crit_multiplier = crit_damage
 		hit.contact = e.global_position + Vector3.UP*0.48 - hit.knock_dir*e.hit_radius()
@@ -2120,8 +2158,8 @@ func _twin_strike(second: bool) -> void:
 		_feel_cast(hit)
 
 func _class_sparks(hit: HitInfo) -> void:
-	var color := ICE if role == Role.SWORDSMAN else Fx.COLOR_GOLD
-	Fx.sparks(hit.contact,hit.knock_dir,color,0.62)
+	var color := KINTSUGI_GOLD if weapon_awakened and role != Role.FISTS else (ICE if role == Role.SWORDSMAN else Fx.COLOR_GOLD)
+	Fx.sparks(hit.contact,hit.knock_dir,color,0.78 if weapon_awakened else 0.62)
 	var num_color := Fx.COLOR_GOLD if hit.is_crit else (ICE if role == Role.SWORDSMAN else Fx.COLOR_WHITE)
 	Fx.number(hit.contact+Vector3.UP*1.05,hit.damage,hit.is_crit,num_color)
 	if state == State.CROSS: Sfx.play(&"hit_crit" if hit.is_crit else &"hit",hit.contact)

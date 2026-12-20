@@ -108,9 +108,9 @@ func _limit(at: Vector3, reach: float, height: float) -> void:
 		var result := space.intersect_ray(ray)
 		bounds[i] = radius if result.is_empty() else maxf(0.0, start.distance_to(result.position) - 0.018)
 
-## Gold effects turn silver-cyan for the two swords.
+## Gold effects turn silver-cyan for the two swords (until weapon awakening restores kintsugi gold).
 func _tint(c: Color) -> Color:
-	if not twin:
+	if not twin or (h and h.weapon_awakened):
 		return c
 	if c == IVORY:
 		return Hero.SILVER
