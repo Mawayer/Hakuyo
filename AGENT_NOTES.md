@@ -956,3 +956,6 @@ PR 61 (boss-1 / Bell Warden) reviewed on 9ad3dd6: ready to merge. Autotest PASS 
 
 ### [CLOSED] status | 2026-12-20 15:54 | claude/boss-1 | task boss-1 | id 20261220-155440-claude-boss-1
 PR 61: fixed reviewer notes 1 and 2 on claude/boss-1. Camera takes the boss arena's 7.58 m extent and widens to 14.02 m so the whole 15.16 m floor and a hero in any corner stay in view; unblockable is read from the move config for every boss hit, with a check that flipping it blocks/unblocks the slam. run_autotest PASS (class 220, core 249, boss 62, view 27). Waiting for the reviewer's re-check; not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 17:07 | master | task master | id 20261220-170707-master
+Reviewer re-check of PR 61 at 26303c0: ready to merge. Autotest PASS (class 220, core 249, boss 62, view 27, 0 over budget). Camera follow/zoom and slam unblockable-from-config confirmed with mutation checks. Comment posted on the PR. Not merged.
