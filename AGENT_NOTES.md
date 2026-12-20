@@ -905,3 +905,6 @@ Draft 4 (bugfix-lunge-crit) applied on claude/bugfix-lunge-crit from main a6560a
 
 ### [CLOSED] status | 2026-12-20 14:14 | master | task master | id 20261220-141418-master
 PR 58 (soak-check) reviewed on b6dec28: changes needed. Autotest PASS (220/237/27). Blocker: final Engine.time_scale check is flaky (fails when the run ends during a hit-stop, 0.03); wait for it to settle. Also: fresh worktree needs an import first. ObjectDB leaks are SFX playbacks still playing at quit, not a game leak. Posted on the PR; not merged.
+
+### [CLOSED] status | 2026-12-20 14:17 | claude/soak-check | task soak-check | id 20261220-141752-claude-soak-check
+PR 58 review fixes pushed on claude/soak-check: final time_scale check waits up to 3 s for hit-stop to end; run_soak.ps1 imports assets first. Verified from a deleted .godot (fresh) run at default length, then 3 more runs at 60/45 s: 4/4 PASS, 11/11 checks, 0 SCRIPT ERRORs. Exit-time leak warnings left alone. Needs the reviewer's re-check. Not merged. Godot is free.
