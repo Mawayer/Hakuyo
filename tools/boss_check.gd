@@ -81,7 +81,7 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 	for move_id: StringName in BossScript.MOVE_IDS:
 		var m: Dictionary = boss.move_config(move_id)
 		# Place hero safely outside reach (far corner opposite boss & West Bell)
-		boss.global_position = Vector3(0.0, 0.0, -2.4)
+		boss.global_position = Vector3(0.0, 0.0, 0.2)
 		boss.facing_yaw = PI
 		boss.rotation.y = PI
 		boss.reset_physics_interpolation()
@@ -167,7 +167,7 @@ func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
 		_check(absf(float(c.get("impact", -1.0)) - float(m.get("windup", -2.0))) <= 0.001,
 				"%s clip impact %.3f s is the move's wind-up %.3f s" % [move_id, float(c.get("impact", -1.0)), float(m.get("windup", -2.0))])
 
-		boss.global_position = Vector3(0.0, 0.0, -2.4)
+		boss.global_position = Vector3(0.0, 0.0, 0.2)
 		boss.facing_yaw = PI
 		boss.rotation.y = PI
 		boss.reset_physics_interpolation()
@@ -213,7 +213,7 @@ func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
 	boss._move_cds.clear()
 	boss._ring_gap_t = 0.0
 	boss._echo_pending = false
-	hero.global_position = Vector3(0.0, 0.0, 6.93)
+	hero.global_position = Vector3(0.0, 0.0, 7.2)
 	hero.reset_physics_interpolation()
 	await _ticks(10)
 
@@ -611,7 +611,7 @@ func _camera_framing_tests(hero: Hero) -> void:
 			"Boss camera zoomed in: hero in the far corner stays on screen (%s of %s)" % [str(hp_screen), str(vp)])
 	rig.zoom_target = rig.widest_size()
 	rig.zoom_size = rig.zoom_target
-	hero.global_position = Vector3(0.0, 0.0, 6.93)
+	hero.global_position = Vector3(0.0, 0.0, 7.2)
 	hero.reset_physics_interpolation()
 	await _ticks(2)
 
