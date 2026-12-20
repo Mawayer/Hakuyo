@@ -152,6 +152,62 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 	hero._land_hit(monster, 0, monster.global_position)
 	_check(is_equal_approx(hp1 - monster.hp, 1.0), "a monster with 100 DEF still loses 1 HP (%.2f)" % (hp1 - monster.hp))
 
+	# --- Bug B: multi-target mixed crit (1st enemy normal, 2nd enemy crit) keeps per-enemy colour, crit sound, zoom punch and hit-stop
+	var saved_combo_hs: PackedFloat32Array = t.combo_hitstop.duplicate()
+	var saved_sword_hs: PackedFloat32Array = t.sword_hitstop.duplicate()
+	t.combo_hitstop = PackedFloat32Array([0.05, 0.06, 0.09])
+	t.sword_hitstop = PackedFloat32Array([0.05, 0.06, 0.09])
+	var m2 := load("res://scenes/monster.tscn").instantiate() as Monster
+	monster.get_parent().add_child(m2)
+	m2.passive = true
+	await _ticks(2)
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	var crit_stream: AudioStream = Sfx._streams.get("hit_crit")
+	for role_id: int in [Hero.Role.FISTS, Hero.Role.LANCER, Hero.Role.SWORDSMAN]:
+		var cname: String = ["", "Wanderer", "Guardian", "Duelist"][role_id]
+		_use(hero, role_id)
+		await _place(hero, monster)
+		hero.global_position = Vector3.ZERO
+		hero.facing_yaw = 0.0
+		hero.rotation.y = 0.0
+		monster.global_position = Vector3(-0.25, 0.0, -0.80)
+		m2.global_position = Vector3(0.25, 0.0, -0.85)
+		monster.max_hp = 500.0; monster.hp = 500.0; monster._spawn_immune = 0.0; monster.defense = 1.0
+		m2.max_hp = 500.0; m2.hp = 500.0; m2._spawn_immune = 0.0; m2.defense = 1.0
+		for l: Label3D in Fx._numbers:
+			l.visible = false
+		for p: AudioStreamPlayer in Sfx._players:
+			p.stop()
+			p.stream = null
+		TimeManager.clear_all()
+		rig._punch = 0.0
+		hero._felt = false
+		hero._stopped = false
+		if "_crit_sfx" in hero:
+			hero.set("_crit_sfx", false)
+		hero.crit_rate = 0.0
+		hero._land_hit(monster, 0, monster.global_position + Vector3(0, 0.5, 0))
+		hero.crit_rate = 1.0
+		hero._land_hit(m2, 0, m2.global_position + Vector3(0, 0.5, 0))
+		var lbl_norm := _popup("%d" % roundi(monster.last_hit_taken.final))
+		var lbl_crit := _popup("%d!" % roundi(m2.last_hit_taken.final))
+		var norm_not_gold := lbl_norm != null and not Color(lbl_norm.modulate, 1.0).is_equal_approx(Fx.COLOR_GOLD)
+		var crit_is_gold := lbl_crit != null and Color(lbl_crit.modulate, 1.0).is_equal_approx(Fx.COLOR_GOLD)
+		var played_crit := false
+		for p: AudioStreamPlayer in Sfx._players:
+			if p.stream == crit_stream:
+				played_crit = true
+				break
+		_check(norm_not_gold and crit_is_gold,
+				"%s basic hit (2-target mixed crit): normal popup is not gold (%s) and 2nd-enemy crit popup is gold (%s)" % [
+					cname, str(lbl_norm.modulate) if lbl_norm else "missing", str(lbl_crit.modulate) if lbl_crit else "missing"])
+		_check(played_crit and rig._punch >= 0.014 and TimeManager.is_active(&"hitstop"),
+				"%s basic hit (2nd-enemy crit): plays hit_crit=%s, zoom_punch=%.3f (>=0.014), hitstop=%s" % [
+					cname, str(played_crit), rig._punch, str(TimeManager.is_active(&"hitstop"))])
+	m2.free()
+	t.combo_hitstop = saved_combo_hs
+	t.sword_hitstop = saved_sword_hs
+
 	hero.load_combat_stats()
 	monster.load_combat_stats()
 	hero._iframes = 0.0
@@ -416,6 +472,55 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 	Input.action_release(&"block")
 	monster.attack_landed.disconnect(cb)
 	_check(results.has(&"blocked"), "holding block stops the real attack %s (hp %.0f, monster went %s)" % [results, hero.hp, mstates.keys()])
+	# --- Bug A: monster lunging at a standing guarding Guardian stops in front of the guard (no ~40 deg side slide, no hero drift)
+	await _seconds(0.8)
+	await _place(hero, monster, cam)
+	monster.passive = true
+	monster.global_position = Vector3(0.0, 0.0, -2.2)
+	monster.facing_yaw = PI
+	monster.rotation.y = PI
+	monster._move_vel = Vector3.ZERO
+	monster._knock = Vector3.ZERO
+	monster._attack_cd = 0.0
+	monster.reset_physics_interpolation()
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	hero.aim_override_on = true
+	hero.aim_override = Vector3(0.0, 0.0, -2.2)
+	hero.hp = hero.max_hp
+	hero.guard_meter = hero.guard_max
+	hero._iframes = 0.0
+	hero.reset_physics_interpolation()
+	await _ticks(2)
+	var hero_start := hero.global_position
+	var init_line := CombatMath.flat(monster.global_position - hero_start).normalized()
+	monster.passive = false
+	monster._set_state(Monster.State.CHASE)
+	var g_results: Array[StringName] = []
+	var g_cb := func(r: StringName) -> void: g_results.append(r)
+	monster.attack_landed.connect(g_cb)
+	Input.action_press(&"block")
+	var min_dist := 99.0
+	var peak_ang := 0.0
+	for k in 4 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+		if monster.state == Monster.State.ATTACK:
+			var rel := CombatMath.flat(monster.global_position - hero.global_position)
+			min_dist = minf(min_dist, rel.length())
+			if rel.length() > 0.01:
+				peak_ang = maxf(peak_ang, absf(rad_to_deg(init_line.signed_angle_to(rel.normalized(), Vector3.UP))))
+		if monster.state == Monster.State.RECOVERY:
+			break
+	Input.action_release(&"block")
+	monster.attack_landed.disconnect(g_cb)
+	var end_rel := CombatMath.flat(monster.global_position - hero.global_position)
+	var end_ang := absf(rad_to_deg(init_line.signed_angle_to(end_rel.normalized(), Vector3.UP))) if end_rel.length() > 0.01 else 0.0
+	var hero_drift := CombatMath.flat(hero.global_position - hero_start).length()
+	_check(g_results.has(&"blocked") and hero.hp == hero.max_hp and peak_ang < 20.0 and end_ang < 20.0
+			and min_dist >= Hero.RADIUS + Monster.RADIUS - 0.02 and end_rel.length() <= 1.05 and hero_drift < 0.03,
+			"Guardian Guard vs Monster lunge: blocked=%s peak_angle=%.1f deg end_angle=%.1f deg (<20), min_dist=%.3f m (>=0.66) end_dist=%.3f m (<=1.05), hero_drift=%.3f m (<0.03)" % [
+				str(g_results), peak_ang, end_ang, min_dist, end_rel.length(), hero_drift])
 	monster.passive = true
 	await _seconds(1.2)
 

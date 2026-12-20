@@ -437,8 +437,14 @@ func _tick_attack(delta: float) -> Vector3:
 	var lunge := Vector3.ZERO
 	if _lunge_left > 0.0:
 		var frac := minf(delta, _lunge_left) / maxf(delta, 0.0001)
-		lunge = _attack_dir * (t.monster_lunge_distance / maxf(t.monster_lunge_time, 0.01)) * frac
-		_lunge_left -= delta
+		var speed := (t.monster_lunge_distance / maxf(t.monster_lunge_time, 0.01)) * frac
+		var want := speed * delta
+		var room := _lunge_room(want)
+		if room < want - 0.0001:
+			_lunge_left = 0.0
+		else:
+			_lunge_left -= delta
+		lunge = _attack_dir * (room / maxf(delta, 0.0001))
 	var active := _hand_active()
 	_sweep_hand(active)
 	if active and _tele_flash <= 0.0 and telegraph.visible:
@@ -450,6 +456,23 @@ func _tick_attack(delta: float) -> Vector3:
 	if state_time >= t.monster_attack_duration:
 		_set_state(State.RECOVERY)
 	return lunge
+
+
+## How far (m) the lunge may still go this tick before the monster would push into a standing
+## hero's body capsule (mirrors Hero._lunge_room; ignores a dead, dashing or non-solid hero).
+func _lunge_room(want: float) -> float:
+	var h := _hero_ref()
+	if h == null or h.state == Hero.State.DEAD or h.state == Hero.State.DASH or not h.solid_body:
+		return want
+	var stop := Hero.RADIUS + RADIUS + 0.02
+	var d := CombatMath.flat(h.global_position - global_position)
+	var along := d.dot(_attack_dir)
+	if along <= 0.0:
+		return want
+	var side_sq := d.length_squared() - along * along
+	if side_sq >= stop * stop:
+		return want
+	return minf(want, maxf(along - sqrt(stop * stop - side_sq), 0.0))
 
 
 ## True while the hand is inside the attack clip's measured hit window.
@@ -541,6 +564,7 @@ func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
 		last_hit_dealt = hit.snapshot()
 	attack_landed.emit(result)
 	if result == &"blocked":
+		_lunge_left = 0.0
 		_knock = -_attack_dir * 2.0
 
 
