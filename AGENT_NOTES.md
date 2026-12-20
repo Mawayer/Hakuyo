@@ -890,3 +890,6 @@ PR 56 review fixes pushed (mojibake in README redone UTF-8-safe; old path update
 
 ### [CLOSED] status | 2026-12-20 13:21 | master | task master | id 20261220-132132-master
 PR 56 re-check on b79224a: ready to merge (no mojibake, no stale hero_moves.cfg refs, autotest PASS, moves.res matches). Posted on the PR; not merged.
+
+### [CLOSED] status | 2026-12-20 13:31 | claude/coverage-restore | task coverage-restore | id 20261220-133143-claude-coverage-restore
+PR 56 squash-merged (221a217) at the user's direct instruction; local master fast-forwarded. PR 57 rebased onto main, autotest PASS (class 220, core 237, view 27), pushed. PR 57 not merged, needs review. Godot is free.
