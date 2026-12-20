@@ -64,7 +64,7 @@ git rebase origin/main
 .\tools\run_autotest.ps1
 ```
 
-After a small change, `.\tools\quick_check.ps1` is enough: headless (no window, the mouse is never touched), about 30 seconds: model budget, `moves.res` against `hero_moves.cfg`, the class checks and the core checks. Run the full `run_autotest.ps1` before a PR and after a rebase.
+After a small change, `.\tools\quick_check.ps1` is enough: headless (no window, the mouse is never touched), about 30 seconds: model budget, `moves.res` against `config/hero_moves/*.cfg`, the class checks and the core checks. Run the full `run_autotest.ps1` before a PR and after a rebase.
 
 **One Godot at a time.** `run_autotest.ps1`, `quick_check.ps1` and the `.bat` files take one shared lock (`Hakuyo-wt\.godot.lock`) and wait while another run, or any Godot started another way, is up (20 minutes, or `$env:HAKUYO_GODOT_WAIT` seconds). For any other direct run use the wrapper, quoting Godot's `--`:
 
@@ -153,7 +153,7 @@ git push -u origin antigravity/wave1
 - **Roles:** Claude runs the team and owns mechanics and functionality; Neon (Antigravity) is the critic, tester and QA; Astra (ChatGPT) is the animator and asset creator (and can make maps). Full text: `AGENTS.md`.
 - Astra's tasks are briefs in `AstraInbox/NN-name.md`; each lists the paths to read on GitHub (`Mawayer/Hakuyo`, `main`). Flow: `AstraInbox/README.md`.
 - Astra writes only to `C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\NN-name\`. It never runs git or opens PRs. A Claude Code session commits what it uses.
-- To apply one: `.\tools\new_task.ps1 -Agent claude -Task <name>`, **copy** the accepted parts into the real files (for hero moves: `config/hero_moves.cfg`, then `run_game.bat -- --bake-moves` and `--measure-hits`), run `.\tools\run_autotest.ps1` (one Godot at a time), open a PR. Another session reviews.
+- To apply one: `.\tools\new_task.ps1 -Agent claude -Task <name>`, **copy** the accepted parts into the real files (for hero moves: `config/hero_moves/*.cfg`, then `run_game.bat -- --bake-moves` and `--measure-hits`), run `.\tools\run_autotest.ps1` (one Godot at a time), open a PR. Another session reviews.
 - A rejected or ugly result becomes a follow-up brief naming what to change. Never edit the deliverable by hand.
 
 ## Deliverables lifecycle: the local folder holds only what awaits a decision
@@ -173,5 +173,5 @@ So `Deliverables/` should hold only work still waiting for a decision. Nothing i
 ## Optional: protect `main` on GitHub
 
 Not available right now: the repo is private on GitHub Free, and GitHub turns on branch protection and rulesets for private repos only with GitHub Pro (or a public repo). Until then, "never push to `main`" is a rule the agents follow, not something GitHub enforces.
-With Pro, do this in the repo's **Settings → Branches → Add rule** for `main`: turn on "Require a pull request before merging" and block force pushes and deletions.
+With Pro, do this in the repo's **Settings â†’ Branches â†’ Add rule** for `main`: turn on "Require a pull request before merging" and block force pushes and deletions.
 GitHub does not let you approve your own PR, so leave "Required approvals" at 0. The review is the reviewer session's report.

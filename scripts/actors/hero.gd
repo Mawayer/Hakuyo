@@ -1519,7 +1519,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 		state = State.HURT
 		state_time = 0.0
 		combo_index = 0
-		# hurt keeps the combat idle's arms (hero_moves.cfg clip_hurt); a little more blend
+		# hurt keeps the combat idle's arms (config/hero_moves/*.cfg clip_hurt); a little more blend
 		# than 0.04 for a hit taken mid-swing (the arm comes back from the cut)
 		visual.play(&"hurt", visual.speed_to_fit(&"hurt", _hurt_time), -1.0, 0.07)
 	return &"hit"

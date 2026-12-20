@@ -3,7 +3,7 @@
   Run the tests in the worktree this script lives in. Exit code 0 = all checks passed.
 
   -Quick: headless only (no window, the mouse is never touched), well under 2 minutes: the model
-  budget, moves.res against hero_moves.cfg, the class checks and the core checks. Run it after
+  budget, moves.res against config/hero_moves/*.cfg, the class checks and the core checks. Run it after
   every change. Without it, the windowed --view-check runs too: run that before a merge.
 
   Godot is found from $env:GODOT_PATH, then the path the .bat files use, then "godot" on PATH.
