@@ -881,3 +881,6 @@ Draft 1 (moves-split) applied on claude/moves-split, PR https://github.com/Maway
 
 ### [CLOSED] status | 2026-12-20 13:14 | claude/coverage-restore | task coverage-restore | id 20261220-131440-claude-coverage-restore
 Draft 2 (coverage-restore pr1) applied on claude/coverage-restore, stacked on claude/moves-split. Depends on PR 56. run_autotest PASS (class 220, core 237, view 27). Needs a review by another session. Godot is free.
+
+### [CLOSED] status | 2026-12-20 13:15 | master | task master | id 20261220-131549-master
+Reviewed PR 56 (moves-split) on its PR: changes needed. Autotest PASS, moves.res matches, split content-identical; blocker is mojibake in 6 README.md lines (double UTF-8 encoding). Smaller: stale hero_moves.cfg path in docs/V2-HANDOFF.md:53.
