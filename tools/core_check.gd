@@ -37,6 +37,7 @@ func _run() -> void:
 	await _damage_tests(hero, rig.camera)
 	await _guard_tests(hero, rig.camera)
 	await _ai_tests(hero, rig.camera)
+	await _stance_tests(hero, rig.camera)
 	await _swipe_tests(hero, rig.camera)
 	await _death_tests(hero)
 	await _body_tests(hero)
@@ -199,6 +200,7 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 			and is_equal_approx(hero.guard_meter, hero.guard_max - 9.0),
 			"a blocked swipe: 14 - 5 DEF = 9 off the meter, HP 0 (meter %.1f, hp %.1f)" % [hero.guard_meter, hero.hp])
 	_check(_popup("Blocked") != null, "a blocked hit pops \"Blocked\"")
+	_check(is_equal_approx(Engine.time_scale, 1.0), "Guardian Guard: plain block keeps time_scale at 1.0 (got %.2f)" % Engine.time_scale)
 	await _ticks(3)
 	_check(hud != null and is_equal_approx(hud._guard_bar.value, hero.guard_meter / hero.guard_max),
 			"the HUD guard bar follows the meter")
@@ -320,6 +322,29 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	r = hero.receive_hit(_monster_hit(monster, hero, true))
 	_check(r == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0), "with the meter empty a hit goes to HP (%s, %.0f)" % [r, hero.hp])
 
+	# --- Item 5: plain unblocked hit enters HURT (Guardian hit from behind, Wanderer in MOVE + hurt i-frames)
+	await _place(hero, monster, cam)
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	Input.action_press(&"block")
+	await _ticks(3)
+	hero.facing_yaw = PI  # face away from the monster
+	await _ticks(2)
+	var r_back := hero.receive_hit(_monster_hit(monster, hero))
+	_check(r_back == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0) and hero.state == Hero.State.HURT,
+			"Guardian Guard: unblocked hit from behind enters HURT and deals 5 HP (res=%s state=%s hp=%.1f)" % [r_back, Hero.State.keys()[hero.state], hero.hp])
+	Input.action_release(&"block")
+	_use(hero, Hero.Role.FISTS)
+	await _place(hero, monster, cam)
+	hero.hp = hero.max_hp
+	hero._iframes = 0.0
+	var r_plain := hero.receive_hit(_monster_hit(monster, hero))
+	_check(r_plain == &"hit" and hero.state == Hero.State.HURT,
+			"Wanderer MOVE: plain unblocked hit enters HURT (res=%s state=%s)" % [r_plain, Hero.State.keys()[hero.state]])
+	var r_if := hero.receive_hit(_monster_hit(monster, hero))
+	_check(r_if == &"evaded", "Wanderer HURT: post-hit i-frames evade immediate follow-up hit (res=%s)" % r_if)
+	_use(hero, Hero.Role.LANCER)
+
 	# --- a monster's crit on the hero has its own colour; the hero's stays gold
 	await _place(hero, monster, cam)
 	hero._iframes = 0.0
@@ -393,6 +418,64 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(results.has(&"blocked"), "holding block stops the real attack %s (hp %.0f, monster went %s)" % [results, hero.hp, mstates.keys()])
 	monster.passive = true
 	await _seconds(1.2)
+
+
+## Combat stance triggers and auto-sheathing: Guardian empty thrust draws and stows pike,
+## monster wind-up draws Guardian pike, Wanderer hit starts stance without drawing a weapon.
+func _stance_tests(hero: Hero, cam: Camera3D) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var t := Game.tuning
+	var saved_stance := t.combat_stance_time
+	t.combat_stance_time = 0.6
+	_use(hero, Hero.Role.LANCER)
+	await _place(hero, monster, cam)
+	monster.passive = true
+	monster.global_position = Vector3(3.5, 0, 3.5)
+	monster.reset_physics_interpolation()
+	hero.combat_time = 0.0
+	hero.visual.set_combat_idle(false, true)
+	hero.visual.set_weapon_drawn(false)
+	await _ticks(3)
+	_check(not hero.visual.weapon_drawn, "Guardian calm: pike starts stowed on the back (drawn=%s)" % hero.visual.weapon_drawn)
+	await _tap(&"attack")
+	await _ticks(2)
+	_check(hero.in_combat() and hero.visual.weapon_drawn,
+			"Guardian Thrust: empty attack draws pike and starts combat stance (in_combat=%s drawn=%s)" % [hero.in_combat(), hero.visual.weapon_drawn])
+	for k in int(1.5 * Engine.physics_ticks_per_second):
+		if hero.state == Hero.State.MOVE:
+			break
+		await get_tree().physics_frame
+	await _seconds(1.0)
+	_check(not hero.in_combat() and hero.visual.idle_mix() < 0.05 and not hero.visual.weapon_drawn,
+			"Guardian combat stance: auto-sheathes pike when stance ends (in_combat=%s mix=%.2f drawn=%s)" % [hero.in_combat(), hero.visual.idle_mix(), hero.visual.weapon_drawn])
+	# Monster wind-up at the Guardian draws the pike
+	await _place(hero, monster, cam)
+	hero.combat_time = 0.0
+	hero.visual.set_combat_idle(false, true)
+	hero.visual.set_weapon_drawn(false)
+	monster.passive = false
+	monster._attack_cd = 0.0
+	monster.global_position = Vector3(0, 0, 0.2)
+	monster.reset_physics_interpolation()
+	var wound := false
+	for k in int(1.5 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		if monster.state == Monster.State.WINDUP:
+			wound = true
+			break
+	_check(wound and hero.in_combat() and hero.visual.weapon_drawn,
+			"Guardian combat stance: monster wind-up draws pike (windup=%s in_combat=%s drawn=%s)" % [wound, hero.in_combat(), hero.visual.weapon_drawn])
+	monster.passive = true
+	monster._set_state(Monster.State.IDLE)
+	# Wanderer hit enters combat stance without drawing a weapon
+	_use(hero, Hero.Role.FISTS)
+	await _place(hero, monster, cam)
+	hero.combat_time = 0.0
+	hero._iframes = 0.0
+	hero.receive_hit(_monster_hit(monster, hero))
+	_check(hero.in_combat() and not hero.visual.weapon_drawn,
+			"Wanderer combat stance: hit taken starts stance with no weapon drawn (in_combat=%s drawn=%s)" % [hero.in_combat(), hero.visual.weapon_drawn])
+	t.combat_stance_time = saved_stance
 
 
 ## The swipe's reach and arc: a hit in front, a miss out of reach, a dodge through it, and the
@@ -729,6 +812,30 @@ func _gait_tests(hero: Hero) -> void:
 	monster.passive = true
 	monster._attack_cd = 0.0
 	_check(ms < 0.5, "monster chase: planted foot moves %.2f m/s (no skating)" % ms)
+	# Item 7: standing IDLE (with look-around / breathing active) -> CHASE blends without a hand bone pop
+	if monster.visual.has_anims():
+		monster.passive = true
+		monster._set_state(Monster.State.IDLE)
+		monster._standing = false
+		monster.global_position = Vector3(-2.5, 0, -2.5)
+		monster.reset_physics_interpolation()
+		hero.global_position = Vector3(2.5, 0, 2.5)
+		hero.reset_physics_interpolation()
+		await _seconds(0.4)
+		var worst_jump := 0.0
+		var last_hand := monster.visual.bone_world("RightHand") - monster.global_position
+		monster.passive = false
+		monster._attack_cd = 99.0
+		monster._set_state(Monster.State.CHASE)
+		for k in 15:
+			await get_tree().physics_frame
+			var cur_hand := monster.visual.bone_world("RightHand") - monster.global_position
+			worst_jump = maxf(worst_jump, cur_hand.distance_to(last_hand))
+			last_hand = cur_hand
+		monster.passive = true
+		monster._attack_cd = 0.0
+		monster._set_state(Monster.State.IDLE)
+		_check(worst_jump < 0.05, "Monster IDLE -> CHASE: blends smoothly without hand pop (max %.3f m/tick)" % worst_jump)
 
 
 func _stance_speed(a: Node3D, secs: float) -> float:
@@ -1114,6 +1221,43 @@ func _attack_tests(hero: Hero) -> void:
 	await _ticks(2)
 	_check(hero.state == Hero.State.DASH, "a roll cancels the end of an attack (%s)" % Hero.State.keys()[hero.state])
 	await _seconds(t.dash_duration + 0.75)
+	# Req 3 pop/snap coverage: swing aimed behind turns smoothly without snapping in one tick
+	_use(hero, Hero.Role.LANCER)
+	await _place(hero, monster)
+	monster.global_position = Vector3(3, 0, 3)
+	monster.reset_physics_interpolation()
+	hero.facing_yaw = 0.0
+	hero.aim_override_on = true
+	hero.aim_override = hero.global_position + Vector3(0, 0, 3)  # behind hero
+	await _ticks(1)
+	hero.facing_yaw = 0.0
+	hero._start_attack(0)
+	var max_yaw_step := 0.0
+	var prev_yaw := hero.facing_yaw
+	for k in int(0.12 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		max_yaw_step = maxf(max_yaw_step, absf(angle_difference(prev_yaw, hero.facing_yaw)))
+		prev_yaw = hero.facing_yaw
+	var want_yaw := Hero.yaw_of(Vector3(0, 0, 1)) - hero._aim_off
+	var yaw_off := absf(angle_difference(hero.facing_yaw, want_yaw))
+	_check(rad_to_deg(max_yaw_step) < 25.0 and yaw_off < deg_to_rad(5.0),
+			"Guardian Thrust: swing aimed behind turns smoothly without snap (max %.1f deg/tick, off %.1f deg)" % [rad_to_deg(max_yaw_step), rad_to_deg(yaw_off)])
+	# Req 3 pop coverage: mid-swing Thrust -> Guard crossfade has no hips bone pop
+	await _place(hero, monster)
+	monster.global_position = Vector3(3, 0, 3)
+	monster.reset_physics_interpolation()
+	hero._start_attack(0)
+	await _seconds(hero.attack_times(0)[1] + 0.01)
+	var worst_hips := 0.0
+	var last_hips := hero.visual.bone_world("Hips") - hero.global_position
+	Input.action_press(&"block")
+	for k in 10:
+		await get_tree().physics_frame
+		var cur_hips := hero.visual.bone_world("Hips") - hero.global_position
+		worst_hips = maxf(worst_hips, cur_hips.distance_to(last_hips))
+		last_hips = cur_hips
+	Input.action_release(&"block")
+	_check(worst_hips < 0.05, "Guardian Thrust -> Guard: crossfade has no hips pop (max %.3f m/tick)" % worst_hips)
 
 
 ## The H panel, pause, the [ ] speed keys, and the guard bar only with a shield.
@@ -1155,6 +1299,61 @@ func _ui_tests(hero: Hero) -> void:
 		await _ticks(3)
 		_check(hud != null and hud._guard_bar.visible == (role == Hero.Role.LANCER),
 				"%s: the guard bar shows only with a shield" % Hero.Role.find_key(role))
+
+	# --- Item 3: Movement Lab (F1) checks
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	_use(hero, Hero.Role.FISTS)
+	var lab := get_tree().get_first_node_in_group("movement_lab")
+	_check(lab != null and not lab.visible, "Movement Lab (F1): exists and starts closed")
+	if lab:
+		var was_passive := monster.passive if monster else true
+		if monster:
+			monster.passive = false
+		_press_key(KEY_F1)
+		_check(lab.visible and hero.mouse_locked and (monster == null or monster.passive),
+				"Wanderer Movement Lab (F1): open shows panel, locks mouse, pauses monster (visible=%s locked=%s passive=%s)" % [
+					lab.visible, hero.mouse_locked, monster.passive if monster else true])
+		var missing_props := PackedStringArray()
+		for group in [lab.SLIDERS, lab.PICKERS, lab.COMBAT_SLIDERS]:
+			for row in group:
+				if Game.tuning.get(row[0]) == null:
+					missing_props.append(String(row[0]))
+		_check(missing_props.is_empty(), "Movement Lab (F1): every slider/picker property exists on Game.tuning (missing=%s)" % [missing_props])
+		var txt: String = lab.values_text()
+		var want_keys := ["move_speed = %.2f" % Game.tuning.move_speed, "jog_blend", "hero_dash_clip",
+				"attack_speed_sword", "attack_speed_unarmed", "combat_stance_time"]
+		var missing_txt := PackedStringArray()
+		for k in want_keys:
+			if not txt.contains(k):
+				missing_txt.append(k)
+		_check(missing_txt.is_empty(), "Movement Lab (F1): values_text includes all live fields (missing=%s)" % [missing_txt])
+		var dash_ob: OptionButton = lab._pickers.get("hero_dash_clip")
+		var saved_dash := Game.tuning.hero_dash_clip
+		var dash_a_idx := -1
+		var saved_idx := -1
+		if dash_ob:
+			for i in dash_ob.item_count:
+				if dash_ob.get_item_text(i) == "dash_a":
+					dash_a_idx = i
+				if dash_ob.get_item_text(i) == saved_dash:
+					saved_idx = i
+		if dash_ob and dash_a_idx >= 0:
+			dash_ob.select(dash_a_idx)
+			dash_ob.item_selected.emit(dash_a_idx)
+			_check(Game.tuning.hero_dash_clip == "dash_a" and String(hero.visual.clip(&"dash").clip) == "dash_a",
+					"Wanderer Movement Lab (F1): hero_dash_clip picker applies dash_a (tuning=%s clip=%s)" % [
+						Game.tuning.hero_dash_clip, String(hero.visual.clip(&"dash").clip)])
+			if saved_idx >= 0:
+				dash_ob.select(saved_idx)
+				dash_ob.item_selected.emit(saved_idx)
+		else:
+			_check(false, "Wanderer Movement Lab (F1): hero_dash_clip picker has dash_a option")
+		_press_key(KEY_F1)
+		_check(not lab.visible and not hero.mouse_locked and (monster == null or not monster.passive),
+				"Wanderer Movement Lab (F1): close hides panel and restores mouse/monster (visible=%s locked=%s passive=%s)" % [
+					lab.visible, hero.mouse_locked, monster.passive if monster else false])
+		if monster:
+			monster.passive = was_passive
 
 
 ## The Lancer or Fists hero 1.3 m from the arena's monster, both fresh, aiming at it.

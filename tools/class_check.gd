@@ -148,6 +148,7 @@ func _run() -> void:
 	var v := h.visual
 	_assert(v.twin_holder.visible and is_equal_approx(v.twin_holder.scale.x / v.full_scale.x, 0.8) and is_equal_approx(v.weapon_holder.scale.x / v.full_scale.x, 0.8), "80 percent dual blades")
 	await _basic_checks()
+	await _basic_boundary_checks()
 	await _roll_checks()
 	await _lancer_checks()
 	await _sword_checks()
@@ -214,6 +215,58 @@ func _basic_checks() -> void:
 		_assert(h.combo_index == i, "buffer links to twin cut " + str(i + 1))
 	await _ticks(58)
 	_assert(h._combo_rest > 0 and samples == {0:4}, "4 impacts and finisher pause " + str(samples))
+
+## Tight basic-attack boundary checks for all three classes: just inside reach hits,
+## just past reach misses, outside the class arc misses, and close behind misses;
+## plus an arc-width contrast proving Duelist (150 deg) hits where Guardian (70 deg) misses.
+func _basic_boundary_checks() -> void:
+	var mon_r := foes[0].hit_radius()
+	var specs := [
+		[1, "Wanderer", "Fist Combo", false, false],
+		[2, "Guardian", "Thrust", true, true],
+		[3, "Duelist", "Blade Combo", true, false],
+	]
+	for spec: Array in specs:
+		var cls: int = spec[0]
+		var who: String = spec[1]
+		var move: String = spec[2]
+		await _place(spec[3], spec[4], [])
+		var clip_name := h.combo_entries()[0]
+		var c := h.visual.clip(StringName(clip_name))
+		var reach := float(c.get("reach", 0.8)) + (0.05 if h.is_sword() else 0.09) + (float(h.flow.fist_reach) if cls == 1 else 0.0)
+		var lunge := h._arr(&"lunge_distance", 0)
+		var d_in := reach + lunge + mon_r - 0.14
+		var d_out := reach + lunge + mon_r + 0.18
+		var half_arc := h.attack_arc() * 0.5
+		var side_deg := half_arc + 35.0  # past half_arc + atan2(mon_r=0.34, 0.75) (~24.4 deg)
+		var side_rad := deg_to_rad(side_deg)
+		var side_pos := Vector3(sin(side_rad) * 0.75, 0.0, -lunge - cos(side_rad) * 0.75)
+		await _place(spec[3], spec[4], [
+			Vector3(0.0, 0.0, -d_in),     # 0: just inside reach -> hit
+			Vector3(0.0, 0.0, -d_out),    # 1: just past reach -> miss
+			side_pos,                     # 2: outside class arc at 0.75 m -> miss
+			Vector3(0.0, 0.0, 0.55),      # 3: close behind -> miss
+		])
+		h._start_attack(0)
+		await _ticks(90)
+		_assert(samples.get(0, 0) == 1, "%s %s: hits foe inside reach %.2f m (samples=%s)" % [who, move, d_in, str(samples)])
+		_assert(not samples.has(1), "%s %s: misses foe past reach %.2f m (samples=%s)" % [who, move, d_out, str(samples)])
+		_assert(not samples.has(2), "%s %s: misses foe outside %.0f deg arc at %.0f deg (samples=%s)" % [who, move, h.attack_arc(), side_deg, str(samples)])
+		_assert(not samples.has(3), "%s %s: misses foe 0.55 m behind hero (samples=%s)" % [who, move, str(samples)])
+	# Arc-width contrast at 68 deg off forward (0.75 m from post-lunge): inside Duelist 150 deg, outside Guardian 70 deg.
+	var contrast_rad := deg_to_rad(68.0)
+	await _place(true, false, [])
+	var duel_lunge := h._arr(&"lunge_distance", 0)
+	await _place(true, false, [Vector3(sin(contrast_rad) * 0.75, 0.0, -duel_lunge - cos(contrast_rad) * 0.75)])
+	h._start_attack(0)
+	await _ticks(90)
+	_assert(samples == {0: 1}, "Duelist Blade Combo (150 deg arc): hits foe at 68 deg off-axis (samples=%s)" % str(samples))
+	await _place(true, true, [])
+	var guard_lunge := h._arr(&"lunge_distance", 0)
+	await _place(true, true, [Vector3(sin(contrast_rad) * 0.75, 0.0, -guard_lunge - cos(contrast_rad) * 0.75)])
+	h._start_attack(0)
+	await _ticks(90)
+	_assert(samples.is_empty(), "Guardian Thrust (70 deg arc): misses foe at 68 deg off-axis (samples=%s)" % str(samples))
 
 func _roll_checks() -> void:
 	# fists: one charge, 4.5 s, 1.5 m in 0.40 s, through an enemy, never on a held key
@@ -629,7 +682,12 @@ func _playtest_checks() -> void:
 	await _place(true, true, [Vector3(0,0,-1.1)])
 	Input.action_press("block")
 	await _ticks(20)
-	_assert(_hit(foes[0]) == &"blocked" and h.combo_q_ready(), "a block arms the combo speed")
+	var block_res := _hit(foes[0])
+	var block_ts0 := Engine.time_scale
+	await _ticks(1)
+	var block_ts1 := Engine.time_scale
+	_assert(block_res == &"blocked" and h.combo_q_ready(), "a block arms the combo speed")
+	_assert(is_equal_approx(block_ts0, 1.0) and is_equal_approx(block_ts1, 1.0), "Guardian Guard: plain block keeps time_scale at 1.0 (got %.2f then %.2f)" % [block_ts0, block_ts1])
 	await _tap("crescent")
 	_assert(h.state == Hero.State.COUNTER and absf(h._q_rate - 1.0) < 0.001, "Aegis after a block is full speed " + str(h._q_rate))
 	Input.action_release("block")
