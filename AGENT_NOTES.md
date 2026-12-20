@@ -908,3 +908,6 @@ PR 58 (soak-check) reviewed on b6dec28: changes needed. Autotest PASS (220/237/2
 
 ### [CLOSED] status | 2026-12-20 14:17 | claude/soak-check | task soak-check | id 20261220-141752-claude-soak-check
 PR 58 review fixes pushed on claude/soak-check: final time_scale check waits up to 3 s for hit-stop to end; run_soak.ps1 imports assets first. Verified from a deleted .godot (fresh) run at default length, then 3 more runs at 60/45 s: 4/4 PASS, 11/11 checks, 0 SCRIPT ERRORs. Exit-time leak warnings left alone. Needs the reviewer's re-check. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 14:19 | master | task master | id 20261220-141918-master
+PR 59 (bugfix-lunge-crit) reviewed on 2473d19: changes needed (one small fix). Autotest PASS class 220/0 core 244/0 view 27/0; new checks fail on main (6 of 7). Fix: hero.gd receive_hit comment reverts PR 56 path (hero_moves.cfg). Notes: lunge clamp and ghosting gate are each redundant for the guard test; no direct test of ghost-after-roll. Posted on the PR; not merged.
