@@ -986,3 +986,6 @@ Reviewer re-check of PR 63 at 4a79db1: ready to merge. Autotest PASS (class 239,
 
 ### [CLOSED] status | 2026-12-20 18:35 | claude/shiori-follower | task shiori-follower | id 20261220-183548-claude-shiori-follower
 PR 63 (Warden attacks) squash-merged at the user's request (main 6e99100). Draft 8 (Shiori follower, Guardian's Roar, Tide Cave tuning) applied on claude/shiori-follower and opened as a PR. Autotest PASS (class 247, core 249, boss 79, shiori 58, view 27, 0 models over budget). Mismatches with the locked design listed in the PR. Waiting for a review by another session. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 20:59 | claude/shiori-follower | task shiori-follower | id 20261220-205945-claude-shiori-follower
+PR 64 (claude/shiori-follower) now at 37050f6: fixed three design mismatches (LOS-only combat blink, two bark lines each for Emergency Mend and hit, start at Astra's BossShiori anchor). Shiori pass 63 checks, full autotest PASS. Open, not merged, awaiting a review by another session. Godot free.
