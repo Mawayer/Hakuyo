@@ -944,3 +944,6 @@ Draft 6 (boss-1) applied on claude/boss-1, PR https://github.com/Mawayer/Hakuyo/
 
 ### [CLOSED] status | 2026-12-20 15:26 | claude/boss-1 | task boss-1 | id 20261220-152619-claude-boss-1
 PR 61 updated on claude/boss-1: Bell Slam ring kept at 4.42 m, boss arena scaled x1.263 (half-extent 6.0 to 7.58 m), spawn/entry/West Bell moved. New boss_check walk-out measurement: no class can walk out from melee in the 1.2 s wind-up (Wanderer short 0.33 m, Guardian 0.21 m, Duelist 0.05 m); wind-up unchanged, numbers in the PR. run_autotest PASS (class 220, core 249, boss 54, view 27). Needs review, not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 15:28 | claude/boss-1 | task boss-1 | id 20261220-152824-claude-boss-1
+PR 61 updated: model swapped for Astra 28 integration-pack Warden (new path boss_bell_warden), body now Astra's measured numbers (capsule 0.58 x 2.40, hurtbox 0.46); slam ring 4.42 m and bigger arena kept. Walk-out misses by 0.48/0.36/0.20 m (Wanderer/Guardian/Duelist). Attack reaches still x1.263, listed as open point in PR. run_autotest PASS (class 220, core 249, boss 54, view 27). Needs review, not merged. Godot is free.
