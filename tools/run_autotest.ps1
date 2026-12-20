@@ -88,7 +88,7 @@ function Invoke-Pass {
     & $godot --path $project @GodotArgs 2>&1 | ForEach-Object {
         $line = "$_"
         Write-Host $line
-        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[06\] FAIL|\[core\] FAIL|\[view\] FAIL') { $bad.Add($line) }
+        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[06\] FAIL|\[core\] FAIL|\[boss\] FAIL|\[view\] FAIL') { $bad.Add($line) }
         if (-not $done -and $line -match $MustPrint) { $done = $true }
     }
     $code = $LASTEXITCODE
@@ -109,9 +109,10 @@ $passes = [ordered]@{
     moves  = @('--headless', '--fixed-fps', '60', '--quit-after', '3600', '--', '--bake-moves', '--check-only')
     class  = @('--headless', '--fixed-fps', '60', '--quit-after', '36000', '--', '--class-check')
     core   = @('--headless', '--fixed-fps', '60', '--quit-after', '36000', '--', '--core-check')
+    boss   = @('--headless', '--fixed-fps', '60', '--quit-after', '18000', '--', '--boss-check')
 }
 if (-not $Quick) { $passes['view'] = $ExtraArgs + @('--quit-after', '36000', '--', '--view-check') }
-$closing = @{ models = 'model\(s\) over budget'; moves = '\[bake\] check: .* matches the config'; class = '\[06\] checks \d+ failed 0'; core = '\[core\] checks \d+ failed 0'; view = '\[view\] checks \d+ failed 0' }
+$closing = @{ models = 'model\(s\) over budget'; moves = '\[bake\] check: .* matches the config'; class = '\[06\] checks \d+ failed 0'; core = '\[core\] checks \d+ failed 0'; boss = '\[boss\] checks \d+ failed 0'; view = '\[view\] checks \d+ failed 0' }
 $code = 0
 foreach ($label in $passes.Keys) {
     $passCode = Invoke-Pass -Label $label -GodotArgs $passes[$label] -MustPrint "$($closing[$label])"

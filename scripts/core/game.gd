@@ -31,6 +31,9 @@ var cast_to_cursor := true
 
 ## The class the arena starts on: 1 fists (default), 2 Lancer (`--pike`), 3 Swordsman.
 var start_class := 1
+## Arena boss mode: `--boss` spawns Boss 1 (The Bell Warden, 2,700 HP preset by default).
+var start_boss := false
+var boss_hp_override := -1.0
 
 ## Stats edited in the arena panel (F3): slot -> {stat: value}. Memory only, so it lasts
 ## until the game closes, across restarts.
@@ -77,6 +80,10 @@ func _ready() -> void:
 			quality = Quality.LOW
 		elif arg == "--pike":  # the arena starts on the Lancer (pike and shield) instead of fists
 			start_class = 2
+		elif arg == "--boss":
+			start_boss = true
+		elif arg.begins_with("--boss-hp="):
+			boss_hp_override = float(arg.get_slice("=", 1))
 		elif arg == "--debug":
 			debug_draw = true
 		elif arg == "--benchmark" or arg == "--autopilot":
@@ -84,7 +91,7 @@ func _ready() -> void:
 			var bm: Node = load("res://scripts/core/benchmark.gd").new()
 			bm.set("measure", arg == "--benchmark")
 			add_child.call_deferred(bm)
-		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check"]:
+		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check"]:
 			automated = true
 			var runner := "res://tools/%s.gd" % arg.trim_prefix("--").replace("-", "_")
 			add_child.call_deferred(load(runner).new())

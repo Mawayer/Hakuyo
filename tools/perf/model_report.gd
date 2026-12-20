@@ -15,7 +15,7 @@ const CLASSES := {
 }
 ## Models whose class the folder name alone doesn't give. Unlisted characters count as "monster".
 const CLASS_OF := {
-	"hero": "hero", "boss_dungeon_1": "boss", "shrine_maiden": "npc", "old_haru": "npc",
+	"hero": "hero", "boss_dungeon_1": "boss", "boss_bell_warden": "boss", "shrine_maiden": "npc", "old_haru": "npc",
 	"sword": "prop", "buckler": "prop",
 }
 ## Weapons the hero holds may use 1024 px (they are seen close, one copy each).

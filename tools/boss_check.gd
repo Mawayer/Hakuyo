@@ -1,0 +1,511 @@
+extends Node
+## Headless automated checks for Boss 1: The Bell Warden (Deliverables/design/boss-1/design.md §7).
+## Run with:
+##   .\tools\godot.ps1 --headless --fixed-fps 60 --quit-after 18000 '--' --boss-check
+## Prints PASS/FAIL lines and "[boss] checks N failed M", exiting 0 iff M == 0.
+
+const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
+
+var _checks := 0
+var _fails := 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var t0 := Time.get_ticks_msec()
+	await _ticks(12)
+	var hero := get_tree().get_first_node_in_group("hero") as Hero
+	var arena := get_tree().get_first_node_in_group("arena")
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hero == null or arena == null:
+		_check(false, "scene has hero and arena")
+		_finish(t0)
+		return
+	# Hit-stop uses real-time timers that headless ticks outrun; disable for deterministic timing.
+	for name in ["combo_hitstop", "sword_hitstop"]:
+		Game.tuning.set(name, PackedFloat32Array([0.0, 0.0, 0.0]))
+	Game.tuning.monster_hitstop = 0.0
+	Game.mouse_facing = true
+	hero.aim_override_on = true
+
+	var boss: Variant = arena.set_boss_mode(true)
+	await _ticks(6)
+	_spawn_and_config_tests(arena, boss, hud)
+	if boss != null:
+		boss.passive = true
+		boss.crit_rate = 0.0
+		await _timing_and_reach_tests(boss, hero)
+		await _violet_block_contract_tests(boss, hero)
+		await _red_slam_contract_tests(boss, hero)
+		await _resistance_d55_tests(boss, hero)
+		await _phase2_and_awakening_tests(boss, hero)
+	await _toggle_cleanup_tests(arena, hero)
+	_finish(t0)
+
+
+# ================================================================ 1. spawn & config
+func _spawn_and_config_tests(arena: Node, boss: Variant, hud: Node) -> void:
+	_check(boss != null and is_instance_valid(boss) and boss is BossScript, "arena.set_boss_mode(true) spawns BossBellWarden")
+	if boss == null:
+		return
+	_check(boss.visual != null and not boss.visual.is_placeholder,
+			"Bell Warden uses boss_bell_warden.glb (not a placeholder capsule)")
+	_check(is_equal_approx(boss.max_hp, 2700.0) and is_equal_approx(boss.hp, 2700.0),
+			"Bell Warden arena preset HP is 2700.0 (got %.1f / %.1f)" % [boss.hp, boss.max_hp])
+	_check(is_equal_approx(arena.half_extent(), 6.0),
+			"Boss arena expands to 6.0 m half-extent / 12x12 m (got %.2f)" % arena.half_extent())
+	_check(is_equal_approx(boss.hit_radius(), 0.73) and is_equal_approx(boss.defense, 1.0)
+			and is_equal_approx(boss.move_speed(), 1.8),
+			"Bell Warden config stats: radius=%.2f (0.73), def=%.1f (1.0), p1 speed=%.2f (1.8)" % [
+				boss.hit_radius(), boss.defense, boss.move_speed()])
+	_check(hud != null and is_equal_approx(hud._mon_bar.notch, 0.45) and hud._mon_name.text.contains("WARDEN"),
+			"HUD top bar binds to Bell Warden with 0.45 phase notch (notch=%.2f, name='%s')" % [
+				hud._mon_bar.notch if hud else -1.0, hud._mon_name.text if hud else ""])
+
+
+# ================================================================ 2. timing & reach
+func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
+	var dt := 1.0 / float(Engine.physics_ticks_per_second)
+	var tol := dt * 1.15  # +/- 1 physics tick
+	hero.switch_class(Hero.Role.LANCER)
+	hero.hp = hero.max_hp
+	boss.phase = 2  # allow measuring all 5 moves cleanly, restored after
+
+	for move_id: StringName in BossScript.MOVE_IDS:
+		var m: Dictionary = boss.move_config(move_id)
+		# Place hero safely outside reach (far corner opposite boss & West Bell)
+		boss.global_position = Vector3(0.0, 0.0, -1.8)
+		boss.facing_yaw = PI
+		boss.rotation.y = PI
+		boss.reset_physics_interpolation()
+		hero.global_position = Vector3(5.2, 0.0, 5.2)
+		hero.reset_physics_interpolation()
+		hero.hp = hero.max_hp
+		var hp0 := hero.hp
+		boss._echo_pending = false
+		boss.echo_telegraph.visible = false
+
+		var started: bool = boss.force_move(move_id)
+		_check(started, "move %s starts cleanly via force_move" % move_id)
+		var windup_ticks := 0
+		var attack_ticks := 0
+		var recovery_ticks := 0
+		var echo_wave2_tick := -1
+		var attack_start_tick := -1
+		var total_ticks := 0
+		var wave2_seen := [false]
+		var cb := func(mid: StringName, wave: int) -> void:
+			if mid == &"echoing_toll" and wave == 2:
+				wave2_seen[0] = true
+		boss.move_hit_window.connect(cb)
+
+		while total_ticks < 360:
+			await get_tree().physics_frame
+			total_ticks += 1
+			if boss.state == Monster.State.WINDUP:
+				windup_ticks += 1
+			elif boss.state == Monster.State.ATTACK:
+				if attack_start_tick < 0:
+					attack_start_tick = total_ticks
+				attack_ticks += 1
+			elif boss.state == Monster.State.RECOVERY:
+				recovery_ticks += 1
+			elif boss.state == Monster.State.CHASE:
+				if move_id != &"echoing_toll" or not boss._echo_pending:
+					break
+			if wave2_seen[0] and echo_wave2_tick < 0:
+				echo_wave2_tick = total_ticks
+		boss.move_hit_window.disconnect(cb)
+
+		var want_w := float(m.windup)
+		var want_a := float(m.hit2_delay) + float(m.hit2_active) if move_id == &"twin_reap" else float(m.active)
+		var want_r := float(m.recovery)
+		var got_w := float(windup_ticks) * dt
+		var got_a := float(attack_ticks) * dt
+		var got_r := float(recovery_ticks) * dt
+		_check(absf(got_w - want_w) <= tol and absf(got_a - want_a) <= tol and absf(got_r - want_r) <= tol,
+				"Bell Warden %s timing (+/-1 tick): windup=%.3f/%.2f active=%.3f/%.2f recovery=%.3f/%.2f" % [
+					move_id, got_w, want_w, got_a, want_a, got_r, want_r])
+		_check(is_equal_approx(hero.hp, hp0),
+				"Bell Warden %s misses hero parked outside reach (hp %.1f / %.1f)" % [move_id, hero.hp, hp0])
+		if move_id == &"echoing_toll":
+			var got_echo := float(echo_wave2_tick - attack_start_tick) * dt if echo_wave2_tick > 0 else -1.0
+			var want_echo := float(m.echo_delay)
+			_check(echo_wave2_tick > 0 and absf(got_echo - want_echo) <= tol,
+					"Bell Warden echoing_toll Wave 2 echo delay %.3f s (want %.2f +/- %.3f s)" % [
+						got_echo, want_echo, tol])
+
+	boss.phase = 1
+	boss._move_cds.clear()
+	boss._ring_gap_t = 0.0
+	boss._echo_pending = false
+
+
+# ================================================================ 3. violet block contract
+func _violet_block_contract_tests(boss: Variant, hero: Hero) -> void:
+	hero.switch_class(Hero.Role.LANCER)
+	hero.crit_rate = 0.0
+	boss.crit_rate = 0.0
+	boss.phase = 2
+
+	# Test Moves 1 (claw_sweep), 2 (twin_reap 2 hits), 3 (sea_gate_lunge), 5 (echoing_toll wave 1)
+	var cases := [
+		{"move": &"claw_sweep", "dist": 1.6, "want_hits": 1, "dmg": 10.0},
+		{"move": &"twin_reap", "dist": 1.7, "want_hits": 2, "dmg": 10.0},
+		{"move": &"sea_gate_lunge", "dist": 3.7, "want_hits": 1, "dmg": 12.5},
+		{"move": &"echoing_toll", "dist": 2.0, "want_hits": 1, "dmg": 10.0},
+	]
+	for c in cases:
+		var move_id: StringName = c.move
+		boss.attack_damage_override = float(c.dmg)
+		boss.global_position = Vector3(0.0, 0.0, 0.0)
+		boss.facing_yaw = PI
+		boss.rotation.y = PI
+		boss.reset_physics_interpolation()
+		hero.global_position = Vector3(0.0, 0.0, float(c.dist))
+		hero.facing_yaw = 0.0  # facing north (-Z) toward boss
+		hero.rotation.y = 0.0
+		hero.aim_override = boss.global_position
+		hero.reset_physics_interpolation()
+		hero.hp = hero.max_hp
+		hero.guard_meter = hero.guard_max
+		hero.guard_broken = false
+		hero._iframes = 0.0
+		boss._echo_pending = false
+
+		var results: Array[StringName] = []
+		var cb := func(r: StringName) -> void: results.append(r)
+		boss.attack_landed.connect(cb)
+		Input.action_press(&"block")
+		await _ticks(4)
+		var g0 := hero.guard_meter
+		boss.force_move(move_id)
+		var wait_s := 2.2 if move_id == &"twin_reap" else 1.5
+		await _seconds(wait_s)
+		Input.action_release(&"block")
+		boss.attack_landed.disconnect(cb)
+		await _ticks(3)
+
+		var expected_drain := maxf(float(c.dmg) - hero.effective_defense(), 1.0) * float(c.want_hits)
+		var actual_drain := g0 - hero.guard_meter
+		var all_blocked := results.size() == int(c.want_hits) and results.all(func(r: StringName) -> bool: return r == &"blocked")
+		_check(all_blocked and is_equal_approx(hero.hp, hero.max_hp) and is_equal_approx(actual_drain, expected_drain),
+				"Guardian Guard vs Violet %s: results=%s (want %d x blocked), hp=%.1f/%.1f, guard_drain=%.1f (want %.1f)" % [
+					move_id, str(results), int(c.want_hits), hero.hp, hero.max_hp, actual_drain, expected_drain])
+		if move_id == &"sea_gate_lunge":
+			var end_dist := CombatMath.flat(boss.global_position - hero.global_position).length()
+			_check(end_dist >= Hero.RADIUS + boss.hit_radius() - 0.08,
+					"Sea-Gate Lunge stops cleanly at Guardian guard (dist=%.2f m >= %.2f m)" % [
+						end_dist, Hero.RADIUS + boss.hit_radius() - 0.08])
+
+	# Also test Move 5 Wave 2 (West Bell echo ring) blocked by Guardian facing the West Bell
+	boss.attack_damage_override = 10.0
+	boss._echo_pending = false
+	boss.global_position = Vector3(4.0, 0.0, 0.0)
+	boss.reset_physics_interpolation()
+	var bell: Vector3 = boss.west_bell_pos()
+	hero.global_position = bell + Vector3(1.2, 0.0, 0.0)
+	hero.aim_override = bell
+	hero.facing_yaw = Hero.yaw_of(CombatMath.flat(bell - hero.global_position).normalized())
+	hero.rotation.y = hero.facing_yaw
+	hero.reset_physics_interpolation()
+	hero.hp = hero.max_hp
+	hero.guard_meter = hero.guard_max
+	hero.guard_broken = false
+	hero._iframes = 0.0
+	var echo_res: Array[StringName] = []
+	var ecb := func(r: StringName) -> void: echo_res.append(r)
+	boss.attack_landed.connect(ecb)
+	Input.action_press(&"block")
+	await _ticks(4)
+	var eg0 := hero.guard_meter
+	boss.force_move(&"echoing_toll")
+	await _seconds(2.6)
+	Input.action_release(&"block")
+	boss.attack_landed.disconnect(ecb)
+	await _ticks(3)
+	var want_echo_drain := maxf(10.0 - hero.effective_defense(), 1.0)
+	_check(echo_res == [&"blocked"] and is_equal_approx(hero.hp, hero.max_hp)
+			and is_equal_approx(eg0 - hero.guard_meter, want_echo_drain),
+			"Guardian Guard vs echoing_toll Wave 2 (West Bell): res=%s, hp=%.1f/%.1f, drain=%.1f (want %.1f)" % [
+				str(echo_res), hero.hp, hero.max_hp, eg0 - hero.guard_meter, want_echo_drain])
+
+	boss.attack_damage_override = -1.0
+	boss.phase = 1
+	boss._move_cds.clear()
+	boss._ring_gap_t = 0.0
+	boss._echo_pending = false
+
+
+# ================================================================ 4. red slam contract
+func _red_slam_contract_tests(boss: Variant, hero: Hero) -> void:
+	# 4a. Guardian holding Guard inside 3.5 m -> HIT through shield, guard_meter untouched, no Burn
+	hero.switch_class(Hero.Role.LANCER)
+	boss.crit_rate = 0.0
+	boss.attack_damage_override = -1.0
+	boss.global_position = Vector3(0.0, 0.0, 0.0)
+	boss.facing_yaw = PI
+	boss.rotation.y = PI
+	boss.reset_physics_interpolation()
+	hero.global_position = Vector3(0.0, 0.0, 2.2)
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	hero.aim_override = boss.global_position
+	hero.reset_physics_interpolation()
+	hero.hp = hero.max_hp
+	hero.guard_meter = hero.guard_max
+	hero.guard_broken = false
+	hero._iframes = 0.0
+
+	var slam_res: Array[StringName] = []
+	var cb := func(r: StringName) -> void: slam_res.append(r)
+	boss.attack_landed.connect(cb)
+	Input.action_press(&"block")
+	await _ticks(4)
+	var g0 := hero.guard_meter
+	var hp0 := hero.hp
+	boss.force_move(&"crimson_bell_slam")
+	await _seconds(1.5)
+	Input.action_release(&"block")
+	boss.attack_landed.disconnect(cb)
+	await _ticks(3)
+
+	var expected_hp_loss := maxf(22.0 - hero.effective_defense(), 1.0)
+	_check(slam_res == [&"hit"] and is_equal_approx(hero.guard_meter, g0)
+			and is_equal_approx(hp0 - hero.hp, expected_hp_loss) and not boss.last_hit_applied_burn,
+			"Guardian Guard vs RED crimson_bell_slam: res=%s (want [&'hit']), guard=%.1f/%.1f (untouched), hp_loss=%.1f (want %.1f), burn=%s (want false)" % [
+				str(slam_res), hero.guard_meter, g0, hp0 - hero.hp, expected_hp_loss, str(boss.last_hit_applied_burn)])
+	TimeManager.clear_all()
+
+	# 4b. Evade across all 3 classes (Guardian Step Back, Duelist Dash, Wanderer Roll)
+	for role_id in [Hero.Role.LANCER, Hero.Role.SWORDSMAN, Hero.Role.FISTS]:
+		TimeManager.clear_all()
+		var cname: String = ["", "Wanderer", "Guardian", "Duelist"][role_id]
+		hero.switch_class(role_id)
+		boss.global_position = Vector3(0.0, 0.0, 0.0)
+		boss.reset_physics_interpolation()
+		hero.global_position = Vector3(0.0, 0.0, 2.0)
+		hero.facing_yaw = 0.0
+		hero.rotation.y = 0.0
+		hero.aim_override = boss.global_position
+		hero.reset_physics_interpolation()
+		hero.hp = hero.max_hp
+		hero._iframes = 0.0
+		hero.rolls = hero.max_rolls()
+
+		var ev_res: Array[StringName] = []
+		var ecb := func(r: StringName) -> void: ev_res.append(r)
+		boss.attack_landed.connect(ecb)
+		boss.force_move(&"crimson_bell_slam")
+		# Trigger Space right before 1.20 s impact so i-frames cover the 0.12 s active window
+		await _seconds(1.10)
+		Input.action_press(&"dash")
+		await _ticks(2)
+		Input.action_release(&"dash")
+		await _seconds(0.45)
+		boss.attack_landed.disconnect(ecb)
+		await _ticks(3)
+
+		_check(is_equal_approx(hero.hp, hero.max_hp) and ev_res == [&"evaded"],
+				"%s Space evade vs RED crimson_bell_slam: hp=%.1f/%.1f, results=%s (want [&'evaded'])" % [
+					cname, hero.hp, hero.max_hp, str(ev_res)])
+
+
+# ================================================================ 5. D55 resistance
+func _resistance_d55_tests(boss: Variant, hero: Hero) -> void:
+	var dt := 1.0 / float(Engine.physics_ticks_per_second)
+	hero.switch_class(Hero.Role.LANCER)
+	boss.global_position = Vector3(0.0, 0.0, 0.0)
+	boss.reset_physics_interpolation()
+	boss.hp = boss.max_hp
+	boss.phase = 1
+	boss._stagger_immune = 0.0
+	boss._spawn_immune = 0.0
+	boss._set_state(Monster.State.CHASE)
+
+	# Simulate Guardian Shieldquake Q hit (kind = &"counter", stagger = 1.5 s)
+	var q_hit := HitInfo.new()
+	q_hit.kind = &"counter"
+	q_hit.attacker = hero
+	q_hit.source_pos = hero.global_position
+	q_hit.raw_damage = 28.0
+	q_hit.stagger = 1.5
+	q_hit.knock_dir = Vector3.FORWARD
+	q_hit.knockback = 3.25
+	boss.take_hit(q_hit)
+	_check(boss.state == Monster.State.HURT and is_equal_approx(boss._stagger_time, 0.30)
+			and is_equal_approx(boss._stagger_immune, 4.0),
+			"D55 Shieldquake Q on Bell Warden: state=%s (HURT), stagger=%.2f s (want 0.30, not 1.50), immunity=%.2f s (want 4.0)" % [
+				Monster.State.keys()[boss.state], boss._stagger_time, boss._stagger_immune])
+
+	var hurt_ticks := 0
+	while boss.state == Monster.State.HURT and hurt_ticks < 60:
+		await get_tree().physics_frame
+		hurt_ticks += 1
+	var hurt_s := float(hurt_ticks) * dt
+	_check(absf(hurt_s - 0.30) <= dt * 1.15 and boss.state == Monster.State.CHASE,
+			"D55 Bell Warden recovers from stagger in %.3f s (want 0.30 +/- 1 tick)" % hurt_s)
+
+	# Second Shieldquake immediately while stagger immunity is active -> must NOT stagger
+	var q_hit2 := HitInfo.new()
+	q_hit2.kind = &"counter"
+	q_hit2.attacker = hero
+	q_hit2.raw_damage = 28.0
+	q_hit2.stagger = 1.5
+	boss.take_hit(q_hit2)
+	_check(boss.state != Monster.State.HURT and boss._stagger_immune > 3.0,
+			"D55 Bell Warden resists repeat Shieldquake during 4.0 s stagger immunity (state=%s, immune=%.2f s)" % [
+				Monster.State.keys()[boss.state], boss._stagger_immune])
+
+	# D55 slow resistance (40% slow -> 20% slow on boss)
+	var base_sp: float = boss.move_speed()
+	boss.apply_slow(0.40, 2.0)
+	_check(is_equal_approx(boss.move_speed(), base_sp * 0.80),
+			"D55 Bell Warden halves slow strength: 40%% slow -> %.2f m/s (want %.2f m/s)" % [
+				boss.move_speed(), base_sp * 0.80])
+	boss._slow_mult = 1.0
+	boss._slow_t = 0.0
+
+
+# ================================================================ 6. Phase 2 & awakening
+func _phase2_and_awakening_tests(boss: Variant, hero: Hero) -> void:
+	boss.respawn()
+	boss._spawn_immune = 0.0
+	boss.passive = true
+	boss.crit_rate = 0.0
+	hero.crit_rate = 0.0
+
+	# Phase 1 eligibility checks
+	var p1_full: Array = boss.eligible_moves(2.0)
+	_check(not (&"echoing_toll" in p1_full) and not (&"twin_reap" in p1_full),
+			"Phase 1 at 100%% HP: echoing_toll and twin_reap locked (%s)" % str(p1_full))
+	boss.hp = boss.max_hp * 0.70
+	var p1_70: Array = boss.eligible_moves(2.0)
+	_check((&"twin_reap" in p1_70) and not (&"echoing_toll" in p1_70),
+			"Phase 1 at 70%% HP: twin_reap unlocks, echoing_toll still locked (%s)" % str(p1_70))
+
+	# Wanderer skips weapon awakening
+	hero.switch_class(Hero.Role.FISTS)
+	hero.reset_weapon_awakening()
+	var wanderer_awoke := hero.awaken_weapon(1.15)
+	_check(not wanderer_awoke and not hero.weapon_awakened and is_equal_approx(hero.effective_attack_mult(), 1.0),
+			"Wanderer skips weapon awakening (awoke=%s, mult=%.2f)" % [str(wanderer_awoke), hero.effective_attack_mult()])
+
+	# Guardian baseline hit before awakening
+	hero.switch_class(Hero.Role.LANCER)
+	hero.reset_weapon_awakening()
+	hero.crit_rate = 0.0
+	boss.global_position = Vector3(0.0, 0.0, 0.0)
+	hero.global_position = Vector3(0.0, 0.0, 1.4)
+	hero.hp = hero.max_hp
+	boss.hp = boss.max_hp * 0.60
+	hero._land_hit(boss, 0, boss.global_position)
+	var pre_awaken_dmg: float = boss.last_hit_taken.final  # 14 - 1 = 13.0
+
+	# Cross 45% HP with an oversized burst hit -> must clamp to 45%, trigger Phase 2 + awakening ONCE, 0 hero damage
+	boss.hp = boss.max_hp * 0.46
+	var hero_hp0 := hero.hp
+	var awaken_signals := [0]
+	var acb := func(_h: Hero) -> void: awaken_signals[0] += 1
+	boss.weapon_awakening_triggered.connect(acb)
+	var burst := HitInfo.new()
+	burst.attacker = hero
+	burst.raw_damage = 500.0
+	boss.take_hit(burst)
+	boss.weapon_awakening_triggered.disconnect(acb)
+
+	_check(boss.phase == 2 and boss.in_transition and is_equal_approx(boss.hp, boss.max_hp * 0.45),
+			"Crossing 45%% HP with burst clamps HP to %.1f (got %.1f) and enters Phase 2 transition" % [
+				boss.max_hp * 0.45, boss.hp])
+	_check(is_equal_approx(hero.hp, hero_hp0),
+			"Phase 2 bell knockback wave deals 0 damage to hero (hp %.1f / %.1f)" % [hero.hp, hero_hp0])
+	_check(hero.weapon_awakened and is_equal_approx(hero.awakening_damage_mult, 1.15)
+			and awaken_signals[0] == 1 and not hero.awaken_weapon(1.15),
+			"Guardian weapon awakens exactly once at 45%% HP (awakened=%s, mult=%.2f, signals=%d)" % [
+				str(hero.weapon_awakened), hero.awakening_damage_mult, awaken_signals[0]])
+
+	# During 2.0 s transition invulnerability, boss takes 0 damage
+	var hp_invuln: float = boss.hp
+	hero._land_hit(boss, 0, boss.global_position)
+	_check(not boss.can_be_hit() and is_equal_approx(boss.hp, hp_invuln),
+			"Bell Warden is invulnerable during Phase 2 transition (hp %.1f / %.1f)" % [boss.hp, hp_invuln])
+
+	# Wait out 2.2 s transition
+	await _seconds(2.3)
+	_check(not boss.in_transition and boss.can_be_hit() and is_equal_approx(boss.move_speed(), 2.0),
+			"After 2.2 s transition: active in Phase 2 at 2.0 m/s (got %.2f)" % boss.move_speed())
+
+	# Awakened +15% flat damage verified on Guardian Thrust 1 and Duelist Twin Cross
+	hero._land_hit(boss, 0, boss.global_position)
+	var post_awaken_dmg: float = boss.last_hit_taken.final  # 14 * 1.15 - 1 = 15.1
+	_check(is_equal_approx(pre_awaken_dmg, 13.0) and is_equal_approx(post_awaken_dmg, 15.1),
+			"Guardian awakened +15%% damage: before=%.2f (want 13.0), after=%.2f (want 15.1)" % [
+				pre_awaken_dmg, post_awaken_dmg])
+
+	hero.switch_class(Hero.Role.SWORDSMAN)
+	hero.crit_rate = 0.0
+	var twin_dmg := hero.attack_damages()[0]  # 11 * 1.15 = 12.65
+	_check(is_equal_approx(twin_dmg, 11.0 * 1.15),
+			"Duelist awakened +15%% damage: basic hit 1 raw=%.2f (want %.2f)" % [twin_dmg, 11.0 * 1.15])
+
+	# Phase 2 Red Slam CD = 8.0 s and >= 2.5 s ring-gap gate before Echoing Toll
+	boss._move_cds.clear()
+	boss._ring_gap_t = 0.0
+	boss._echo_pending = false
+	var p2_open: Array = boss.eligible_moves(2.0)
+	_check(&"echoing_toll" in p2_open, "Phase 2 unlocks echoing_toll (%s)" % str(p2_open))
+
+	hero.global_position = Vector3(5.2, 0.0, 5.2)
+	hero.reset_physics_interpolation()
+	boss.force_move(&"crimson_bell_slam")
+	await _seconds(1.45)  # windup 1.20 + active 0.12 -> now in RECOVERY with CD & ring_gap set
+	var slam_cd: float = boss.move_cooldown(&"crimson_bell_slam")
+	var blocked_by_gap: bool = not (&"echoing_toll" in boss.eligible_moves(2.0))
+	_check(slam_cd > 7.5 and slam_cd <= 8.0 and blocked_by_gap,
+			"Phase 2 crimson_bell_slam sets 8.0 s CD (got %.2f s) and blocks echoing_toll during 2.5 s ring gap" % slam_cd)
+
+	await _seconds(2.55)
+	_check(&"echoing_toll" in boss.eligible_moves(2.0),
+			"After 2.5 s ring gap elapses, echoing_toll becomes eligible again (%s)" % str(boss.eligible_moves(2.0)))
+
+
+# ================================================================ 7. cleanup
+func _toggle_cleanup_tests(arena: Node, hero: Hero) -> void:
+	arena.set_boss_mode(false)
+	await _ticks(4)
+	_check(not arena.boss_mode and is_equal_approx(arena.half_extent(), Game.tuning.arena_half_extent),
+			"arena.set_boss_mode(false) restores 4.5 m half-extent (got %.2f)" % arena.half_extent())
+	_check(get_tree().get_nodes_in_group("boss").is_empty()
+			and get_tree().get_nodes_in_group("enemy").size() == 1
+			and not hero.weapon_awakened,
+			"Exiting boss mode frees Bell Warden, restores Hooded Cultist, and resets weapon awakening")
+
+
+# ================================================================ helpers
+func _ticks(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func _seconds(s: float) -> void:
+	await _ticks(int(ceil(s * Engine.physics_ticks_per_second)))
+
+
+func _check(ok: bool, msg: String) -> void:
+	_checks += 1
+	if not ok:
+		_fails += 1
+		print("[boss] FAIL: %s" % msg)
+	else:
+		print("[boss] PASS: %s" % msg)
+
+
+func _finish(t0_ms: int) -> void:
+	var sec := float(Time.get_ticks_msec() - t0_ms) / 1000.0
+	print("[boss] checks %d failed %d (%.2f s)" % [_checks, _fails, sec])
+	Engine.time_scale = 1.0
+	get_tree().quit(0 if _fails == 0 else 1)
