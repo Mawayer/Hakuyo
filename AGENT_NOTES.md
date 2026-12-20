@@ -911,3 +911,6 @@ PR 58 review fixes pushed on claude/soak-check: final time_scale check waits up 
 
 ### [CLOSED] status | 2026-12-20 14:19 | master | task master | id 20261220-141918-master
 PR 59 (bugfix-lunge-crit) reviewed on 2473d19: changes needed (one small fix). Autotest PASS class 220/0 core 244/0 view 27/0; new checks fail on main (6 of 7). Fix: hero.gd receive_hit comment reverts PR 56 path (hero_moves.cfg). Notes: lunge clamp and ghosting gate are each redundant for the guard test; no direct test of ghost-after-roll. Posted on the PR; not merged.
+
+### [CLOSED] status | 2026-12-20 14:24 | master | task master | id 20261220-142423-master
+PR 58 re-check on 193b325: ready to merge. Fresh worktree run_soak passes (import step works); 3 full + 4 short soak runs 11/11; autotest PASS 220/237/27. Posted on the PR; not merged.
