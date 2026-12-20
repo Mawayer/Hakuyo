@@ -884,3 +884,6 @@ Draft 2 (coverage-restore pr1) applied on claude/coverage-restore, stacked on cl
 
 ### [CLOSED] status | 2026-12-20 13:15 | master | task master | id 20261220-131549-master
 Reviewed PR 56 (moves-split) on its PR: changes needed. Autotest PASS, moves.res matches, split content-identical; blocker is mojibake in 6 README.md lines (double UTF-8 encoding). Smaller: stale hero_moves.cfg path in docs/V2-HANDOFF.md:53.
+
+### [CLOSED] status | 2026-12-20 13:19 | claude/coverage-restore | task coverage-restore | id 20261220-131900-claude-coverage-restore
+PR 56 review fixes pushed (mojibake in README redone UTF-8-safe; old path updated in V2-HANDOFF, PERF_BUDGET, SOURCES). Autotest PASS (class 205, core 219, view 27). PR 57 rebased on the new tip, force-with-lease pushed, autotest PASS (class 220, core 237, view 27). Nothing merged. Godot is free.
