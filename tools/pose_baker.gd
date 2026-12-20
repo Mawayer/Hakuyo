@@ -1,10 +1,10 @@
 extends Node
 ## Pose baker: builds hand-made hero moves from key poses.
-##   run_game.bat -- --bake-moves            bake config/hero_moves.cfg -> moves.res
+##   run_game.bat -- --bake-moves            bake config/hero_moves/*.cfg -> moves.res
 ##   run_game.bat -- --bake-moves --probe    print the body's measurements (actor space)
 ##   run_game.bat -- --bake-moves --check-only   write nothing; exit 1 if moves.res is stale
 ##
-## Every vector in hero_moves.cfg is in the hero's own space, in metres:
+## Every vector in config/hero_moves/*.cfg is in the hero's own space, in metres:
 ##   x = to the hero's right, y = up from the floor, z = forward (toward the aim).
 ## A key pose (one Dictionary in a move's `keys` list) can set:
 ##   t       time in seconds (required)
@@ -54,7 +54,9 @@ extends Node
 ##   blend_in   [from, to] clip seconds: the arm goes from the clip's own pose to the held one
 ##   blend_out  [from, to] clip seconds: and back (leave out to hold it to the end)
 
-const CFG := "res://config/hero_moves.cfg"
+const MOVES_DIR := "res://config/hero_moves"
+const SHARED_FILE := "shared.cfg"
+const DEFAULT_FILES := ["shared.cfg", "wanderer.cfg", "guardian.cfg", "duelist.cfg", "legacy.cfg"]
 ## Default direction the left forearm runs (elbow to hand) when a key doesn't say: across
 ## the body to the right, for a shield held in front. A shield held out at the side needs
 ## its own (shield_across), roughly at right angles to its face.
@@ -117,9 +119,9 @@ func _run() -> void:
 	vis.tree.active = false
 	for i in sk.get_bone_count():
 		bone[sk.get_bone_name(i)] = i
-	var cfg := ConfigFile.new()
-	if cfg.load(CFG) != OK:
-		push_error("[bake] cannot read %s" % CFG)
+	var moves_dir := _arg_value("--moves-dir=", MOVES_DIR)
+	var cfg := _load_moves(moves_dir)
+	if cfg == null:
 		get_tree().quit(1)
 		return
 	var base_clip: String = cfg.get_value("settings", "base_clip", "idle_stance")
@@ -180,6 +182,62 @@ func _run() -> void:
 	var err := ResourceSaver.save(lib, out)
 	print("[bake] wrote %s (%s)" % [out, error_string(err)])
 	get_tree().quit(0 if err == OK else 1)
+
+
+static func _arg_value(prefix: String, fallback: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(prefix):
+			return a.substr(prefix.length())
+	return fallback
+
+
+## Loads shared.cfg ([settings] + shared clips) and every per-class move file in `dir_path`
+## into one ConfigFile in the deterministic order listed by [settings] files.
+func _load_moves(dir_path: String) -> ConfigFile:
+	var shared_path := dir_path.path_join(SHARED_FILE)
+	var shared := ConfigFile.new()
+	if shared.load(shared_path) != OK:
+		push_error("[bake] cannot read %s" % shared_path)
+		return null
+	var files: Array = []
+	for f in shared.get_value("settings", "files", DEFAULT_FILES):
+		var name := String(f)
+		if not files.has(name):
+			files.append(name)
+	# Catch any extra *.cfg dropped into the folder so nothing is silently ignored.
+	var dir := DirAccess.open(dir_path)
+	if dir:
+		var extras: Array[String] = []
+		dir.list_dir_begin()
+		var entry := dir.get_next()
+		while entry != "":
+			if not dir.current_is_dir() and entry.ends_with(".cfg") and not files.has(entry):
+				extras.append(entry)
+			entry = dir.get_next()
+		dir.list_dir_end()
+		extras.sort()
+		for extra in extras:
+			push_warning("[bake] %s is not listed in %s [settings] files; appending" % [extra, SHARED_FILE])
+			files.append(extra)
+	var merged := ConfigFile.new()
+	var seen := {}
+	for filename in files:
+		var path := dir_path.path_join(String(filename))
+		var part := shared if path == shared_path else ConfigFile.new()
+		if part != shared and part.load(path) != OK:
+			push_error("[bake] cannot read %s" % path)
+			return null
+		for section in part.get_sections():
+			if section == "settings" and path != shared_path:
+				push_error("[bake] unexpected [settings] in %s (only %s may define it)" % [path, SHARED_FILE])
+				return null
+			if seen.has(section):
+				push_error("[bake] duplicate section [%s] in %s (already in %s)" % [section, path, seen[section]])
+				return null
+			seen[section] = path
+			for key in part.get_section_keys(section):
+				merged.set_value(section, key, part.get_value(section, key))
+	return merged
 
 
 ## How the saved library differs from a fresh bake, one line per clip; empty when they match.

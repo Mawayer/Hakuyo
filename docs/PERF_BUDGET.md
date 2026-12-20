@@ -91,6 +91,6 @@ All are within the caps. None needs new Meshy work.
 
 Optional savings, free and not needed now:
 
-- **hero:** 21 of its 44 clips (about half of its animation keys) are named in neither `assets.cfg` nor `hero_moves.cfg`. They only feed the F1 Lab pickers.
+- **hero:** 21 of its 44 clips (about half of its animation keys) are named in neither `assets.cfg` nor `config/hero_moves/*.cfg`. They only feed the F1 Lab pickers.
 - **caster and summoner:** each carries the other's cast clip and an unused `cast_alt`. Drop them when wiring in.
 - **Textures:** importing as VRAM-compressed would cut each 1024² from about 4 MB to under 1 MB. Texture memory peaked at 78 MB, so check the look before changing it.

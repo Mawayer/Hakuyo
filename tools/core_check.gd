@@ -753,46 +753,75 @@ func _stance_speed(a: Node3D, secs: float) -> float:
 	return tot / maxf(cnt, 1)
 
 
-## The Lancer's baked moves keep the pike off the floor, the head and the shield.
+## The Guardian's baked pike moves keep the pike off the floor, head, shield and body capsule.
 func _pike_tests(hero: Hero) -> void:
 	_use(hero, Hero.Role.LANCER)
 	var vis := hero.visual
+	var ap := vis.anim_player
 	var tree_was := vis.tree.active
+	var ap_was := ap.active
 	vis.tree.active = false
-	_lancer_pike_pose_checks(vis, vis.global_transform.affine_inverse())
+	ap.active = true
+	_lancer_pike_pose_checks(hero, vis, vis.global_transform.affine_inverse())
+	ap.stop()
+	ap.speed_scale = 1.0
+	ap.active = ap_was
 	vis.tree.active = tree_was
 
 
-## The Lancer's moves are baked with the pike in the hand (hero_moves.cfg weapon="prop_pike").
-## With the pike: its guard points ahead, and in every Lancer move both ends stay off the
-## floor, the butt (0.36 m behind the hand) stays out of the head and the pike off the shield.
-func _lancer_pike_pose_checks(vis: CharacterVisual, inv: Transform3D) -> void:
+## The Guardian's moves are baked with the pike in the hand (config/hero_moves/guardian.cfg).
+## Steps every Guardian pike move at 60 Hz: both ends stay off the floor, the butt stays out
+## of the head, the pike clears the shield, and the pike blade never enters the hero's body capsule.
+func _lancer_pike_pose_checks(hero: Hero, vis: CharacterVisual, inv: Transform3D) -> void:
 	var ap := vis.anim_player
 	_check(vis.set_weapon(&"prop_pike") and vis.weapon_section == &"prop_pike", "the hero carries a pike prop for the Lancer")
 	vis.set_weapon_drawn(true)
 	var worst := 0.0
-	for clip_name in ["knight_ready", "knight_run", "knight_step", "knight_impact", "knight_rush", "knight_aegis", "knight_jab1", "knight_jab2", "knight_jab3"]:
+	var ready_tip := Vector3.ZERO
+	var jab1_tip := Vector3.ZERO
+	const PIKE_CLIPS := [
+		"knight_ready", "knight_run", "knight_step", "knight_impact", "knight_rush",
+		"knight_aegis", "knight_jab1", "knight_jab2", "knight_jab3", "shield_block",
+	]
+	for clip_name in PIKE_CLIPS:
 		if not ap.has_animation(clip_name):
 			_check(false, "Lancer clip %s is baked" % clip_name)
 			continue
 		var length := ap.get_animation(clip_name).length
+		var frames := int(ceil(length * 60.0))
 		var low := INF
 		var lowb := INF
 		var head := INF
 		var gap := INF
-		var ct := 0.0
-		while ct <= length + 0.0001:
+		var body_min := INF
+		var body_frame := 0
+		var body_t := 0.0
+		for frame in frames + 1:
+			var ct := minf(float(frame) / 60.0, length)
 			var p := _sword_pose(vis, inv, clip_name, ct)
 			low = minf(low, (p.tip as Vector3).y)
 			lowb = minf(lowb, (p.butt as Vector3).y)
 			head = minf(head, p.head)
 			gap = minf(gap, p.gap)
+			var bw := vis.blade_world()
+			var cap := hero.hurt_capsule()
+			if bw.size() == 2 and cap.size() == 3:
+				var body_gap := Hitbox.seg_seg_dist(bw[0], bw[1], cap[0], cap[1]) - float(cap[2])
+				if body_gap < body_min:
+					body_min = body_gap
+					body_frame = frame
+					body_t = ct
 			if clip_name == "knight_ready":  # a lancer's guard: the pike ahead (actor space +Z)
 				worst = maxf(worst, rad_to_deg((p.blade as Vector3).angle_to(Vector3(0, 0, 1))))
-			ct += 1.0 / 60.0
+				if frame == 0:
+					ready_tip = p.tip
+			elif clip_name == "knight_jab1" and frame == 12:
+				jab1_tip = p.tip
 		_check(low >= 0.05 and lowb >= 0.05, "%s with the pike: both ends stay off the floor (tip %.2f m, butt %.2f m)" % [clip_name, low, lowb])
 		_check(head > 0.0, "%s with the pike: the butt stays out of the head (%.3f m)" % [clip_name, head])
 		_check(gap >= 0.02, "%s with the pike: the pike stays clear of the shield (closest %.3f m)" % [clip_name, gap])
+		_check(body_min >= 0.0, "%s with the pike: blade stays outside hero body capsule (closest %+.3f m at frame %d, t=%.3f s)" % [clip_name, body_min, body_frame, body_t])
+	_check(not ready_tip.is_equal_approx(jab1_tip), "pike pose check advances the skeleton (knight_ready vs knight_jab1 tip moved %.3f m)" % ready_tip.distance_to(jab1_tip))
 	_check(worst <= 20.0, "Lancer guard: the pike points ahead the whole loop (at most %.0f deg off)" % worst)
 
 
