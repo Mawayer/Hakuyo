@@ -974,3 +974,6 @@ Reviewer check of PR 62 (Crystal Flurry, fast Q entry) at 93cc2d1: ready to merg
 
 ### [CLOSED] status | 2026-12-20 18:02 | claude/warden-attacks | task warden-attacks | id 20261220-180256-claude-warden-attacks
 PR 62 (Crystal Flurry) squash-merged at the user's request (main 7d21706). Warden attacks PR opened on claude/warden-attacks: Astra 29 clips for Twin Toll Reap, Sea-Gate Lunge, Echoing Toll; boss arena 16x16 m (slam ring stays 4.42 m); NUMBER_POOL 32; mismatches listed in the PR. Autotest PASS (class 239, core 249, boss 75, view 27, 0 models over budget). Waiting for a review by another session. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-20 18:16 | master | task master | id 20261220-181614-master
+Reviewer check of PR 63 (warden-attacks) at f6cfeda: ready to merge. Autotest PASS (class 239, core 249, boss 75, view 27, 0 over budget, moves match). Nothing lost from main; clip-alignment and 16 m arena checks bite (mutations caught). Echoing Toll recovery and look need a play-test. Comment posted on the PR. Not merged.
