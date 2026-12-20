@@ -14,7 +14,7 @@ const SLASH_SEGMENTS := 28
 const RING_POOL := 8
 const SPARK_POOL := 6
 const SPARKS_PER_BURST := 24
-const NUMBER_POOL := 20
+const NUMBER_POOL := 32
 
 const COLOR_RED := Color(0.96, 0.16, 0.26, 1.0)
 const COLOR_VIOLET := Color(0.62, 0.26, 1.0, 1.0)
