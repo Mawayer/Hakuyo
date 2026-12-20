@@ -25,7 +25,11 @@ var _punch := 0.0
 var zoom_size := 0.0
 var zoom_target := 0.0
 var _widest := 0.0
+## Boss arena (set_arena_view): the floor half-extent to frame and follow (0 = the tuning arena).
+var _arena_extent := 0.0
 const SETTINGS := "user://settings.cfg"
+## Isometric floor height on screen per metre of half-extent (2 x sqrt 2 x sin 30 deg = 1.41, plus the boss height).
+const ARENA_VIEW_PER_EXTENT := 1.85
 
 
 func _ready() -> void:
@@ -71,7 +75,36 @@ func start_zoom(cfg: ConfigFile) -> float:
 
 func _clamp_zoom(size: float) -> float:
 	var t := Game.tuning
-	return clampf(size, minf(t.camera_zoom_min_size, t.camera_ortho_size), t.camera_ortho_size)
+	return clampf(size, minf(t.camera_zoom_min_size, widest_size()), widest_size())
+
+
+## The widest view (m of height). A bigger arena than the tuning one (boss mode) widens it so
+## the whole floor fits: the isometric floor is about 1.85 x half_extent (1.41 plus the boss height and the follow offset) tall on screen.
+func widest_size() -> float:
+	var t := Game.tuning
+	return maxf(t.camera_ortho_size, _arena_extent * ARENA_VIEW_PER_EXTENT) if _arena_extent > 0.0 else t.camera_ortho_size
+
+
+## How far from the arena centre the camera may follow the hero at full zoom-in.
+func follow_extent() -> float:
+	return _arena_extent if _arena_extent > 0.0 else Game.tuning.arena_half_extent
+
+
+## Frames a bigger floor (half_extent > 0, zoomed out to see all of it) or goes back to the normal
+## arena (0, back to the player's own zoom). Not saved to settings.
+func set_arena_view(half_extent: float) -> void:
+	_arena_extent = maxf(half_extent, 0.0)
+	if _arena_extent > 0.0:
+		zoom_target = widest_size()
+	else:
+		zoom_target = start_zoom(_settings_cfg())
+	zoom_target = _clamp_zoom(zoom_target)
+
+
+func _settings_cfg() -> ConfigFile:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS)
+	return cfg
 
 
 ## steps > 0 zooms in, < 0 out (one step = camera_zoom_step of the view).
@@ -87,8 +120,9 @@ func zoom_by(steps: float) -> void:
 ## 0 = widest view, 1 = closest.
 func zoom_frac() -> float:
 	var t := Game.tuning
-	var lo := minf(t.camera_zoom_min_size, t.camera_ortho_size)
-	return 0.0 if t.camera_ortho_size - lo < 0.001 else (t.camera_ortho_size - zoom_size) / (t.camera_ortho_size - lo)
+	var hi := widest_size()
+	var lo := minf(t.camera_zoom_min_size, hi)
+	return 0.0 if hi - lo < 0.001 else (hi - zoom_size) / (hi - lo)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -120,8 +154,8 @@ func _process(delta: float) -> void:
 	_last_us = now
 	_update_shake(real_dt)
 	_punch = move_toward(_punch, 0.0, real_dt * 0.25)
-	if Game.tuning.camera_ortho_size != _widest:  # widest view changed (tuning / tools): apply at once
-		_widest = Game.tuning.camera_ortho_size
+	if widest_size() != _widest:  # widest view changed (tuning / tools): apply at once
+		_widest = widest_size()
 		zoom_target = _clamp_zoom(zoom_target)
 		zoom_size = zoom_target
 	zoom_size = lerpf(zoom_size, zoom_target, 1.0 - exp(-12.0 * real_dt))
@@ -150,7 +184,7 @@ func _update_shake(real_dt: float) -> void:
 func _goal() -> Vector3:
 	var p := target.get_global_transform_interpolated().origin
 	var t := Game.tuning
-	var reach := lerpf(t.camera_follow_max_offset, maxf(t.arena_half_extent, t.camera_follow_max_offset), zoom_frac())
+	var reach := lerpf(t.camera_follow_max_offset, maxf(follow_extent(), t.camera_follow_max_offset), zoom_frac())
 	var flat := Vector2(p.x, p.z).limit_length(reach)
 	return Vector3(flat.x, 0.0, flat.y)
 

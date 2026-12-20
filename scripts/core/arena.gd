@@ -58,6 +58,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Frame the boss floor in the camera (0 = back to the normal arena).
+func _frame_camera(extent: float) -> void:
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	if rig and rig.has_method("set_arena_view"):
+		rig.set_arena_view(extent)
+
+
 func half_extent() -> float:
 	return half_extent_override if half_extent_override > 0.0 else Game.tuning.arena_half_extent
 
@@ -112,6 +119,7 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 		_boss = boss as Monster
 		half_extent_override = float(boss.arena_half_extent())
 		rebuild()
+		_frame_camera(half_extent_override)
 		var bspot: Vector3 = boss.boss_spawn_pos()
 		var hspot: Vector3 = boss.hero_entry_pos()
 		if hero:
@@ -141,6 +149,7 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 		_bell_marker.visible = false
 	half_extent_override = 0.0
 	rebuild()
+	_frame_camera(0.0)
 	if hero:
 		hero.reset_weapon_awakening()
 		hero.global_position = clamp_to_floor(hero.global_position, Hero.RADIUS)

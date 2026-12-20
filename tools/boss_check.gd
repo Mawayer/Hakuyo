@@ -41,6 +41,8 @@ func _run() -> void:
 		await _timing_and_reach_tests(boss, hero)
 		await _violet_block_contract_tests(boss, hero)
 		await _red_slam_contract_tests(boss, hero)
+		await _unblockable_flag_tests(boss, hero)
+		await _camera_framing_tests(hero)
 		await _resistance_d55_tests(boss, hero)
 		await _phase2_and_awakening_tests(boss, hero)
 	await _toggle_cleanup_tests(arena, hero)
@@ -445,6 +447,104 @@ func _space_trial(boss: Variant, hero: Hero, role_id: int, away: Vector3, d0: fl
 	return safe
 
 
+# ================================================================ 4e. unblockable is data, not code
+## The slam's `unblockable` comes from config/boss_bell_warden.cfg: flipping it to false makes a raised
+## Guardian shield block it (and costs guard meter instead of HP), flipping it back restores the red slam.
+func _unblockable_flag_tests(boss: Variant, hero: Hero) -> void:
+	var m: Dictionary = boss.move_config(&"crimson_bell_slam")
+	var original: bool = bool(m.get("unblockable", true))
+	var results := {}
+	for flag in [false, true]:
+		m["unblockable"] = flag
+		TimeManager.clear_all()
+		hero.switch_class(Hero.Role.LANCER)
+		boss.global_position = Vector3.ZERO
+		boss._set_state(Monster.State.IDLE)
+		boss.reset_physics_interpolation()
+		hero.global_position = Vector3(0.0, 0.0, 2.2)
+		hero.facing_yaw = 0.0
+		hero.rotation.y = 0.0
+		hero.aim_override = boss.global_position
+		hero.reset_physics_interpolation()
+		hero.hp = hero.max_hp
+		hero.guard_meter = hero.guard_max
+		hero.guard_broken = false
+		hero._iframes = 0.0
+		var res: Array[StringName] = []
+		var cb := func(r: StringName) -> void: res.append(r)
+		boss.attack_landed.connect(cb)
+		Input.action_press(&"block")
+		await _ticks(4)
+		boss.force_move(&"crimson_bell_slam")
+		await _seconds(1.5)
+		Input.action_release(&"block")
+		boss.attack_landed.disconnect(cb)
+		results[flag] = res.duplicate()
+		boss._set_state(Monster.State.IDLE)
+		await _ticks(3)
+	m["unblockable"] = original
+	TimeManager.clear_all()
+	hero.velocity = Vector3.ZERO
+	hero.hp = hero.max_hp
+	hero.guard_meter = hero.guard_max
+	hero.global_position = Vector3(0.0, 0.0, 2.2)
+	hero.reset_physics_interpolation()
+	boss._stagger_immune = 0.0
+	boss._spawn_immune = 0.0
+	await _ticks(10)
+	_check(results[false] == [&"blocked"] and results[true] == [&"hit"],
+			"Slam unblockable flag is read from the config: false -> %s (want blocked), true -> %s (want hit)" % [
+				str(results[false]), str(results[true])])
+
+
+# ================================================================ 4f. camera frames the boss floor
+func _camera_framing_tests(hero: Hero) -> void:
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	if rig == null:
+		_check(false, "scene has a camera rig")
+		return
+	var half := 7.58
+	_check(is_equal_approx(rig.follow_extent(), half) and rig.widest_size() >= half * 1.85 - 0.01
+			and is_equal_approx(rig.zoom_target, rig.widest_size()),
+			"Boss camera: follow extent %.2f (want %.2f), widest view %.2f m (>= %.2f), starts fully zoomed out (%.2f)" % [
+				rig.follow_extent(), half, rig.widest_size(), half * 1.85, rig.zoom_target])
+	rig.zoom_size = rig.zoom_target
+	var vp := get_viewport().get_visible_rect().size
+	# widest view, hero in each far corner: every floor corner and the hero stay on screen
+	var ok_all := true
+	var detail := ""
+	for corner in [Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]:
+		hero.global_position = corner * (half - 0.4)
+		hero.reset_physics_interpolation()
+		await _ticks(2)
+		rig.global_position = rig._goal()
+		rig.camera.size = rig.zoom_size
+		await get_tree().process_frame
+		for fc in [Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]:
+			var sp: Vector2 = rig.camera.unproject_position(fc * half)
+			if sp.x < 0.0 or sp.y < 0.0 or sp.x > vp.x or sp.y > vp.y:
+				ok_all = false
+				detail = "floor corner %s at %s of %s" % [str(fc), str(sp), str(vp)]
+	_check(ok_all, "Boss camera at the widest view keeps the whole %.2f m floor on screen with the hero in any corner (%s)" % [half * 2.0, detail if detail != "" else "all in view"])
+	# zoomed in (closest): the hero must still be on screen in a far corner (follow range grows)
+	rig.zoom_target = Game.tuning.camera_zoom_min_size
+	rig.zoom_size = rig.zoom_target
+	hero.global_position = Vector3(half - 0.4, 0.0, half - 0.4)
+	hero.reset_physics_interpolation()
+	await _ticks(2)
+	rig.global_position = rig._goal()
+	rig.camera.size = rig.zoom_size
+	await get_tree().process_frame
+	var hp_screen: Vector2 = rig.camera.unproject_position(hero.global_position)
+	_check(hp_screen.x >= 0.0 and hp_screen.y >= 0.0 and hp_screen.x <= vp.x and hp_screen.y <= vp.y,
+			"Boss camera zoomed in: hero in the far corner stays on screen (%s of %s)" % [str(hp_screen), str(vp)])
+	rig.zoom_target = rig.widest_size()
+	rig.zoom_size = rig.zoom_target
+	hero.global_position = Vector3(0.0, 0.0, 6.57)
+	hero.reset_physics_interpolation()
+	await _ticks(2)
+
+
 # ================================================================ 5. D55 resistance
 func _resistance_d55_tests(boss: Variant, hero: Hero) -> void:
 	var dt := 1.0 / float(Engine.physics_ticks_per_second)
@@ -609,6 +709,11 @@ func _toggle_cleanup_tests(arena: Node, hero: Hero) -> void:
 	await _ticks(4)
 	_check(not arena.boss_mode and is_equal_approx(arena.half_extent(), Game.tuning.arena_half_extent),
 			"arena.set_boss_mode(false) restores 4.5 m half-extent (got %.2f)" % arena.half_extent())
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	if rig:
+		_check(is_equal_approx(rig.widest_size(), Game.tuning.camera_ortho_size)
+				and is_equal_approx(rig.follow_extent(), Game.tuning.arena_half_extent),
+				"Exiting boss mode restores the normal camera limits (widest %.2f, follow %.2f)" % [rig.widest_size(), rig.follow_extent()])
 	_check(get_tree().get_nodes_in_group("boss").is_empty()
 			and get_tree().get_nodes_in_group("enemy").size() == 1
 			and not hero.weapon_awakened,

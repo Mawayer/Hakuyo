@@ -670,6 +670,8 @@ func _check_ring_hit(m: Dictionary, center: Vector3, radius: float, unblockable:
 
 func _deliver_boss_hit(h: Hero, m: Dictionary, source_pos: Vector3, unblockable: bool,
 		is_hit2 := false, is_echo := false) -> void:
+	# Data-driven (config/boss_bell_warden.cfg `unblockable`); the argument is only the fallback.
+	unblockable = bool(m.get("unblockable", unblockable))
 	var raw: float
 	if attack_damage_override >= 0.0:
 		raw = attack_damage_override
