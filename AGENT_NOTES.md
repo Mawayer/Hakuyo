@@ -878,3 +878,6 @@ Completed read-only QA audit of `Deliverables/` (`6,009` files, `1,583.99 MB`; n
 
 ### [CLOSED] status | 2026-12-20 13:11 | claude/moves-split | task moves-split | id 20261220-131153-claude-moves-split
 Draft 1 (moves-split) applied on claude/moves-split, PR https://github.com/Mawayer/Hakuyo/pull/56. run_autotest.ps1 PASS (class 205/0, core 219/0, view 27/0, moves match config, no re-bake). Needs a review by another session. Main still 6c77665. Cleanup proposal for Deliverables/ at Deliverables/qa/cleanup_proposal_2026-12-20.md, nothing deleted. Godot is free.
+
+### [CLOSED] status | 2026-12-20 13:14 | claude/coverage-restore | task coverage-restore | id 20261220-131440-claude-coverage-restore
+Draft 2 (coverage-restore pr1) applied on claude/coverage-restore, stacked on claude/moves-split. Depends on PR 56. run_autotest PASS (class 220, core 237, view 27). Needs a review by another session. Godot is free.
