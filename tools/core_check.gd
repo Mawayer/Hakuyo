@@ -523,6 +523,49 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 				str(g_results), peak_ang, end_ang, min_dist, end_rel.length(), hero_drift])
 	monster.passive = true
 	await _seconds(1.2)
+	# --- Bug A, lunge clamp on its own: Monster._lunge_room stops a lunge at the hero's body. A blocked
+	# hit already ends the lunge, so only the clamp keeps an unguarded lunge from sliding round the
+	# capsule; it is pinned directly, and returns the full step if only the clamp is reverted.
+	await _place(hero, monster, cam)
+	monster.passive = true
+	hero.global_position = Vector3.ZERO
+	monster.global_position = Vector3(0.0, 0.0, -1.15)
+	monster._attack_dir = Vector3(0.0, 0.0, 1.0)
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
+	var stop_gap := Hero.RADIUS + Monster.RADIUS + 0.02
+	var room_ahead := monster._lunge_room(1.0)
+	monster.global_position = Vector3(stop_gap + 0.1, 0.0, -1.15)
+	var room_beside := monster._lunge_room(1.0)
+	monster.global_position = Vector3(0.0, 0.0, -1.15)
+	monster._attack_dir = Vector3(0.0, 0.0, -1.0)
+	var room_away := monster._lunge_room(1.0)
+	monster._attack_dir = Vector3(0.0, 0.0, 1.0)
+	hero.state = Hero.State.DASH
+	var room_rolling := monster._lunge_room(1.0)
+	hero.state = Hero.State.MOVE
+	_check(absf(room_ahead - (1.15 - stop_gap)) < 0.01 and room_beside == 1.0 and room_away == 1.0 and room_rolling == 1.0,
+			"Monster lunge clamp: stops %.3f m short of the hero's body (want %.3f), full step when passing beside (%.2f), moving away (%.2f) or when the hero rolls (%.2f)" % [
+				room_ahead, 1.15 - stop_gap, room_beside, room_away, room_rolling])
+	await _ticks(2)
+	# --- Bug A, ghost gate on its own: a standing Guardian that a monster overlaps never turns
+	# into a ghost (collider kept, no push-back). Fails if only the _ghosting gate is reverted.
+	await _place(hero, monster, cam)
+	monster.passive = true
+	hero.global_position = Vector3.ZERO
+	monster.global_position = Vector3(0.0, 0.0, -0.5)
+	hero.reset_physics_interpolation()
+	monster.reset_physics_interpolation()
+	await _ticks(2)
+	var stand_start := hero.global_position
+	var stayed_solid := true
+	for k in 12:
+		await get_tree().physics_frame
+		stayed_solid = stayed_solid and hero.get_collision_layer_value(2)
+	var stand_drift := CombatMath.flat(hero.global_position - stand_start).length()
+	_check(stayed_solid and stand_drift < 0.01 and hero._ghosting == false,
+			"standing Guardian overlapped by a monster keeps its collider and isn't pushed (solid=%s, drift=%.3f m, ghosting=%s)" % [stayed_solid, stand_drift, hero._ghosting])
+	await _seconds(0.3)
 
 
 ## Combat stance triggers and auto-sheathing: Guardian empty thrust draws and stows pike,
