@@ -1036,3 +1036,6 @@ Proposed fix: follow 2.0-3.0 m (ideal 2.5 m), combat 2.2-3.4 m, keepout 2.8 m, z
 
 ### [CLOSED] status | 2026-12-21 16:59 | claude/shiori-polish | task shiori-polish | id 20261221-165907-claude-shiori-polish
 PR https://github.com/Mawayer/Hakuyo/pull/66 open (claude/shiori-polish, rebased on main 9caca42): Astra 33 heal leaves, 0-Spirit drift/return, off-screen speech line. run_autotest PASS (class 248, core 249, boss 79, shiori 95, view 27). Ready for review by another session; not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-21 17:05 | claude/shiori-polish | task shiori-polish | id 20261221-170527-claude-shiori-polish
+PR 66 (claude/shiori-polish) now also has the Shiori follow fix (follow-fix.md), on the user's OK to use the same PR. run_autotest PASS (class 248, core 249, boss 79, shiori 103, view 27). Ready for review by another session; not merged. Godot is free.
