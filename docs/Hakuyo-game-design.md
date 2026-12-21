@@ -95,7 +95,7 @@ The player is the Ward, who wakes on the beach of a dusk island. The island is J
 
 | Character | Role | Status | Notes |
 | --- | --- | --- | --- |
-| The Ward | Player | Built | Silver hair, amber eyes, crimson scarf, ivory surcoat with indigo trim, indigo trousers, tan boots, a leather belt and cross-strap; no horns or armour. Starts alone with bare fists only (unclassed; *Wanderer* in the combat arena); in story quest 2 tries both kits in a free trial bout (D129), then locks into **Guardian** (Guardian's Pike and Kite Shield — the shield's model is still the round dark-metal buckler with a red ring; Astra 12's kite shield is not applied yet) or **Duelist** (Frostleaf Twin Blades per D111, ~0.496 m each, no shield, D118). About 1.2 m tall |
+| The Ward | Player | Built | Silver hair, amber eyes, crimson scarf, ivory surcoat with indigo trim, indigo trousers, tan boots, a leather belt and cross-strap; no horns or armour. Starts with bare fists only (unclassed; *Wanderer* in the combat arena); in story quest 2 tries both kits in a free trial bout (D129), then locks into **Guardian** (Guardian's Pike and Kite Shield — the shield's model is still the round dark-metal buckler with a red ring; Astra 12's kite shield is not applied yet) or **Duelist** (Frostleaf Twin Blades per D111, ~0.496 m each, no shield, D118). About 1.2 m tall |
 | Old Haru | First NPC, only chapter 1 merchant, quest giver | Modelled, not in the game | Keeps the ferry ledger and fines the Ward for landing without a permit; dry humour that thins out and turns sad by Area 3, because the ledger is how he keeps his own name (D98). The ledger holds an entry for the Ward's landing, written before he was born, in the aunt's handwriting; Haru knows the hand but not why the date (D17) |
 | Hooded cultist | Enemy | Built | Cloak with red trim, white skull mask, mitten hands, bell-shaped silhouette, no weapon, about 1.15 m tall |
 | Caster and summoner cultists | Enemies | Modelled, not in the game | Recolours of the monster's mesh and rig with cast clips, a staff and a censer (D77) |
@@ -165,7 +165,7 @@ Combat is the core of the game. The Ward starts unclassed on bare fists (the Fis
 | 1, 2, 3 | Combat arena only, for testing: switch to *Wanderer* (bare fists), Guardian or Duelist | Built |
 | F | Interact: talk, pick up loot, climb at marked spots | Decided |
 | G | Drink an HP potion; remappable | Decided |
-| I | Equipment screen: weapon and shield slots; pauses the game | Built |
+| I | Equipment screen: weapon and shield slots; pauses the game | Decided, not built |
 | Esc | Pause; the game also pauses when the window loses focus | Built |
 | Enter or F5 | Restart after the hero dies | Built, replaced by shrine respawn |
 | F2 to F12 | Debug tools: F2 hitboxes, F3 arena stats panel (session-only stat edits), F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F10 cycle the aim (hybrid, WASD only, full mouse), F11 fullscreen, F12 screenshot | Built |
@@ -175,8 +175,8 @@ Keys are bound by physical position, so they work on any keyboard layout. Key re
 ### Classes and how the hero gets them
 
 - **Decided:** the game has **two classes** — **Guardian** and **Duelist** (D115). The unclassed bare-fisted starting state is labelled *Wanderer* in the arena. Code and config ids keep the older words (`FISTS`, `LANCER`, `SWORDSMAN`, `knight_*`, `twin_*`, `twin_cross`).
-- **Decided:** the Ward starts alone and unclassed on bare fists: the Fist Combo and a roll, with no block, no skills and no Quickening.
-- **Decided:** in story quest 2, at the ruined Pine Shore Shrine, after clearing a short cultist wave in the courtyard and trying both kits in a **free trial bout**, the Ward locks permanently for that playthrough into one of the two classes (D116, D129): **Guardian** (Guardian's Pike and Kite Shield) or **Duelist** (two matched Frostleaf Twin Blades per D111, ~0.496 m each, no shield, D118), unlocks **Quickening** (`Shift`, D122) and the full kit including Guardian's Roar (`R`, D120), and binds a quiet fallen-warrior ghost. The weapon grows through Tide Cave and fully awakens mid-fight against the Bell Warden at `45% HP` to Tier 2 (D117, D130). This replaces the single sword at quest 2 and Shiori's generic shield at Tide Cave (D82, D100).
+- **Decided:** the Ward starts unclassed on bare fists: the Fist Combo and a roll, with no block, no skills and no Quickening.
+- **Decided:** in story quest 2, at the ruined Pine Shore Shrine, after clearing a short cultist wave in the courtyard and trying both kits in a **free trial bout**, the Ward locks permanently for that playthrough into one of the two classes (D116, D129): **Guardian** (Guardian's Pike and Kite Shield) or **Duelist** (two matched Frostleaf Twin Blades per D111, ~0.496 m each, no shield, D118), unlocks **Quickening** (`Shift`, D122) and the full kit including Guardian's Roar (`R`, D120), and, in the proposed D116 opening, binds a quiet fallen-warrior ghost. The weapon grows through Tide Cave and fully awakens mid-fight against the Bell Warden at `45% HP` to Tier 2 (D117, D130). This replaces the single sword at quest 2 and Shiori's generic shield at Tide Cave (D82, D100).
 - **Decided:** each class uses the kit built in the game, described under Block, Dodge and Class skills.
 - **Decided:** the combat arena lets you switch class at any time with 1, 2 and 3, for testing.
 - **Decided:** weapons show and work only while equipped; with no weapon the hero fights with fists and none appears anywhere, not even on his back (D91).
@@ -441,7 +441,7 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 | Minimap / compass & `M` map | Decided, not built (D121) | Top-right corner compass plus a **painted island map toggled on `M`** (replaces D71) showing landmarks, warp lanterns, dungeon NPCs and player position |
 | Quest log | Decided, not built | Story steps and side requests |
 | Dialogue box | Decided, not built | Text, portraits and short blips; portraits for the Ward, Old Haru and Shiori. Lost words show blank (D99) |
-| Inventory, equipment and compare screen | Partly built | Built: an equipment screen (I) for the weapon and shield slots. Not built: tooltips, rarity frames, the rest of the 10 stat slots, the fashion layer |
+| Inventory, equipment and compare screen | Decided, not built | There is no equipment screen for now. Planned: a screen (I) for the weapon and shield slots, tooltips, rarity frames, the rest of the 10 stat slots, the fashion layer |
 | Merchant screen | Decided, not built | Buy, sell junk, bag upgrades, Checkpoint Scrolls |
 | Settings menu | Decided, not built | See below |
 
