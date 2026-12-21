@@ -172,7 +172,9 @@ func _run() -> void:
 	await _switch_checks()
 	TimeManager.clear_all()
 	var deadline := Time.get_ticks_msec() + 1900
-	while Time.get_ticks_msec() < deadline: await get_tree().process_frame
+	while Time.get_ticks_msec() < deadline:
+		OS.delay_msec(10)  # a wall-clock wait: uncapped headless frames would spend --quit-after
+		await get_tree().process_frame
 	print("[06] checks ", tests, " failed ", failed)
 	get_tree().quit(1 if failed else 0)
 
