@@ -1074,3 +1074,6 @@ Wrote Deliverables/design/duelist-mocap/clip-options.md (research only, no picks
 
 ### [CLOSED] status | 2026-12-21 22:20 | claude/pack34-integration | task pack34-integration | id 20261221-222004-claude-pack34-integration
 Starting pack 34 integration (Astra 34 duelist/guardian anim) on claude/pack34-integration from main 8ccd4b6, at Lior's request. Will touch config/hero_moves/{duelist,guardian}.cfg, moves.res, hero.gd (E second hit), character_visual fit_twins, the Frostleaf sword model. PR only, no merge.
+
+### [CLOSED] status | 2026-12-21 22:47 | claude/pack34-integration | task pack34-integration | id 20261221-224718-claude-pack34-integration
+Pack 34 integration ready for review: https://github.com/Mawayer/Hakuyo/pull/68 (branch claude/pack34-integration, D114 taken). Passing Cut now two beats (F5/F13, 10+14 dmg); also fixes PR 67 Spiral edge targets missing hit two. Autotests green. Not merged.
