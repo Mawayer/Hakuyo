@@ -30,6 +30,10 @@ const HERO_ROWS := [
 	["slam_travel", "Shieldquake travel", 0, 1.8, 0.05, 1.0, "%.2f m"],
 	["slam_power", "Shieldquake damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
 	["slam_stop", "Shieldquake hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
+	["roar_cd", "Guardian's Roar CD", 1.0, 20.0, 0.5, 1.0, "%.1f s"],
+	["roar_radius", "Guardian's Roar radius", 2.0, 10.0, 0.25, 1.0, "%.2f m"],
+	["roar_power", "Guardian's Roar damage", 0.2, 4.0, 0.1, 1.0, "%.2f ×"],
+	["roar_taunt", "Guardian's Roar taunt", 1.0, 12.0, 0.5, 1.0, "%.1f s"],
 	["fist_reach", "Fist extra reach", 0, 0.6, 0.05, 1.0, "%.2f m"],
 	["cross_combo_cd", "Crystal Flurry CD after combo", 0.1, 1.0, 0.05, 1.0, "%.2f ×"],
 	["block_turn", "Guard turn speed", 90, 1440, 30, 1.0, "%.0f °/s"],
@@ -189,6 +193,7 @@ func _state_name() -> String:
 		Hero.State.COUNTER: return "Shieldquake"
 		Hero.State.CROSS: return "Crystal Flurry"
 		Hero.State.RUSH: return "Breakthrough" if guardian else "Passing Cut"
+		Hero.State.ROAR: return "Guardian's Roar"
 	return ""
 
 
@@ -219,7 +224,7 @@ func _hero_text() -> String:
 	elif hero.role == Hero.Role.FISTS:
 		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:
-		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs" % [hero.counter_cd, " (fast entry)" if hero.combo_q_ready() else "", hero.rush_cd])
+		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs | Guardian's Roar CD %.1fs" % [hero.counter_cd, " (fast entry)" if hero.combo_q_ready() else "", hero.rush_cd, hero.r_cd])
 	lines.append("Taken: " + hit_text(hero.last_hit_taken))
 	lines.append("Dealt: " + hit_text(hero.last_hit_dealt))
 	return "\n".join(lines)

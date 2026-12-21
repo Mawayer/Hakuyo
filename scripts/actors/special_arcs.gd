@@ -539,6 +539,218 @@ func _flurry() -> void:
 			var p := flurry_hit_pos[j] + d * (0.04 + 0.18 * (1.0 - fade))
 			_spark(p, d * (0.12 * fade), 0.018 * fade, col, fade)
 
+## Guardian's Roar (Astra draft 11): Fallen Knight spirit echo + 6 m cool white-silver shockwave
+## with light gold trim (leaving gold crit numbers distinct). Zero per-frame allocations.
+const ROAR_WHITE := Color("e5f2ff")
+const ROAR_SILVER := Color("d0e1f2")
+const ROAR_STEEL := Color("687e95")
+const ROAR_GOLD := Color("ffe8b1")
+const ROAR_MOTE_SILVER := Color("b7d2f2")
+const ROAR_MOTE_GOLD := Color("f7e1b0")
+const ROAR_SHEEN_HI := Color("d5e9ff")
+const ROAR_SHEEN_LO := Color("9fbfda")
+const ROAR_OUTLINE := Color("9ab1c2")
+const ROAR_CORE := Color("f4fbff")
+const ROAR_HALO := Color("7496b4")
+const ROAR_TRAIL := Color("809eb9")
+const ROAR_TICK := Color("d7e2ec")
+const ROAR_TRIM := Color("fbe5b2")
+const ROAR_FLECK := Color("adc1d9")
+const ROAR_BREATH := Color("e0efff")
+var roar_radius := 6.0
+
+func start_roar(at: Vector3, direction: Vector3, reach := 6.0) -> void:
+	twin = false
+	mode = &"roar"
+	age = 0.0
+	origin = at
+	roar_radius = reach
+	radius = reach
+	strike_axis = CombatMath.flat(direction).normalized()
+	if strike_axis == Vector3.ZERO:
+		strike_axis = Vector3.FORWARD
+	hits.clear()
+	times.clear()
+
+func _roar_ring(r: float, width: float, col: Color, opacity: float, y := 0.032, segs := 64) -> void:
+	if r <= 0.01 or opacity <= 0.005: return
+	var inner := maxf(0.0, r - width)
+	var p := origin + Vector3.UP * y
+	for i in segs:
+		var a := TAU * float(i) / float(segs)
+		var b := TAU * float(i + 1) / float(segs)
+		_strip(p + _dir(a) * inner, p + _dir(a) * r, p + _dir(b) * inner, p + _dir(b) * r, col, 0.0, opacity)
+
+func _roar_band(r: float, half_w: float, col: Color, opacity: float, y := 0.032, segs := 64) -> void:
+	if r <= 0.01 or opacity <= 0.005: return
+	var lo := maxf(0.0, r - half_w)
+	var hi := r + half_w
+	var p := origin + Vector3.UP * y
+	for i in segs:
+		var a := TAU * float(i) / float(segs)
+		var b := TAU * float(i + 1) / float(segs)
+		_strip(p + _dir(a) * lo, p + _dir(a) * hi, p + _dir(b) * lo, p + _dir(b) * hi, col, opacity, opacity)
+
+func _roar() -> void:
+	var f := age * 60.0
+	var low := Game.quality == Game.Quality.LOW
+	var right := strike_axis.cross(Vector3.UP).normalized()
+	# 1. Fallen Knight spirit echo behind Guardian (F7..F28, 21f)
+	if f >= 7.0 and f <= 28.0:
+		var rise_u := clampf((f - 7.0) / 7.0, 0.0, 1.0)
+		var float_u := clampf((f - 17.0) / 11.0, 0.0, 1.0)
+		var alpha: float
+		if f < 13.0:
+			alpha = 0.86 * clampf((f - 7.0) / 6.0, 0.0, 1.0)
+		elif f <= 17.0:
+			alpha = 0.86
+		else:
+			alpha = 0.86 * (1.0 - float_u)
+		var shoulder_y := lerpf(1.06, 1.55, rise_u) + 0.13 * float_u
+		var helm_y := shoulder_y + 0.54
+		var pike_y := shoulder_y + 0.70
+		var anchor := origin - strike_axis * 0.38
+		# Torso / shoulders silhouette (cool white core + silver edges + steel lower shadow)
+		var waist := anchor + Vector3.UP * (shoulder_y - 0.52)
+		var sh_l := anchor - right * 0.52 + Vector3.UP * shoulder_y
+		var sh_r := anchor + right * 0.52 + Vector3.UP * shoulder_y
+		_strip(waist - right * 0.30, sh_l, waist + right * 0.30, sh_r, ROAR_WHITE, alpha * 0.45, alpha)
+		_strip(sh_l - right * 0.08, sh_l, waist - right * 0.34, waist - right * 0.28, ROAR_SILVER, 0.0, alpha * 0.9)
+		_strip(sh_r, sh_r + right * 0.08, waist + right * 0.28, waist + right * 0.34, ROAR_SILVER, alpha * 0.9, 0.0)
+		# Winged helm & pale-gold crest (reaches 2.09 m)
+		var neck := anchor + Vector3.UP * (shoulder_y + 0.08)
+		var crown := anchor + Vector3.UP * helm_y
+		_v(neck - right * 0.14, ROAR_SILVER, alpha * 0.9)
+		_v(neck + right * 0.14, ROAR_SILVER, alpha * 0.9)
+		_v(crown, ROAR_WHITE, alpha)
+		# Helm wings + gold crest strip
+		for s: float in [-1.0, 1.0]:
+			_v(neck + right * (0.12 * s) + Vector3.UP * 0.16, ROAR_SILVER, alpha * 0.85)
+			_v(neck + right * (0.38 * s) + Vector3.UP * 0.42, ROAR_WHITE, alpha * 0.95)
+			_v(neck + right * (0.20 * s) + Vector3.UP * 0.36, ROAR_GOLD, alpha * 0.80)
+		_strip(neck - right * 0.03 + Vector3.UP * 0.18, neck + right * 0.03 + Vector3.UP * 0.18,
+				crown - right * 0.02, crown + right * 0.02, ROAR_GOLD, alpha * 0.9, alpha)
+		# Raised spectral shield (0.65 m wide on left side, pale gold trim)
+		var sh_c := anchor - right * 0.72 + Vector3.UP * (shoulder_y - 0.05) + strike_axis * 0.18
+		var sh_w := 0.325
+		var sh_h := 0.36
+		_strip(sh_c - right * sh_w - Vector3.UP * sh_h * 0.6, sh_c - right * sh_w + Vector3.UP * sh_h,
+				sh_c + right * sh_w - Vector3.UP * sh_h * 0.6, sh_c + right * sh_w + Vector3.UP * sh_h,
+				ROAR_STEEL.lerp(ROAR_WHITE, 0.55), alpha * 0.55, alpha * 0.88)
+		_strip(sh_c - right * (sh_w + 0.035) + Vector3.UP * (sh_h - 0.04), sh_c - right * (sh_w + 0.035) + Vector3.UP * sh_h,
+				sh_c + right * (sh_w + 0.035) + Vector3.UP * (sh_h - 0.04), sh_c + right * (sh_w + 0.035) + Vector3.UP * sh_h,
+				ROAR_GOLD, alpha * 0.85, alpha * 0.95)
+		# Spectral pike shaft + pale-gold spear forks (reaches 2.25 m on right side)
+		var pk_b := anchor + right * 0.64 + Vector3.UP * (shoulder_y - 0.70)
+		var pk_t := anchor + right * 0.68 + Vector3.UP * pike_y
+		_strip(pk_b - right * 0.028, pk_b + right * 0.028, pk_t - right * 0.018, pk_t + right * 0.018, ROAR_SILVER, alpha * 0.4, alpha)
+		for s: float in [-1.0, 1.0]:
+			_v(pk_t - Vector3.UP * 0.24, ROAR_GOLD, alpha * 0.9)
+			_v(pk_t - Vector3.UP * 0.14 + right * (0.12 * s), ROAR_GOLD, alpha * 0.95)
+			_v(pk_t - Vector3.UP * 0.02 + right * (0.04 * s), ROAR_WHITE, alpha)
+		# 9 tapered lower pennants dissolving downward
+		for i in 9:
+			var frac := (float(i) / 8.0) * 2.0 - 1.0
+			var top_p := anchor + right * (frac * 0.56) + Vector3.UP * (shoulder_y - 0.42) - strike_axis * (0.06 * absf(frac))
+			var pen_len := 0.52 + 0.16 * cos(frac * PI * 0.5)
+			var bot_p := top_p - Vector3.UP * pen_len - strike_axis * 0.08
+			var pw := 0.055
+			_v(top_p - right * pw, ROAR_STEEL, alpha * 0.72)
+			_v(top_p + right * pw, ROAR_SILVER, alpha * 0.72)
+			_v(bot_p, ROAR_STEEL, 0.0)
+	# 2. 30 rising motes (F8..F26, 18f; 25 silver + 5 pale gold; 12 on Low)
+	if f >= 8.0 and f <= 26.0:
+		var u := clampf((f - 8.0) / 18.0, 0.0, 1.0)
+		var fade := 1.0 - smoothstep(11.0 / 18.0, 1.0, u)
+		var count := 12 if low else 30
+		for i in count:
+			var ang := TAU * float(i) / float(count) + 0.35
+			var rad := 0.48 + 0.46 * fposmod(float(i) * 0.618, 1.0)
+			var y_m := lerpf(0.15, 1.90, clampf(u * (0.75 + 0.45 * fposmod(float(i) * 0.414, 1.0)), 0.0, 1.0))
+			var p := origin - strike_axis * 0.25 + _dir(ang) * rad + Vector3.UP * y_m
+			var is_gold := (i % 6) == 0
+			_spark(p, Vector3.UP * 0.055, 0.008, ROAR_MOTE_GOLD if is_gold else ROAR_MOTE_SILVER, fade * 0.88)
+	# 3. Shield rim and upper 23% pike sheen (F10..F20, 10f, peak F13)
+	if f >= 10.0 and f <= 20.0:
+		var sheen_a := (f - 10.0) / 3.0 if f < 13.0 else 1.0 - (f - 13.0) / 7.0
+		sheen_a = clampf(sheen_a, 0.0, 1.0)
+		var disc := h.visual.shield_disc()
+		if not disc.is_empty():
+			var sc: Vector3 = disc[0]
+			var sn: Vector3 = (disc[1] as Vector3).normalized()
+			var t1 := sn.cross(Vector3.UP)
+			if t1.length_squared() < 0.01: t1 = sn.cross(Vector3.RIGHT)
+			t1 = t1.normalized()
+			var t2 := sn.cross(t1).normalized()
+			for i in 16:
+				var a0 := TAU * float(i) / 16.0
+				var a1 := TAU * float(i + 1) / 16.0
+				var d0 := t1 * cos(a0) + t2 * sin(a0)
+				var d1 := t1 * cos(a1) + t2 * sin(a1)
+				_strip(sc + d0 * 0.158, sc + d0 * 0.170, sc + d1 * 0.158, sc + d1 * 0.170, ROAR_SHEEN_HI, sheen_a * 0.6, sheen_a)
+		var blade := h.visual.blade_world()
+		if blade.size() > 1:
+			var hi_start := blade[0].lerp(blade[1], 0.77)
+			var side_b := (blade[1] - blade[0]).normalized().cross(strike_axis)
+			if side_b.length_squared() < 0.01: side_b = right
+			side_b = side_b.normalized() * 0.008
+			_strip(hi_start - side_b, hi_start + side_b, blade[1] - side_b, blade[1] + side_b, ROAR_SHEEN_LO.lerp(ROAR_SHEEN_HI, sheen_a), sheen_a * 0.7, sheen_a)
+	# 4. Full-radius 6.0 m outline (F13..F32, 19f, fade F23..F32)
+	if f >= 13.0 and f <= 32.0:
+		var out_a := 0.72 if f <= 23.0 else 0.72 * (1.0 - (f - 23.0) / 9.0)
+		_roar_band(roar_radius, 0.007, ROAR_OUTLINE, out_a, 0.032, 48 if low else 72)
+	# 5. Expanding 6.0 m shockwave + 12 pale-gold arcs + 12 silver radial ticks (F13..F32)
+	if f >= 13.0 and f <= 32.0:
+		var u := clampf((f - 13.0) / 10.0, 0.0, 1.0)
+		var r := roar_radius * (1.0 - pow(1.0 - u, 1.4))
+		var fade := 1.0 if f <= 23.0 else 1.0 - (f - 23.0) / 9.0
+		var segs := 48 if low else 72
+		_roar_ring(r + 0.046, 0.092, ROAR_HALO, fade * 0.62, 0.034, segs)
+		_roar_band(r, 0.020, ROAR_CORE, fade * 0.95, 0.036, segs)
+		if r > 0.16:
+			_roar_band(r - 0.145, 0.0095, ROAR_TRAIL, fade * 0.72, 0.033, segs)
+		# 12 short pale-gold arcs just inside the crest + 12 silver radial ticks (0.25 m)
+		if r > 0.22:
+			var r_gold := maxf(0.05, r - 0.07)
+			var p_g := origin + Vector3.UP * 0.037
+			for i in 12:
+				var ca := TAU * float(i) / 12.0
+				var a0 := ca - 0.075
+				var a1 := ca + 0.075
+				_strip(p_g + _dir(a0) * (r_gold - 0.022), p_g + _dir(a0) * r_gold,
+						p_g + _dir(a1) * (r_gold - 0.022), p_g + _dir(a1) * r_gold, ROAR_TRIM, fade * 0.7, fade * 0.92)
+				var ta := ca + TAU / 24.0
+				var td := _dir(ta)
+				var tw := td.cross(Vector3.UP) * 0.009
+				var ti := p_g + td * maxf(0.0, r - 0.25)
+				var to := p_g + td * r
+				_strip(ti - tw, ti + tw, to - tw, to + tw, ROAR_TICK, 0.0, fade * 0.88)
+		# 6. 45 silver flecks at wave front (15 on Low)
+		var fcount := 15 if low else 45
+		for i in fcount:
+			var ang := TAU * float(i) / float(fcount) + sin(float(i) * 3.7) * 0.08
+			var fd := _dir(ang)
+			var fr := maxf(0.05, r - 0.50 * fposmod(float(i) * 0.618, 1.0))
+			var fy := 0.04 + 0.18 * fposmod(float(i) * 0.414 + u * 0.5, 1.0)
+			_spark(origin + fd * fr + Vector3.UP * fy, fd * 0.09 * fade, 0.010, ROAR_FLECK, fade * 0.85)
+	# 7. Two pairs of breath arcs at chest height 0.83 m (F13..F20 and F16..F23)
+	for pair_start: float in [13.0, 16.0]:
+		if f >= pair_start and f <= pair_start + 7.0:
+			var bu := (f - pair_start) / 7.0
+			var bfade := 1.0 - bu
+			var spread := lerpf(0.21, 0.95, bu)
+			var bw := lerpf(0.014, 0.005, bu)
+			for side: float in [-1.0, 1.0]:
+				var old := Vector3.ZERO
+				for s in 9:
+					var su := float(s) / 8.0
+					var ang_b := deg_to_rad(lerpf(-42.0, 42.0, su))
+					var pt := origin + strike_axis * (0.28 + 0.24 * cos(ang_b)) + right * (side * (spread + 0.14 * sin(su * PI))) + Vector3.UP * (0.83 + 0.18 * sin(ang_b))
+					if s > 0:
+						var wv := Vector3.UP * bw
+						_strip(old - wv, old + wv, pt - wv, pt + wv, ROAR_BREATH, bfade * 0.85, bfade * 0.85)
+					old = pt
+
 func _physics_process(delta: float) -> void:
 	_fit_pose(delta)
 	if mode == &"": return
@@ -550,6 +762,10 @@ func _physics_process(delta: float) -> void:
 		if f > 74.0 or (flurry_cutoff_frame >= 0.0 and f > flurry_cutoff_frame + 18.0):
 			mode = &""
 			return
+	elif mode == &"roar":
+		if age * 60.0 > 33.0:
+			mode = &""
+			return
 	elif (mode == &"charge" and h.state != Hero.State.CRESCENT) or (mode == &"land" and age > 0.37) or (mode == &"spin" and age > 0.535):
 		mode = &""
 		return
@@ -559,6 +775,7 @@ func _physics_process(delta: float) -> void:
 			&"spin": _spin()
 			&"land": _land()
 			&"flurry": _flurry()
+			&"roar": _roar()
 		_bursts()
 		if _drawing:  # a late frame can have nothing left to draw
 			surface.surface_end()

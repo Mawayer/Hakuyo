@@ -35,6 +35,7 @@ static func groups() -> Array:
 			["Guardian  RMB", "Guard: hold; planted, the shield follows the mouse"],
 			["Guardian  Q", "Shieldquake: jump slam, fast entry after Thrust 3 or E"],
 			["Guardian  E", "Breakthrough: charge, then 3 thrusts on the enemy"],
+			["Guardian  R", "Guardian's Roar: 6 m AoE + 6 s taunt (10 s CD, 0 MP)"],
 			["Duelist", "Twin Blades"],
 			["Duelist  Space", "Dash: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
 			["Duelist  Q / E / R", "Crystal Flurry (fast entry after Hit 4 or E; half CD after combo) / Passing Cut / Blade Spiral (MP)"]]
@@ -42,6 +43,7 @@ static func groups() -> Array:
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],
 			["B", "Boss 1: The Bell Warden (2,700 HP preset, close T first)"],
+			["N", "Shiori: toggle AI follower healer (combinable with B)"],
 			["F1", "Movement Lab"], ["F2", "Hitboxes"], ["F6", "Reload tuning"], ["F7", "Monsters passive"],
 			["F8", "God mode"], ["F9", "Respawn monsters"], ["[  ]", "Move speed - / +"]]
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], ["DEBUG / ARENA", extra]]

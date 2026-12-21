@@ -24,8 +24,9 @@ signal combo_changed(count: int)
 signal dashed
 signal died
 signal weapon_awakened_changed(awakened: bool)
+signal status_changed
 
-enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER, CROSS, RUSH }
+enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER, CROSS, RUSH, ROAR }
 
 const RADIUS := 0.3
 const CHEST_HEIGHT := 0.55
@@ -76,6 +77,10 @@ const FLOW_DEFAULTS := {
 	"slam_travel": 0.68,
 	"slam_power": 2.00,
 	"slam_stop": 0.10,
+	"roar_cd": 10.0,
+	"roar_radius": 6.0,
+	"roar_power": 1.2,
+	"roar_taunt": 6.0,
 	"fist_reach": 0.15,
 	"cross_combo_cd": 0.50,
 	"block_turn": 720.0,
@@ -105,6 +110,11 @@ var _released := false
 
 var hp := 100.0
 var max_hp := 100.0
+## status_burn (Tide Cave Rooms 3-5 Casters: 3% max HP/s x 4 s; cleansed by Shiori Purify).
+var burn_time := 0.0
+var burn_dps_frac := 0.03
+var _burn_tick_t := 0.0
+var _roar_clicked := false
 ## Combat stats, loaded from tuning.
 var defense := 1.0
 var shield_defense_bonus := 4.0
@@ -385,6 +395,7 @@ func _physics_process(delta: float) -> void:
 	_poll_inputs(delta)
 	_tick_rolls(delta)
 	_iframes = maxf(_iframes - delta, 0.0)
+	_tick_burn(delta)
 	_combo_timer -= delta
 	_q_window = maxf(_q_window - delta, 0.0)
 	_tick_combat_stance(delta)
@@ -410,6 +421,8 @@ func _physics_process(delta: float) -> void:
 			_tick_spin(delta)
 		State.CROSS, State.RUSH:
 			extra = _skill_tick(delta)
+		State.ROAR:
+			_tick_roar(delta)
 		State.GUARD_BREAK:
 			_tick_guard_break(delta)
 		State.DEAD:
@@ -568,7 +581,7 @@ func _poll_inputs(delta: float) -> void:
 	if Input.is_action_just_pressed("counter") and not _mouse_blocked():
 		_buffer = &"counter"
 		_buffer_age = 0.0
-	if role == Role.SWORDSMAN and Input.is_action_just_pressed("skill_r") and not _mouse_blocked():
+	if role in [Role.SWORDSMAN, Role.LANCER] and Input.is_action_just_pressed("skill_r") and not _mouse_blocked():
 		_buffer = &"skill_r"
 		_buffer_age = 0.0
 	if _block_latched and not Input.is_action_pressed("block"):
@@ -737,14 +750,93 @@ func _try_counter() -> bool:
 		Role.LANCER:
 			if _buffer == &"crescent": return _try_aegis_impact()
 			if _buffer == &"counter": return _start_skill(true)
+			if _buffer == &"skill_r": return _try_roar()
 		Role.SWORDSMAN:
 			if _buffer == &"counter": return _start_skill(true)
 	return false
 
 
-## The class Rush skills and Aegis Impact can't be staggered or pushed; damage still lands.
+## The class Rush skills, Shieldquake and Guardian's Roar can't be staggered or pushed; damage still lands.
 func _resists_interrupt() -> bool:
-	return state in [State.RUSH, State.COUNTER]
+	return state in [State.RUSH, State.COUNTER, State.ROAR]
+
+
+## Guardian R: Guardian's Roar (clip knight_roar, 0.550 s, F13 shout/damage/taunt, 10 s CD, 0 MP).
+## Never speeds up or uses fast entry.
+func _try_roar() -> bool:
+	if role != Role.LANCER or r_cd > 0.0 or not has_shield_equipped():
+		return false
+	_finish_pause()
+	_q_window = 0.0
+	_consume()
+	enter_combat()
+	r_cd = float(flow.roar_cd)
+	_begin_cast(State.ROAR)
+	_released = false
+	_roar_clicked = false
+	var dt := get_physics_process_delta_time()
+	visual.play(&"knight_roar", 1.0, dt, 0.048)
+	_special.start_roar(global_position, forward(), float(flow.roar_radius))
+	return true
+
+
+func _tick_roar(_delta: float) -> void:
+	var frame := state_time * 60.0 + 0.0001
+	if not _roar_clicked and frame >= 8.0:
+		_roar_clicked = true
+		Sfx.play(&"block", global_position, -8.0, 0.06)
+	if not _released and frame >= 13.0:
+		_released = true
+		_fire_roar()
+	if frame >= 26.0 and _try_dash():
+		return
+	if frame >= 33.0:
+		_enter_move()
+
+
+func _fire_roar() -> void:
+	Sfx.play(&"swing_heavy", global_position, 0.0, 0.04)
+	Sfx.play(&"block", global_position, -3.0, 0.02)
+	Fx.shake(0.22)
+	var rad := float(flow.roar_radius)
+	var taunt_dur := float(flow.roar_taunt)
+	var peeled_shiori := false
+	for e in _enemies():
+		var target := e as Monster
+		if target == null or not target.can_be_hit():
+			continue
+		var d := CombatMath.flat(target.global_position - global_position)
+		if d.length() > rad + target.hit_radius():
+			continue
+		if target.has_method("is_targeting_shiori") and target.is_targeting_shiori():
+			peeled_shiori = true
+		var out := d.normalized() if d.length() > 0.001 else forward()
+		var hit := HitInfo.new()
+		hit.kind = &"roar"
+		hit.attacker = self
+		hit.source_pos = global_position
+		hit.contact = target.global_position + Vector3.UP * 0.55 - out * target.hit_radius()
+		hit.raw_damage = attack_damages()[0] * float(flow.roar_power)
+		hit.is_crit = randf() < crit_rate
+		hit.crit_multiplier = crit_damage
+		hit.knock_dir = out
+		hit.knockback = 0.0
+		hit.hitstop = 0.0
+		hit.shake = 0.0
+		hit.stagger = 0.25
+		target.take_hit(hit)
+		if target.state != Monster.State.DEAD:
+			if target.has_method("taunt"):
+				target.taunt(self, taunt_dur)
+			if target.has_method("add_threat"):
+				target.add_threat(self, 120.0)
+		record_skill_hit(hit)
+		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
+		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
+	if peeled_shiori:
+		var shiori := get_tree().get_first_node_in_group("shiori")
+		if shiori and shiori.has_method("on_roar_peeled"):
+			shiori.on_roar_peeled()
 
 
 # Keep the landing envelope clear even if an enemy enters it after takeoff.
@@ -923,7 +1015,7 @@ func _feel_cast(hit: HitInfo) -> void:
 	else:
 		if not _stopped:
 			Fx.hit_stop(hit)
-		if hit.is_crit and hit.kind == &"combo":
+		if hit.is_crit and hit.kind in [&"combo", &"skill"]:
 			Fx.zoom_punch(0.015)
 	if not hit.killed:
 		_stopped = true
@@ -1567,6 +1659,8 @@ func receive_hit(hit: HitInfo) -> StringName:
 		_block_hit(hit, from_dir)
 		return &"blocked"
 	_apply_damage(hit.damage)
+	if hit.applies_burn and state != State.DEAD:
+		apply_burn(hit.burn_duration, hit.burn_dps_frac)
 	var resists := _resists_interrupt()
 	if not resists:
 		_knock = hit.knock_dir * hit.knockback
@@ -1636,10 +1730,68 @@ func _apply_damage(amount: float) -> void:
 	hp_changed.emit(hp, max_hp)
 
 
+## Restores HP (used by Shiori's Tide Mend & Emergency Mend) and plays non-clashing jade FX.
+func heal(amount: float, emergency := false) -> float:
+	if state == State.DEAD or amount <= 0.0:
+		return 0.0
+	var before := hp
+	hp = minf(hp + amount, max_hp)
+	var gained := hp - before
+	hp_changed.emit(hp, max_hp)
+	Fx.heal_number(global_position + Vector3(0, 1.35, 0), amount, emergency)
+	Fx.ring(global_position, 1.35 if emergency else 1.1, Fx.COLOR_MINT if emergency else Fx.COLOR_JADE, 0.42 if emergency else 0.34)
+	return gained
+
+
+func has_burn() -> bool:
+	return burn_time > 0.0
+
+
+func apply_burn(duration := 4.0, dps_frac := 0.03) -> void:
+	var was := burn_time > 0.0
+	burn_time = maxf(burn_time, duration)
+	burn_dps_frac = maxf(dps_frac, 0.0)
+	if not was:
+		_burn_tick_t = 1.0
+		status_changed.emit()
+
+
+func cleanse_burn() -> bool:
+	if burn_time <= 0.0:
+		return false
+	burn_time = 0.0
+	_burn_tick_t = 0.0
+	Fx.cleansed(global_position + Vector3(0, 1.42, 0))
+	Fx.ring(global_position, 1.1, Fx.COLOR_SEAFOAM, 0.32)
+	status_changed.emit()
+	return true
+
+
+func _tick_burn(delta: float) -> void:
+	if burn_time <= 0.0 or state == State.DEAD:
+		return
+	burn_time = maxf(burn_time - delta, 0.0)
+	_burn_tick_t -= delta
+	while _burn_tick_t <= 0.0:
+		_burn_tick_t += 1.0
+		var dmg := max_hp * burn_dps_frac
+		_apply_damage(dmg)
+		if not god_mode:
+			Fx.number(global_position + Vector3(0, 1.25, 0), dmg, false, Fx.COLOR_ENEMY_CRIT)
+		if hp <= 0.0:
+			burn_time = 0.0
+			_die()
+			return
+	if burn_time <= 0.0:
+		status_changed.emit()
+
+
 func _die() -> void:
 	state = State.DEAD
 	state_time = 0.0
 	_q_window = 0.0
+	burn_time = 0.0
+	_burn_tick_t = 0.0
 	TimeManager.request(&"hero_death", 0.3, 1.2, TimeManager.PRIO_DEATH)
 	Sfx.play(&"hero_death")
 	visual.play(&"death", 1.0, -1.0, 0.06)
@@ -1811,6 +1963,8 @@ func switch_class(next: int) -> void:
 	r_cd = 0.0
 	_block_latched = Input.is_action_pressed("block")
 	_combo_timer = 0.0
+	burn_time = 0.0
+	_burn_tick_t = 0.0
 	_combo_rewarded = false
 	_q_window = 0.0
 	q_entry_frame = 0.0
@@ -1879,7 +2033,7 @@ func _class_clips() -> void:
 		visual.override_clip(n,n,{"start":0.0,"impact":t[0]/60.0,"chain":t[1]/60.0,"move_cancel":t[2]/60.0,
 			"end":t[3]/60.0,"hit_start":(t[0]-2.0)/60.0,"hit_end":(t[0]+3.0)/60.0,
 			"reach":0.78 if n.begins_with("twin") else LANCER_REACH,"arc_deg":128.0 if n.begins_with("twin") else 55.0})
-	for n in ["twin_cross","twin_rush","knight_step","knight_rush","knight_aegis","twin_impact","knight_impact"]:
+	for n in ["twin_cross","twin_rush","knight_step","knight_rush","knight_aegis","knight_roar","twin_impact","knight_impact"]:
 		visual.override_clip(n,n)
 	visual.override_clip(&"spin","twin_spin" if twin else "spin_sweep")
 	var dash_table: Dictionary = AssetConfig.get_value("hero", "dash_clips", {})
@@ -2169,7 +2323,7 @@ func _skill_hit(e: Monster, damage: float, knock: Vector3, height: float) -> Hit
 	var hit := HitInfo.new()
 	hit.attacker = self
 	hit.source_pos = global_position
-	hit.kind = &"combo"
+	hit.kind = &"skill"
 	hit.knock_dir = knock
 	hit.raw_damage = damage * effective_attack_mult()
 	hit.is_crit = randf() < crit_rate
@@ -2211,7 +2365,7 @@ func _flurry_strike(beat: int) -> void:
 		var hit := HitInfo.new()
 		hit.attacker = self
 		hit.source_pos = global_position
-		hit.kind = &"combo"
+		hit.kind = &"skill"
 		hit.knock_dir = CombatMath.flat(e.global_position - global_position).normalized()
 		if hit.knock_dir == Vector3.ZERO:
 			hit.knock_dir = _cast_direction
