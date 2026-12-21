@@ -621,8 +621,10 @@ func _spacing(ring: Node3D) -> Vector3:
 	return push
 
 
+## The Roar turns an enemy to its caster, but never a swing already on its way: a wind-up keeps the
+## telegraph the hero is watching (it tracks the hero itself), and an attack has locked its direction.
 func face_actor(actor: Node3D) -> void:
-	if state == State.ATTACK or state == State.DEAD:
+	if state == State.WINDUP or state == State.ATTACK or state == State.DEAD:
 		return
 	_face_to = actor
 	_face_left = FACE_TIME
@@ -632,7 +634,7 @@ func _tick_face_actor(delta: float) -> void:
 	if _face_left <= 0.0:
 		return
 	_face_left -= delta
-	if state == State.ATTACK or state == State.DEAD or not is_instance_valid(_face_to):
+	if state == State.WINDUP or state == State.ATTACK or state == State.DEAD or not is_instance_valid(_face_to):
 		_face_left = 0.0
 		return
 	var to := CombatMath.flat(_face_to.global_position - global_position)

@@ -1,0 +1,14 @@
+Duelist reload worst channel delta 8.34465e-07
+blade tip heights in metres
+cut1 R [5, 9, 12] [1.171 0.466 0.193]
+cut2 L [4, 8, 11] [1.113 0.498 0.193]
+cut3 R [5, 10, 13] [1.216 0.422 0.11 ]
+cut4 R [7, 13, 16] [1.231 0.502 0.35 ]
+cut4 L [7, 13, 16] [1.069 0.297 0.175]
+impact L [2, 5, 8] [0.299 0.551 0.55 ]
+impact R [8, 13, 16] [1.144 0.443 0.148]
+lowest foot skin min/max m -0.010176833 -0.010023608
+net pelvis rotation -719.99994
+all samples 403
+Static zero-radius points, clear sight lines. PR67 angular rule. No damage or AI simulation.
+2160 position tests. Directly forward point at 1.86 metres [1.86, 0, 18, 39]

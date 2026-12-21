@@ -105,11 +105,35 @@ func fit_twins(enabled: bool) -> void:
 			slot.rotation_degrees = Vector3(0,0,128.0*sign_x)
 			slot.scale = full_scale * 0.8
 			back_pair.append(slot)
+	_twin_look(prop, twins and weapon_drawn)
 	if twin_holder:
+		_twin_look(twin_prop, twins and weapon_drawn)
 		twin_holder.visible = twins
 		twin_prop.visible = twins
 		if not twins and twin_prop.get_parent() != twin_holder:
 			twin_prop.reparent(twin_holder,false)
+
+## The drawn Duelist pair wears the twin-grip version of the sword (prop_sword `twin_model`, Astra 34);
+## everyone else, and the swords on the back, keep the shared model. Both models share pivot and tip.
+func _twin_look(prop: Node3D, on: bool) -> void:
+	if prop == null:
+		return
+	var dual := prop.get_node_or_null("TwinLook") as Node3D
+	if dual == null:
+		if not on:
+			return
+		var scene := AssetConfig.load_resource(&"prop_sword", "twin_model") as PackedScene
+		if scene == null:
+			return
+		dual = scene.instantiate() as Node3D
+		dual.name = "TwinLook"
+		prop.add_child(dual)
+		_apply_toon(dual)
+	for child in prop.get_children():
+		if child != dual and child is Node3D:
+			(child as Node3D).visible = not on
+	dual.visible = on
+
 
 func left_blade() -> PackedVector3Array:
 	if not twins or not twin_holder: return PackedVector3Array()
@@ -415,6 +439,8 @@ func set_weapon_drawn(drawn: bool) -> void:
 		return
 	var to := weapon_holder if drawn else (back_pair[0] if twins else sheath_holder)
 	if twins:
+		_twin_look(weapon_prop, drawn)
+		_twin_look(twin_prop, drawn)
 		var offhand := twin_holder if drawn else back_pair[1]
 		if twin_prop.get_parent() != offhand:
 			twin_prop.reparent(offhand,false)
