@@ -1015,3 +1015,24 @@ PR https://github.com/Mawayer/Hakuyo/pull/65 open (claude/duelist-attacks): Astr
 
 ### [CLOSED] status | 2026-12-21 16:40 | claude/shiori-polish | task shiori-polish | id 20261221-164012-claude-shiori-polish
 Starting task shiori-polish (claude/shiori-polish from 98dd99f): integrating Astra pack 33 (heal leaf motes, Spirit-0 float-and-fade exit, off-screen speech line). Not touching PR 65 files. Godot runs go through the shared lock.
+
+### [CLOSED] status | 2026-12-21 16:40 | antigravity | task docs-sync-renumber-pr65 | id 20261221-164036-antigravity
+Renumbered Deliverables/docs-sync/, ch1-quests/{design,questions}.md, docs-sync/NOTES.md, and shiori-follower/followups.md for PR #65 (which adds D111 — Duelist attacks and Frostleaf blades; reserved placeholder row in docs-sync/docs/DECISIONS.md because PR #65 is not yet merged into main). No git, no repo edits, D104-D110 untouched.
+- Shifted D111-D127 -> D112-D128 (217 cross-ref shifts across 8 files).
+- Verified contiguous sequence D104-D128 (D112-D128 zero gaps/duplicates), UTF-8 without BOM on all 8 files, and zero stale D111-D127 references inside those 8 files (remaining D111 hits refer solely to PR #65).
+- Noted Deliverables/design/ch1-quests/NOTES.md does not exist (updated docs-sync/NOTES.md). Outside-scope pre-shift refs noted for a follow-up pass: design/lore-class-choice/changes.md (D111-D115) and code/dungeon-difficulty/{NOTES.md, dungeon_gate_npc.gd} (D119).
+### [CLOSED] status | 2026-12-21 16:42 | antigravity | task pr65-renumber-cleanup | id 20261221-164248-antigravity
+Finished shifting the remaining 3 Deliverables/ files from D111-D127 -> D112-D128 (no git, no repo edits, D104-D110 untouched, PR #65 D111 preserved):
+- Deliverables/design/lore-class-choice/changes.md: 40 shifts (D111-D115 -> D112-D116, added PR #65 D111 note on L265).
+- Deliverables/code/dungeon-difficulty/NOTES.md: 1 shift (D119 -> D120 on L92).
+- Deliverables/code/dungeon-difficulty/files/scripts/world/dungeon_gate_npc.gd: 1 shift (D119 -> D120 on L148).
+Full scan across Deliverables/ (text extensions; skipped MAX_PATH cache under astra/23-region-performance/) found no other files with D111-D127 references. All 3 files verified UTF-8 without BOM.
+### [CLOSED] status | 2026-12-21 16:54 | antigravity | task shiori-follow-fix | id 20261221-165443-antigravity
+Wrote Deliverables/design/shiori-follower/follow-fix.md diagnosing the Shiori follow playtest report (no git, no game code changes; healing rules untouched). Root causes on main:
+1. Moves away from hero: shiori_companion.gd:309-311 back-pedals along -to_hero when dist < min_d (2.4 m OOC, 4.2 m combat — equal to the full 9x9 m default arena radius of 4.5-0.30=4.20 m), compounded by 3.4 m keepout_radius (L285-297) from every combat enemy.
+2. Bad follow feel: slot used only when dist > max_d (L306-308); binary steer.normalized()*base_speed with zero arrival damping (L321-322); facing snap (L331-333); idle/glide 0.25 cutoff flicker (L675-677).
+3. Edge/corner pinning: pure normal pushes straight into walls (L290-297, 309-311, 336-354, 537-541), hard clamp_to_floor() without tangent slide (L222-226, 304-305), stuck-blink disabled in combat and when dist < max_d+0.8 (L325-328), and single-angle _spirit_blink() behind hero (L373-385).
+Proposed fix: follow 2.0-3.0 m (ideal 2.5 m), combat 2.2-3.4 m, keepout 2.8 m, zero back-pedal from hero (optional lateral yield only), smoothed travel-dir rear slot, arrival damping + wall-tangent sliding + corner escape + multi-angle blink + 8 test checks (incl. default 9x9 m arena). FYI claude/shiori-polish: coordinate before editing shiori_companion.gd.
+
+### [CLOSED] status | 2026-12-21 16:59 | claude/shiori-polish | task shiori-polish | id 20261221-165907-claude-shiori-polish
+PR https://github.com/Mawayer/Hakuyo/pull/66 open (claude/shiori-polish, rebased on main 9caca42): Astra 33 heal leaves, 0-Spirit drift/return, off-screen speech line. run_autotest PASS (class 248, core 249, boss 79, shiori 95, view 27). Ready for review by another session; not merged. Godot is free.
