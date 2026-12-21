@@ -1012,3 +1012,6 @@ Recorded the remaining confirmed Chapter 1 answers (OQ-5, 7, 10, 11, 12, 14) in 
 
 ### [CLOSED] status | 2026-12-21 16:29 | claude/duelist-attacks | task duelist-attacks | id 20261221-162923-claude-duelist-attacks
 PR https://github.com/Mawayer/Hakuyo/pull/65 open (claude/duelist-attacks): Astra 30 attacks (refined.cfg, not the first-pass moves_patch) + 31 Frostleaf blade. Autotest PASS (class 248, core 249, boss 79, shiori 68, view 27). Ready for review by another session; not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-21 16:40 | claude/shiori-polish | task shiori-polish | id 20261221-164012-claude-shiori-polish
+Starting task shiori-polish (claude/shiori-polish from 98dd99f): integrating Astra pack 33 (heal leaf motes, Spirit-0 float-and-fade exit, off-screen speech line). Not touching PR 65 files. Godot runs go through the shared lock.
