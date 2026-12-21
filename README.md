@@ -49,8 +49,8 @@ The arena starts on the Wanderer (fists). `1` / `2` / `3` switch Wanderer / Guar
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
 | Wanderer | Fist Combo: 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
-| Guardian (Guardian's Pike, Kite Shield) | Thrust: 3 pike thrusts | Step Back, 4 s cooldown | **RMB** Guard (hold): planted, the shield follows the mouse (guard meter). **Q** Shieldquake (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; comes out fast within 0.8 s after the last combo hit or E). **E** Breakthrough: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s) |
-| Duelist (Twin Blades) | Blade Combo: 4 alternating cuts | Dash, two charges, one back every 4.5 s | **Q** Crystal Flurry (a finished combo halves its cooldown; comes out fast within 0.8 s after the last combo hit or E), **E** Passing Cut (3 s), **R** Blade Spiral (MP). No block or guard meter |
+| Guardian (Guardian's Pike, Kite Shield) | Thrust: 3 pike thrusts *(combo resumes for `0.8 s` after a swing, D113)* | Step Back, **`4 s`** cooldown (`0.48 s`, D113; cancels any skill) | **RMB** Guard (hold): planted, the shield follows the mouse (guard meter; stops every boss attack including the red Bell Slam, D113). **Q** Shieldquake (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; `1.0×` speed always, fast `F5` entry **only** within **`0.8 s`** after Thrust 3 or **E** — not after a block, D109/D113). **E** Breakthrough: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s). **R** Guardian's Roar (`6 m` plain taunt + AoE, `0` MP, **`8 s` CD / `4 s`** within `0.8 s` after E or Thrust 3, `1.0 s` cast with the shout at `0.5 s`, turns enemies to the hero, except one already winding up or attacking; D112/D113/D114/D120) |
+| Duelist (Frostleaf Twin Blades, D111) | Blade Combo: 4 alternating cuts *(combo resumes for `0.8 s` after a swing, D113)* | Dash, two charges, one back every **`4.5 s`** (D113; cancels any skill) | **Q** **Crystal Flurry** (`twin_cross`: 10 rapid cuts + crystal fan, `1.0×` speed always, fast `F5` entry **only** within **`0.8 s`** after Hit 4 or **E**; Hit 4 halves cooldown, D109/D113), **E** Passing Cut (3 s; two strikes `10 + 14` dmg on frames `5` and `13` after the stop, push & stagger on the 2nd hit, fast Q armed after it, D114), **R** Blade Spiral (`1.86 m` radius, **two turns**, hits twice, 9 MP, **`8 s` CD / `4 s`** within `0.8 s` after E or Hit 4, D113; the push comes with the 2nd turn, D114). No block or guard meter |
 
 The Guardian fights with a **pike** (1.1 m, `assets.cfg` `[prop_pike]`, model `assets/props/pike/`), the Duelist with swords. The Guardian's moves (`knight_*` in `config/hero_moves/guardian.cfg`) are baked with the pike in the hand (`weapon="prop_pike"`), so the pike points where the sword used to; out of combat it rides on the back. `--measure-hits` prints how far the pike reaches in each Guardian thrust.
 
@@ -60,7 +60,7 @@ The display names (Wanderer, Guardian, Duelist and their skills) differ from the
 
 ## Controls
 
-The keys are the same for all three classes; what each class does with them is under "Arena classes" above.
+The keys are the same for both classes (Guardian and Duelist) and the unclassed bare-fisted start (*Wanderer*, D115); what each does with them is under "Arena classes" above.
 
 Keys are bound by **physical position**, so they work the same on any keyboard layout (for example Hebrew).
 
@@ -72,14 +72,14 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F10 | Cycles the aim: hybrid (default), WASD only, full mouse aim (`--mouse-aim` starts there) |
 | F3, "Voices" box | Hero and monster cries (hurt, death, wind-up growl). Muted at every start |
 | Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
-| Right mouse (hold) | **Guardian only:** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
+| Right mouse (hold) | **Guardian only:** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side) and stops **every** boss attack including the red Bell Slam (D113): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
-| Space | The dodge: Roll (Wanderer), Step Back (Guardian), Dash with two charges (Duelist). It cancels any skill in progress. Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
+| Space | The dodge: Roll (Wanderer), Step Back (Guardian, 4 s CD), Dash with two charges (Duelist, 4.5 s CD). **It cancels any skill in progress** (`Q`, `E`, `R`, Roar, D113). Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
 | 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
-| Q | Guardian: Shieldquake. Duelist: Crystal Flurry |
-| E | Guardian: Breakthrough. Duelist: Passing Cut |
-| R | Guardian: Guardian's Roar (6 m taunt, no MP). Duelist: Blade Spiral (MP) |
-| N | Toggle Shiori, the AI healer follower (combat arena; also `--shiori`; works with `B` / `--boss`) |
+| Q | Guardian: Shieldquake. Duelist: **Crystal Flurry** (D109) |
+| E | Guardian: Breakthrough. Duelist: Passing Cut (2 hits `10 + 14`, D114) |
+| R | Guardian: Guardian's Roar (`6 m` plain taunt, `0` MP, `8 s / 4 s` CD, D112/D113). Duelist: Blade Spiral (`1.86 m`, 2 turns, `9` MP, `8 s / 4 s` CD, D113) |
+| N | Toggle Shiori, the untouchable AI healer follower (combat arena; also `--shiori`; works with `B` / `--boss`, D112) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
 | Esc | Pause / resume (the game also pauses when the window loses focus) |
@@ -98,7 +98,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 
 **Weapons and combat stance.** Each class brings its own gear (`scripts/core/equipment.gd`); there is no equipment screen for now, and the story's own gear (D82, D91) has no screen until it gets one. Out of combat the weapon is stowed and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (5 s after the last attack or hit taken). `attack_speed_sword` scales the Guardian's and Duelist's swings and `attack_speed_unarmed` the Wanderer's.
 
-**The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases, then **winds up for 0.7 s** while a violet sector fills on the floor. It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window). A standing monster looks left and right about every 7 s, and breathes and sways a little in between. When it dies (with no pause or slow motion): dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
+**The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases (monsters push apart and ring the hero, D113), then **winds up for 0.8 s** (D113; was 0.7 s) while a violet sector fills on the floor. It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window). A standing monster looks left and right about every 7 s, and breathes and sways a little in between. When it dies (with no pause or slow motion): dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
 **HUD**: portrait, class name, HP bar (top left) with the dodge pip under it (empties when you roll, refills over the cooldown, flashes when ready), monster bar (top centre); both bars have a pale "ghost" bar that shows the damage just taken before draining. Combo counter on the right. When the hero dies: "Enter / F5 restart".
 
@@ -107,8 +107,8 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | While doing | Can be cancelled by | When |
 |---|---|---|
 | Attack (combo hit) | Dash | Before or after the blade's hit window, not during it |
-| Skill (Q, E, R, Roar) | Roll, Dash or Step Back | Any time, if a charge is ready. A cooldown already started stays spent |
-| Attack | Next combo hit | From the clip entry's `chain` time |
+| Skill (Q, E, R, Roar) | Roll, Dash or Step Back | Any time, if a charge is ready (D113). A cooldown already started stays spent |
+| Attack | Next combo hit | From the clip entry's `chain` time *(and Guardian/Duelist combos resume for `0.8 s` after a swing ends, D113)* |
 | Attack | Block | From the clip entry's `chain` time |
 | Attack | Moving | From the clip entry's `move_cancel` time (default: its end) |
 | Block | Dash, skills, attack | Any time (releasing RMB goes back to moving) |
@@ -152,7 +152,7 @@ What you see hit is what hits:
 - **Bodies** are capsules from just below the Hips bone to the top of the head, following the animation every tick (hero radius 0.26 m, monster 0.34 m; `hurt_radius` in `assets.cfg`).
 - **The hero's basic attacks** are area attacks: every enemy inside the class's arc and the swing's reach is hit once, during the clip's hit window. Solid cover blocks them.
 - **The monster's swipe** is its left forearm-to-mitten line (extended 0.12 m, 0.12 m thick), swept the same way against your body.
-- **The shield** (while the Guardian blocks) is a flat disc, 0.19 m radius, at the buckler's centre, facing out of its face (`shield_radius` in `assets.cfg`). The disc doesn't decide whether a hit is blocked (the frontal arc does, `block_arc_deg`); it only places the sparks on the shield's face. F2 draws the disc with its facing: cyan while blocking, faint grey otherwise, yellow at the spot where it just stopped a hit.
+- **The shield** (while the Guardian blocks) is a flat disc, 0.19 m radius, at the Kite Shield's centre (still key `[prop_buckler]` in `assets.cfg`; the model is still the round buckler; Astra 12's kite shield is not in the game yet), facing out of its face (`shield_radius` in `assets.cfg`). The disc doesn't decide whether a hit is blocked (the frontal arc does, `block_arc_deg`); it only places the sparks on the shield's face. F2 draws the disc with its facing: cyan while blocking, faint grey otherwise, yellow at the spot where it just stopped a hit.
 - **When** the blade can hit comes from the animation itself: `--measure-hits` steps each attack clip, follows the blade tip and writes `hit_start` / `hit_end` into `assets.cfg`. That span runs from the reviewed impact frame back to where the cut starts and forward through the follow-through, while the tip moves at least 40% / 25% of its speed at impact. It ends at most 0.3 s after impact. The tool also writes the swing's reach, arc and height, which shape the slash trail and the monster's floor warning.
 - Animation runs on the physics tick (120 per second), so the pose the hit check reads is exactly the pose of that tick, at any frame rate.
 
@@ -226,7 +226,7 @@ Monster AI:
 | `monster_notice_range` / `_notice_time` | 7 m / 0.45 s | When it reacts, and the pause before it moves. |
 | `monster_move_speed` / `_turn_speed_deg` | 2.1 m/s / 320 | Chase speed and turning. |
 | `monster_attack_range` | 1.5 m | Distance at which it starts winding up, capped at the swipe's real reach (1.2 m now), so it never swings short. |
-| `monster_windup` / `_windup_turn_deg` | 0.8 s / 80 | Telegraph time, and how fast it can still turn to track you while winding up. |
+| `monster_windup` / `_windup_turn_deg` | 0.8 s / 80 | Telegraph time (D113; was 0.7 s), and how fast it can still turn to track you while winding up. |
 | `monster_attack_active_start` | 0.08 s | When the swipe's impact frame lands after the wind-up; the mitten can hit through the measured window around it. |
 | `monster_lunge_distance` / `_lunge_time` | 1.1 m / 0.14 s | The lunge; after changing it, run `--measure-hits` so the floor warning and attack range follow. |
 | `monster_damage` / `_knockback` | 14 / 5 | Damage and push on the hero. |
@@ -263,8 +263,8 @@ Made with Meshy from the concept images (full log with task ids and prompts in `
 |---|---|---|
 | Hero (silver hair, red scarf) | ~12k | idles: idle_calm (default), idle_hip, idle_relaxed, idle_ready, idle_look, idle_free, idle_combat (the old crouched one), idle_stance (the old combat idle, custom), idle_axe; walk, run, run2, run3; sword: sw_triple, sw_attack, sw_double, sw_judgment, sw_thrust, sw_upward, sw_combo, sw_combo1, sw_combo2, cut_across, cut_back, cut_overhead (the last three custom); punch1, punch2, punch3 (the old slashes); blocks: block5, block2-block10, block_parry, block_brace (custom), block_guard (the old one); dash_a, dash_b, roll (default dash); hurt, death. Hand-made (`moves.res`, baked from key poses): combat_idle, fist_guard, sword_cut1, sword_cut2, sword_cut3, shield_block, counter, crescent (all defaults) |
 | Hooded cultist monster | ~8k | idle, walk, run, attack (hand swipe), hurt, death |
-| Sword (right hand) | ~2k | - |
-| Buckler (left hand, made from a text prompt: dark metal, red ring) | ~2k | - |
+| Sword / Frostleaf Twin Blades (right & left hands; Astra 31 Frostleaf appearance merged in D111) | ~2k | - |
+| Buckler / Kite Shield (left hand; the model is still the round dark-metal buckler; Astra 12's Kite Shield is not in the game yet) | ~2k / 2.36k | - |
 
 **Hand-made moves.** The Meshy sword and block clips were made for normal proportions; on the chibi body they twisted, crouched and swung the arms past the big head. So the sword cuts, the shield block, Counter, Crescent and the fists (guard, right straight, left jab; Astra brief 02) are built here from key poses. `config/hero_moves/*.cfg` lists, per move, keys with a time and an ease, and for each key the right-hand position and blade direction, the shield's centre and facing, and the body (hips drop, step, spine twist, lean, head turn), all in the hero's own space in metres. `tools/pose_baker.gd` (`--bake-moves`) solves each key on the real skeleton: two-bone IK for each arm with an elbow hint, the hand turned so the real blade (the same line the hitbox uses) points along the key's blade direction and the real buckler faces where asked, the forearm sharing the wrist's twist, the legs kept on the combat stance's feet. Every move starts and ends on the combat stance pose. It samples at 60 fps and writes an AnimationLibrary that the game merges into the model's clips. `--verify` showed every key solved exactly (blade 0° off, shield within 2 cm).
 
@@ -315,7 +315,7 @@ tools/        gen_sfx.gd (regenerates the placeholder sounds), foot_phase.gd (ga
 
 ## Acceptance checklist
 
-The proof-of-concept checklist. It was checked by the old `--autotest` suite (removed with the sword-and-buckler controls, see D108) or by the benchmark; `tools/run_autotest.ps1` checks the classes and the engine rules now.
+The proof-of-concept checklist. It was checked by the old `--autotest` suite (removed with the sword-and-buckler controls, see D108) or by the benchmark; `tools/run_autotest.ps1` checks the classes, core rules, Boss 1 (`--boss-check`) and Shiori (`--shiori-check`) now.
 
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets
