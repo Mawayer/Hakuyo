@@ -806,7 +806,9 @@ func _deliver_target_hit(tgt: Node3D, contact: Vector3, on_shield := false) -> v
 	hit.burn_dps_frac = burn_dps_frac
 	var result: StringName = tgt.call("receive_hit", hit)
 	if result == &"evaded":
-		_hit_done = false  # a dash through the swipe does not use it up
+		# a dash through the swipe does not use it up; a bolt is one shot, hit or miss
+		if archetype not in [&"caster", &"summoner"]:
+			_hit_done = false
 	else:
 		last_hit_dealt = hit.snapshot()
 	attack_landed.emit(result)
@@ -822,7 +824,7 @@ func take_hit(hit: HitInfo) -> void:
 	hit.resolve(effective_defense())
 	last_hit_taken = hit.snapshot()
 	if hit.attacker != null and is_instance_valid(hit.attacker):
-		var tmult := 1.5 if (hit.is_finisher or hit.kind in [&"counter", &"spin", &"roar"]) else 1.0
+		var tmult := 1.5 if (hit.is_finisher or hit.is_skill()) else 1.0
 		add_threat(hit.attacker, hit.raw_damage * tmult)
 	hp = maxf(hp - hit.damage, 0.0)
 	hp_changed.emit(hp, max_hp)
@@ -840,7 +842,7 @@ func take_hit(hit: HitInfo) -> void:
 	elif stunned > 0.0:
 		return
 	# stagger unless recently staggered (no stun-lock); finishers always stagger (D58 elites: skills/finishers only)
-	var skill_or_fin := hit.is_finisher or hit.kind in [&"counter", &"spin", &"roar"]
+	var skill_or_fin := hit.is_finisher or hit.is_skill()
 	if hit.stagger > 0.0 and (not is_elite or skill_or_fin) and (_stagger_immune <= 0.0 or hit.is_finisher or hit.kind in [&"counter", &"spin"]):
 		_summoning = false
 		_stagger_time = hit.stagger

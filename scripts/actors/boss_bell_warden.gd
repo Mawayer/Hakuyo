@@ -82,7 +82,6 @@ var _echo_evaded_emitted := false
 
 var _slow_mult := 1.0
 var _slow_t := 0.0
-var _time_since_hero_hit := 0.0
 
 @onready var echo_telegraph: MeshInstance3D = $EchoTelegraph
 
@@ -333,8 +332,6 @@ func _physics_process(delta: float) -> void:
 		taunt_time = maxf(taunt_time - delta, 0.0)
 		if taunt_time <= 0.0:
 			taunt_target = null
-	if state != State.IDLE and state != State.DEAD:
-		_time_since_hero_hit += delta
 	if _slow_t > 0.0:
 		_slow_t = maxf(_slow_t - delta, 0.0)
 		if _slow_t <= 0.0:
@@ -471,18 +468,15 @@ func _tick_boss_idle(delta: float) -> void:
 		_set_state(State.NOTICE)
 
 
-## Locked §3 / §7 Q1: Boss 1 stays on the hero, ignoring Shiori's heal threat unless the hero
-## deals 0 damage for > 6.0 s, and never centers Crimson Bell Slam on Shiori.
+## Locked §7 Q1: Boss 1 stays on the hero and ignores Shiori's heal threat.
 func active_target() -> Node3D:
 	if taunt_time > 0.0 and _actor_alive(taunt_target):
 		target = taunt_target
 		_target_is_shiori = target.is_in_group("shiori")
 		return target
-	if current_move == &"crimson_bell_slam" or _time_since_hero_hit <= 6.0:
-		target = _hero_ref()
-		_target_is_shiori = false
-		return target
-	return super.active_target()
+	target = _hero_ref()
+	_target_is_shiori = false
+	return target
 
 
 ## Active floor hazard rings ([center, radius]) for Shiori's telegraph avoidance.
@@ -829,9 +823,7 @@ func take_hit(hit: HitInfo) -> void:
 	hit.resolve(effective_defense())
 	last_hit_taken = hit.snapshot()
 	if hit.attacker != null and is_instance_valid(hit.attacker):
-		if hit.attacker == _hero_ref():
-			_time_since_hero_hit = 0.0
-		var tmult := 1.5 if (hit.is_finisher or hit.kind in [&"counter", &"spin", &"roar"]) else 1.0
+		var tmult := 1.5 if (hit.is_finisher or hit.is_skill()) else 1.0
 		add_threat(hit.attacker, hit.raw_damage * tmult)
 	var threshold_hp := max_hp * phase2_hp_frac()
 	var next_hp := maxf(hp - hit.damage, 0.0)
@@ -934,7 +926,6 @@ func respawn() -> void:
 	telegraph.visible = false
 	_slow_mult = 1.0
 	_slow_t = 0.0
-	_time_since_hero_hit = 0.0
 	threat.clear()
 	taunt_target = null
 	taunt_time = 0.0

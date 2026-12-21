@@ -1015,7 +1015,7 @@ func _feel_cast(hit: HitInfo) -> void:
 	else:
 		if not _stopped:
 			Fx.hit_stop(hit)
-		if hit.is_crit and hit.kind == &"combo":
+		if hit.is_crit and hit.kind in [&"combo", &"skill"]:
 			Fx.zoom_punch(0.015)
 	if not hit.killed:
 		_stopped = true
@@ -2323,7 +2323,7 @@ func _skill_hit(e: Monster, damage: float, knock: Vector3, height: float) -> Hit
 	var hit := HitInfo.new()
 	hit.attacker = self
 	hit.source_pos = global_position
-	hit.kind = &"combo"
+	hit.kind = &"skill"
 	hit.knock_dir = knock
 	hit.raw_damage = damage * effective_attack_mult()
 	hit.is_crit = randf() < crit_rate
@@ -2365,7 +2365,7 @@ func _flurry_strike(beat: int) -> void:
 		var hit := HitInfo.new()
 		hit.attacker = self
 		hit.source_pos = global_position
-		hit.kind = &"combo"
+		hit.kind = &"skill"
 		hit.knock_dir = CombatMath.flat(e.global_position - global_position).normalized()
 		if hit.knock_dir == Vector3.ZERO:
 			hit.knock_dir = _cast_direction

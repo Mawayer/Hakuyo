@@ -420,7 +420,7 @@ func hit_feel(hit: HitInfo) -> void:
 	hit_stop(hit)
 	shake(hit.shake)
 	# a monster's crit does not punch the camera in: only the hero's own crits do
-	if hit.is_finisher or (hit.is_crit and hit.kind == &"combo"):
+	if hit.is_finisher or (hit.is_crit and hit.kind in [&"combo", &"skill"]):
 		zoom_punch(0.035 if hit.is_finisher else 0.015)
 
 

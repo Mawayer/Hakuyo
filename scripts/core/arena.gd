@@ -45,10 +45,16 @@ func _ready() -> void:
 	_apply_floor_texture()
 	rebuild()
 	Game.tuning_reloaded.connect(rebuild)
-	if is_combat_arena and Game.start_boss:
-		set_boss_mode.call_deferred(true)
-	if is_combat_arena and Game.start_shiori:
-		set_shiori_enabled.call_deferred(true)
+	if is_combat_arena:
+		apply_launch_flags.call_deferred()
+
+
+## --boss and --shiori. With both, Shiori starts at the boss arena's anchor, not behind the hero.
+func apply_launch_flags() -> void:
+	if Game.start_boss:
+		set_boss_mode(true)
+	if Game.start_shiori:
+		set_shiori_enabled(true, boss_mode)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -186,8 +192,9 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 
 
 ## Toggles Shiori (AI follower healer) in the combat arena (N hotkey or --shiori CLI flag).
-## Combinable with Boss 1 mode (--boss / B).
-func set_shiori_enabled(enabled: bool) -> CharacterBody3D:
+## Combinable with Boss 1 mode (--boss / B). She appears behind the hero, or with at_boss_anchor
+## (the launch path) at the boss arena's start anchor.
+func set_shiori_enabled(enabled: bool, at_boss_anchor := false) -> CharacterBody3D:
 	if enabled == shiori_enabled:
 		return _shiori if enabled and is_instance_valid(_shiori) else null
 	var hero := get_tree().get_first_node_in_group("hero") as Hero
@@ -202,6 +209,8 @@ func set_shiori_enabled(enabled: bool) -> CharacterBody3D:
 			if behind.length_squared() < 0.01:
 				behind = Vector3.BACK
 			spot = clamp_to_floor(hero.global_position + behind.normalized() * 2.8, float(ShioriScript.RADIUS) + 0.1)
+		if at_boss_anchor and boss_mode and is_instance_valid(_boss):
+			spot = _boss.call("shiori_entry_pos")
 		spot.y = 0.0
 		s.global_position = spot
 		s.reset_physics_interpolation()

@@ -59,6 +59,8 @@ func _run() -> void:
 		await _interrupt_and_reform_tests(arena, hero, shiori, base_cultist)
 		await _tide_cave_tests(arena, hero, shiori, hud, base_cultist)
 		await _summoner_shade_tests(arena, hero, shiori, base_cultist)
+		await _bolt_and_skill_tag_tests(arena, hero)
+		await _launch_flag_tests(arena)
 	await _cleanup_tests(arena, hud)
 	_finish(t0)
 
@@ -338,10 +340,9 @@ func _threat_and_boss_tests(arena: Node, hero: Hero, shiori: Variant, base_culti
 					shiori.global_position.x, shiori.global_position.z, d_anchor])
 		boss.passive = true
 		boss.add_threat(shiori, 500.0)
-		boss._time_since_hero_hit = 0.0
-		await _ticks(2)
-		_check(boss.active_target() == hero,
-				"Boss 1 Bell Warden stays locked on hero despite high Shiori heal threat")
+		await _sec(6.5)  # well past any "hero dealt no damage" window
+		_check(boss.active_target() == hero and not boss.is_targeting_shiori(),
+				"Boss 1 Bell Warden stays on hero despite high Shiori heal threat and 6.5 s without a hero hit")
 		# Check boss faces hero (not Shiori off to the side) & Crimson Bell Slam exposes hazard ring around boss
 		hero.global_position = Vector3(0.0, 0.0, 1.5)
 		shiori.global_position = Vector3(1.8, 0.0, -0.4)
@@ -938,6 +939,90 @@ func _cleanup_tests(arena: Node, hud: Node) -> void:
 		hud._process(0.016)
 	_check(not arena.shiori_enabled and alive.is_empty() and (hud == null or not hud._shiori_frame.visible),
 			"arena.set_shiori_enabled(false) removes Shiori and hides HUD companion frame")
+
+
+# ================================================================ 9. one bolt per attack, skill tags (D58)
+func _bolt_and_skill_tag_tests(arena: Node, hero: Hero) -> void:
+	_clear_temp_foes()
+	arena.half_extent_override = 8.0
+	arena.rebuild()
+	hero.switch_class(Hero.Role.SWORDSMAN)
+	hero.hp = hero.max_hp
+	hero.cleanse_burn()
+	hero.global_position = Vector3(0.0, 0.0, 0.0)
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	hero.reset_physics_interpolation()
+
+	# A caster's bolt that is evaded is spent: it must not fire again once the i-frames end.
+	var caster := _spawn_temp_foe(Vector3(0.0, 0.0, -3.0))
+	caster.passive = true
+	caster.archetype = &"caster"
+	var results: Array = []
+	caster.attack_landed.connect(func(r: StringName) -> void: results.append(r))
+	caster._hit_done = false
+	caster._set_state(Monster.State.ATTACK)
+	caster.state_time = Game.tuning.monster_attack_active_start
+	var hp_0 := hero.hp
+	hero._iframes = 0.05
+	await _sec(Game.tuning.monster_attack_duration + 0.1)
+	_check(results == [&"evaded"] and hero.hp >= hp_0,
+			"An evaded caster bolt fires once per attack (results=%s, hp %.1f -> %.1f)" % [str(results), hp_0, hero.hp])
+
+	# A melee swipe that is evaded is still live.
+	var melee := _spawn_temp_foe(Vector3(0.0, 0.0, -1.2))
+	melee.passive = true
+	hero._iframes = 0.05
+	melee._deliver_target_hit(hero, hero.global_position)
+	_check(not melee._hit_done, "An evaded melee swipe is not used up")
+	hero._iframes = 0.0
+	_clear_temp_foes()
+
+	# Passing Cut and the rapid Crystal Flurry cuts are skills: 1.5x threat, stagger elites.
+	var elite := _spawn_temp_foe(Vector3(0.0, 0.0, -0.8))
+	elite.passive = true
+	elite.is_elite = true
+	elite.max_hp = 5000.0
+	elite.hp = 5000.0
+	elite._spawn_immune = 0.0
+	hero._cast_direction = hero.forward()
+
+	elite.threat.clear()
+	elite._stagger_immune = 0.0
+	hero._rush_slash()
+	_check(elite.state == Monster.State.HURT and is_equal_approx(elite.threat_of(hero), 1.5 * float(elite.last_hit_taken.get("raw", 0.0))),
+			"Passing Cut staggers the Tide Elite and gives 1.5x threat (threat=%.1f, raw=%.1f)" % [
+				elite.threat_of(hero), float(elite.last_hit_taken.get("raw", 0.0))])
+
+	elite._set_state(Monster.State.IDLE)
+	elite.threat.clear()
+	elite.last_hit_taken = {}
+	hero._struck.clear()
+	hero._skill_stage = 1
+	hero._flurry_strike(0)
+	var raw := float(elite.last_hit_taken.get("raw", 0.0))
+	_check(raw > 0.0 and is_equal_approx(elite.threat_of(hero), 1.5 * raw),
+			"A rapid Crystal Flurry cut gives 1.5x threat (threat=%.1f, raw=%.1f)" % [elite.threat_of(hero), raw])
+	_clear_temp_foes()
+
+
+# ================================================================ 10. --boss --shiori launch path
+func _launch_flag_tests(arena: Node) -> void:
+	arena.set_shiori_enabled(false)
+	arena.set_boss_mode(false)
+	await _ticks(4)
+	var was_boss := Game.start_boss
+	var was_shiori := Game.start_shiori
+	Game.start_boss = true
+	Game.start_shiori = true
+	arena.apply_launch_flags()
+	var s: Node3D = arena._shiori
+	var off := 999.0 if s == null else CombatMath.flat(s.global_position - Vector3(1.28, 0.0, 7.22)).length()
+	_check(arena.boss_mode and off < 0.05, "--boss --shiori spawns Shiori on the cave anchor (%.2f m off)" % off)
+	Game.start_boss = was_boss
+	Game.start_shiori = was_shiori
+	arena.set_boss_mode(false)
+	await _ticks(4)
 
 
 # ================================================================ helpers
