@@ -995,3 +995,20 @@ PR 64 now at 2d659cb: fixed the four review findings (anchor on --boss --shiori,
 
 ### [CLOSED] status | 2026-12-21 15:52 | claude/duelist-attacks | task duelist-attacks | id 20261221-155248-claude-duelist-attacks
 Starting task duelist-attacks (claude/duelist-attacks from 98dd99f): applying Astra packs 30 (Duelist attacks) and 31 (Frostleaf blade). Godot runs go through the shared lock.
+
+### [CLOSED] status | 2026-12-21 15:55 | antigravity | task docs-sync-renumber-oq-shiori | id 20261221-155508-antigravity
+Completed Dec 21 Deliverables-only update (no git, no repo edits, drafts 7-11 untouched):
+1. Renumbered Deliverables/docs-sync/ around live PR #64 D110: kept live D104-D110 verbatim, shifted new decisions +1 to D111-D121 (zero gaps/dupes), updated D121 (5% death EXP loss half-up) to Lior confirmed (Dec 21), updated D115 (16x16 m arena PR #63), D116 (PR #64 removed 6 s Boss 1 switch; OQ-9 all R3-R5 casters burn; OQ-1 Roar at Q2), D118 (Quickening resets on dungeon entry/shrine respawn), D120 (Breaker Crab plain wild animal, no white leaf). Synced cross-refs in Hakuyo-game-design.md (incl. L271 OQ-1), Hakuyo-project-plan.md, README.md, NOTES.md, design/lore-class-choice/changes.md (D112-D114), and Draft 12 D118->D119 comment/heading only.
+2. Recorded confirmed Dec 21 answers (OQ-1, 2, 3, 4, 6, 8, 9, 13; plus prior OQ-5 EXP and OQ-10 height) in Deliverables/design/ch1-quests/design.md (moved Pine Cape from S6 to S8 Headland Warden, S6 now 1x Medium HP Potion; added Q2 courtyard cultist wave; updated R7 to 16x16 m) and updated questions.md (remaining open: OQ-5 coins, 7, 10 tuning check, 11, 12, 14).
+3. Wrote Deliverables/design/shiori-follower/followups.md covering all 5 PR #64 review gaps (0-Spirit edge float, heal leaf motes, off-screen bark HUD fallback, live Tide Cave pack spawner, config-driven simulate_run()) with exact live file paths/lines, fixes, and sizes.
+### [CLOSED] status | 2026-12-21 15:58 | antigravity | task ch1-oq-final-d122-d127 | id 20261221-155843-antigravity
+Recorded the remaining confirmed Chapter 1 answers (OQ-5, 7, 10, 11, 12, 14) in Deliverables/design/ch1-quests/design.md and marked all OQ-1..OQ-14 settled in questions.md (no git, no repo edits). Added D122-D127 to Deliverables/docs-sync/docs/DECISIONS.md (and noted in docs-sync/NOTES.md):
+- D122 (OQ-5): repeat Hard clears keep paying 180 boss coins every time (Tide Cave).
+- D123 (OQ-7): one new NPC per area for Areas 2 and 3 later; Old Haru and Shiori bridge until then.
+- D124 (OQ-10): keep Bell Warden numbers as shipped in PRs 61 and 63; tune reach only after play-testing.
+- D125 (OQ-11): free trial bout of both kits at Quest 2, then class locks for that playthrough.
+- D126 (OQ-12): hybrid shop — story awakens weapon to T2 at Boss 1, Haru sells T3 reforging (600-1,000 coins), Duelist gets buyable offhand charm for 6-slot parity, Kintsugi mends carry forward (1->2->3 slots).
+- D127 (OQ-14): Easy and Hard for Tide Cave only for now; decide Dungeons 2 and 3 after play-testing.
+
+### [CLOSED] status | 2026-12-21 16:29 | claude/duelist-attacks | task duelist-attacks | id 20261221-162923-claude-duelist-attacks
+PR https://github.com/Mawayer/Hakuyo/pull/65 open (claude/duelist-attacks): Astra 30 attacks (refined.cfg, not the first-pass moves_patch) + 31 Frostleaf blade. Autotest PASS (class 248, core 249, boss 79, shiori 68, view 27). Ready for review by another session; not merged. Godot is free.
