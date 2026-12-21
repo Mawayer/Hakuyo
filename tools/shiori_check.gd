@@ -894,6 +894,8 @@ func _place(hero: Hero, shiori: Variant, hero_at: Vector3, facing: Vector3, at: 
 	shiori.reset_physics_interpolation()
 	shiori._move_vel = Vector3.ZERO
 	shiori._stuck_t = 0.0
+	shiori._pass_side = 0.0
+	shiori._dash_delay_t = 0.0
 	shiori._hero_prev = Vector3.INF  # the hero was moved: forget his old trail
 	_reset_shiori_cds(shiori)
 
@@ -919,6 +921,8 @@ func _passive_foe(at: Vector3, hero: Hero) -> Monster:
 
 func _follow_fix_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster) -> void:
 	_clear_temp_foes()
+	# hit-stop left by the skill checks expires in wall time and would slow her on a fast runner
+	TimeManager.clear_all()
 	arena.half_extent_override = 0.0
 	arena.rebuild()
 	if base_cultist:
