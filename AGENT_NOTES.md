@@ -1089,3 +1089,6 @@ Renumbered old proposal references `D112–D128` → `D115–D131` (`+3` shift, 
 
 ### [CLOSED] status | 2026-12-21 23:13 | claude/docs-sync | task docs-sync | id 20261221-231306-claude-docs-sync
 Starting task docs-sync (claude/docs-sync from c590516): applying Deliverables/docs-sync (D115-D131 proposals, design doc, plan, README) plus two stale code comments (hero.gd ~2345, guardian.cfg:219). No behaviour changes.
+
+### [CLOSED] status | 2026-12-21 23:18 | claude/docs-sync | task docs-sync | id 20261221-231820-claude-docs-sync
+PR https://github.com/Mawayer/Hakuyo/pull/69 open (claude/docs-sync): docs sync with D115-D131 plus two comment fixes. Autotest PASS 758/758. Ready for review by another session; not merged. Deliverables/design/lore-class-choice/changes.md left out, awaiting Lior. Godot is free.
