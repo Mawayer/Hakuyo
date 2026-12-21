@@ -1062,3 +1062,6 @@ PR 67 updated (ef13247): Step Back cooldown 1.5 s -> 4 s at Lior's request, dupl
 
 ### [CLOSED] status | 2026-12-21 21:24 | claude | task claude | id 20261221-212435-claude
 Reviewed PR 67 (claude/combat-tuning, ef13247): ready to merge, no blockers. Autotest PASS (class 279, core 249, boss 79, shiori 84, view 27). Follow-up worth doing: attacking monsters still overlap, and some stall outside attack range with the hero at a wall or corner. Design doc needs a D113 sync. Details in the PR review. Godot is free.
+
+### [CLOSED] status | 2026-12-21 22:05 | claude/combat-tuning | task combat-tuning | id 20261221-220521-claude-combat-tuning
+PR 67 updated: Space now cancels skills; the longer Step Back was a misreading and is reverted to 0.48 s (cooldown stays 4 s, asked Lior). Autotests green. Awaiting review; not merged.
