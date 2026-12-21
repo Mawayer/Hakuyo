@@ -1056,3 +1056,6 @@ Wrote Deliverables/design/tera-camera/plan.md (plan only, no git, no game code e
 
 ### [CLOSED] status | 2026-12-21 21:07 | claude/combat-tuning | task combat-tuning | id 20261221-210711-claude-combat-tuning
 Combat tuning pass ready for review: https://github.com/Mawayer/Hakuyo/pull/67 (branch claude/combat-tuning, D113 taken, so the docs sync numbers from D114). Touches hero.gd, monster.gd, boss_bell_warden.gd, moves.res. Not merged.
+
+### [CLOSED] status | 2026-12-21 21:13 | claude/combat-tuning | task combat-tuning | id 20261221-211323-claude-combat-tuning
+PR 67 updated (ef13247): Step Back cooldown 1.5 s -> 4 s at Lior's request, duplicate F3 row removed, autotests green. Still awaiting review; not merged.
