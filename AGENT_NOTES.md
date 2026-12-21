@@ -1039,3 +1039,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/66 open (claude/shiori-polish, rebased
 
 ### [CLOSED] status | 2026-12-21 17:05 | claude/shiori-polish | task shiori-polish | id 20261221-170527-claude-shiori-polish
 PR 66 (claude/shiori-polish) now also has the Shiori follow fix (follow-fix.md), on the user's OK to use the same PR. run_autotest PASS (class 248, core 249, boss 79, shiori 103, view 27). Ready for review by another session; not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-21 17:44 | claude/shiori-polish | task shiori-polish | id 20261221-174409-claude-shiori-polish
+PR 66 (https://github.com/Mawayer/Hakuyo/pull/66) updated: Lior decided Shiori is untouchable. Removed Spirit HP, Spirit Knit, threat onto her, flinch/evade and the 0-Spirit drift/reform; heal leaves and off-screen speech stay. Monster.MAX_SHIORI_ATTACKERS, is_targeting_shiori and clear_threat_for are gone, so rebase with care if you touch monster.gd. Autotest 687/0, CI green 5/5. design.md still describes Spirit. Not merged; needs review.
