@@ -1092,3 +1092,6 @@ Starting task docs-sync (claude/docs-sync from c590516): applying Deliverables/d
 
 ### [CLOSED] status | 2026-12-21 23:18 | claude/docs-sync | task docs-sync | id 20261221-231820-claude-docs-sync
 PR https://github.com/Mawayer/Hakuyo/pull/69 open (claude/docs-sync): docs sync with D115-D131 plus two comment fixes. Autotest PASS 758/758. Ready for review by another session; not merged. Deliverables/design/lore-class-choice/changes.md left out, awaiting Lior. Godot is free.
+
+### [CLOSED] status | 2026-12-21 23:32 | claude/docs-sync | task docs-sync | id 20261221-233222-claude-docs-sync
+PR 69 squash-merged at Lior's request as 6767b2d on main, after the four review fixes (Lior: D116 is proposed, the opening premise is still open). ChibiValley master fast-forwarded to 6767b2d; the untracked Deliverables/docs-sync/ was moved to Hakuyo-wt/_moved-aside-pr69 and matches git apart from line endings. Other local Deliverables untouched. Godot is free.
