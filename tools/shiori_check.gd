@@ -60,6 +60,9 @@ func _run() -> void:
 		await _tide_cave_tests(arena, hero, shiori, hud, base_cultist)
 		await _summoner_shade_tests(arena, hero, shiori, base_cultist)
 		await _bolt_and_skill_tag_tests(arena, hero)
+		await _leaf_tests(arena, hero, shiori, base_cultist)
+		await _exit_and_reform_fx_tests(arena, hero, shiori, base_cultist)
+		await _speech_line_tests(arena, hero, shiori, hud)
 		await _launch_flag_tests(arena)
 	await _cleanup_tests(arena, hud)
 	_finish(t0)
@@ -1004,6 +1007,308 @@ func _bolt_and_skill_tag_tests(arena: Node, hero: Hero) -> void:
 	_check(raw > 0.0 and is_equal_approx(elite.threat_of(hero), 1.5 * raw),
 			"A rapid Crystal Flurry cut gives 1.5x threat (threat=%.1f, raw=%.1f)" % [elite.threat_of(hero), raw])
 	_clear_temp_foes()
+
+
+# ================================================================ Astra 33: leaf motes
+func _quiet_field(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster, half: float) -> void:
+	_clear_temp_foes()
+	arena.half_extent_override = half
+	arena.rebuild()
+	hero.switch_class(Hero.Role.LANCER)
+	hero.cleanse_burn()
+	hero.hp = hero.max_hp
+	hero.combat_time = 0.0
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	hero.reset_physics_interpolation()
+	if base_cultist:
+		base_cultist.passive = true
+		base_cultist.state = Monster.State.IDLE
+		base_cultist.threat.clear()
+		base_cultist.global_position = Vector3(half - 0.8, 0.0, -(half - 0.8))
+		base_cultist.reset_physics_interpolation()
+	shiori.on_room_cleared()
+	shiori._iframes = 0.0
+	shiori.global_position = Vector3(0.0, 0.0, 2.8)
+	shiori.reset_physics_interpolation()
+	shiori.spirit_hp = shiori.max_spirit
+	_reset_shiori_cds(shiori)
+	await _sec(1.0)  # let any earlier burst and cast finish
+	_reset_shiori_cds(shiori)
+
+
+## Runs until the cast in progress lands, then returns the leaf bursts it added.
+func _land_cast(shiori: Variant) -> Array:
+	var fired: int = Fx.leaves_fired
+	await _ticks(2)
+	var guard := 0
+	while bool(shiori.is_casting()) and guard < 120:
+		await _ticks(1)
+		guard += 1
+	await _ticks(1)
+	return Fx.active_leaves().filter(func(b: Dictionary) -> bool: return int(b["id"]) > fired)
+
+
+func _leaf_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster) -> void:
+	await _quiet_field(arena, hero, shiori, base_cultist, 8.0)
+	hero.hp = hero.max_hp * 0.55
+	var tide := await _land_cast(shiori)
+	_check(tide.size() == 1 and int(tide[0]["count"]) == 5 and not bool(tide[0]["inward"])
+			and CombatMath.flat(tide[0]["position"] - hero.global_position).length() < 0.1,
+			"A landed Tide Mend raises one burst of 5 leaves at the hero (%s)" % str(tide))
+	await _sec(1.0)
+	_check(Fx.active_leaves().is_empty(), "The leaf burst is gone after 0.78 s")
+
+	_reset_shiori_cds(shiori)
+	hero.hp = hero.max_hp * 0.25
+	var emergency := await _land_cast(shiori)
+	_check(emergency.size() == 1 and int(emergency[0]["count"]) == 8,
+			"A landed Emergency Mend raises one burst of 8 leaves (%s)" % str(emergency))
+
+	await _sec(1.0)
+	_reset_shiori_cds(shiori)
+	hero.hp = hero.max_hp
+	shiori.spirit_hp = shiori.max_spirit * 0.5
+	var own := await _land_cast(shiori)
+	_check(own.size() == 1 and int(own[0]["count"]) == 5
+			and CombatMath.flat(own[0]["position"] - shiori.global_position).length() < 0.4,
+			"Spirit Knit raises one burst of 5 leaves at Shiori (%s)" % str(own))
+
+	await _sec(1.0)
+	_reset_shiori_cds(shiori)
+	hero.apply_burn(4.0, 0.0)
+	var cleanse := await _land_cast(shiori)
+	_check(cleanse.is_empty() and not hero.has_burn(), "Purify (no heal) raises no leaves")
+
+	await _sec(0.5)
+	_reset_shiori_cds(shiori)
+	hero.hp = hero.max_hp * 0.55
+	await _sec(0.2)
+	var fired: int = Fx.leaves_fired
+	var was_casting: bool = shiori.is_casting()
+	var poke := HitInfo.new()
+	poke.raw_damage = 5.0
+	poke.source_pos = Vector3(0.0, 0.0, 1.0)
+	poke.kind = &"monster"
+	shiori.receive_hit(poke)
+	await _sec(0.2)
+	_check(was_casting and Fx.leaves_fired == fired, "An interrupted heal raises no leaves")
+
+	# two bursts at once keep their own count and direction
+	var a: int = Fx.leaves(Vector3(-2, 0, 0), 5)
+	var b: int = Fx.leaves(Vector3(2, 0, 0), 8, true)
+	var both: Array = Fx.active_leaves().filter(func(x: Dictionary) -> bool: return int(x["id"]) in [a, b])
+	_check(both.size() == 2 and int(both[0]["count"]) + int(both[1]["count"]) == 13
+			and bool(both[0]["inward"]) != bool(both[1]["inward"]), "Two leaf bursts play independently")
+	Fx.stop_leaves(a)
+	Fx.stop_leaves(b)
+
+
+# ================================================================ Astra 33: 0-Spirit drift and return
+func _kill_shiori(shiori: Variant) -> void:
+	shiori._iframes = 0.0
+	var lethal := HitInfo.new()
+	lethal.raw_damage = 500.0
+	lethal.source_pos = shiori.global_position + Vector3(0, 0, -1)
+	lethal.kind = &"monster"
+	shiori.receive_hit(lethal)
+
+
+func _add_wall(arena: Node, at: Vector3, size: Vector3) -> StaticBody3D:
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 1
+	wall.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	cs.shape = box
+	wall.add_child(cs)
+	arena.add_child(wall)
+	wall.global_position = at
+	return wall
+
+
+func _exit_and_reform_fx_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster) -> void:
+	await _quiet_field(arena, hero, shiori, base_cultist, 8.0)
+	if base_cultist:
+		base_cultist.remove_from_group("enemy")
+	var skel: Skeleton3D = shiori.visual.skeleton
+	var lib: AnimationLibrary = shiori.visual.anim_player.get_animation_library("spirit")
+	var root: Node = shiori.visual.anim_player.get_node(shiori.visual.anim_player.root_node)
+	var bad_tracks := 0
+	for anim_name in lib.get_animation_list():
+		var a := lib.get_animation(anim_name)
+		for t in a.get_track_count():
+			var path := a.track_get_path(t)
+			if root.get_node_or_null(NodePath(String(path.get_concatenated_names()))) != skel \
+					or skel.find_bone(String(path.get_subname(0))) < 0:
+				bad_tracks += 1
+	_check(lib.get_animation_list().size() == 2 and bad_tracks == 0,
+			"Astra's spirit_exit / spirit_reform tracks all bind to her skeleton (%d unbound)" % bad_tracks)
+
+	var body: Vector3 = shiori.global_position
+	var fired: int = Fx.leaves_fired
+	_kill_shiori(shiori)
+	await _ticks(2)
+	_check(shiori.visual.current_clip() == &"spirit_exit" and shiori.visual.visible and not shiori.can_be_targeted(),
+			"At 0 Spirit she plays spirit_exit, untargetable (clip=%s)" % String(shiori.visual.current_clip()))
+	await _sec(1.0)
+	var drift := CombatMath.flat(shiori.visual.global_position - body)
+	var outward := CombatMath.flat(body - hero.global_position).normalized()
+	_check(drift.length() > 1.8 and drift.normalized().dot(outward) > 0.9
+			and CombatMath.flat(shiori.global_position - body).length() < 0.05,
+			"The visual drifts outward toward the fight edge while the body stays put (drift=%.2f m)" % drift.length())
+	var out_bursts: Array = Fx.active_leaves().filter(func(x: Dictionary) -> bool: return int(x["id"]) > fired)
+	_check(out_bursts.size() == 1 and int(out_bursts[0]["count"]) == 6 and not bool(out_bursts[0]["inward"]),
+			"Six leaves leave the retreating visual (%s)" % str(out_bursts))
+	await _sec(0.4)
+	_check(not shiori.visual.visible and not shiori.blob.visible, "After 1.2 s nothing of her is drawn")
+	await _sec(11.0)
+	var waited := 0
+	while int(shiori.state) == ShioriScript.State.DISPERSED and waited < 120:
+		await _ticks(1)
+		waited += 1
+	var back: Array = Fx.active_leaves().filter(func(x: Dictionary) -> bool: return bool(x["inward"]))
+	_check(shiori.visual.visible and shiori.visual.current_clip() == &"spirit_reform" and back.size() == 1
+			and int(back[0]["count"]) == 6 and CombatMath.flat(shiori.visual.position).length() < 0.01,
+			"At 12 s she reforms: visual back on the body, spirit_reform, six inward leaves")
+	var d_anchor := CombatMath.flat(shiori.global_position - hero.global_position).length()
+	_check(d_anchor > 2.0 and d_anchor < 3.6, "She reforms at the follow anchor behind the hero (%.2f m)" % d_anchor)
+	await _sec(0.7)
+	_check(shiori.visual.current_clip() != &"spirit_reform" and shiori.blob.visible,
+			"Locomotion takes over again after the 0.5 s return")
+
+	# room cleared in the first half second: everything outgoing is cut at once
+	await _quiet_field(arena, hero, shiori, null, 8.0)
+	_kill_shiori(shiori)
+	await _sec(0.7)  # past the leaf release
+	var outgoing: int = shiori._exit_leaves
+	shiori.on_room_cleared()
+	await _ticks(2)
+	var left: Array = Fx.active_leaves()
+	_check(int(shiori.state) != ShioriScript.State.DISPERSED and shiori.visual.visible
+			and CombatMath.flat(shiori.visual.position).length() < 0.01
+			and left.filter(func(x: Dictionary) -> bool: return int(x["id"]) == outgoing).is_empty()
+			and left.size() == 1 and bool(left[0]["inward"]),
+			"Room clear mid-exit cancels the drift and its leaves and brings her straight back (%s)" % str(left))
+
+	# a heal is not held up by the return fade
+	_kill_shiori(shiori)
+	await _sec(0.3)
+	shiori.on_room_cleared()
+	_reset_shiori_cds(shiori)
+	hero.hp = hero.max_hp * 0.5
+	await _ticks(3)
+	_check(shiori.is_casting() and shiori.visual.current_clip() == &"cast_heal",
+			"A new cast takes over from the return animation at once")
+	await _sec(1.0)
+
+	# a wall on the way out: the drift turns or stops short, never through it
+	await _quiet_field(arena, hero, shiori, null, 8.0)
+	var wall := _add_wall(arena, Vector3(0.0, 1.0, 3.9), Vector3(16.0, 2.0, 0.4))
+	await _ticks(2)
+	_kill_shiori(shiori)
+	await _sec(1.1)
+	var at: Vector3 = shiori.visual.global_position
+	_check(at.z < 3.7 - ShioriScript.RADIUS + 0.01 and CombatMath.flat(at - shiori.global_position).length() > 1.0,
+			"With a wall behind her the drift goes another way, short of the wall (z=%.2f)" % at.z)
+	wall.queue_free()
+	shiori.on_room_cleared()
+
+	# at the arena's edge it stays on the floor
+	await _quiet_field(arena, hero, shiori, null, 8.0)
+	shiori.global_position = Vector3(0.0, 0.0, 7.5)
+	shiori.reset_physics_interpolation()
+	_kill_shiori(shiori)
+	await _sec(1.1)
+	at = shiori.visual.global_position
+	_check(absf(at.x) <= 8.0 - ShioriScript.RADIUS + 0.01 and absf(at.z) <= 8.0 - ShioriScript.RADIUS + 0.01,
+			"At the arena edge the drift stays inside the floor (%.2f, %.2f)" % [at.x, at.z])
+	shiori.on_room_cleared()
+	await _sec(0.8)
+	if base_cultist:
+		base_cultist.add_to_group("enemy")
+
+
+# ================================================================ Astra 33: off-screen speech line
+func _speech_line_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node) -> void:
+	if hud == null:
+		return
+	await _quiet_field(arena, hero, shiori, null, 30.0)
+	var panel: Panel = hud._shiori_line_panel
+	var label: Label3D = shiori._bark_label
+	shiori._bark_cds.clear()
+	shiori.say(&"boss_entry")
+	await _ticks(2)
+	hud._process(0.016)
+	_check(label.visible and not panel.visible, "On screen her line hangs over her head only")
+
+	var cam := get_viewport().get_camera_3d()
+	var away: Vector3 = cam.global_basis.x * 25.0
+	away.y = 0.0
+	# she is frozen off screen so following the hero cannot bring her back mid-test
+	shiori.process_mode = Node.PROCESS_MODE_DISABLED
+	var home: Vector3 = shiori.global_position
+	shiori.global_position = home + away
+	shiori.reset_physics_interpolation()
+	await get_tree().process_frame
+	var left: float = shiori.bark_time_left()
+	hud._process(0.016)
+	var text: Label = hud._shiori_line
+	_check(panel.visible and not label.visible and text.text == String(ShioriScript.BARKS[&"boss_entry"])
+			and is_equal_approx(shiori.bark_time_left(), left),
+			"Off screen the same line moves to the HUD, one slot, no timer restart")
+	var rect := panel.get_global_rect()
+	var view := get_viewport().get_visible_rect()
+	var others: Array[Control] = [hud._shiori_frame, hud._hp_bar, hud._dash_pip, hud._skills, hud._mon_panel]
+	var hits: Array[String] = []
+	for c in others:
+		if c.visible and rect.intersects(c.get_global_rect()):
+			hits.append(c.get_class())
+	var passes := panel.mouse_filter == Control.MOUSE_FILTER_IGNORE
+	for c in panel.get_children():
+		passes = passes and (c as Control).mouse_filter == Control.MOUSE_FILTER_IGNORE
+	_check(view.encloses(rect) and hits.is_empty() and passes and text.get_line_count() <= 2
+			and text.position.y + text.get_line_count() * text.get_line_height() <= rect.size.y,
+			"The HUD line fits on screen under the frame, overlaps nothing, passes the mouse (%s, %d lines)" % [
+				str(rect), text.get_line_count()])
+
+	var stats := get_tree().get_first_node_in_group("arena_stats_panel")
+	if stats:
+		stats.visible = true
+		hud._process(0.016)
+		_check(not panel.visible, "The HUD line hides while the F3 panel is open")
+		stats.visible = false
+
+	shiori.global_position = home
+	shiori.reset_physics_interpolation()
+	await get_tree().process_frame
+	hud._process(0.016)
+	_check(not panel.visible and label.visible, "Back on screen the rest of the line returns over her head")
+
+	shiori.global_position = home + away
+	shiori.reset_physics_interpolation()
+	shiori.process_mode = Node.PROCESS_MODE_INHERIT
+	shiori.set_physics_process(false)  # hold her there; the bark timer is ticked by hand
+	shiori._bark_timer = ShioriScript.BARK_FADE * 0.5
+	await get_tree().process_frame
+	hud._process(0.016)
+	_check(panel.visible and absf(panel.modulate.a - 0.5) < 0.05, "The HUD line fades over its last 0.28 s")
+	shiori._bark_timer = 0.0
+	hud._process(0.016)
+	_check(not panel.visible, "The HUD line leaves when the line expires")
+	shiori._bark_cds.clear()
+	shiori.say(&"cleanse")
+	await get_tree().process_frame
+	hud._process(0.016)
+	var shown := panel.visible and text.text == String(ShioriScript.BARKS[&"cleanse"])
+	arena.set_shiori_enabled(false)
+	await _ticks(4)
+	hud._process(0.016)
+	_check(shown and not panel.visible, "A newer line replaces the old one; dismissing Shiori removes it")
+	arena.half_extent_override = 0.0
+	arena.rebuild()
 
 
 # ================================================================ 10. --boss --shiori launch path

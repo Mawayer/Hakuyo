@@ -14,6 +14,7 @@ const SHIORI_WARN := Color(1.0, 0.74, 0.32)
 const BURN_CRIMSON := Color("ff3b1f")  # ember crimson: distinct from crit gold, Guardian white, Duelist ice, Shiori jade
 const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
 const ShioriScript := preload("res://scripts/actors/shiori_companion.gd")
+const BarkScene := preload("res://polish/Bark.tscn")  ## Astra 33: Shiori's line off screen
 
 var _charges: ChargePips
 var _role_name: Label
@@ -31,6 +32,8 @@ var _shiori_label: Label
 var _shiori_bar: Bar
 var _shiori_cast_bar: ShioriCastBar
 var _shiori_emerg_pip: EmergencyPip
+var _shiori_line_panel: Panel
+var _shiori_line: Label
 var _hp_bar: Bar
 var _burn_badge: BurnBadge
 var _guard_bar: GuardBar
@@ -132,6 +135,11 @@ func _ready() -> void:
 	_shiori_emerg_pip.position = Vector2(186, 33)
 	_shiori_emerg_pip.size = Vector2(56, 12)
 	_shiori_frame.add_child(_shiori_emerg_pip)
+	# her speech, under the frame, only while her overhead line is off screen
+	_shiori_line_panel = BarkScene.instantiate()
+	_shiori_line_panel.visible = false
+	root.add_child(_shiori_line_panel)
+	_shiori_line = _shiori_line_panel.get_node("Line")
 
 	# --- combo (right)
 	_combo_label = Label.new()
@@ -398,6 +406,7 @@ func _update_shiori_hud() -> void:
 	var f3 := get_tree().get_first_node_in_group("arena_stats_panel")
 	var f3_open := f3 != null and bool(f3.visible)
 	_shiori_frame.visible = shiori != null and not f3_open
+	_update_shiori_line(f3_open)
 	if not _shiori_frame.visible:
 		return
 	var s: Variant = shiori
@@ -418,6 +427,33 @@ func _update_shiori_hud() -> void:
 	if _shiori_cast_bar.visible:
 		_shiori_cast_bar.set_progress(float(s.cast_progress()), s.cast_kind == &"emergency")
 	_shiori_emerg_pip.set_ready(float(s.emergency_ready_frac()))
+
+
+## One speech line: over her head while that is on screen, else here. Her own timer runs
+## it either way, so moving across the screen edge never restarts or repeats a line.
+func _update_shiori_line(f3_open: bool) -> void:
+	var s: Variant = shiori
+	var left := 0.0 if shiori == null else float(s.bark_time_left())
+	var off := false
+	if left > 0.0 and visible and not f3_open:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			var at: Vector3 = s.bark_anchor()
+			off = cam.is_position_behind(at) \
+					or not get_viewport().get_visible_rect().grow(-30.0).has_point(cam.unproject_position(at))
+	if shiori != null:
+		s.set_bark_in_hud(off)
+	_shiori_line_panel.visible = off
+	if not off:
+		return
+	var line := String(s.last_bark)
+	var width := minf(346.0, get_viewport().get_visible_rect().size.x - 56.0)
+	if _shiori_line.text != line or _shiori_line_panel.size.x != width:
+		_shiori_line.text = line
+		_shiori_line.size.x = width - 26.0
+		_shiori_line_panel.size = Vector2(width,
+				maxf(82.0, _shiori_line.position.y + _shiori_line.get_line_count() * _shiori_line.get_line_height() + 8.0))
+	_shiori_line_panel.modulate.a = clampf(left / ShioriScript.BARK_FADE, 0.0, 1.0)
 
 
 # ================================================================ widgets

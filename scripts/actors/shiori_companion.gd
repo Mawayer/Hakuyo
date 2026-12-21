@@ -12,6 +12,8 @@ extends CharacterBody3D
 ##   - Spirit Tether HP (= hero.max_hp), max 2 attackers (enforced on Monster), Boss 1 stays on hero,
 ##     hit interrupts cast without spending CD (0.35 s flinch + 1.4 m evade step + 1.0 s i-frames),
 ##     0 Spirit -> 12.0 s Reforming lockout (untargetable, instant refill on room clear).
+##   - Astra 33 polish (res://polish/): leaf motes on a landed heal, the 0-Spirit drift to the
+##     fight's edge (body stays put, only the visual moves), the leaf return, off-screen speech.
 ##   - Single pooled ImmediateMesh for jade cast ring & tether arc (zero per-frame allocations).
 
 signal spirit_changed(hp: float, max_hp: float)
@@ -27,6 +29,15 @@ const CHEST_HEIGHT := 0.58
 const JADE := Color("5ee89c")
 const MINT := Color("8dffbe")
 const SEAFOAM := Color("a6f5d4")
+const SPIRIT_ANIMS := preload("res://polish/Spirit.res")
+const EXIT_TIME := 1.20
+const EXIT_DRIFT := 2.30
+const EXIT_CREST := 0.37
+const EXIT_LEAVES_AT := 0.53
+const EXIT_FADE_AT := 0.67
+const REFORM_TIME := 0.50
+const REFORM_FADE := 0.37
+const BARK_FADE := 0.28
 
 const BARKS := {
 	&"entry": "Stay in the lantern light. I'll keep your thread tied.",
@@ -86,6 +97,12 @@ var _flash := 0.0
 var _bark_cds := {}
 var _bark_next := {}  ## trigger -> index of the next line when a trigger has several
 var _bark_timer := 0.0
+var _bark_in_hud := false  ## the HUD shows the line while she is off screen
+var _exit_t := -1.0  ## >= 0 while she drifts out at 0 Spirit
+var _exit_offset := Vector3.ZERO  ## world XZ drift of the visual from the body
+var _exit_leaves := 0
+var _reform_t := -1.0  ## >= 0 while she fades back in
+var _reform_pose := false
 
 ## Single pooled ImmediateMesh for Shiori's jade cast ring & tether arc (1 draw call).
 var _fx_mesh := ImmediateMesh.new()
@@ -114,7 +131,9 @@ func _ready() -> void:
 		_last_hero_state = _hero.state
 	_build_fx()
 	_build_bark_label()
+	visual.set_dissolve_edge(SEAFOAM)
 	if visual.has_anims():
+		visual.add_clip_library(&"spirit", SPIRIT_ANIMS)
 		visual.locomote(0.0, 1.0, 0.0)
 
 
@@ -194,8 +213,8 @@ func _physics_process(delta: float) -> void:
 	if _bark_timer > 0.0:
 		_bark_timer = maxf(_bark_timer - delta, 0.0)
 		if _bark_label:
-			_bark_label.visible = _bark_timer > 0.0
-			_bark_label.modulate.a = clampf(_bark_timer / 0.5, 0.0, 1.0)
+			_bark_label.visible = _bark_timer > 0.0 and not _bark_in_hud
+			_bark_label.modulate.a = clampf(_bark_timer / BARK_FADE, 0.0, 1.0)
 			_bark_label.outline_modulate.a = _bark_label.modulate.a
 
 	# Delay chasing when hero starts a Dash or Rush (0.25 s) so she doesn't glide through enemies.
@@ -367,6 +386,16 @@ func _los_blocked() -> bool:
 func _spirit_blink() -> void:
 	_stuck_t = 0.0
 	blinks_count += 1
+	var target_pos := _follow_anchor()
+	Fx.ring(global_position, 1.0, JADE, 0.30)
+	global_position = target_pos
+	_move_vel = Vector3.ZERO
+	reset_physics_interpolation()
+	Fx.ring(global_position, 1.1, JADE, 0.35)
+
+
+## A spot behind the hero, on the floor and clear of enemy bodies.
+func _follow_anchor() -> Vector3:
 	var behind := -_hero.forward()
 	if behind.length_squared() < 0.01:
 		behind = Vector3.BACK
@@ -384,11 +413,28 @@ func _spirit_blink() -> void:
 	if _arena and _arena.has_method("clamp_to_floor"):
 		target_pos = _arena.clamp_to_floor(target_pos, RADIUS + 0.1)
 	target_pos.y = 0.0
-	Fx.ring(global_position, 1.0, JADE, 0.30)
-	global_position = target_pos
-	_move_vel = Vector3.ZERO
-	reset_physics_interpolation()
-	Fx.ring(global_position, 1.1, JADE, 0.35)
+	return target_pos
+
+
+## `to`, pulled back to just short of the first wall or pillar (layer 1) on the way from `from`.
+## Three rays: the middle of her body and both sides.
+func _clip_to_cover(from: Vector3, to: Vector3) -> Vector3:
+	var path := CombatMath.flat(to - from)
+	var length := path.length()
+	if length < 0.01:
+		return to
+	var dir := path / length
+	var side := dir.cross(Vector3.UP) * RADIUS
+	var reach := length
+	for off: Vector3 in [Vector3.ZERO, side, -side]:
+		var a := from + off + Vector3.UP * CHEST_HEIGHT
+		var ray := PhysicsRayQueryParameters3D.create(a, a + dir * (length + RADIUS), 1)
+		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+		if not hit.is_empty():
+			reach = minf(reach, maxf(CombatMath.flat((hit["position"] as Vector3) - a).length() - RADIUS - 0.05, 0.0))
+	var out := from + dir * reach
+	out.y = 0.0
+	return out
 
 
 # ================================================================ healing priority queue
@@ -498,6 +544,10 @@ func _finish_cast() -> void:
 			spirit_changed.emit(spirit_hp, max_spirit)
 			Fx.heal_number(global_position + Vector3(0, 1.3, 0), amount, false)
 			Fx.ring(global_position, 1.0, JADE, 0.32)
+	# leaf motes around whoever was healed, once, when the heal lands (a cleanse heals nothing)
+	if amount > 0.0:
+		var at := global_position if kind == &"self" else _hero.global_position
+		Fx.leaves(Vector3(at.x, 0.0, at.z), 8 if kind == &"emergency" else 5)
 	_set_state(State.FOLLOW)
 	cast_completed.emit(kind, amount)
 
@@ -568,8 +618,7 @@ func _enter_dispersed() -> void:
 	_move_vel = Vector3.ZERO
 	_evade_vel = Vector3.ZERO
 	reform_left = _d("defense", "reform_duration", 12.0)
-	visual.set_dissolve(0.85)
-	blob.set_instance_shader_parameter("opacity", 0.2)
+	_start_exit()
 	Fx.ring(global_position, 1.3, JADE, 0.45)
 	# All enemies targeting Shiori immediately snap back to the hero (design §3)
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -601,8 +650,7 @@ func on_room_cleared() -> void:
 func _finish_reform() -> void:
 	reform_left = 0.0
 	spirit_hp = max_spirit
-	visual.set_dissolve(0.0)
-	blob.set_instance_shader_parameter("opacity", 1.0)
+	_start_reform_fx()
 	spirit_changed.emit(spirit_hp, max_spirit)
 	Fx.ring(global_position, 1.2, MINT, 0.38)
 	_set_state(State.FOLLOW)
@@ -614,6 +662,8 @@ func on_roar_peeled() -> void:
 
 
 func on_boss_entered() -> void:
+	if state == State.DISPERSED:
+		_hide_dispersed()  # the arena moved her: no drifting across the new room
 	say(&"boss_entry")
 
 
@@ -650,11 +700,133 @@ func say(trigger: StringName) -> bool:
 	_bark_timer = 3.2
 	if _bark_label:
 		_bark_label.text = line
-		_bark_label.visible = true
+		_bark_label.visible = not _bark_in_hud
 		_bark_label.modulate.a = 1.0
 		_bark_label.outline_modulate.a = 1.0
 	bark_posted.emit(line)
 	return true
+
+
+## Seconds the current line has left (0 = nothing being said).
+func bark_time_left() -> float:
+	return _bark_timer
+
+
+## Where her overhead line hangs; the HUD takes the line over while this is off screen.
+func bark_anchor() -> Vector3:
+	return visual.global_position + Vector3.UP * 1.57
+
+
+func set_bark_in_hud(on: bool) -> void:
+	if on == _bark_in_hud:
+		return
+	_bark_in_hud = on
+	if _bark_label:
+		_bark_label.visible = _bark_timer > 0.0 and not on
+
+
+# ================================================================ 0 Spirit: drift out, fade, return
+func _start_exit() -> void:
+	_reform_t = -1.0
+	_reform_pose = false
+	_exit_t = 0.0
+	_exit_offset = _exit_path()
+	visual.set_dissolve(0.0)
+	blob.set_instance_shader_parameter("opacity", 1.0)
+	if visual.has_anims():
+		visual.play(&"spirit_exit", 1.0, 0.0, 0.08)
+
+
+## The drift from where she was hit toward the fight's edge: away from the living enemies (else
+## from the hero), turned as needed when a wall or pillar leaves too little room that way.
+func _exit_path() -> Vector3:
+	var centre := Vector3.ZERO
+	var n := 0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var m := e as Monster
+		if m and m.state != Monster.State.DEAD:
+			centre += m.global_position
+			n += 1
+	if n > 0:
+		centre /= float(n)
+	elif _hero:
+		centre = _hero.global_position
+	var away := CombatMath.flat(global_position - centre)
+	if away.length() < 0.05:
+		away = -_hero.forward() if _hero else Vector3.BACK
+	away = away.normalized()
+	var best := Vector3.ZERO
+	for deg: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0]:
+		var end := global_position + away.rotated(Vector3.UP, deg_to_rad(deg)) * EXIT_DRIFT
+		if _arena and _arena.has_method("clamp_to_floor"):
+			end = _arena.clamp_to_floor(end, RADIUS)
+		var offset := CombatMath.flat(_clip_to_cover(global_position, end) - global_position)
+		if offset.length() >= 1.5:
+			return offset
+		if offset.length() > best.length():
+			best = offset
+	return best
+
+
+func _tick_exit(delta: float, float_h: float) -> void:
+	if _exit_t < 0.0:
+		return
+	var before := _exit_t
+	_exit_t += delta
+	var u := clampf(_exit_t / EXIT_TIME, 0.0, 1.0)
+	var h := smoothstep(0.04, 0.92, u)
+	var local := global_basis.inverse() * (_exit_offset * h)
+	visual.position = local + Vector3(0.0, float_h + EXIT_CREST * sin(PI * u) + 0.18 * h, 0.0)
+	visual.set_dissolve(smoothstep(EXIT_FADE_AT, EXIT_TIME, _exit_t))
+	blob.set_instance_shader_parameter("opacity", 1.0 - smoothstep(0.0, 0.35, u))
+	if before < EXIT_LEAVES_AT and _exit_t >= EXIT_LEAVES_AT:
+		_exit_leaves = Fx.leaves(visual.global_position, 6)
+	if _exit_t >= EXIT_TIME - 0.0001:
+		_hide_dispersed()
+
+
+## Gone until she reforms: nothing of her is drawn.
+func _hide_dispersed() -> void:
+	_exit_t = -1.0
+	visual.visible = false
+	blob.visible = false
+
+
+## Back at the follow anchor, fading in while six leaves gather. Cuts off a drift still running
+## (a room cleared in its first second), with its outgoing leaves.
+func _start_reform_fx() -> void:
+	_exit_t = -1.0
+	Fx.stop_leaves(_exit_leaves)
+	if _hero:
+		global_position = _clip_to_cover(_hero.global_position, _follow_anchor())
+	_move_vel = Vector3.ZERO
+	visual.position = Vector3(0.0, _d("movement", "float_height", 0.15), 0.0)
+	visual.visible = true
+	blob.visible = true
+	reset_physics_interpolation()
+	_reform_t = 0.0
+	_reform_pose = visual.has_anims()
+	visual.set_dissolve(1.0)
+	blob.set_instance_shader_parameter("opacity", 0.0)
+	if _reform_pose:
+		visual.play(&"spirit_reform", 1.0, 0.0, 0.0)
+	Fx.leaves(global_position, 6, true)
+
+
+func _tick_reform_fx(delta: float) -> void:
+	_reform_t += delta
+	var opacity := smoothstep(0.0, REFORM_FADE, _reform_t)
+	visual.set_dissolve(1.0 - opacity)
+	blob.set_instance_shader_parameter("opacity", opacity)
+	if state != State.FOLLOW:
+		_reform_pose = false  # a new cast (or a hit) takes the pose; the fade carries on
+	if _reform_t >= REFORM_TIME:
+		_reform_t = -1.0
+		_reform_pose = false
+
+
+func _exit_tree() -> void:
+	Fx.stop_leaves(_exit_leaves)
 
 
 func _set_state(next: State) -> void:
@@ -669,8 +841,15 @@ func _set_state(next: State) -> void:
 func _update_visual(delta: float) -> void:
 	_bob_t += delta
 	var float_h := _d("movement", "float_height", 0.15)
-	visual.position.y = float_h + sin(_bob_t * 2.6) * 0.035
-	if not visual.has_anims() or state == State.CASTING:
+	if state == State.DISPERSED:
+		_tick_exit(delta, float_h)  # the drift owns the pose: no bob, no locomotion
+	else:
+		visual.position = Vector3(0.0, float_h + sin(_bob_t * 2.6) * 0.035, 0.0)
+		if _reform_t >= 0.0:
+			_tick_reform_fx(delta)
+	if _bark_label:
+		_bark_label.position = Vector3(visual.position.x, 1.72, visual.position.z)
+	if not visual.has_anims() or state in [State.CASTING, State.DISPERSED] or _reform_pose:
 		return
 	var sp := _move_vel.length()
 	var pos := 0.0 if sp < 0.25 else clampf(sp / maxf(_d("movement", "speed_combat", 3.2), 0.1) * 2.0, 0.5, 2.0)

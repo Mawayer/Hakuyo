@@ -257,6 +257,30 @@ func clip(logical: StringName) -> Dictionary:
 	return _clips.get(logical, {})
 
 
+## Adds hand-made animations as library `library`, each playable as a logical clip of the
+## same name (play(&"spirit_exit")). Like the model's own clips they play in place.
+func add_clip_library(library: StringName, lib: AnimationLibrary) -> void:
+	if anim_player == null:
+		return
+	if not anim_player.has_animation_library(library):
+		anim_player.add_animation_library(library, lib)
+	for anim_name in lib.get_animation_list():
+		_strip_root_motion(lib.get_animation(anim_name))
+		_clips[StringName(anim_name)] = {"clip": "%s/%s" % [library, anim_name]}
+
+
+## Colour of the burning edge set_dissolve draws (the toon default is the death magenta).
+func set_dissolve_edge(color: Color) -> void:
+	for g in _geoms:
+		var mi := g as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_surface_override_material(s) as ShaderMaterial
+			if mat:
+				mat.set_shader_parameter("dissolve_edge_color", color)
+
+
 ## All animation names in the model (for the Movement Lab pickers).
 func animation_names() -> PackedStringArray:
 	return anim_player.get_animation_list() if anim_player else PackedStringArray()
