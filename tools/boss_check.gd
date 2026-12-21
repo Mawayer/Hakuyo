@@ -166,8 +166,8 @@ func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
 		var len_s: float = boss.visual.anim_player.get_animation(anim_name).length if has_anim else -1.0
 		_check(anim_name == String(clip_id) and has_anim and absf(len_s - float(c.get("end", -9.0))) <= 0.01,
 				"%s plays its own clip '%s' (%.3f s, config end %.3f s)" % [move_id, anim_name, len_s, float(c.get("end", -1.0))])
-		_check(absf(float(c.get("impact", -1.0)) - float(m.get("windup", -2.0))) <= 0.001,
-				"%s clip impact %.3f s is the move's wind-up %.3f s" % [move_id, float(c.get("impact", -1.0)), float(m.get("windup", -2.0))])
+		_check(absf(float(c.get("impact", -1.0)) + 0.1 - float(m.get("windup", -2.0))) <= 0.001,
+				"%s clip impact %.3f s plays out over the move's wind-up %.3f s (+0.1 s, D113)" % [move_id, float(c.get("impact", -1.0)), float(m.get("windup", -2.0))])
 
 		boss.global_position = Vector3(0.0, 0.0, 0.2)
 		boss.facing_yaw = PI
@@ -212,10 +212,10 @@ func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
 		_check(clip_at_attack == clip_id and absf(at_attack - impact) <= tol,
 				"%s: clip '%s' is at its impact frame when ATTACK starts (%.3f s, want %.3f)" % [move_id, clip_at_attack, at_attack, impact])
 		if move_id == &"twin_reap":
-			var want2 := float(m.get("windup", 0.0)) + float(m.get("hit2_delay", 0.0))
+			var want2 := float(c.get("impact", 0.0)) + float(m.get("hit2_delay", 0.0))
 			_check(absf(at_hit2 - want2) <= tol, "twin_reap: second beat lands at clip time %.3f s (want %.3f)" % [at_hit2, want2])
 		# recovery: the clip carries on
-		var want_rec := float(m.get("windup", 0.0)) + (float(m.get("hit2_delay", 0.0)) + float(m.get("hit2_active", 0.0)) if move_id == &"twin_reap" else float(m.get("active", 0.0)))
+		var want_rec := float(c.get("impact", 0.0)) + (float(m.get("hit2_delay", 0.0)) + float(m.get("hit2_active", 0.0)) if move_id == &"twin_reap" else float(m.get("active", 0.0)))
 		_check(clip_at_recovery == clip_id and absf(at_recovery - want_rec) <= tol,
 				"%s: clip keeps running into RECOVERY (%s at %.3f s, want %.3f)" % [move_id, clip_at_recovery, at_recovery, want_rec])
 		# the clip really plays on through RECOVERY (it is not frozen or cut to idle): at the last
@@ -368,11 +368,40 @@ func _red_slam_contract_tests(boss: Variant, hero: Hero) -> void:
 	boss.attack_landed.disconnect(cb)
 	await _ticks(3)
 
-	var expected_hp_loss := maxf(22.0 - hero.effective_defense(), 1.0)
-	_check(slam_res == [&"hit"] and is_equal_approx(hero.guard_meter, g0)
-			and is_equal_approx(hp0 - hero.hp, expected_hp_loss) and not boss.last_hit_applied_burn,
-			"Guardian Guard vs RED crimson_bell_slam: res=%s (want [&'hit']), guard=%.1f/%.1f (untouched), hp_loss=%.1f (want %.1f), burn=%s (want false)" % [
-				str(slam_res), hero.guard_meter, g0, hp0 - hero.hp, expected_hp_loss, str(boss.last_hit_applied_burn)])
+	var expected_drain := maxf(22.0 - hero.effective_defense(), 1.0)
+	_check(slam_res == [&"blocked"] and is_equal_approx(g0 - hero.guard_meter, expected_drain)
+			and is_equal_approx(hero.hp, hp0) and not boss.last_hit_applied_burn,
+			"Guardian Guard vs RED crimson_bell_slam: res=%s (want [&'blocked']), drain=%.1f (want %.1f), hp=%.1f/%.1f, burn=%s (want false)" % [
+				str(slam_res), g0 - hero.guard_meter, expected_drain, hero.hp, hp0, str(boss.last_hit_applied_burn)])
+
+	# ...and a meter too low for it breaks, without HP loss
+	hero._enter_move()
+	hero.guard_meter = 5.0
+	hero._iframes = 0.0
+	slam_res.clear()
+	boss.attack_landed.connect(cb)
+	Input.action_press(&"block")
+	await _ticks(4)
+	boss.force_move(&"crimson_bell_slam")
+	await _seconds(1.5)
+	Input.action_release(&"block")
+	boss.attack_landed.disconnect(cb)
+	_check(slam_res == [&"blocked"] and hero.guard_broken and is_equal_approx(hero.hp, hp0),
+			"a blocked slam breaks a low guard (res=%s, broken=%s, hp=%.1f)" % [str(slam_res), str(hero.guard_broken), hero.hp])
+	hero.guard_broken = false
+	hero.guard_meter = hero.guard_max
+	hero._enter_move()
+
+	# the post-hit invulnerability still doesn't evade the red slam without a shield
+	hero._iframes = 5.0
+	slam_res.clear()
+	boss.attack_landed.connect(cb)
+	boss.force_move(&"crimson_bell_slam")
+	await _seconds(1.5)
+	boss.attack_landed.disconnect(cb)
+	_check(slam_res == [&"hit"], "the red slam lands through the post-hit invulnerability (res=%s)" % str(slam_res))
+	hero._iframes = 0.0
+	hero.hp = hero.max_hp
 	TimeManager.clear_all()
 
 	# 4b. Evade across all 3 classes (Guardian Step Back, Duelist Dash, Wanderer Roll)
@@ -395,8 +424,8 @@ func _red_slam_contract_tests(boss: Variant, hero: Hero) -> void:
 		var ecb := func(r: StringName) -> void: ev_res.append(r)
 		boss.attack_landed.connect(ecb)
 		boss.force_move(&"crimson_bell_slam")
-		# Trigger Space right before 1.20 s impact so i-frames cover the 0.12 s active window
-		await _seconds(1.10)
+		# Trigger Space right before the impact so i-frames cover the 0.12 s active window
+		await _seconds(float(boss.move_config(&"crimson_bell_slam").get("windup", 1.3)) - 0.10)
 		Input.action_press(&"dash")
 		await _ticks(2)
 		Input.action_release(&"dash")
@@ -462,7 +491,7 @@ func _walk_out_tests(boss: Variant, hero: Hero) -> void:
 		print("[boss] walk-out %s: start %.2f m, at impact %.2f m, ring edge %.2f m (+hero radius %.2f), %s" % [
 				cname, d0, d_end, ring, Hero.RADIUS, "CLEARED" if cleared else "HIT (cannot walk out in the wind-up)"])
 		# Reported, not enforced: the wind-up is a design number (D53). The PR lists the verdicts.
-		_check(d_end > d0 + 1.0 and res.size() >= 1,
+		_check(d_end > d0 + 1.0, # no result at all = walked clean out of the ring
 				"%s walk-out measured: %.2f m -> %.2f m of %.2f m ring, slam result %s" % [
 					cname, d0, d_end, ring, str(res)])
 		await _seconds(1.6)
@@ -639,13 +668,11 @@ func _camera_framing_tests(hero: Hero) -> void:
 
 # ================================================================ 5. D55 resistance
 func _resistance_d55_tests(boss: Variant, hero: Hero) -> void:
-	var dt := 1.0 / float(Engine.physics_ticks_per_second)
 	hero.switch_class(Hero.Role.LANCER)
 	boss.global_position = Vector3(0.0, 0.0, 0.0)
 	boss.reset_physics_interpolation()
 	boss.hp = boss.max_hp
 	boss.phase = 1
-	boss._stagger_immune = 0.0
 	boss._spawn_immune = 0.0
 	boss._set_state(Monster.State.CHASE)
 
@@ -658,30 +685,19 @@ func _resistance_d55_tests(boss: Variant, hero: Hero) -> void:
 	q_hit.stagger = 1.5
 	q_hit.knock_dir = Vector3.FORWARD
 	q_hit.knockback = 3.25
-	boss.take_hit(q_hit)
-	_check(boss.state == Monster.State.HURT and is_equal_approx(boss._stagger_time, 0.30)
-			and is_equal_approx(boss._stagger_immune, 4.0),
-			"D55 Shieldquake Q on Bell Warden: state=%s (HURT), stagger=%.2f s (want 0.30, not 1.50), immunity=%.2f s (want 4.0)" % [
-				Monster.State.keys()[boss.state], boss._stagger_time, boss._stagger_immune])
-
-	var hurt_ticks := 0
-	while boss.state == Monster.State.HURT and hurt_ticks < 60:
+	# D113: no hit staggers the Warden, the Guardian's strongest, the Duelist's or a finisher
+	boss._set_state(Monster.State.CHASE)
+	var staggered := []
+	for kind: StringName in [&"counter", &"spin", &"roar", &"skill", &"combo"]:
+		q_hit.kind = kind
+		q_hit.is_finisher = kind in [&"skill", &"combo"]
+		boss.take_hit(q_hit)
+		if boss.state != Monster.State.CHASE:
+			staggered.append(kind)
+	for k in 5:
 		await get_tree().physics_frame
-		hurt_ticks += 1
-	var hurt_s := float(hurt_ticks) * dt
-	_check(absf(hurt_s - 0.30) <= dt * 1.15 and boss.state == Monster.State.CHASE,
-			"D55 Bell Warden recovers from stagger in %.3f s (want 0.30 +/- 1 tick)" % hurt_s)
-
-	# Second Shieldquake immediately while stagger immunity is active -> must NOT stagger
-	var q_hit2 := HitInfo.new()
-	q_hit2.kind = &"counter"
-	q_hit2.attacker = hero
-	q_hit2.raw_damage = 28.0
-	q_hit2.stagger = 1.5
-	boss.take_hit(q_hit2)
-	_check(boss.state != Monster.State.HURT and boss._stagger_immune > 3.0,
-			"D55 Bell Warden resists repeat Shieldquake during 4.0 s stagger immunity (state=%s, immune=%.2f s)" % [
-				Monster.State.keys()[boss.state], boss._stagger_immune])
+	_check(staggered.is_empty() and boss.state != Monster.State.HURT and boss.stunned == 0.0,
+			"D113 nothing staggers the Bell Warden (staggered by %s, state %s)" % [str(staggered), Monster.State.keys()[boss.state]])
 
 	# D55 slow resistance (40% slow -> 20% slow on boss)
 	var base_sp: float = boss.move_speed()
@@ -784,7 +800,7 @@ func _phase2_and_awakening_tests(boss: Variant, hero: Hero) -> void:
 	hero.global_position = Vector3(7.0, 0.0, 7.0)
 	hero.reset_physics_interpolation()
 	boss.force_move(&"crimson_bell_slam")
-	await _seconds(1.45)  # windup 1.20 + active 0.12 -> now in RECOVERY with CD & ring_gap set
+	await _seconds(1.55)  # windup 1.30 + active 0.12 -> now in RECOVERY with CD & ring_gap set
 	var slam_cd: float = boss.move_cooldown(&"crimson_bell_slam")
 	var blocked_by_gap: bool = not (&"echoing_toll" in boss.eligible_moves(2.0))
 	_check(slam_cd > 7.5 and slam_cd <= 8.0 and blocked_by_gap,

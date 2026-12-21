@@ -193,7 +193,7 @@ func _duelist_flurry_measure(hero: Hero) -> void:
 	vis.set_weapon(&"prop_sword")
 
 
-## Guardian's Roar (knight_roar, 0.55 s, shout & taunt on F13): inspects key beats (F0, F8 plant,
+## Guardian's Roar (knight_roar, 1.0 s, shout & taunt on F30): inspects key beats (F0, F17 plant,
 ## F13 shout, F15 crest, F33 return) against the baked clip (shield height + pike butt height).
 func _guardian_roar_measure(hero: Hero) -> void:
 	hero.switch_class(Hero.Role.LANCER)
@@ -212,14 +212,14 @@ func _guardian_roar_measure(hero: Hero) -> void:
 	ap.play("knight_roar", 0.0)
 	ap.speed_scale = 0.0
 	var summary := PackedStringArray()
-	for f: float in [0.0, 8.0, 13.0, 15.0, 33.0]:
+	for f: float in [0.0, 17.0, 30.0, 33.0, 60.0]:
 		ap.seek(f / 60.0, true)
 		var sh := vis.shield_disc()
 		var sh_y := float((sh[0] as Vector3).y) if not sh.is_empty() else 0.0
 		var b := vis.blade_world()
 		var tip_y := float(b[1].y) if b.size() > 1 else 0.0
 		summary.append("F%.0f(shY=%.3fm tipY=%.3fm)" % [f, sh_y, tip_y])
-	print("[measure] Guardian knight_roar (%.3f s, shout F13): %s" % [anim.length, "  ".join(summary)])
+	print("[measure] Guardian knight_roar (%.3f s, shout F30): %s" % [anim.length, "  ".join(summary)])
 	ap.speed_scale = 1.0
 	ap.stop()
 	ap.active = false

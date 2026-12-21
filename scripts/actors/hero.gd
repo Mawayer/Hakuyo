@@ -27,6 +27,7 @@ signal weapon_awakened_changed(awakened: bool)
 signal status_changed
 
 enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER, CROSS, RUSH, ROAR }
+const SKILL_STATES := [State.CRESCENT, State.COUNTER, State.CROSS, State.RUSH, State.ROAR]
 
 const RADIUS := 0.3
 const CHEST_HEIGHT := 0.55
@@ -63,13 +64,14 @@ var mouse_locked := false
 const MP_MAX := 30.0
 const FLOW_DEFAULTS := {
 	"cross_cd": 4.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
-	"backstep_cd": 1.5, "fists_roll_cd": 4.5, "sword_roll_cd": 2.25, "sword_rolls": 2.0,
+	"backstep_cd": 4.0, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
 	"sword_pause": 0.25,
 	"fist_pause": 0.25,
 	"fist_hits": 3.00,
 	"front_arc": 180.00,
-	"spin_radius": 1.55,
-	"spin_cd": 3.00,
+	"spin_radius": 1.86,
+	"spin_cd": 8.00,
+	"spin_combo_cd": 4.00,
 	"spin_cost": 9.00,
 	"spin_power": 2.20,
 	"slam_radius": 1.85,
@@ -77,7 +79,8 @@ const FLOW_DEFAULTS := {
 	"slam_travel": 0.68,
 	"slam_power": 2.00,
 	"slam_stop": 0.10,
-	"roar_cd": 10.0,
+	"roar_cd": 8.0,
+	"roar_combo_cd": 4.0,
 	"roar_radius": 6.0,
 	"roar_power": 1.2,
 	"roar_taunt": 6.0,
@@ -90,6 +93,8 @@ const FLOW_DEFAULTS := {
 }
 var flow := FLOW_DEFAULTS.duplicate()
 var _spin_mp := 0.0
+var _spin_quick := false ## cast inside the combo window: the short cooldown
+var _spin_index := 0
 var _struck := {}
 var _felt := false
 ## This cast has had its hit-stop. A killing blow gives none, so a later one that survives still can.
@@ -182,6 +187,9 @@ var _buffer_age := 99.0
 var _dash_dir := Vector3.FORWARD
 var _iframes := 0.0
 var _combo_timer := 0.0
+## Guardian / Duelist: how long a click still continues the combo after a swing, and with which hit.
+var _resume_left := 0.0
+var _resume_hit := 0
 var _hurt_time := 0.3
 var _flash := 0.0
 var _pending_sweep := []
@@ -398,13 +406,19 @@ func _physics_process(delta: float) -> void:
 	_tick_burn(delta)
 	_combo_timer -= delta
 	_q_window = maxf(_q_window - delta, 0.0)
+	if state != State.ATTACK:
+		_resume_left = maxf(_resume_left - delta, 0.0)
 	_tick_combat_stance(delta)
 	if _combo_timer <= 0.0 and combo_count > 0:
 		combo_count = 0
 		combo_changed.emit(0)
 	state_time += delta
 	var extra := Vector3.ZERO
-	match state:
+	# Space cuts any skill short (D113); the dodge it starts ticks from the next frame
+	var tick: int = state
+	if state in SKILL_STATES and _try_dash():
+		tick = -1
+	match tick:
 		State.MOVE:
 			_tick_move(delta)
 		State.ATTACK:
@@ -761,16 +775,18 @@ func _resists_interrupt() -> bool:
 	return state in [State.RUSH, State.COUNTER, State.ROAR]
 
 
-## Guardian R: Guardian's Roar (clip knight_roar, 0.550 s, F13 shout/damage/taunt, 10 s CD, 0 MP).
+## Guardian R: Guardian's Roar (clip knight_roar, 1.0 s: plant to F17, breathe in, roar on F30 with
+## the damage and taunt; 8 s CD, 4 s right after E or the last thrust; 0 MP).
 ## Never speeds up or uses fast entry.
 func _try_roar() -> bool:
 	if role != Role.LANCER or r_cd > 0.0 or not has_shield_equipped():
 		return false
 	_finish_pause()
+	r_cd = float(flow.roar_combo_cd if _q_window > 0.0 else flow.roar_cd)
 	_q_window = 0.0
+	_resume_left = 0.0
 	_consume()
 	enter_combat()
-	r_cd = float(flow.roar_cd)
 	_begin_cast(State.ROAR)
 	_released = false
 	_roar_clicked = false
@@ -780,24 +796,27 @@ func _try_roar() -> bool:
 	return true
 
 
+const ROAR_PLANT_FRAME := 17.0
+const ROAR_SHOUT_FRAME := 30.0
+const ROAR_END_FRAME := 60.0
+
+
 func _tick_roar(_delta: float) -> void:
 	var frame := state_time * 60.0 + 0.0001
-	if not _roar_clicked and frame >= 8.0:
+	if not _roar_clicked and frame >= ROAR_PLANT_FRAME:
 		_roar_clicked = true
 		Sfx.play(&"block", global_position, -8.0, 0.06)
-	if not _released and frame >= 13.0:
+	if not _released and frame >= ROAR_SHOUT_FRAME:
 		_released = true
 		_fire_roar()
-	if frame >= 26.0 and _try_dash():
-		return
-	if frame >= 33.0:
+	if frame >= ROAR_END_FRAME:
 		_enter_move()
 
 
 func _fire_roar() -> void:
 	Sfx.play(&"swing_heavy", global_position, 0.0, 0.04)
 	Sfx.play(&"block", global_position, -3.0, 0.02)
-	Fx.shake(0.22)
+	Fx.shake(0.45)
 	var rad := float(flow.roar_radius)
 	var taunt_dur := float(flow.roar_taunt)
 	for e in _enemies():
@@ -827,6 +846,7 @@ func _fire_roar() -> void:
 				target.taunt(self, taunt_dur)
 			if target.has_method("add_threat"):
 				target.add_threat(self, 120.0)
+			target.face_actor(self)
 		record_skill_hit(hit)
 		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
@@ -850,6 +870,7 @@ func _try_aegis_impact() -> bool:
 	if counter_cd > 0 or not has_shield_equipped():
 		return false
 	_finish_pause()
+	_resume_left = 0.0
 	_consume()
 	enter_combat()
 	counter_cd = flow.slam_cd
@@ -935,8 +956,6 @@ func _tick_aegis(delta: float) -> Vector3:
 		Sfx.play(&"swing_heavy")
 		_radial(true, TAU)
 	var t := frame / 60.0
-	if t >= 0.65 and _try_dash():
-		return velocity_step
 	if t >= 0.73 and (_try_block() or _try_attack()):
 		return velocity_step
 	if frame >= 53.0 - 0.0001 or (t >= 0.78 and move_input != Vector3.ZERO):
@@ -1034,7 +1053,10 @@ func _try_sweep() -> bool:
 	if r_cd > 0.0 or not reserve or reserve.mp < float(flow.spin_cost) or not is_sword():
 		return false
 	_finish_pause()
+	_spin_quick = _q_window > 0.0
 	_q_window = 0.0
+	_resume_left = 0.0
+	_spin_index = 0
 	_consume()
 	enter_combat()
 	state = State.CRESCENT
@@ -1056,24 +1078,37 @@ func _try_sweep() -> bool:
 	return true
 
 
+## Blade Spiral turns twice (clip twin_spin): the first turn from the clip's impact to SPIN_TURN_END,
+## the second in the SPIN_TURN after it. Everyone in the circle is struck once per turn.
+const SPIN_TURN_END := 0.536
+const SPIN_TURN := 0.35
+
+
 func _tick_spin(_delta: float) -> void:
 	var pose := visual.clip(&"spin")
 	var start := float(pose.impact)
 	if not _released and state_time >= start:
 		_released = true
 		reserve.mp = maxf(0.0, reserve.mp - _spin_mp)
-		r_cd = flow.spin_cd
+		r_cd = float(flow.spin_combo_cd if _spin_quick else flow.spin_cd)
 		Sfx.play(&"swing_heavy")
 		_special.release(global_position, flow.spin_radius)
-	if _released and state_time < 0.591:
-		var progress := clampf((state_time - start) / (0.536 - start), 0.0, 1.0)
-		_radial(false, progress * TAU)
+	if _released and state_time < SPIN_TURN_END + SPIN_TURN + 0.055:
+		if _spin_index == 0 and state_time >= SPIN_TURN_END:
+			_radial(false, TAU) # whoever the first turn still owes
+			_spin_index = 1
+			_struck.clear()
+			_felt = false
+			_stopped = false
+			_crit_sfx = false
+			Sfx.play(&"swing_heavy")
+		var from := start if _spin_index == 0 else SPIN_TURN_END
+		var to := SPIN_TURN_END if _spin_index == 0 else SPIN_TURN_END + SPIN_TURN
+		_radial(false, clampf((state_time - from) / (to - from), 0.0, 1.0) * TAU)
 		_draw_twin_trails(true, true)
-	if (not _released or state_time >= 0.62) and _try_dash():
+	if state_time >= 0.67 + SPIN_TURN and (_try_block() or _try_attack()):
 		return
-	if state_time >= 0.67 and (_try_block() or _try_attack()):
-		return
-	if state_time >= float(pose.end) or (state_time >= 0.71 and move_input != Vector3.ZERO):
+	if state_time >= float(pose.end) or (state_time >= 0.71 + SPIN_TURN and move_input != Vector3.ZERO):
 		_enter_move()
 
 
@@ -1083,7 +1118,7 @@ func _try_attack() -> bool:
 	if _buffer != &"attack" or _combo_rest > 0.0:
 		return false  # a click in the fists' short pause stays buffered and fires when it ends
 	_consume()
-	_start_attack(0)
+	_start_attack(_resume_hit if _resume_left > 0.0 else 0)
 	return true
 
 
@@ -1095,6 +1130,7 @@ func _start_attack(i: int) -> void:
 	state = State.ATTACK
 	state_time = 0.0
 	combo_index = i
+	_resume_left = 0.0
 	_left_trail.clear()
 	_hit_set.clear()
 	_slash_done = false
@@ -1143,11 +1179,13 @@ func _start_dash() -> void:
 	if rolls >= max_rolls():
 		_roll_t = 0.0  # the first charge spent starts the recharge; the next one keeps it running
 	rolls -= 1
+	_special.interrupt(state, _released)
 	if role == Role.LANCER:
 		_backstep()
 		return
 	_finish_pause()
 	_q_window = 0.0
+	_resume_left = 0.0
 	var t := Game.tuning
 	state = State.DASH
 	state_time = 0.0
@@ -1256,6 +1294,9 @@ func _end_attack() -> void:
 
 
 func _finish_pause() -> void:
+	if state == State.ATTACK and role != Role.FISTS and combo_index < combo_entries().size() - 1:
+		_resume_left = Game.tuning.combo_resume_window
+		_resume_hit = combo_index + 1
 	if state == State.ATTACK and combo_index == combo_entries().size() - 1 and state_time >= attack_times(combo_index)[0]:
 		_combo_rest = flow.sword_pause if is_sword() else flow.fist_pause
 		_arm_q_fast_entry()
@@ -1346,6 +1387,7 @@ func _break_guard(from_dir: Vector3) -> void:
 	var t := Game.tuning
 	guard_meter = 0.0
 	guard_broken = true
+	_resume_left = 0.0
 	state = State.GUARD_BREAK
 	state_time = 0.0
 	combo_index = 0
@@ -1637,15 +1679,16 @@ func receive_hit(hit: HitInfo) -> StringName:
 	var t := Game.tuning
 	if state == State.DEAD:
 		return &"evaded"
-	# an unblockable hit (the red slam / toll) is dodged only by rolling: the short
-	# invulnerability after being hit doesn't save the hero from it, nor does a raised shield
-	if _evading() or (_iframes > 0.0 and not hit.unblockable):
+	# the red slam is stopped only by a raised shield or a dodge: the short invulnerability
+	# after being hit doesn't save the hero from it. An unblockable hit goes through the shield too.
+	var guard_up := state == State.BLOCK and guard_meter > 0.0
+	if _evading() or (_iframes > 0.0 and not hit.unblockable and not hit.pierces_iframes):
 		return &"evaded"
 	enter_combat()  # a hit taken restarts the combat stance
 	var from_dir := CombatMath.flat(hit.source_pos - global_position).normalized()
 	# Block covers a fixed frontal arc. The shield disc only places the sparks.
 	var in_block_arc := from_dir == Vector3.ZERO or forward().angle_to(from_dir) <= deg_to_rad(block_arc() * 0.5)
-	var guarded := state == State.BLOCK and in_block_arc and guard_meter > 0.0 and not hit.unblockable
+	var guarded := guard_up and in_block_arc and not hit.unblockable
 	hit.resolve(effective_defense(), guarded)
 	last_hit_taken = hit.snapshot()
 	if guarded:
@@ -1674,6 +1717,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 	# hurt, which could be rolled out of early
 	if state != State.GUARD_BREAK and not resists:
 		_hurt_time = maxf(t.hero_hurt_duration, hit.stagger)
+		_resume_left = 0.0
 		state = State.HURT
 		state_time = 0.0
 		combo_index = 0
@@ -1960,6 +2004,7 @@ func switch_class(next: int) -> void:
 	_burn_tick_t = 0.0
 	_combo_rewarded = false
 	_q_window = 0.0
+	_resume_left = 0.0
 	q_entry_frame = 0.0
 	_flurry_right_trail = false
 	_flurry_left_trail = false
@@ -2028,7 +2073,7 @@ func _class_clips() -> void:
 			"reach":0.78 if n.begins_with("twin") else LANCER_REACH,"arc_deg":128.0 if n.begins_with("twin") else 55.0})
 	for n in ["twin_cross","twin_rush","knight_step","knight_rush","knight_aegis","knight_roar","twin_impact","knight_impact"]:
 		visual.override_clip(n,n)
-	visual.override_clip(&"spin","twin_spin" if twin else "spin_sweep")
+	visual.override_clip(&"spin","twin_spin" if twin else "spin_sweep", {"end": 68.0/60.0} if twin else {})
 	var dash_table: Dictionary = AssetConfig.get_value("hero", "dash_clips", {})
 	visual.override_clip(&"dash", Game.tuning.hero_dash_clip, dash_table.get(Game.tuning.hero_dash_clip, {}))
 
@@ -2045,6 +2090,7 @@ func _safe_stride(direction: Vector3, wanted: float, delta: float) -> float:
 func _backstep() -> void:
 	_finish_pause()
 	_q_window = 0.0
+	_resume_left = 0.0
 	enter_combat()
 	state = State.DASH
 	state_time = 0.0
@@ -2093,6 +2139,7 @@ func _start_skill(rush: bool) -> bool:
 			return false
 	elif role != Role.SWORDSMAN or _buffer != &"crescent" or crescent_cd > 0.0: return false
 	_finish_pause()
+	_resume_left = 0.0
 	_consume()
 	enter_combat()
 	_begin_cast(State.RUSH if rush else State.CROSS)
@@ -2206,8 +2253,6 @@ func _cross_tick(_delta: float) -> Vector3:
 		var beat := _skill_stage
 		_skill_stage += 1
 		_flurry_strike(beat)
-	if frame >= 59.0 and _try_dash():
-		return Vector3.ZERO
 	if frame >= 62.0 and move_input != Vector3.ZERO:
 		_enter_move()
 		return Vector3.ZERO
@@ -2237,7 +2282,6 @@ func _rush_follow_through(delta: float, heavy: bool) -> void:
 		if _skill_stage >= 3:
 			_arm_q_fast_entry()
 		if frame >= 24.0:
-			if _try_dash(): return
 			if _buffer == &"crescent" and _try_aegis_impact(): return
 	else:
 		if frame >= 3.0 and frame <= 11.0: _draw_twin_trails(true,false)
@@ -2247,7 +2291,6 @@ func _rush_follow_through(delta: float, heavy: bool) -> void:
 		if _skill_stage >= 1:
 			_arm_q_fast_entry()
 		if frame >= 13.0:
-			if _try_dash(): return
 			if _buffer == &"crescent" and _start_skill(false): return
 	if frame >= (32.0 if heavy else 21.0):
 		_rush_enemy = null

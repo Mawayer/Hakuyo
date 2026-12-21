@@ -49,8 +49,8 @@ The arena starts on the Wanderer (fists). `1` / `2` / `3` switch Wanderer / Guar
 | Class | Basic attack | Space | Skills |
 |---|---|---|---|
 | Wanderer | Fist Combo: 3 punches | Roll, 1.5 m in 0.40 s, 4.5 s cooldown | No block, no guard meter |
-| Guardian (Guardian's Pike, Kite Shield) | Thrust: 3 pike thrusts | Step Back, 1.5 s cooldown | **RMB** Guard (hold): planted, the shield follows the mouse (guard meter). **Q** Shieldquake (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; comes out fast right after the last combo hit or E). **E** Breakthrough: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s) |
-| Duelist (Twin Blades) | Blade Combo: 4 alternating cuts | Dash, two charges, one back every 2.25 s | **Q** Crystal Flurry (a finished combo halves its cooldown; comes out fast right after the last combo hit or E), **E** Passing Cut (3 s), **R** Blade Spiral (MP). No block or guard meter |
+| Guardian (Guardian's Pike, Kite Shield) | Thrust: 3 pike thrusts | Step Back, 4 s cooldown | **RMB** Guard (hold): planted, the shield follows the mouse (guard meter). **Q** Shieldquake (jump and slam the shield rim, golden shockwave, no block needed, 5 s cooldown; comes out fast within 0.8 s after the last combo hit or E). **E** Breakthrough: charge 3.6 m, then 3 thrusts on the enemy it stops at; with none, at the end point or wall on whatever is in front (5 s) |
+| Duelist (Twin Blades) | Blade Combo: 4 alternating cuts | Dash, two charges, one back every 4.5 s | **Q** Crystal Flurry (a finished combo halves its cooldown; comes out fast within 0.8 s after the last combo hit or E), **E** Passing Cut (3 s), **R** Blade Spiral (MP). No block or guard meter |
 
 The Guardian fights with a **pike** (1.1 m, `assets.cfg` `[prop_pike]`, model `assets/props/pike/`), the Duelist with swords. The Guardian's moves (`knight_*` in `config/hero_moves/guardian.cfg`) are baked with the pike in the hand (`weapon="prop_pike"`), so the pike points where the sword used to; out of combat it rides on the back. `--measure-hits` prints how far the pike reaches in each Guardian thrust.
 
@@ -74,7 +74,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
 | Right mouse (hold) | **Guardian only:** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
-| Space | The dodge: Roll (Wanderer), Step Back (Guardian), Dash with two charges (Duelist). Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
+| Space | The dodge: Roll (Wanderer), Step Back (Guardian), Dash with two charges (Duelist). It cancels any skill in progress. Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
 | 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
 | Q | Guardian: Shieldquake. Duelist: Crystal Flurry |
 | E | Guardian: Breakthrough. Duelist: Passing Cut |
@@ -107,6 +107,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | While doing | Can be cancelled by | When |
 |---|---|---|
 | Attack (combo hit) | Dash | Before or after the blade's hit window, not during it |
+| Skill (Q, E, R, Roar) | Roll, Dash or Step Back | Any time, if a charge is ready. A cooldown already started stays spent |
 | Attack | Next combo hit | From the clip entry's `chain` time |
 | Attack | Block | From the clip entry's `chain` time |
 | Attack | Moving | From the clip entry's `move_cancel` time (default: its end) |
@@ -225,7 +226,7 @@ Monster AI:
 | `monster_notice_range` / `_notice_time` | 7 m / 0.45 s | When it reacts, and the pause before it moves. |
 | `monster_move_speed` / `_turn_speed_deg` | 2.1 m/s / 320 | Chase speed and turning. |
 | `monster_attack_range` | 1.5 m | Distance at which it starts winding up, capped at the swipe's real reach (1.2 m now), so it never swings short. |
-| `monster_windup` / `_windup_turn_deg` | 0.7 s / 80 | Telegraph time, and how fast it can still turn to track you while winding up. |
+| `monster_windup` / `_windup_turn_deg` | 0.8 s / 80 | Telegraph time, and how fast it can still turn to track you while winding up. |
 | `monster_attack_active_start` | 0.08 s | When the swipe's impact frame lands after the wind-up; the mitten can hit through the measured window around it. |
 | `monster_lunge_distance` / `_lunge_time` | 1.1 m / 0.14 s | The lunge; after changing it, run `--measure-hits` so the floor warning and attack range follow. |
 | `monster_damage` / `_knockback` | 14 / 5 | Damage and push on the hero. |

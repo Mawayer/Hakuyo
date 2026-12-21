@@ -170,6 +170,7 @@ func _run() -> void:
 	await _cross_feel_checks()
 	await _cover_tests()
 	await _switch_checks()
+	await _tuning_checks()
 	TimeManager.clear_all()
 	var deadline := Time.get_ticks_msec() + 1900
 	while Time.get_ticks_msec() < deadline:
@@ -177,6 +178,144 @@ func _run() -> void:
 		await get_tree().process_frame
 	print("[06] checks ", tests, " failed ", failed)
 	get_tree().quit(1 if failed else 0)
+
+## D113: the combo and Q windows, the short cooldowns after E or a last hit, Blade Spiral's
+## radius, monster spacing and the Roar turning enemies.
+func _tuning_checks() -> void:
+	h.flow = Hero.FLOW_DEFAULTS.duplicate()
+	_assert(is_equal_approx(Game.tuning.q_fast_entry_window, 0.8) and is_equal_approx(Game.tuning.combo_resume_window, 0.8), "both windows are 0.8 s")
+	# combo: a click within 0.8 s of the swing's end goes on with the next hit
+	for shield in [true, false]:
+		for wait in [0.7, 0.9]:
+			await _place(true, shield, [])
+			await _tap("attack")
+			while h.state == Hero.State.ATTACK:
+				await _ticks(1)
+			await _sec(wait)
+			await _tap("attack")
+			var want := 1 if wait < 0.8 else 0
+			_assert(h.state == Hero.State.ATTACK and h.combo_index == want, "%s: click %.1f s after a swing is hit %d (got %d)" % ["Guardian" if shield else "Duelist", wait, want + 1, h.combo_index + 1])
+			await _sec(0.8)
+	# a dodge drops the combo
+	await _place(true, false, [])
+	await _tap("attack")
+	while h.state == Hero.State.ATTACK:
+		await _ticks(1)
+	await _tap("dash")
+	await _sec(0.45)
+	await _tap("attack")
+	_assert(h.state == Hero.State.ATTACK and h.combo_index == 0, "a roll drops the combo")
+	await _sec(0.8)
+	# Q fast entry 0.7 s after the last hit; gone at 0.9 s
+	for shield in [true, false]:
+		for wait in [0.7, 0.9]:
+			await _place(true, shield, [])
+			h._start_attack(h.combo_entries().size() - 1)
+			while h.state == Hero.State.ATTACK:
+				await _ticks(1)
+			await _sec(wait)
+			await _tap("crescent")
+			_assert(is_equal_approx(h.q_entry_frame, 5.0 if wait < 0.8 else 0.0), "Q %.1f s after the last hit starts at F%.0f (heavy %s)" % [wait, h.q_entry_frame, shield])
+			await _sec(1.4)
+	# R: 4 s within 0.8 s of the last hit or of E, 8 s on its own
+	for shield in [true, false]:
+		for how in ["alone", "hit", "e", "late"]:
+			await _place(true, shield, [])
+			if how == "hit" or how == "late":
+				h._start_attack(h.combo_entries().size() - 1)
+				while h.state == Hero.State.ATTACK:
+					await _ticks(1)
+				await _sec(0.5 if how == "hit" else 0.9)
+			elif how == "e":
+				await _tap("counter")
+				while h.state == Hero.State.RUSH:
+					await _ticks(1)
+				await _sec(0.5)
+			await _tap("skill_r")
+			await _sec(0.25)
+			var want_cd := 4.0 if how in ["hit", "e"] else 8.0
+			_assert(h.r_cd > want_cd - 0.4 and h.r_cd <= want_cd, "%s R %s: %.0f s cooldown (%.2f)" % ["Roar" if shield else "Spiral", how, want_cd, h.r_cd])
+			await _sec(1.2)
+	# Blade Spiral: 1.86 m (was 1.55), to the body's edge
+	var reach: float = 1.86 + foes[0].hit_radius()
+	await _place(true, false, [Vector3(0, 0, -(reach - 0.05)), Vector3(0, 0, reach + 0.05)])
+	await _tap("skill_r")
+	await _sec(1.35)
+	_assert(samples == {0:2}, "Blade Spiral reaches 1.86 m, twice " + str(samples))
+	# Roar: everyone in range turns to the hero, whatever they were facing
+	await _place(true, true, [Vector3(0, 0, -2.5), Vector3(2.5, 0, 0), Vector3(0, 0, 3.0)])
+	for k in 3:
+		foes[k].facing_yaw = Hero.yaw_of(foes[k].global_position) # back to the hero
+		foes[k]._set_state(Monster.State.CHASE)
+		foes[k].set_physics_process(true)
+		foes[k].move_speed_override = 0.0
+	await _tap("skill_r")
+	await _sec(1.0)
+	for k in 3:
+		var to := CombatMath.flat(h.global_position - foes[k].global_position).normalized()
+		_assert(foes[k].forward().dot(to) > 0.95, "Roar turns enemy %d to face the hero (%.2f)" % [k, foes[k].forward().dot(to)])
+		foes[k].set_physics_process(false)
+		foes[k].move_speed_override = -1.0
+	await _cancel_checks()
+	await _spacing_checks()
+
+
+## Space cuts every skill short and starts the dodge at once, if a charge is ready.
+func _cancel_checks() -> void:
+	for shield in [true, false]:
+		var skills := {"Q": "crescent", "E": "counter", "R": "skill_r"}
+		for key in skills:
+			for at in [0.1, 0.45]:
+				await _place(true, shield, [])
+				await _tap(skills[key])
+				var cast := h.state
+				await _sec(at)
+				var who := "%s %s at %.2f s" % ["Guardian" if shield else "Duelist", key, at]
+				_assert(cast in Hero.SKILL_STATES and h.state == cast, who + ": the skill is running")
+				await _tap("dash")
+				_assert(h.state == Hero.State.DASH and h.is_invulnerable() and h.rolls == h.max_rolls() - 1, who + ": Space cancels it into the dodge")
+				await _sec(1.0)
+				_assert(h.state == Hero.State.MOVE, who + ": the skill does not come back")
+	# cancelled before it lands: no damage, no leftover effect
+	for key in ["crescent", "skill_r"]:
+		await _place(true, true, [Vector3(0, 0, -1.2)])
+		await _tap(key)
+		await _sec(0.1)
+		await _tap("dash")
+		await _sec(1.0)
+		_assert(samples.is_empty() and h._special.mode == &"", "Guardian %s cancelled early does nothing %s" % [key, str(samples)])
+	# no charge: the skill goes on
+	await _place(true, true, [])
+	h.rolls = 0
+	await _tap("skill_r")
+	await _tap("dash")
+	_assert(h.state == Hero.State.ROAR, "no charge: Space does not cancel")
+	await _sec(1.2)
+
+
+## Monsters that start in one spot push apart and fan out around the hero.
+func _spacing_checks() -> void:
+	await _place(true, true, [Vector3(0, 0, -2.6), Vector3(0.02, 0, -2.6), Vector3(-0.02, 0, -2.6), Vector3(0, 0, -2.62), Vector3(0, 0, -2.58)])
+	for e in foes:
+		e._set_state(Monster.State.CHASE)
+		e.set_physics_process(true)
+	await _sec(4.0)
+	var closest := INF
+	var bearings: Array[float] = []
+	for i in foes.size():
+		var from := CombatMath.flat(foes[i].global_position - h.global_position)
+		bearings.append(atan2(from.x, from.z))
+		for j in range(i + 1, foes.size()):
+			closest = minf(closest, CombatMath.flat(foes[i].global_position - foes[j].global_position).length())
+	bearings.sort()
+	var widest := 0.0
+	for i in bearings.size():
+		widest = maxf(widest, fposmod(bearings[(i + 1) % bearings.size()] - bearings[i], TAU))
+	print("[06] spacing: closest pair %.2f m, widest empty arc %.0f deg" % [closest, rad_to_deg(widest)])
+	_assert(closest > 0.6, "five monsters no longer stack (closest pair %.2f m)" % closest)
+	_assert(widest < deg_to_rad(180.0), "they ring the hero (widest empty arc %.0f deg)" % rad_to_deg(widest))
+	for e in foes:
+		e.set_physics_process(false)
 
 func _basic_checks() -> void:
 	# basic attacks are area attacks: both foes in the arc once each, not the far one or the one behind
@@ -306,19 +445,19 @@ func _roll_checks() -> void:
 	await _sec(0.45)
 	await _tap("dash")
 	_assert(h.state == Hero.State.MOVE and h.rolls == 0, "third roll refused")
-	await _sec(1.30)
-	_assert(h.rolls == 0, "nothing back just before 2.25 s")
+	await _sec(3.55)
+	_assert(h.rolls == 0, "nothing back just before 4.5 s")
 	await _sec(0.12)
-	_assert(h.rolls == 1, "one charge back at 2.25 s")
-	await _sec(2.15)
-	_assert(h.rolls == 1, "second not back before 4.5 s")
+	_assert(h.rolls == 1, "one charge back at 4.5 s")
+	await _sec(4.40)
+	_assert(h.rolls == 1, "second not back before 9.0 s")
 	await _sec(0.15)
-	_assert(h.rolls == 2, "both back at 4.5 s")
+	_assert(h.rolls == 2, "both back at 9.0 s")
 	await _place(true, false, [])
 	await _tap("dash")
-	await _sec(2.20 - 2.0 / Engine.physics_ticks_per_second)
+	await _sec(4.45 - 2.0 / Engine.physics_ticks_per_second)
 	await _tap("dash")
-	_assert(h.rolls == 0, "second spent at 2.20 s")
+	_assert(h.rolls == 0, "second spent at 4.45 s")
 	await _sec(0.07)
 	_assert(h.rolls == 1, "first still returns 50 ms later")
 	# swords stow for the tuck, come back at once, and one buffered press survives the roll
@@ -345,11 +484,12 @@ func _roll_checks() -> void:
 	Input.action_release("move_right")
 	_assert(h.rolls == 0 and h.visual.current_clip() == &"knight_step", "Lancer backstep")
 	await _sec(0.55)
+	_assert(h.state == Hero.State.MOVE and not h.is_invulnerable(), "Step Back: over by 0.55 s")
 	_assert(h.position.dot(_right()) < -1.35 and absf(h.position.dot(_right().cross(Vector3.UP))) < 0.05, "backstep goes back from the WASD facing " + str(h.position))
-	await _sec(0.75)
-	_assert(h.rolls == 0, "backstep not ready before 1.5 s")
-	await _sec(0.2)
-	_assert(h.rolls == 1, "backstep ready at 1.5 s")
+	await _sec(3.25)
+	_assert(h.rolls == 0, "backstep not ready before 4 s")
+	await _sec(0.3)
+	_assert(h.rolls == 1, "backstep ready at 4 s")
 
 func _block(n := 1) -> void:
 	Input.action_press("block")
@@ -361,8 +501,8 @@ func _block(n := 1) -> void:
 func _lancer_checks() -> void:
 	await _place(true, true, [Vector3(0,0,-1.1)])
 	await _tap("skill_r")
-	_assert(h.state == Hero.State.ROAR and h.r_cd > 9.5 and h.visual.current_clip() == &"knight_roar", "Guardian Roar: R starts knight_roar with 10 s cooldown")
-	await _sec(0.65)
+	_assert(h.state == Hero.State.ROAR and h.r_cd > 7.5 and h.r_cd <= 8.0 and h.visual.current_clip() == &"knight_roar", "Guardian Roar: R starts knight_roar with 8 s cooldown")
+	await _sec(1.15)
 	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Guardian Roar: lands once and finishes " + str(samples))
 	samples.clear()
 	h.r_cd = 0.0
@@ -476,12 +616,12 @@ func _sword_checks() -> void:
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.CRESCENT and String(h.visual.clip(&"spin").clip) == "twin_spin", "R starts the twin Spin Sweep")
 	samples.clear()
-	await _sec(1.1)
-	_assert(samples == {0:1, 1:1, 2:1}, "Spin Sweep hits all round, once each " + str(samples))
-	_assert(h.r_cd > 1.5 and h.reserve.mp < Hero.MP_MAX and h.state == Hero.State.MOVE, "spin cooldown and MP, back to ready")
+	await _sec(1.35)
+	_assert(samples == {0:2, 1:2, 2:2}, "Spin Sweep hits all round, twice each (two turns) " + str(samples))
+	_assert(h.r_cd > 6.0 and h.r_cd < 8.0 and h.reserve.mp < Hero.MP_MAX and h.state == Hero.State.MOVE, "spin cooldown and MP, back to ready")
 	await _place(true, false, [])
 	await _tap("skill_r")
-	await _sec(1.0)
+	await _sec(1.35)
 	_assert(h.crescent_cd == 0, "R leaves Q ready")
 	await _tap("crescent")
 	_assert(h.state == Hero.State.CROSS, "Crystal Flurry while Blade Spiral cools")
@@ -1078,7 +1218,7 @@ func _cover_tests() -> void:
 		await _tap("skill_r")
 		await _ticks(94)
 		print("[cover] Q bounds ",h._special.origin," wall ", wall.position," ",h._special._clip(0)," / ",h._special._clip(PI))
-		_assert(samples == {1:1,2:1,3:1},"Q pillar blocks only covered foe, two in line hit "+str(samples))
+		_assert(samples == {1:2,2:2,3:2},"Q pillar blocks only covered foe, two in line hit "+str(samples))
 		_assert(absf(h._special._clip(0) - (h._special.origin.z + 0.862)) < 0.03 and h._special._clip(PI) > 1.5,"Q visual cut at cover")
 		await _place(true,true,group)
 		await _tap("counter")
@@ -1090,7 +1230,7 @@ func _cover_tests() -> void:
 	_assert(samples.is_empty() and h._struck.is_empty() and not h._felt and h.r_cd > 0.0,"blocked spin spent once with no feedback")
 	foes[0].global_position = Vector3(-1.32,0,-1.4)
 	await _ticks(43)
-	_assert(samples == {0:1},"Q target emerges into the active sweep "+str(samples))
+	_assert(samples == {0:2},"Q target emerges into the active sweep "+str(samples))
 	wall.queue_free()
 	await _ticks(3)
 	await _place(true,true,[Vector3(0,0,-0.695)])
