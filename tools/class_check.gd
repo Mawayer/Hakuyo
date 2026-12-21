@@ -456,7 +456,11 @@ func _roll_checks() -> void:
 	await _sec(0.10)
 	_assert(h.state == Hero.State.MOVE and not h.is_invulnerable(), "Step Back: over by 2.05 s (0.48 s + 1.5 s)")
 	_assert(h.position.dot(_right()) < -1.35 and absf(h.position.dot(_right().cross(Vector3.UP))) < 0.05, "backstep goes back from the WASD facing " + str(h.position))
-	_assert(h.rolls == 1, "backstep recharged (1.5 s) by the time it ends")
+	_assert(h.rolls == 0, "backstep not yet recharged when it ends")
+	await _sec(1.80)
+	_assert(h.rolls == 0, "backstep still recharging at 3.85 s")
+	await _sec(0.25)
+	_assert(h.rolls == 1, "backstep recharged after 4 s")
 
 func _block(n := 1) -> void:
 	Input.action_press("block")

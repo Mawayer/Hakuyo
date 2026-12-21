@@ -63,7 +63,7 @@ var mouse_locked := false
 const MP_MAX := 30.0
 const FLOW_DEFAULTS := {
 	"cross_cd": 4.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
-	"backstep_cd": 1.5, "backstep_time": 29.0 / 60.0 + 1.5, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
+	"backstep_cd": 4.0, "backstep_time": 29.0 / 60.0 + 1.5, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
 	"sword_pause": 0.25,
 	"fist_pause": 0.25,
 	"fist_hits": 3.00,
