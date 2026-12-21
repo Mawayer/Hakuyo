@@ -18,7 +18,6 @@ const NUMBER_POOL := 32
 const LEAVES_SCENE := preload("res://polish/Leaves.tscn")  ## Astra 33: Shiori's leaf motes
 const LEAF_POOL := 4
 const LEAF_RISE_TIME := 0.78
-const LEAF_RETURN_TIME := 0.50
 
 const COLOR_RED := Color(0.96, 0.16, 0.26, 1.0)
 const COLOR_VIOLET := Color(0.62, 0.26, 1.0, 1.0)
@@ -387,9 +386,9 @@ func spawn_puff(pos: Vector3) -> void:
 
 
 # ================================================================ leaf motes
-## A burst of `count` (up to 8) white-jade leaves around the floor point `pos`: rising, or with
-## `inward` gathering back in. Returns an id for stop_leaves.
-func leaves(pos: Vector3, count: int, inward := false) -> int:
+## A burst of `count` (up to 8) white-jade leaves rising around the floor point `pos`.
+## Returns an id for stop_leaves.
+func leaves(pos: Vector3, count: int) -> int:
 	var i := _leaf_next
 	for k in LEAF_POOL:  # a free emitter first, else the oldest
 		var j := (_leaf_next + k) % LEAF_POOL
@@ -401,12 +400,11 @@ func leaves(pos: Vector3, count: int, inward := false) -> int:
 	n.global_position = pos
 	n.multimesh.visible_instance_count = mini(count, n.multimesh.instance_count)
 	var mat := n.material_override as ShaderMaterial
-	mat.set_shader_parameter("inward", 1.0 if inward else 0.0)
 	mat.set_shader_parameter("phase", 0.0)
 	leaves_fired += 1
 	_leaf_id[i] = leaves_fired
 	_leaf_t[i] = 0.0
-	_leaf_life[i] = LEAF_RETURN_TIME if inward else LEAF_RISE_TIME
+	_leaf_life[i] = LEAF_RISE_TIME
 	n.visible = true
 	n.reset_physics_interpolation()
 	return leaves_fired
@@ -419,14 +417,13 @@ func stop_leaves(id: int) -> void:
 			_leaves[i].visible = false
 
 
-## The bursts playing now: {id, count, inward, position} each.
+## The bursts playing now: {id, count, position} each.
 func active_leaves() -> Array:
 	var out := []
 	for i in LEAF_POOL:
 		var n := _leaves[i]
 		if n.visible:
 			out.append({"id": _leaf_id[i], "count": n.multimesh.visible_instance_count,
-					"inward": float((n.material_override as ShaderMaterial).get_shader_parameter("inward")) > 0.5,
 					"position": n.global_position})
 	return out
 

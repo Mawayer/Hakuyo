@@ -5,24 +5,19 @@ extends CharacterBody3D
 ##   - Model: shrine_maiden.glb (9k tris, 4 clips: idle_float, glide_follow, cast_heal, cast_cleanse).
 ##   - Follows a slot behind the hero (never backs away from him), slides along walls,
 ##     keep-out / telegraph avoidance / dash delay / spirit-blink when far or stuck.
+##   - Untouchable (Lior, 21 Dec): enemies never target or hit her. No HP, no hit reactions.
 ##   - Cooldown-only strict priority queue:
 ##       1. Emergency Mend (+40% max HP at <= 35% hero HP, 0.45 s cast, 20 s CD; pre-empts Tide Mend)
 ##       2. Purify Cleanse (removes status_burn if hero > 35% HP, 0.50 s cast, 6 s CD)
 ##       3. Tide Mend (+12% max HP at < 70% hero HP, 0.65 s cast, 3.0 s CD from cast start)
-##       4. Spirit Knit (+18% self Spirit HP at < 60% Spirit when hero >= 70% or OOC, 0.60 s cast, 6 s CD)
-##   - Spirit Tether HP (= hero.max_hp), max 2 attackers (enforced on Monster), Boss 1 stays on hero,
-##     hit interrupts cast without spending CD (0.35 s flinch + 1.4 m evade step + 1.0 s i-frames),
-##     0 Spirit -> 12.0 s Reforming lockout (untargetable, instant refill on room clear).
-##   - Astra 33 polish (res://polish/): leaf motes on a landed heal, the 0-Spirit drift to the
-##     fight's edge (body stays put, only the visual moves), the leaf return, off-screen speech.
+##   - Astra 33 polish (res://polish/): leaf motes on a landed heal, off-screen speech.
 ##   - Single pooled ImmediateMesh for jade cast ring & tether arc (zero per-frame allocations).
 
-signal spirit_changed(hp: float, max_hp: float)
 signal state_changed(new_state: int)
 signal cast_completed(kind: StringName, amount: float)
 signal bark_posted(line: String)
 
-enum State { FOLLOW, CASTING, FLINCH, DISPERSED }
+enum State { FOLLOW, CASTING }
 
 const CFG_PATH := "res://config/shiori.cfg"
 const RADIUS := 0.30
@@ -30,61 +25,37 @@ const CHEST_HEIGHT := 0.58
 const JADE := Color("5ee89c")
 const MINT := Color("8dffbe")
 const SEAFOAM := Color("a6f5d4")
-const SPIRIT_ANIMS := preload("res://polish/Spirit.res")
-const EXIT_TIME := 1.20
-const EXIT_DRIFT := 2.30
-const EXIT_CREST := 0.37
-const EXIT_LEAVES_AT := 0.53
-const EXIT_FADE_AT := 0.67
-const REFORM_TIME := 0.50
-const REFORM_FADE := 0.37
 const BARK_FADE := 0.28
 
 const BARKS := {
 	&"entry": "Stay in the lantern light. I'll keep your thread tied.",
 	&"emergency": ["Hold your footing — I've got you!", "Not here. Breathe."],
 	&"cleanse": "Ash off the skin.",
-	&"hit": ["Behind you — pull them off!", "Careful, they're reaching me!"],
-	&"roar_peel": "Thank you. Keep them on your rim.",
-	&"dispersed": "My tether's slipping… hold for a moment!",
-	&"reformed": "Back with you. Keep moving.",
 	&"boss_entry": "Violet is borrowed shrine craft — block it. Red is older. Step clear.",
 	&"boss_defeated": "He kept the sea-gate bell until the hunger stretched him… rest now.",
 }
 
-var cfg := {"movement": {}, "healing": {}, "defense": {}}
+var cfg := {"movement": {}, "healing": {}, "speech": {}}
 var state := State.FOLLOW
 var state_time := 0.0
 var facing_yaw := 0.0
 
-var max_spirit := 100.0
-var spirit_hp := 100.0
-var defense := 1.0
-var reform_left := 0.0
-var under_attack_t := 0.0
-var _iframes := 0.0
-var _flinch_t := 0.0
-var _evade_vel := Vector3.ZERO
-
 ## Cooldowns (s). Tide Mend CD starts when cast begins (exact 3.0 s metronome);
-## if interrupted by a hit, the interrupted cast's cooldown is restored.
+## a Tide Mend pre-empted by Emergency Mend gets its cooldown back.
 var emergency_cd := 0.0
 var cleanse_cd := 0.0
 var tide_cd := 0.0
-var self_cd := 0.0
 
-var cast_kind := &""  ## &"emergency", &"cleanse", &"tide", &"self"
+var cast_kind := &""  ## &"emergency", &"cleanse", &"tide"
 var cast_time := 0.0
 var cast_duration := 0.0
-var _cast_prev_cd := 0.0  ## cooldown saved before cast started (restored on hit interrupt)
+var _cast_prev_cd := 0.0  ## cooldown saved before cast started (restored if pre-empted)
 
 ## Counters for automated verification (shiori_check.gd)
 var casts_tide := 0
 var casts_emergency := 0
 var casts_cleanse := 0
-var casts_self := 0
 var blinks_count := 0
-var interrupts_count := 0
 var last_bark := ""
 
 var _hero: Hero
@@ -101,16 +72,10 @@ var _last_pos := Vector3.INF
 var _gliding := false
 var _last_hero_state := -1
 var _bob_t := 0.0
-var _flash := 0.0
 var _bark_cds := {}
 var _bark_next := {}  ## trigger -> index of the next line when a trigger has several
 var _bark_timer := 0.0
 var _bark_in_hud := false  ## the HUD shows the line while she is off screen
-var _exit_t := -1.0  ## >= 0 while she drifts out at 0 Spirit
-var _exit_offset := Vector3.ZERO  ## world XZ drift of the visual from the body
-var _exit_leaves := 0
-var _reform_t := -1.0  ## >= 0 while she fades back in
-var _reform_pose := false
 
 ## Single pooled ImmediateMesh for Shiori's jade cast ring & tether arc (1 draw call).
 var _fx_mesh := ImmediateMesh.new()
@@ -132,16 +97,12 @@ func _ready() -> void:
 	_arena = get_tree().get_first_node_in_group("arena")
 	_hero = get_tree().get_first_node_in_group("hero") as Hero
 	if _hero:
-		max_spirit = maxf(_hero.max_hp, 1.0)
-		spirit_hp = max_spirit
 		facing_yaw = _hero.facing_yaw
 		rotation.y = facing_yaw
 		_last_hero_state = _hero.state
 	_build_fx()
 	_build_bark_label()
-	visual.set_dissolve_edge(SEAFOAM)
 	if visual.has_anims():
-		visual.add_clip_library(&"spirit", SPIRIT_ANIMS)
 		visual.locomote(0.0, 1.0, 0.0)
 
 
@@ -149,33 +110,16 @@ func load_config() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(CFG_PATH) != OK:
 		return
-	for sec in ["movement", "healing", "defense"]:
+	for sec in ["movement", "healing", "speech"]:
 		var d := {}
 		if cf.has_section(sec):
 			for k in cf.get_section_keys(sec):
 				d[k] = cf.get_value(sec, k)
 		cfg[sec] = d
-	defense = float(_d("defense", "defense", 1.0))
 
 
 func _d(sec: String, key: String, fallback: float) -> float:
 	return float((cfg.get(sec, {}) as Dictionary).get(key, fallback))
-
-
-func hit_radius() -> float:
-	return RADIUS
-
-
-func hurt_capsule() -> Array:
-	return visual.hurt_capsule(global_position, RADIUS)
-
-
-func shield_disc() -> Array:
-	return []
-
-
-func can_be_targeted() -> bool:
-	return state != State.DISPERSED and spirit_hp > 0.0
 
 
 func cast_progress() -> float:
@@ -199,18 +143,10 @@ func _physics_process(delta: float) -> void:
 		_hero = get_tree().get_first_node_in_group("hero") as Hero
 	if _hero == null:
 		return
-	# Sync max_spirit with hero.max_hp on class switch / stat edits without resetting CDs or Spirit HP.
-	if not is_equal_approx(max_spirit, _hero.max_hp):
-		max_spirit = maxf(_hero.max_hp, 1.0)
-		spirit_hp = minf(spirit_hp, max_spirit)
-		spirit_changed.emit(spirit_hp, max_spirit)
 	state_time += delta
 	emergency_cd = maxf(emergency_cd - delta, 0.0)
 	cleanse_cd = maxf(cleanse_cd - delta, 0.0)
 	tide_cd = maxf(tide_cd - delta, 0.0)
-	self_cd = maxf(self_cd - delta, 0.0)
-	_iframes = maxf(_iframes - delta, 0.0)
-	under_attack_t = maxf(under_attack_t - delta, 0.0)
 	_dash_delay_t = maxf(_dash_delay_t - delta, 0.0)
 	for k: StringName in _bark_cds.keys():
 		var left := float(_bark_cds[k]) - delta
@@ -237,14 +173,8 @@ func _physics_process(delta: float) -> void:
 			_try_start_cast()
 		State.CASTING:
 			_tick_casting(delta)
-		State.FLINCH:
-			_tick_flinch(delta)
-		State.DISPERSED:
-			_tick_dispersed(delta)
 
-	velocity = _move_vel + _evade_vel
-	if _evade_vel != Vector3.ZERO:
-		_evade_vel = _evade_vel.move_toward(Vector3.ZERO, 18.0 * delta)
+	velocity = _move_vel
 	if velocity != Vector3.ZERO:
 		move_and_slide()
 		var p := global_position
@@ -255,12 +185,6 @@ func _physics_process(delta: float) -> void:
 	rotation.y = facing_yaw
 	_update_visual(delta)
 	_draw_cast_fx()
-
-
-func _process(delta: float) -> void:
-	if _flash > 0.0:
-		_flash = maxf(_flash - delta / maxf(Game.tuning.flash_duration, 0.01), 0.0)
-		visual.set_flash(_flash * Game.tuning.flash_scale)
 
 
 # ================================================================ movement & steering
@@ -527,7 +451,7 @@ func _spirit_blink() -> void:
 	Fx.ring(global_position, 1.1, JADE, 0.35)
 
 
-## Where a blink or a reform puts her: the first open angle around the trail, 0.8 m off any wall
+## Where a blink puts her: the first open angle around the trail, 0.8 m off any wall
 ## and 1.2 m off any enemy.
 func _follow_anchor() -> Vector3:
 	var radius := _d("movement", "blink_behind_dist", 2.5)
@@ -571,8 +495,6 @@ func _try_start_cast() -> bool:
 	var hp_frac := _hero.hp / maxf(_hero.max_hp, 1.0)
 	var emerg_thresh := _d("healing", "emergency_hp_frac", 0.35)
 	var tide_thresh := _d("healing", "tide_hp_frac", 0.70)
-	var self_thresh := _d("healing", "self_hp_frac", 0.60)
-	var sp_frac := spirit_hp / maxf(max_spirit, 1.0)
 
 	# Priority 1: Emergency Mend (+40% at <= 35% hero HP, 20 s CD)
 	if dist <= rng and hp_frac <= emerg_thresh + 0.0001 and emergency_cd <= 0.0:
@@ -585,10 +507,6 @@ func _try_start_cast() -> bool:
 	# Priority 3: Tide Mend (+12% at < 70% hero HP, 3.0 s CD starts at cast begin)
 	if dist <= rng and hp_frac < tide_thresh - 0.0001 and tide_cd <= 0.0:
 		_begin_cast(&"tide", _d("healing", "tide_cast_time", 0.65), _d("healing", "tide_cd", 3.0), &"cast_heal", 1.2)
-		return true
-	# Priority 4: Spirit Knit (Self +18% at < 60% Spirit when hero >= 70% or OOC, 6 s CD)
-	if sp_frac < self_thresh - 0.0001 and (hp_frac >= tide_thresh - 0.0001 or not _in_combat()) and self_cd <= 0.0:
-		_begin_cast(&"self", _d("healing", "self_cast_time", 0.60), _d("healing", "self_cd", 6.0), &"cast_heal", 1.2)
 		return true
 	return false
 
@@ -607,9 +525,6 @@ func _begin_cast(kind: StringName, dur: float, cd: float, clip_id: StringName, s
 		&"tide":
 			_cast_prev_cd = tide_cd
 			tide_cd = cd  # exact 3.0 s metronome starts at cast begin
-		&"self":
-			_cast_prev_cd = self_cd
-			self_cd = cd
 	_set_state(State.CASTING)
 	if visual.has_anims() and visual.has_clip(clip_id):
 		visual.play(clip_id, speed, 0.0, 0.08)
@@ -645,14 +560,12 @@ func _finish_cast() -> void:
 				amount = _hero.max_hp * _d("healing", "emergency_heal_frac", 0.40)
 				_hero.heal(amount, true)
 				casts_emergency += 1
-				_broadcast_heal_threat(amount * _d("healing", "emergency_threat_mult", 0.50))
 				Sfx.play(&"respawn", _hero.global_position, -4.0, 0.05)
 				say(&"emergency")
 		&"cleanse":
 			if _hero and _hero.state != Hero.State.DEAD:
 				_hero.cleanse_burn()
 				casts_cleanse += 1
-				_broadcast_heal_threat(_d("healing", "cleanse_threat_flat", 4.0))
 				Sfx.play(&"respawn", _hero.global_position, -6.0, 0.08)
 				say(&"cleanse")
 		&"tide":
@@ -660,135 +573,16 @@ func _finish_cast() -> void:
 				amount = _hero.max_hp * _d("healing", "tide_heal_frac", 0.12)
 				_hero.heal(amount, false)
 				casts_tide += 1
-				_broadcast_heal_threat(amount * _d("healing", "tide_threat_mult", 0.35))
 				Sfx.play(&"respawn", _hero.global_position, -7.0, 0.06)
-		&"self":
-			amount = max_spirit * _d("healing", "self_heal_frac", 0.18)
-			spirit_hp = minf(spirit_hp + amount, max_spirit)
-			casts_self += 1
-			spirit_changed.emit(spirit_hp, max_spirit)
-			Fx.heal_number(global_position + Vector3(0, 1.3, 0), amount, false)
-			Fx.ring(global_position, 1.0, JADE, 0.32)
 	# leaf motes around whoever was healed, once, when the heal lands (a cleanse heals nothing)
 	if amount > 0.0:
-		var at := global_position if kind == &"self" else _hero.global_position
+		var at := _hero.global_position
 		Fx.leaves(Vector3(at.x, 0.0, at.z), 8 if kind == &"emergency" else 5)
 	_set_state(State.FOLLOW)
 	cast_completed.emit(kind, amount)
 
 
-func _broadcast_heal_threat(amount: float) -> void:
-	if amount <= 0.0:
-		return
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var m := e as Monster
-		if m and m.state != Monster.State.DEAD and m.is_in_combat():
-			m.add_threat(self, amount)
-
-
-# ================================================================ hit interrupt & 12 s reform
-func receive_hit(hit: HitInfo) -> StringName:
-	if state == State.DISPERSED or _iframes > 0.0:
-		return &"evaded"
-	hit.resolve(defense, false)
-	spirit_hp = maxf(spirit_hp - hit.damage, 0.0)
-	spirit_changed.emit(spirit_hp, max_spirit)
-	_flash = 1.0
-	under_attack_t = _d("defense", "under_attack_banner", 2.0)
-	Fx.sparks(global_position + Vector3(0, CHEST_HEIGHT, 0), hit.knock_dir, Fx.COLOR_VIOLET, 0.85)
-	Fx.number(global_position + Vector3(0, 1.3, 0), hit.damage, hit.is_crit, Fx.COLOR_HURT)
-	if spirit_hp <= 0.0:
-		_enter_dispersed()
-		return &"hit"
-	# Interrupt active cast WITHOUT consuming its cooldown (design §3)
-	if state == State.CASTING:
-		interrupts_count += 1
-		_restore_interrupted_cd()
-		cast_kind = &""
-		cast_time = 0.0
-		cast_duration = 0.0
-	_iframes = _d("defense", "hurt_iframes", 1.0)
-	_flinch_t = _d("defense", "flinch_duration", 0.35)
-	var away := CombatMath.flat(global_position - hit.source_pos).normalized()
-	if away == Vector3.ZERO:
-		away = -_hero.forward() if _hero else Vector3.BACK
-	var step := _d("defense", "evade_step_dist", 1.4)
-	_evade_vel = _slide_along_walls(away * (step / maxf(_flinch_t, 0.1)))
-	_set_state(State.FLINCH)
-	say(&"hit")
-	return &"hit"
-
-
-func _restore_interrupted_cd() -> void:
-	match cast_kind:
-		&"emergency": emergency_cd = _cast_prev_cd
-		&"cleanse": cleanse_cd = _cast_prev_cd
-		&"tide": tide_cd = _cast_prev_cd
-		&"self": self_cd = _cast_prev_cd
-
-
-func _tick_flinch(delta: float) -> void:
-	_move_vel = Vector3.ZERO
-	_flinch_t -= delta
-	if _flinch_t <= 0.0:
-		_set_state(State.FOLLOW)
-
-
-func _enter_dispersed() -> void:
-	if state == State.CASTING:
-		_restore_interrupted_cd()
-	cast_kind = &""
-	cast_time = 0.0
-	cast_duration = 0.0
-	_move_vel = Vector3.ZERO
-	_evade_vel = Vector3.ZERO
-	reform_left = _d("defense", "reform_duration", 12.0)
-	_start_exit()
-	Fx.ring(global_position, 1.3, JADE, 0.45)
-	# All enemies targeting Shiori immediately snap back to the hero (design §3)
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var m := e as Monster
-		if m:
-			m.clear_threat_for(self)
-	_set_state(State.DISPERSED)
-	say(&"dispersed")
-
-
-func _tick_dispersed(delta: float) -> void:
-	var total := maxf(_d("defense", "reform_duration", 12.0), 0.1)
-	reform_left = maxf(reform_left - delta, 0.0)
-	spirit_hp = max_spirit * clampf(1.0 - reform_left / total, 0.0, 1.0)
-	spirit_changed.emit(spirit_hp, max_spirit)
-	if reform_left <= 0.0:
-		_finish_reform()
-
-
-## Instant Spirit refill when all enemies in a room are defeated (LOCKED §7 Q2).
-func on_room_cleared() -> void:
-	if state == State.DISPERSED:
-		_finish_reform()
-	elif spirit_hp < max_spirit:
-		spirit_hp = max_spirit
-		spirit_changed.emit(spirit_hp, max_spirit)
-
-
-func _finish_reform() -> void:
-	reform_left = 0.0
-	spirit_hp = max_spirit
-	_start_reform_fx()
-	spirit_changed.emit(spirit_hp, max_spirit)
-	Fx.ring(global_position, 1.2, MINT, 0.38)
-	_set_state(State.FOLLOW)
-	say(&"reformed")
-
-
-func on_roar_peeled() -> void:
-	say(&"roar_peel")
-
-
 func on_boss_entered() -> void:
-	if state == State.DISPERSED:
-		_hide_dispersed()  # the arena moved her: no drifting across the new room
 	say(&"boss_entry")
 
 
@@ -820,7 +614,7 @@ func say(trigger: StringName) -> bool:
 	var line := _pick_bark(trigger)
 	if line == "":
 		return false
-	_bark_cds[trigger] = _d("defense", "bark_cooldown", 8.0)
+	_bark_cds[trigger] = _d("speech", "bark_cooldown", 8.0)
 	last_bark = line
 	_bark_timer = 3.2
 	if _bark_label:
@@ -850,110 +644,6 @@ func set_bark_in_hud(on: bool) -> void:
 		_bark_label.visible = _bark_timer > 0.0 and not on
 
 
-# ================================================================ 0 Spirit: drift out, fade, return
-func _start_exit() -> void:
-	_reform_t = -1.0
-	_reform_pose = false
-	_exit_t = 0.0
-	_exit_offset = _exit_path()
-	visual.set_dissolve(0.0)
-	blob.set_instance_shader_parameter("opacity", 1.0)
-	if visual.has_anims():
-		visual.play(&"spirit_exit", 1.0, 0.0, 0.08)
-
-
-## The drift from where she was hit toward the fight's edge: away from the living enemies (else
-## from the hero), turned as needed when a wall or pillar leaves too little room that way.
-func _exit_path() -> Vector3:
-	var centre := Vector3.ZERO
-	var n := 0
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var m := e as Monster
-		if m and m.state != Monster.State.DEAD:
-			centre += m.global_position
-			n += 1
-	if n > 0:
-		centre /= float(n)
-	elif _hero:
-		centre = _hero.global_position
-	var away := CombatMath.flat(global_position - centre)
-	if away.length() < 0.05:
-		away = -_hero.forward() if _hero else Vector3.BACK
-	away = away.normalized()
-	var best := Vector3.ZERO
-	for deg: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0]:
-		var end := global_position + away.rotated(Vector3.UP, deg_to_rad(deg)) * EXIT_DRIFT
-		if _arena and _arena.has_method("clamp_to_floor"):
-			end = _arena.clamp_to_floor(end, RADIUS)
-		var offset := CombatMath.flat(_clip_to_cover(global_position, end) - global_position)
-		if offset.length() >= 1.5:
-			return offset
-		if offset.length() > best.length():
-			best = offset
-	return best
-
-
-func _tick_exit(delta: float, float_h: float) -> void:
-	if _exit_t < 0.0:
-		return
-	var before := _exit_t
-	_exit_t += delta
-	var u := clampf(_exit_t / EXIT_TIME, 0.0, 1.0)
-	var h := smoothstep(0.04, 0.92, u)
-	var local := global_basis.inverse() * (_exit_offset * h)
-	visual.position = local + Vector3(0.0, float_h + EXIT_CREST * sin(PI * u) + 0.18 * h, 0.0)
-	visual.set_dissolve(smoothstep(EXIT_FADE_AT, EXIT_TIME, _exit_t))
-	blob.set_instance_shader_parameter("opacity", 1.0 - smoothstep(0.0, 0.35, u))
-	if before < EXIT_LEAVES_AT and _exit_t >= EXIT_LEAVES_AT:
-		_exit_leaves = Fx.leaves(visual.global_position, 6)
-	if _exit_t >= EXIT_TIME - 0.0001:
-		_hide_dispersed()
-
-
-## Gone until she reforms: nothing of her is drawn.
-func _hide_dispersed() -> void:
-	_exit_t = -1.0
-	visual.visible = false
-	blob.visible = false
-
-
-## Back at the follow anchor, fading in while six leaves gather. Cuts off a drift still running
-## (a room cleared in its first second), with its outgoing leaves.
-func _start_reform_fx() -> void:
-	_exit_t = -1.0
-	Fx.stop_leaves(_exit_leaves)
-	if _hero:
-		global_position = _clip_to_cover(_hero.global_position, _follow_anchor())
-	_move_vel = Vector3.ZERO
-	visual.position = Vector3(0.0, _d("movement", "float_height", 0.15), 0.0)
-	visual.visible = true
-	blob.visible = true
-	reset_physics_interpolation()
-	_reform_t = 0.0
-	_reform_pose = visual.has_anims()
-	visual.set_dissolve(1.0)
-	blob.set_instance_shader_parameter("opacity", 0.0)
-	if _reform_pose:
-		visual.play(&"spirit_reform", 1.0, 0.0, 0.0)
-	Fx.leaves(global_position, 6, true)
-
-
-func _tick_reform_fx(delta: float) -> void:
-	_reform_t += delta
-	var opacity := smoothstep(0.0, REFORM_FADE, _reform_t)
-	visual.set_dissolve(1.0 - opacity)
-	blob.set_instance_shader_parameter("opacity", opacity)
-	if state != State.FOLLOW:
-		_reform_pose = false  # a new cast (or a hit) takes the pose; the fade carries on
-	if _reform_t >= REFORM_TIME:
-		_reform_t = -1.0
-		_reform_pose = false
-
-
-func _exit_tree() -> void:
-	Fx.stop_leaves(_exit_leaves)
-
-
 func _set_state(next: State) -> void:
 	if state == next:
 		return
@@ -966,15 +656,10 @@ func _set_state(next: State) -> void:
 func _update_visual(delta: float) -> void:
 	_bob_t += delta
 	var float_h := _d("movement", "float_height", 0.15)
-	if state == State.DISPERSED:
-		_tick_exit(delta, float_h)  # the drift owns the pose: no bob, no locomotion
-	else:
-		visual.position = Vector3(0.0, float_h + sin(_bob_t * 2.6) * 0.035, 0.0)
-		if _reform_t >= 0.0:
-			_tick_reform_fx(delta)
+	visual.position = Vector3(0.0, float_h + sin(_bob_t * 2.6) * 0.035, 0.0)
 	if _bark_label:
 		_bark_label.position = Vector3(visual.position.x, 1.72, visual.position.z)
-	if not visual.has_anims() or state in [State.CASTING, State.DISPERSED] or _reform_pose:
+	if not visual.has_anims() or state == State.CASTING:
 		return
 	var sp := _move_vel.length()
 	_gliding = sp > 0.15 if _gliding else sp > 0.35  # hysteresis: no idle/glide flicker
@@ -1046,20 +731,19 @@ func _draw_cast_fx() -> void:
 		_strip(base + d0 * (r_out - 0.045), base + d0 * r_out, base + d1 * (r_out - 0.045), base + d1 * r_out, col, 0.12, 0.80)
 		_strip(base + d0 * maxf(0.0, r_fill - 0.14), base + d0 * r_fill, base + d1 * maxf(0.0, r_fill - 0.14), base + d1 * r_fill, col, 0.0, 0.45 * u)
 	# 2. Translucent tether arc from Shiori to Hero (wider/brighter for Emergency Mend)
-	if cast_kind != &"self":
-		var p0 := global_position + Vector3.UP * 0.78
-		var p1 := _hero.global_position + Vector3.UP * 0.65
-		var w := 0.048 if cast_kind == &"emergency" else 0.026
-		var arch := 0.55 if cast_kind == &"emergency" else 0.38
-		var prev := p0
-		var steps := 10
-		for s in range(1, steps + 1):
-			var t := float(s) / float(steps)
-			var cur := p0.lerp(p1, t) + Vector3.UP * (sin(t * PI) * arch)
-			var up_off := Vector3.UP * (w * (0.4 + 0.6 * sin(t * PI)))
-			var alpha := (0.42 + 0.48 * u) * (0.35 + 0.65 * sin(t * PI))
-			_strip(prev - up_off, prev + up_off, cur - up_off, cur + up_off, col, alpha, alpha)
-			prev = cur
+	var p0 := global_position + Vector3.UP * 0.78
+	var p1 := _hero.global_position + Vector3.UP * 0.65
+	var w := 0.048 if cast_kind == &"emergency" else 0.026
+	var arch := 0.55 if cast_kind == &"emergency" else 0.38
+	var prev := p0
+	var steps := 10
+	for s in range(1, steps + 1):
+		var t := float(s) / float(steps)
+		var cur := p0.lerp(p1, t) + Vector3.UP * (sin(t * PI) * arch)
+		var up_off := Vector3.UP * (w * (0.4 + 0.6 * sin(t * PI)))
+		var alpha := (0.42 + 0.48 * u) * (0.35 + 0.65 * sin(t * PI))
+		_strip(prev - up_off, prev + up_off, cur - up_off, cur + up_off, col, alpha, alpha)
+		prev = cur
 	if _fx_drawing:
 		_fx_mesh.surface_end()
 		_fx_drawing = false

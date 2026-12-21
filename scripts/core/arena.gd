@@ -226,10 +226,6 @@ func set_shiori_enabled(enabled: bool, at_boss_anchor := false) -> CharacterBody
 
 	shiori_enabled = false
 	if is_instance_valid(_shiori):
-		for e in get_tree().get_nodes_in_group("enemy"):
-			var m := e as Monster
-			if m:
-				m.clear_threat_for(_shiori)
 		_shiori.remove_from_group("shiori")
 		_shiori.queue_free()
 	_shiori = null

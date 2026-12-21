@@ -53,16 +53,14 @@ func _run() -> void:
 	if shiori != null:
 		await _movement_and_follow_tests(arena, hero, shiori)
 		await _healing_and_cleanse_tests(hero, shiori)
-		await _threat_and_boss_tests(arena, hero, shiori, base_cultist)
+		await _untouchable_and_boss_tests(arena, hero, shiori, base_cultist)
 		await _blink_los_and_bark_tests(arena, hero, shiori)
 		await _guardian_roar_tests(arena, hero, shiori, base_cultist)
-		await _interrupt_and_reform_tests(arena, hero, shiori, base_cultist)
 		await _tide_cave_tests(arena, hero, shiori, hud, base_cultist)
 		await _summoner_shade_tests(arena, hero, shiori, base_cultist)
 		await _bolt_and_skill_tag_tests(arena, hero)
 		await _follow_fix_tests(arena, hero, shiori, base_cultist)
 		await _leaf_tests(arena, hero, shiori, base_cultist)
-		await _exit_and_reform_fx_tests(arena, hero, shiori, base_cultist)
 		await _speech_line_tests(arena, hero, shiori, hud)
 		await _launch_flag_tests(arena)
 	await _cleanup_tests(arena, hud)
@@ -85,9 +83,9 @@ func _spawn_and_hud_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node) -
 			clips_ok = false
 			missing.append(cname)
 	_check(clips_ok, "Shiori has all 4 shrine_maiden clips (missing=%s)" % str(missing))
-	_check(is_equal_approx(float(shiori.max_spirit), hero.max_hp) and is_equal_approx(float(shiori.spirit_hp), hero.max_hp),
-			"Shiori Spirit bar equals hero.max_hp (%.1f / %.1f vs %.1f)" % [
-				float(shiori.spirit_hp), float(shiori.max_spirit), hero.max_hp])
+	_check(not shiori.has_method("receive_hit") and not shiori.has_method("can_be_targeted")
+			and shiori.get("spirit_hp") == null and not shiori.is_in_group("enemy"),
+			"Shiori is untouchable: no hit entry point, no Spirit pool, not an enemy")
 	if hud:
 		hud._process(0.016)
 		var frame: Control = hud._shiori_frame
@@ -179,7 +177,6 @@ func _healing_and_cleanse_tests(hero: Hero, shiori: Variant) -> void:
 	hero.global_position = Vector3(0.0, 0.0, 0.0)
 	shiori.global_position = Vector3(0.0, 0.0, 2.8)
 	shiori.reset_physics_interpolation()
-	shiori.spirit_hp = shiori.max_spirit
 	_reset_shiori_cds(shiori)
 	hero.cleanse_burn()
 
@@ -269,31 +266,19 @@ func _healing_and_cleanse_tests(hero: Hero, shiori: Variant) -> void:
 	_check(first_at_30 == &"emergency" and not hero.has_burn(),
 			"Emergency Mend beats Purify Cleanse at <=35%% HP, then Purify cleanses Burn (first=%s, burn=%s)" % [String(first_at_30), str(hero.has_burn())])
 
-	# Spirit Knit self-heal when Shiori < 60% Spirit and hero >= 70% HP
-	_reset_shiori_cds(shiori)
-	hero.hp = hero.max_hp
-	shiori.spirit_hp = shiori.max_spirit * 0.50
-	await _ticks(2)
-	var self_cast: StringName = shiori.cast_kind
-	await _sec(0.75)
-	_check(self_cast == &"self" and absf(float(shiori.spirit_hp) - float(shiori.max_spirit) * 0.68) < 0.05,
-			"Spirit Knit restores +18%% Spirit when <60%% and hero safe (cast=%s, spirit=%.2f)" % [String(self_cast), float(shiori.spirit_hp)])
 
-
-# ================================================================ 4. threat, cap, Boss 1 targeting
-func _threat_and_boss_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster) -> void:
+# ================================================================ 4. untouchable, Boss 1 targeting
+func _untouchable_and_boss_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster) -> void:
 	hero.switch_class(Hero.Role.LANCER)
 	hero.hp = hero.max_hp
-	shiori.spirit_hp = shiori.max_spirit
 	_reset_shiori_cds(shiori)
 	if base_cultist:
-		base_cultist.clear_threat_for(shiori)
 		base_cultist.threat.clear()
 	hero.global_position = Vector3(0.0, 0.0, 0.0)
 	shiori.global_position = Vector3(0.0, 0.0, 2.8)
 	shiori.reset_physics_interpolation()
 
-	# Spawn 4 monsters in active CHASE with high Shiori heal threat -> at most 2 may target Shiori simultaneously
+	# 4 attacking monsters, each with far more threat on her than on the hero: all stay on the hero
 	var foes: Array[Monster] = []
 	for i in 4:
 		var ang := TAU * float(i) / 4.0
@@ -306,33 +291,35 @@ func _threat_and_boss_tests(arena: Node, hero: Hero, shiori: Variant, base_culti
 		m.add_threat(shiori, 80.0)
 		foes.append(m)
 	await _ticks(4)
-	var on_shiori := 0
-	for m in foes:
-		if m.is_targeting_shiori():
-			on_shiori += 1
-	_check(on_shiori == Monster.MAX_SHIORI_ATTACKERS,
-			"MAX_SHIORI_ATTACKERS cap holds at 2 with 4 high-threat enemies (got %d)" % on_shiori)
+	_check(foes.all(func(m: Monster) -> bool: return m.active_target() == hero),
+			"Enemies never target Shiori, whatever threat is on her")
 
-	# Hero damage flips a Shiori-targeting monster cleanly back to the hero (>1.25x hysteresis)
-	var peeled_m: Monster = null
-	for m in foes:
-		if m.is_targeting_shiori():
-			peeled_m = m
-			break
-	if peeled_m:
-		var info := HitInfo.new()
-		info.raw_damage = 120.0
-		info.attacker = hero
-		info.source_pos = hero.global_position
-		info.kind = &"basic"
-		peeled_m.hp = 500.0
-		peeled_m.take_hit(info)
-		await _ticks(2)
-		_check(not peeled_m.is_targeting_shiori() and peeled_m.active_target() == hero,
-				"Hero hit exceeding 1.25x threat flips monster off Shiori back to hero")
+	# an enemy swings while she stands between it and the hero: the hit is the hero's, she carries on
+	_clear_temp_foes()
+	var god := hero.god_mode
+	hero.god_mode = false
+	hero._iframes = 0.0
+	hero.hp = hero.max_hp * 0.55
+	shiori.global_position = Vector3(0.0, 0.0, -0.6)
+	shiori.reset_physics_interpolation()
+	_reset_shiori_cds(shiori)
+	await _sec(0.15)
+	var casting: bool = shiori.is_casting() and shiori.cast_kind == &"tide"
+	var melee := _spawn_temp_foe(Vector3(0.0, 0.0, -1.1))
+	melee.passive = true
+	var hp_before := hero.hp
+	melee._deliver_target_hit(melee.active_target(), hero.global_position + Vector3.UP * 0.6)
+	var hero_was_hit := hero.hp < hp_before
+	var tides: int = int(shiori.casts_tide)
+	_check(casting and hero_was_hit and shiori.is_casting(),
+			"A swing past her hits the hero and never interrupts her heal (hp %.1f -> %.1f)" % [hp_before, hero.hp])
+	await _sec(0.8)
+	_check(int(shiori.casts_tide) > tides, "That heal still lands")
+	hero.god_mode = god
+	hero.hp = hero.max_hp
 	_clear_temp_foes()
 
-	# Boss 1: stays on hero despite high heal threat & never targets Shiori with Crimson Bell Slam
+	# Boss 1: stays on hero whatever threat is on her & never targets Shiori with Crimson Bell Slam
 	var boss: Variant = arena.set_boss_mode(true)
 	await _ticks(6)
 	if boss != null:
@@ -345,8 +332,8 @@ func _threat_and_boss_tests(arena: Node, hero: Hero, shiori: Variant, base_culti
 		boss.passive = true
 		boss.add_threat(shiori, 500.0)
 		await _sec(6.5)  # well past any "hero dealt no damage" window
-		_check(boss.active_target() == hero and not boss.is_targeting_shiori(),
-				"Boss 1 Bell Warden stays on hero despite high Shiori heal threat and 6.5 s without a hero hit")
+		_check(boss.active_target() == hero,
+				"Boss 1 Bell Warden stays on hero despite high threat on Shiori and 6.5 s without a hero hit")
 		# Check boss faces hero (not Shiori off to the side) & Crimson Bell Slam exposes hazard ring around boss
 		hero.global_position = Vector3(0.0, 0.0, 1.5)
 		shiori.global_position = Vector3(1.8, 0.0, -0.4)
@@ -423,8 +410,8 @@ func _blink_los_and_bark_tests(arena: Node, hero: Hero, shiori: Variant) -> void
 	hero.combat_time = 0.0
 	await _ticks(2)
 
-	# Emergency Mend and being hit each have two lines; repeats alternate.
-	for trig in [&"emergency", &"hit"]:
+	# Emergency Mend has two lines; repeats alternate.
+	for trig in [&"emergency"]:
 		var lines: Array = ShioriScript.bark_lines(trig)
 		shiori._bark_cds.clear()
 		shiori._bark_next.clear()
@@ -460,7 +447,7 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 		base_cultist.global_position = Vector3(7.5, 0.0, -7.5)
 		base_cultist.reset_physics_interpolation()
 
-	# 2 enemies inside 6.0 m (one front 2.5 m, one BEHIND 5.2 m), both targeting Shiori; 1 outside at 6.8 m
+	# 2 enemies inside 6.0 m (one front 2.5 m, one BEHIND 5.2 m); 1 outside at 6.8 m
 	var f_front := _spawn_temp_foe(Vector3(0.0, 0.0, -2.5), false)
 	var f_back := _spawn_temp_foe(Vector3(0.0, 0.0, 5.2), false)
 	var f_out := _spawn_temp_foe(Vector3(0.0, 0.0, -6.8), false)
@@ -471,9 +458,7 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 		m._set_state(Monster.State.CHASE)
 		m.hp = 500.0
 		m.max_hp = 500.0
-		m.add_threat(shiori, 80.0)
 	await _ticks(3)
-	var both_on_shiori := f_front.is_targeting_shiori() and f_back.is_targeting_shiori()
 	var mp_before := hero.reserve.mp
 	var hit_rec := [-1, 0.0]  # [hit_tick, hit_dmg] boxed so lambda mutates by reference
 	var on_front_hit := func(info: HitInfo) -> void:
@@ -501,7 +486,7 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 	var hit_time := float(hit_tick) * dt
 	var expect_f13 := 13.0 / 60.0
 	var expect_net := maxf(1.0, hero.attack_damages()[0] * float(Hero.FLOW_DEFAULTS.roar_power) - f_front.defense)
-	_check(both_on_shiori and entered_roar and roar_cd_ok and mp_cost_zero,
+	_check(entered_roar and roar_cd_ok and mp_cost_zero,
 			"Guardian's Roar starts knight_roar, 10 s CD, 0 MP (state=%d, clip=%s, cd=%.2f)" % [
 				hero.state, String(hero.visual.current_clip()), hero.r_cd])
 	_check(hit_tick > 0 and absf(hit_time - expect_f13) <= dt * 2.5,
@@ -513,11 +498,9 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 				f_front.hp, f_back.hp, f_out.hp])
 	_check(f_front.taunt_target == hero and f_back.taunt_target == hero
 			and f_front.taunt_time > 5.0 and f_back.taunt_time > 5.0
-			and not f_front.is_targeting_shiori() and not f_back.is_targeting_shiori()
 			and f_front.active_target() == hero and f_back.active_target() == hero,
-			"Guardian's Roar taunts all enemies in 6 m for 6 s and peels them off Shiori (taunt=%.2f s)" % f_front.taunt_time)
-	_check(shiori.last_bark == String(ShioriScript.BARKS[&"roar_peel"]),
-			"Guardian's Roar peel triggers Shiori's roar_peel bark (got '%s')" % String(shiori.last_bark))
+			"Guardian's Roar taunts all enemies in 6 m for 6 s (taunt=%.2f s)" % f_front.taunt_time)
+	_check(shiori.last_bark == "", "Guardian's Roar is a plain taunt: no Shiori line (got '%s')" % String(shiori.last_bark))
 
 	# Resists interrupt (takes damage during ROAR, shout still fires)
 	hero.r_cd = 0.0
@@ -572,104 +555,6 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 	arena.rebuild()
 
 
-# ================================================================ 6. hit interrupt, 12 s reform, room-clear refill
-func _interrupt_and_reform_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster) -> void:
-	hero.switch_class(Hero.Role.LANCER)
-	hero.global_position = Vector3(0.0, 0.0, 0.0)
-	shiori.global_position = Vector3(0.0, 0.0, 2.8)
-	shiori.reset_physics_interpolation()
-	shiori.spirit_hp = shiori.max_spirit
-	_reset_shiori_cds(shiori)
-
-	# Hit mid-cast -> interrupts without consuming cooldown + 1.0 s i-frames
-	hero.hp = hero.max_hp * 0.55
-	await _sec(0.15)
-	var was_casting: bool = bool(shiori.is_casting()) and shiori.cast_kind == &"tide"
-	var int_before: int = int(shiori.interrupts_count)
-	var hit := HitInfo.new()
-	hit.raw_damage = 25.0
-	hit.source_pos = Vector3(0.0, 0.0, 2.0)
-	hit.knock_dir = Vector3(0.0, 0.0, 1.0)
-	hit.kind = &"monster"
-	var res1: StringName = shiori.receive_hit(hit)
-	var cd_restored: bool = float(shiori.tide_cd) <= 0.05
-	var flinching: bool = int(shiori.state) == ShioriScript.State.FLINCH
-	var sp_after: float = float(shiori.spirit_hp)
-	await _sec(0.15)
-	var hit2 := HitInfo.new()
-	hit2.raw_damage = 25.0
-	hit2.source_pos = Vector3(0.0, 0.0, 2.0)
-	hit2.kind = &"monster"
-	var res2: StringName = shiori.receive_hit(hit2)
-	_check(was_casting and res1 == &"hit" and flinching and int(shiori.interrupts_count) == int_before + 1
-			and cd_restored and res2 == &"evaded" and absf(sp_after - (float(shiori.max_spirit) - 24.0)) < 0.2,
-			"Hit interrupts Shiori cast without consuming CD, flinches, grants 1 s i-frames (res1=%s, res2=%s, cd=%.2f, sp=%.1f)" % [
-				String(res1), String(res2), float(shiori.tide_cd), sp_after])
-
-	# 0 Spirit -> 12.0 s Reforming lockout, enemies snap back to hero, 0 heals during lockout
-	await _sec(1.0)
-	var ag := _spawn_temp_foe(Vector3(0.0, 0.0, 1.8), false)
-	ag.passive = false
-	ag.move_speed_override = 0.0
-	ag._attack_cd = 99.0
-	ag._set_state(Monster.State.CHASE)
-	ag.add_threat(shiori, 100.0)
-	await _ticks(2)
-	var was_aggro := ag.is_targeting_shiori()
-	var lethal := HitInfo.new()
-	lethal.raw_damage = 500.0
-	lethal.source_pos = ag.global_position
-	lethal.kind = &"monster"
-	shiori.receive_hit(lethal)
-	await _ticks(2)
-	var dispersed: bool = int(shiori.state) == ShioriScript.State.DISPERSED
-	var reform_ok: bool = float(shiori.reform_left) > 11.5 and float(shiori.reform_left) <= 12.0
-	var snapped_to_hero := not ag.is_targeting_shiori() and ag.active_target() == hero
-	_check(was_aggro and dispersed and reform_ok and snapped_to_hero,
-			"0 Spirit triggers 12 s Reforming lockout and snaps aggro back to hero (reform=%.2f s)" % float(shiori.reform_left))
-
-	var heals_before: int = int(shiori.casts_tide) + int(shiori.casts_emergency)
-	hero.hp = hero.max_hp * 0.30
-	await _sec(3.5)
-	var heals_mid: int = int(shiori.casts_tide) + int(shiori.casts_emergency)
-	_check(heals_mid == heals_before and int(shiori.state) == ShioriScript.State.DISPERSED,
-			"Shiori casts 0 heals during 12 s Reforming lockout")
-	await _sec(8.8)
-	_check(int(shiori.state) != ShioriScript.State.DISPERSED and is_equal_approx(float(shiori.spirit_hp), float(shiori.max_spirit)),
-			"Shiori reforms at 100%% Spirit after 12 s (state=%d, spirit=%.1f)" % [int(shiori.state), float(shiori.spirit_hp)])
-	_clear_temp_foes()
-
-	# Instant Spirit refill on room clear (LOCKED §7 Q2)
-	# Hide base cultist from "enemy" group briefly so only our room enemy counts
-	var had_base := base_cultist != null and base_cultist.is_in_group("enemy")
-	if had_base:
-		base_cultist.remove_from_group("enemy")
-	var room_foe := _spawn_temp_foe(Vector3(0.0, 0.0, -2.0), false)
-	room_foe.passive = true
-	room_foe.respawn_enabled = false
-	room_foe.hp = 10.0
-	var lethal2 := HitInfo.new()
-	lethal2.raw_damage = 500.0
-	lethal2.source_pos = room_foe.global_position
-	lethal2.kind = &"monster"
-	shiori.receive_hit(lethal2)
-	await _ticks(2)
-	var dispersed_before_clear: bool = int(shiori.state) == ShioriScript.State.DISPERSED
-	var kill_hit := HitInfo.new()
-	kill_hit.raw_damage = 50.0
-	kill_hit.attacker = hero
-	kill_hit.source_pos = hero.global_position
-	kill_hit.kind = &"basic"
-	room_foe.take_hit(kill_hit)
-	await _ticks(4)
-	_check(dispersed_before_clear and int(shiori.state) != ShioriScript.State.DISPERSED
-			and is_equal_approx(float(shiori.spirit_hp), float(shiori.max_spirit)),
-			"Room clear instantly refills Shiori Spirit and ends Reforming lockout (spirit=%.1f)" % float(shiori.spirit_hp))
-	_clear_temp_foes()
-	if had_base:
-		base_cultist.add_to_group("enemy")
-
-
 # ================================================================ 7. Tide Cave 7 rooms, Burn, HUD badge & run-time sim
 func _tide_cave_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node, base_cultist: Monster) -> void:
 	var tc: Variant = TideCaveScript.new()
@@ -713,7 +598,6 @@ func _tide_cave_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node, base_
 	hero.reset_physics_interpolation()
 	shiori.global_position = Vector3(0.0, 0.0, 2.8)
 	shiori.reset_physics_interpolation()
-	shiori.spirit_hp = shiori.max_spirit
 	_reset_shiori_cds(shiori)
 	if hud:
 		hud._process(0.016)
@@ -782,7 +666,6 @@ func _summoner_shade_tests(arena: Node, hero: Hero, shiori: Variant, base_cultis
 	hero.reset_physics_interpolation()
 	shiori.global_position = Vector3(0.0, 0.0, 3.0)
 	shiori.reset_physics_interpolation()
-	shiori.spirit_hp = shiori.max_spirit
 	_reset_shiori_cds(shiori)
 	if base_cultist:
 		base_cultist.passive = true
@@ -842,26 +725,13 @@ func _summoner_shade_tests(arena: Node, hero: Hero, shiori: Variant, base_cultis
 			"Summoner spawns 2 pooled Bound Shades on schedule with 0 hero threat (alive=%d, total=%d, pool=%d)" % [
 				wave1.size(), summoner.shades_summoned_total(), summoner.pooled_shade_count()])
 
-	# Shades fill MAX_SHIORI_ATTACKERS = 2 cap so additional high-threat enemies cannot also target Shiori
-	for s in wave1:
-		s.add_threat(shiori, 60.0)
-	await _ticks(3)
-	for m in extras:
+	# Shades and pack alike stay on the hero, whatever threat is on Shiori
+	for m in wave1 + extras:
 		m.add_threat(hero, 5.0)
 		m.add_threat(shiori, 60.0)
 	await _ticks(4)
-	var shiori_attackers := 0
-	var shades_on_shiori := 0
-	for s in wave1:
-		if s.is_targeting_shiori():
-			shiori_attackers += 1
-			shades_on_shiori += 1
-	for m in extras:
-		if m.is_targeting_shiori():
-			shiori_attackers += 1
-	_check(shiori_attackers == Monster.MAX_SHIORI_ATTACKERS and shades_on_shiori == 2,
-			"Bound Shades count toward MAX_SHIORI_ATTACKERS=2 cap (total_on_shiori=%d, shades_on_shiori=%d)" % [
-				shiori_attackers, shades_on_shiori])
+	_check((wave1 + extras).all(func(m: Monster) -> bool: return m.active_target() == hero),
+			"Bound Shades and their pack never target Shiori")
 
 	hero.r_cd = 0.0
 	Input.action_press("skill_r")
@@ -870,9 +740,9 @@ func _summoner_shade_tests(arena: Node, hero: Hero, shiori: Variant, base_cultis
 	await _sec(0.45)
 	var all_taunted := wave1.size() == 2
 	for s in wave1:
-		if s.taunt_target != hero or s.taunt_time <= 4.5 or s.is_targeting_shiori() or s.hp >= s.max_hp:
+		if s.taunt_target != hero or s.taunt_time <= 4.5 or s.hp >= s.max_hp:
 			all_taunted = false
-	_check(all_taunted, "Guardian's Roar damages, taunts (6 s), and peels summoned Bound Shades off Shiori")
+	_check(all_taunted, "Guardian's Roar damages, and taunts (6 s) summoned Bound Shades")
 
 	# Alive cap (2): keep Wave 1 alive past full 8.0 s interval + 1.0 s cast -> still 2 alive, 2 total
 	summoner._attack_cd = 99.0
@@ -1022,9 +892,7 @@ func _place(hero: Hero, shiori: Variant, hero_at: Vector3, facing: Vector3, at: 
 	hero.reset_physics_interpolation()
 	shiori.global_position = at
 	shiori.reset_physics_interpolation()
-	shiori.spirit_hp = shiori.max_spirit
 	shiori._move_vel = Vector3.ZERO
-	shiori._evade_vel = Vector3.ZERO
 	shiori._stuck_t = 0.0
 	shiori._hero_prev = Vector3.INF  # the hero was moved: forget his old trail
 	_reset_shiori_cds(shiori)
@@ -1167,11 +1035,8 @@ func _quiet_field(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monste
 		base_cultist.threat.clear()
 		base_cultist.global_position = Vector3(half - 0.8, 0.0, -(half - 0.8))
 		base_cultist.reset_physics_interpolation()
-	shiori.on_room_cleared()
-	shiori._iframes = 0.0
 	shiori.global_position = Vector3(0.0, 0.0, 2.8)
 	shiori.reset_physics_interpolation()
-	shiori.spirit_hp = shiori.max_spirit
 	_reset_shiori_cds(shiori)
 	await _sec(1.0)  # let any earlier burst and cast finish
 	_reset_shiori_cds(shiori)
@@ -1180,8 +1045,11 @@ func _quiet_field(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monste
 ## Runs until the cast in progress lands, then returns the leaf bursts it added.
 func _land_cast(shiori: Variant) -> Array:
 	var fired: int = Fx.leaves_fired
-	await _ticks(2)
 	var guard := 0
+	while not bool(shiori.is_casting()) and guard < 120:  # a slow runner may start it late
+		await _ticks(1)
+		guard += 1
+	guard = 0
 	while bool(shiori.is_casting()) and guard < 120:
 		await _ticks(1)
 		guard += 1
@@ -1193,7 +1061,7 @@ func _leaf_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster
 	await _quiet_field(arena, hero, shiori, base_cultist, 8.0)
 	hero.hp = hero.max_hp * 0.55
 	var tide := await _land_cast(shiori)
-	_check(tide.size() == 1 and int(tide[0]["count"]) == 5 and not bool(tide[0]["inward"])
+	_check(tide.size() == 1 and int(tide[0]["count"]) == 5
 			and CombatMath.flat(tide[0]["position"] - hero.global_position).length() < 0.1,
 			"A landed Tide Mend raises one burst of 5 leaves at the hero (%s)" % str(tide))
 	await _sec(1.0)
@@ -1207,15 +1075,6 @@ func _leaf_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster
 
 	await _sec(1.0)
 	_reset_shiori_cds(shiori)
-	hero.hp = hero.max_hp
-	shiori.spirit_hp = shiori.max_spirit * 0.5
-	var own := await _land_cast(shiori)
-	_check(own.size() == 1 and int(own[0]["count"]) == 5
-			and CombatMath.flat(own[0]["position"] - shiori.global_position).length() < 0.4,
-			"Spirit Knit raises one burst of 5 leaves at Shiori (%s)" % str(own))
-
-	await _sec(1.0)
-	_reset_shiori_cds(shiori)
 	hero.apply_burn(4.0, 0.0)
 	var cleanse := await _land_cast(shiori)
 	_check(cleanse.is_empty() and not hero.has_burn(), "Purify (no heal) raises no leaves")
@@ -1225,149 +1084,19 @@ func _leaf_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster
 	hero.hp = hero.max_hp * 0.55
 	await _sec(0.2)
 	var fired: int = Fx.leaves_fired
-	var was_casting: bool = shiori.is_casting()
-	var poke := HitInfo.new()
-	poke.raw_damage = 5.0
-	poke.source_pos = Vector3(0.0, 0.0, 1.0)
-	poke.kind = &"monster"
-	shiori.receive_hit(poke)
-	await _sec(0.2)
-	_check(was_casting and Fx.leaves_fired == fired, "An interrupted heal raises no leaves")
+	var was_tide: bool = shiori.is_casting() and shiori.cast_kind == &"tide"
+	hero.hp = hero.max_hp * 0.25
+	await _sec(1.0)
+	_check(was_tide and Fx.leaves_fired == fired + 1, "A pre-empted Tide Mend raises no leaves of its own")
 
-	# two bursts at once keep their own count and direction
+	# two bursts at once keep their own count
 	var a: int = Fx.leaves(Vector3(-2, 0, 0), 5)
-	var b: int = Fx.leaves(Vector3(2, 0, 0), 8, true)
+	var b: int = Fx.leaves(Vector3(2, 0, 0), 8)
 	var both: Array = Fx.active_leaves().filter(func(x: Dictionary) -> bool: return int(x["id"]) in [a, b])
-	_check(both.size() == 2 and int(both[0]["count"]) + int(both[1]["count"]) == 13
-			and bool(both[0]["inward"]) != bool(both[1]["inward"]), "Two leaf bursts play independently")
+	_check(both.size() == 2 and int(both[0]["count"]) + int(both[1]["count"]) == 13,
+			"Two leaf bursts play independently")
 	Fx.stop_leaves(a)
 	Fx.stop_leaves(b)
-
-
-# ================================================================ Astra 33: 0-Spirit drift and return
-func _kill_shiori(shiori: Variant) -> void:
-	shiori._iframes = 0.0
-	var lethal := HitInfo.new()
-	lethal.raw_damage = 500.0
-	lethal.source_pos = shiori.global_position + Vector3(0, 0, -1)
-	lethal.kind = &"monster"
-	shiori.receive_hit(lethal)
-
-
-func _add_wall(arena: Node, at: Vector3, size: Vector3) -> StaticBody3D:
-	var wall := StaticBody3D.new()
-	wall.collision_layer = 1
-	wall.collision_mask = 0
-	var cs := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	cs.shape = box
-	wall.add_child(cs)
-	arena.add_child(wall)
-	wall.global_position = at
-	return wall
-
-
-func _exit_and_reform_fx_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster) -> void:
-	await _quiet_field(arena, hero, shiori, base_cultist, 8.0)
-	if base_cultist:
-		base_cultist.remove_from_group("enemy")
-	var skel: Skeleton3D = shiori.visual.skeleton
-	var lib: AnimationLibrary = shiori.visual.anim_player.get_animation_library("spirit")
-	var root: Node = shiori.visual.anim_player.get_node(shiori.visual.anim_player.root_node)
-	var bad_tracks := 0
-	for anim_name in lib.get_animation_list():
-		var a := lib.get_animation(anim_name)
-		for t in a.get_track_count():
-			var path := a.track_get_path(t)
-			if root.get_node_or_null(NodePath(String(path.get_concatenated_names()))) != skel \
-					or skel.find_bone(String(path.get_subname(0))) < 0:
-				bad_tracks += 1
-	_check(lib.get_animation_list().size() == 2 and bad_tracks == 0,
-			"Astra's spirit_exit / spirit_reform tracks all bind to her skeleton (%d unbound)" % bad_tracks)
-
-	var body: Vector3 = shiori.global_position
-	var fired: int = Fx.leaves_fired
-	_kill_shiori(shiori)
-	await _ticks(2)
-	_check(shiori.visual.current_clip() == &"spirit_exit" and shiori.visual.visible and not shiori.can_be_targeted(),
-			"At 0 Spirit she plays spirit_exit, untargetable (clip=%s)" % String(shiori.visual.current_clip()))
-	await _sec(1.0)
-	var drift := CombatMath.flat(shiori.visual.global_position - body)
-	var outward := CombatMath.flat(body - hero.global_position).normalized()
-	_check(drift.length() > 1.8 and drift.normalized().dot(outward) > 0.9
-			and CombatMath.flat(shiori.global_position - body).length() < 0.05,
-			"The visual drifts outward toward the fight edge while the body stays put (drift=%.2f m)" % drift.length())
-	var out_bursts: Array = Fx.active_leaves().filter(func(x: Dictionary) -> bool: return int(x["id"]) > fired)
-	_check(out_bursts.size() == 1 and int(out_bursts[0]["count"]) == 6 and not bool(out_bursts[0]["inward"]),
-			"Six leaves leave the retreating visual (%s)" % str(out_bursts))
-	await _sec(0.4)
-	_check(not shiori.visual.visible and not shiori.blob.visible, "After 1.2 s nothing of her is drawn")
-	await _sec(11.0)
-	var waited := 0
-	while int(shiori.state) == ShioriScript.State.DISPERSED and waited < 120:
-		await _ticks(1)
-		waited += 1
-	var back: Array = Fx.active_leaves().filter(func(x: Dictionary) -> bool: return bool(x["inward"]))
-	_check(shiori.visual.visible and shiori.visual.current_clip() == &"spirit_reform" and back.size() == 1
-			and int(back[0]["count"]) == 6 and CombatMath.flat(shiori.visual.position).length() < 0.01,
-			"At 12 s she reforms: visual back on the body, spirit_reform, six inward leaves")
-	var d_anchor := CombatMath.flat(shiori.global_position - hero.global_position).length()
-	_check(d_anchor > 2.0 and d_anchor < 3.6, "She reforms at the follow anchor behind the hero (%.2f m)" % d_anchor)
-	await _sec(0.7)
-	_check(shiori.visual.current_clip() != &"spirit_reform" and shiori.blob.visible,
-			"Locomotion takes over again after the 0.5 s return")
-
-	# room cleared in the first half second: everything outgoing is cut at once
-	await _quiet_field(arena, hero, shiori, null, 8.0)
-	_kill_shiori(shiori)
-	await _sec(0.7)  # past the leaf release
-	var outgoing: int = shiori._exit_leaves
-	shiori.on_room_cleared()
-	await _ticks(2)
-	var left: Array = Fx.active_leaves()
-	_check(int(shiori.state) != ShioriScript.State.DISPERSED and shiori.visual.visible
-			and CombatMath.flat(shiori.visual.position).length() < 0.01
-			and left.filter(func(x: Dictionary) -> bool: return int(x["id"]) == outgoing).is_empty()
-			and left.size() == 1 and bool(left[0]["inward"]),
-			"Room clear mid-exit cancels the drift and its leaves and brings her straight back (%s)" % str(left))
-
-	# a heal is not held up by the return fade
-	_kill_shiori(shiori)
-	await _sec(0.3)
-	shiori.on_room_cleared()
-	_reset_shiori_cds(shiori)
-	hero.hp = hero.max_hp * 0.5
-	await _ticks(3)
-	_check(shiori.is_casting() and shiori.visual.current_clip() == &"cast_heal",
-			"A new cast takes over from the return animation at once")
-	await _sec(1.0)
-
-	# a wall on the way out: the drift turns or stops short, never through it
-	await _quiet_field(arena, hero, shiori, null, 8.0)
-	var wall := _add_wall(arena, Vector3(0.0, 1.0, 3.9), Vector3(16.0, 2.0, 0.4))
-	await _ticks(2)
-	_kill_shiori(shiori)
-	await _sec(1.1)
-	var at: Vector3 = shiori.visual.global_position
-	_check(at.z < 3.7 - ShioriScript.RADIUS + 0.01 and CombatMath.flat(at - shiori.global_position).length() > 1.0,
-			"With a wall behind her the drift goes another way, short of the wall (z=%.2f)" % at.z)
-	wall.queue_free()
-	shiori.on_room_cleared()
-
-	# at the arena's edge it stays on the floor
-	await _quiet_field(arena, hero, shiori, null, 8.0)
-	shiori.global_position = Vector3(0.0, 0.0, 7.5)
-	shiori.reset_physics_interpolation()
-	_kill_shiori(shiori)
-	await _sec(1.1)
-	at = shiori.visual.global_position
-	_check(absf(at.x) <= 8.0 - ShioriScript.RADIUS + 0.01 and absf(at.z) <= 8.0 - ShioriScript.RADIUS + 0.01,
-			"At the arena edge the drift stays inside the floor (%.2f, %.2f)" % [at.x, at.z])
-	shiori.on_room_cleared()
-	await _sec(0.8)
-	if base_cultist:
-		base_cultist.add_to_group("enemy")
 
 
 # ================================================================ Astra 33: off-screen speech line
@@ -1474,7 +1203,6 @@ func _reset_shiori_cds(shiori: Variant) -> void:
 	shiori.emergency_cd = 0.0
 	shiori.cleanse_cd = 0.0
 	shiori.tide_cd = 0.0
-	shiori.self_cd = 0.0
 	shiori.cast_kind = &""
 	shiori.cast_time = 0.0
 	shiori.cast_duration = 0.0

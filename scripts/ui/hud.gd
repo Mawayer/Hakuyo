@@ -9,8 +9,6 @@ const BOSS_COLOR := Color(0.76, 0.16, 0.34)
 const GUARD_COLOR := Color(0.55, 0.75, 0.98)
 const GUARD_BROKEN_COLOR := Color(0.85, 0.6, 0.3)
 const SHIORI_JADE := Color(0.37, 0.91, 0.61)
-const SHIORI_REFORM := Color(0.62, 0.58, 0.72)
-const SHIORI_WARN := Color(1.0, 0.74, 0.32)
 const BURN_CRIMSON := Color("ff3b1f")  # ember crimson: distinct from crit gold, Guardian white, Duelist ice, Shiori jade
 const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
 const ShioriScript := preload("res://scripts/actors/shiori_companion.gd")
@@ -29,7 +27,6 @@ var shiori: CharacterBody3D
 var _shiori_frame: Control
 var _shiori_portrait: ShioriPortrait
 var _shiori_label: Label
-var _shiori_bar: Bar
 var _shiori_cast_bar: ShioriCastBar
 var _shiori_emerg_pip: EmergencyPip
 var _shiori_line_panel: Panel
@@ -121,18 +118,13 @@ func _ready() -> void:
 	_shiori_label.add_theme_color_override("font_outline_color", Color("0f2d22"))
 	_shiori_label.add_theme_constant_override("outline_size", 5)
 	_shiori_frame.add_child(_shiori_label)
-	_shiori_bar = Bar.new()
-	_shiori_bar.position = Vector2(46, 20)
-	_shiori_bar.size = Vector2(196, 12)
-	_shiori_bar.fill = SHIORI_JADE
-	_shiori_frame.add_child(_shiori_bar)
 	_shiori_cast_bar = ShioriCastBar.new()
-	_shiori_cast_bar.position = Vector2(46, 36)
+	_shiori_cast_bar.position = Vector2(46, 26)
 	_shiori_cast_bar.size = Vector2(130, 4)
 	_shiori_cast_bar.visible = false
 	_shiori_frame.add_child(_shiori_cast_bar)
 	_shiori_emerg_pip = EmergencyPip.new()
-	_shiori_emerg_pip.position = Vector2(186, 33)
+	_shiori_emerg_pip.position = Vector2(112, 3)
 	_shiori_emerg_pip.size = Vector2(56, 12)
 	_shiori_frame.add_child(_shiori_emerg_pip)
 	# her speech, under the frame, only while her overhead line is off screen
@@ -374,7 +366,6 @@ func _process(_delta: float) -> void:
 		_mon_panel.modulate.a = 0.35 if monster.state == Monster.State.DEAD else 1.0
 	_hp_bar.tick(dt)
 	_mon_bar.tick(dt)
-	_shiori_bar.tick(dt)
 	_dash_pip.tick(dt)
 	_update_shiori_hud()
 	if _combo_pop > 0.0:
@@ -401,8 +392,6 @@ func _update_burn_badge() -> void:
 func _update_shiori_hud() -> void:
 	if shiori == null or not is_instance_valid(shiori) or not shiori.is_in_group("shiori"):
 		shiori = get_tree().get_first_node_in_group("shiori") as CharacterBody3D
-		if shiori:
-			_shiori_bar.snap(float(shiori.get("spirit_hp")) / maxf(float(shiori.get("max_spirit")), 1.0))
 	var f3 := get_tree().get_first_node_in_group("arena_stats_panel")
 	var f3_open := f3 != null and bool(f3.visible)
 	_shiori_frame.visible = shiori != null and not f3_open
@@ -410,19 +399,6 @@ func _update_shiori_hud() -> void:
 	if not _shiori_frame.visible:
 		return
 	var s: Variant = shiori
-	var dispersed: bool = int(s.state) == ShioriScript.State.DISPERSED
-	_shiori_portrait.set_dim(dispersed)
-	_shiori_bar.fill = SHIORI_REFORM if dispersed else SHIORI_JADE
-	_shiori_bar.set_value(float(s.spirit_hp) / maxf(float(s.max_spirit), 1.0))
-	if dispersed:
-		_shiori_label.text = "SHIORI  ·  REFORMING %.1fs" % float(s.reform_left)
-		_shiori_label.add_theme_color_override("font_color", SHIORI_REFORM)
-	elif float(s.under_attack_t) > 0.0:
-		_shiori_label.text = "SHIORI  ·  UNDER ATTACK"
-		_shiori_label.add_theme_color_override("font_color", SHIORI_WARN)
-	else:
-		_shiori_label.text = "SHIORI"
-		_shiori_label.add_theme_color_override("font_color", SHIORI_JADE)
 	_shiori_cast_bar.visible = bool(s.is_casting())
 	if _shiori_cast_bar.visible:
 		_shiori_cast_bar.set_progress(float(s.cast_progress()), s.cast_kind == &"emergency")
@@ -642,26 +618,17 @@ class Portrait extends Control:
 
 ## Compact 38x38 Shiori companion portrait badge (pale shrine hood & jade rim).
 class ShioriPortrait extends Control:
-	var _dim := false
-
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func set_dim(d: bool) -> void:
-		if d != _dim:
-			_dim = d
-			queue_redraw()
 
 	func _draw() -> void:
 		var c := size * 0.5
 		var r := size.x * 0.5
-		var rim := Color(0.58, 0.55, 0.68, 0.85) if _dim else Color(0.37, 0.91, 0.61, 0.95)
 		draw_circle(c, r + 2.0, Color(0.06, 0.16, 0.12, 0.92))
-		draw_circle(c, r, rim)
-		draw_circle(c, r - 2.0, Color(0.16, 0.24, 0.24) if _dim else Color(0.14, 0.28, 0.25))
-		var hood := Color(0.72, 0.74, 0.78, 0.7) if _dim else Color(0.92, 0.98, 0.95, 1.0)
-		draw_circle(c + Vector2(0, 1), r * 0.58, hood)
-		draw_circle(c + Vector2(0, 3), r * 0.40, Color(0.95, 0.88, 0.84, 0.75 if _dim else 1.0))
+		draw_circle(c, r, Color(0.37, 0.91, 0.61, 0.95))
+		draw_circle(c, r - 2.0, Color(0.14, 0.28, 0.25))
+		draw_circle(c + Vector2(0, 1), r * 0.58, Color(0.92, 0.98, 0.95, 1.0))
+		draw_circle(c + Vector2(0, 3), r * 0.40, Color(0.95, 0.88, 0.84, 1.0))
 
 
 ## Thin 130x4 jade cast progress bar shown while Shiori is channeling.

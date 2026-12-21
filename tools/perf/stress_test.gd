@@ -10,8 +10,8 @@ extends SceneTree
 ## they need their models under assets/.
 ##
 ## --shiori adds the live healer with all her effects forced at once (a worse case than play can
-## make): two heal bursts always on, the HUD speech line always up, and a 0-Spirit drift and
-## return every 3 s. --shiori=live adds her without forcing anything.
+## make): two heal bursts always on and the HUD speech line always up. --shiori=live adds her
+## without forcing anything.
 
 const WARMUP := 4.0
 ## Model and attack clip for the kinds the game doesn't wire in yet.
@@ -32,7 +32,6 @@ var _nodes: Array[Node3D] = []
 var _with_shiori := false
 var _force_fx := true
 var _shiori: CharacterBody3D
-var _fx_clock := 0.0
 
 
 func _initialize() -> void:
@@ -148,20 +147,10 @@ func _register(kind: String) -> bool:
 	return true
 
 
-## Heals, drift and return on a 3 s cycle, with two extra leaf bursts topped up.
+## Two extra leaf bursts, topped up.
 func _force_shiori_fx() -> void:
 	var fx := root.get_node("Fx")
 	var hero: Node3D = get_first_node_in_group("hero")
-	var before := _fx_clock
-	_fx_clock = fposmod(_fx_clock + 1.0 / Engine.physics_ticks_per_second, 3.0)
-	if _fx_clock < before:
-		_shiori.on_room_cleared()
-	elif before < 1.2 and _fx_clock >= 1.2:
-		var hit := HitInfo.new()
-		hit.raw_damage = 1e6
-		hit.source_pos = hero.global_position
-		_shiori.set("_iframes", 0.0)
-		_shiori.receive_hit(hit)
 	if fx.active_leaves().size() < 2:
 		fx.leaves(hero.global_position * Vector3(1, 0, 1), 8)
 		fx.leaves(_shiori.global_position, 5)

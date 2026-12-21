@@ -800,7 +800,6 @@ func _fire_roar() -> void:
 	Fx.shake(0.22)
 	var rad := float(flow.roar_radius)
 	var taunt_dur := float(flow.roar_taunt)
-	var peeled_shiori := false
 	for e in _enemies():
 		var target := e as Monster
 		if target == null or not target.can_be_hit():
@@ -808,8 +807,6 @@ func _fire_roar() -> void:
 		var d := CombatMath.flat(target.global_position - global_position)
 		if d.length() > rad + target.hit_radius():
 			continue
-		if target.has_method("is_targeting_shiori") and target.is_targeting_shiori():
-			peeled_shiori = true
 		var out := d.normalized() if d.length() > 0.001 else forward()
 		var hit := HitInfo.new()
 		hit.kind = &"roar"
@@ -833,10 +830,6 @@ func _fire_roar() -> void:
 		record_skill_hit(hit)
 		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
-	if peeled_shiori:
-		var shiori := get_tree().get_first_node_in_group("shiori")
-		if shiori and shiori.has_method("on_roar_peeled"):
-			shiori.on_roar_peeled()
 
 
 # Keep the landing envelope clear even if an enemy enters it after takeoff.
