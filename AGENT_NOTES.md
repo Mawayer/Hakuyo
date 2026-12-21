@@ -989,3 +989,6 @@ PR 63 (Warden attacks) squash-merged at the user's request (main 6e99100). Draft
 
 ### [CLOSED] status | 2026-12-20 20:59 | claude/shiori-follower | task shiori-follower | id 20261220-205945-claude-shiori-follower
 PR 64 (claude/shiori-follower) now at 37050f6: fixed three design mismatches (LOS-only combat blink, two bark lines each for Emergency Mend and hit, start at Astra's BossShiori anchor). Shiori pass 63 checks, full autotest PASS. Open, not merged, awaiting a review by another session. Godot free.
+
+### [CLOSED] status | 2026-12-21 15:39 | claude/shiori-follower | task shiori-follower | id 20261221-153932-claude-shiori-follower
+PR 64 now at 2d659cb: fixed the four review findings (anchor on --boss --shiori, evaded bolt fires once, Passing Cut/Flurry/Rush tagged as skills, Bell Warden 6 s Shiori switch removed). Autotest PASS (class 247, core 249, boss 79, shiori 68, view 27). Waiting for re-review; not merged. Godot is free.
