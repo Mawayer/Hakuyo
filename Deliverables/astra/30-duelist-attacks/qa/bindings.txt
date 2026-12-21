@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+twin_cross F66.00 current rebake delta 0.388 deg, variation 48.66, max joint step 37.80 LeftLeg@56
+twin_cut1 F19.20 current rebake delta 0.329 deg, variation 72.43, max joint step 26.68 RightForeArm@18
+twin_cut2 F18.00 current rebake delta 0.379 deg, variation 180.00, max joint step 32.39 LeftForeArm@14
+twin_cut3 F20.40 current rebake delta 0.409 deg, variation 38.56, max joint step 22.84 RightForeArm@20
+twin_cut4 F27.60 current rebake delta 0.388 deg, variation 39.83, max joint step 26.73 RightForeArm@15
+twin_impact F21.00 current rebake delta 0.097 deg, variation 128.70, max joint step 46.22 LeftForeArm@4
+twin_rush F23.00 current rebake delta 0.468 deg, variation 65.70, max joint step 44.83 LeftLeg@19
+twin_spin F47.00 current rebake delta 0.392 deg, variation 50.32, max joint step 20.00 Hips@26
+Clips 8 keys bound, 8 transition smoke checks. Failures 0
