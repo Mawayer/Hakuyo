@@ -242,6 +242,17 @@ func _tuning_checks() -> void:
 	await _tap("skill_r")
 	await _sec(1.35)
 	_assert(samples == {0:2}, "Blade Spiral reaches 1.86 m, twice " + str(samples))
+	# the push comes with the second turn: a live enemy at the edge is still in reach for it
+	await _place(true, false, [Vector3(0, 0, -(reach - 0.1))])
+	foes[0]._set_state(Monster.State.IDLE)
+	foes[0]._knock = Vector3.ZERO
+	foes[0].set_physics_process(true)
+	foes[0].move_speed_override = 0.0
+	await _tap("skill_r")
+	await _sec(1.35)
+	foes[0].set_physics_process(false)
+	foes[0].move_speed_override = -1.0
+	_assert(samples == {0:2}, "Blade Spiral: an enemy at the edge, pushed by the first turn, still takes the second " + str(samples))
 	# Roar: everyone in range turns to the hero, whatever they were facing
 	await _place(true, true, [Vector3(0, 0, -2.5), Vector3(2.5, 0, 0), Vector3(0, 0, 3.0)])
 	for k in 3:
@@ -257,6 +268,16 @@ func _tuning_checks() -> void:
 		foes[k].set_physics_process(false)
 		foes[k].move_speed_override = -1.0
 	await _cancel_checks()
+	# an enemy already winding up keeps its telegraph: the Roar does not swing it
+	foes[0]._face_left = 0.0
+	foes[0]._set_state(Monster.State.WINDUP)
+	foes[0].face_actor(h)
+	_assert(foes[0]._face_left == 0.0, "Roar leaves a wind-up's telegraph alone")
+	foes[0]._set_state(Monster.State.CHASE)
+	foes[0].face_actor(h)
+	_assert(foes[0]._face_left > 0.0, "Roar turns a chasing enemy")
+	foes[0]._set_state(Monster.State.IDLE)
+	foes[0]._face_left = 0.0
 	await _spacing_checks()
 
 
@@ -664,7 +685,19 @@ func _rush_checks() -> void:
 	await _tap("counter")
 	_assert(h.rush_cd>2.97 and h.rolls==2 and not h.is_invulnerable(),"rush costs no roll")
 	await _sec(0.9)
-	_assert(samples=={0:1,1:1,2:1},"one wide cut hits the whole front "+str(samples))
+	_assert(samples=={0:2,1:2,2:2},"two beats hit the whole front, each twice "+str(samples))
+	# the beats land on F5 (left blade) and F13 (right blade) after the stop, once each, even on a long frame
+	await _place(true,false,[Vector3(0,0,-1.6)])
+	await _tap("counter")
+	var beat_at := []
+	for i in 160:
+		await _ticks(1)
+		if samples.get(0,0) > beat_at.size():
+			beat_at.append(h._impact_age * 60.0)
+		if beat_at.size() == 2: break
+	_assert(beat_at.size() == 2 and beat_at[0] >= 5.0 and beat_at[0] < 6.5 and beat_at[1] >= 13.0 and beat_at[1] < 14.5, "Passing Cut hits on F5 and F13 " + str(beat_at))
+	await _sec(0.4)
+	_assert(samples == {0:2}, "Passing Cut: two hits and no more " + str(samples))
 	await _place(true,false,[])
 	await _tap("counter")
 	await _sec(0.85)
@@ -699,7 +732,7 @@ func _rush_checks() -> void:
 		h.god_mode=true
 		h.hp=h.max_hp
 		await _sec(1.2)
-		_assert(samples.get(0,0)==(3 if heavy else 1),"the Rush still lands "+str(samples))
+		_assert(samples.get(0,0)==(3 if heavy else 2),"the Rush still lands "+str(samples))
 	await _place(true,true,[Vector3(0,0,-1.0)])
 	await _tap("counter")
 	for i in 44:

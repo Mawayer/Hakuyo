@@ -1,0 +1,8 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+pike[P: (-0.121654, -0.33, -0.032476), S: (0.243301, 1.0, 0.059239)] inv 100.000002235174
+buckler[P: (-0.5, -0.5, -0.03), S: (1.0, 1.0, 0.204503)] inv 100.000002235174
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.012: 154 finger verts, plate 0.0022 m, axis x 0.0142 y 0.0550 m
+verified [&"knight_roar"] Armature/Skeleton3D:Hips
+[["roar", "knight_roar", [121, 1.0]]]

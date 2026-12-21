@@ -863,7 +863,7 @@ func _bolt_and_skill_tag_tests(arena: Node, hero: Hero) -> void:
 
 	elite.threat.clear()
 	elite._stagger_immune = 0.0
-	hero._rush_slash()
+	hero._rush_slash(1)
 	_check(elite.state == Monster.State.HURT and is_equal_approx(elite.threat_of(hero), 1.5 * float(elite.last_hit_taken.get("raw", 0.0))),
 			"Passing Cut staggers the Tide Elite and gives 1.5x threat (threat=%.1f, raw=%.1f)" % [
 				elite.threat_of(hero), float(elite.last_hit_taken.get("raw", 0.0))])

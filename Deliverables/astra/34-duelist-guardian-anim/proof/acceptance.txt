@@ -1,0 +1,9 @@
+D/check.csv 403 6.0
+D/blends.csv 80 6.0
+10 9.4 49 103196
+10 8.272 46 97882
+11 9.4 48 99870
+11 8.272 45 94550
+470 frame files verified
+16 GIF containers and final frames readable
+Clip copies, cfg and model match the preview.

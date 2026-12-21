@@ -1,0 +1,23 @@
+Waiting for the other Godot session to close.
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+sword[P: (-0.113437, 0.066984, -0.047924), S: (0.220569, 0.763016, 0.096413)] inv 100.000002235174
+buckler[P: (-0.5, -0.5, -0.03), S: (1.0, 1.0, 0.204503)] inv 100.000002235174
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 154 finger verts, plate 0.0022 m, axis x 0.0342 y 0.0550 m
+twin_cut1 end 19.20 events [9.0] max step 26.29 RightHand@8
+twin_cut2 end 18.00 events [8.0] max step 19.06 LeftArm@1
+twin_cut3 end 20.40 events [10.0] max step 21.49 RightFoot@10
+twin_cut4 end 27.60 events [13.0] max step 21.94 RightLeg@10
+twin_impact end 21.00 events [5.0, 13.0] max step 28.31 RightArm@7
+twin_rush end 23.00 events [] max step 44.83 LeftLeg@19
+twin_spin end 68.00 events [11.0, 32.16, 53.16] max step 22.50 RightForeArm@31
+["cut1", 16, "cut2", 0, 0.035] raw 18.31 max blended 120Hz step 21.08
+["cut2", 15, "cut3", 0, 0.035] raw 22.93 max blended 120Hz step 20.70
+["cut3", 17, "cut4", 0, 0.035] raw 13.60 max blended 120Hz step 14.40
+["rush", 7, "impact", 0, 0.05] raw 41.46 max blended 120Hz step 19.59
+["rush", 13, "impact", 0, 0.05] raw 33.32 max blended 120Hz step 19.16
+["rush", 23, "impact", 0, 0.05] raw 0.06 max blended 120Hz step 19.00
+["cut4", 24, "cross", 5, 0.025] raw 54.27 max blended 120Hz step 22.00
+["impact", 17, "cross", 5, 0.025] raw 53.77 max blended 120Hz step 30.51
+verification complete

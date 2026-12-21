@@ -998,7 +998,8 @@ func _radial(slam: bool, angle: float) -> void:
 		hit.is_crit = randf() < crit_rate
 		hit.crit_multiplier = crit_damage
 		hit.knock_dir = out
-		hit.knockback = 3.25 if slam else 2.7
+		# Blade Spiral: the push comes with the second turn, so a target at the edge is still in reach for it
+		hit.knockback = 3.25 if slam else (2.7 if _spin_index >= 1 else 0.0)
 		hit.hitstop = flow.slam_stop if slam else 0.043
 		hit.shake = 0.45 if slam else 0.19
 		hit.stagger = 1.5 if slam else 0.38
@@ -1973,6 +1974,9 @@ const LANCER_REACH := 1.05
 ## Source frames (60 Hz) of the Rush and Aegis clips (Astra brief 07).
 const LANCER_RUSH_DAMAGE := [9.0, 10.0, 13.0]
 const LANCER_RUSH_HITS := [6.0, 14.0, 22.0]
+## Passing Cut (twin_impact): left blade F5, right blade F13, counted from the stop. Damage 10 + 14 = the former 24.
+const TWIN_RUSH_HITS := [5.0, 13.0]
+const TWIN_RUSH_DAMAGE := [10.0, 14.0]
 ## Share of the Rush travel spent speeding up, and again braking.
 const RUSH_RAMP := 0.12
 const ICE := Color("74e9ff")
@@ -2284,11 +2288,13 @@ func _rush_follow_through(delta: float, heavy: bool) -> void:
 		if frame >= 24.0:
 			if _buffer == &"crescent" and _try_aegis_impact(): return
 	else:
-		if frame >= 3.0 and frame <= 11.0: _draw_twin_trails(true,false)
-		if frame >= 8.0 and _skill_stage == 0:
-			_skill_stage = 1
-			_rush_slash()
-		if _skill_stage >= 1:
+		# two beats (Astra 34): the left blade scoops up (F5), the right drops through (F13), left ribbon first
+		if frame >= 2.0 and frame <= 8.0: _draw_twin_trails(false,true)
+		if frame >= 9.0 and frame <= 15.0: _draw_twin_trails(true,false)
+		while _skill_stage < TWIN_RUSH_HITS.size() and frame >= float(TWIN_RUSH_HITS[_skill_stage]):
+			_skill_stage += 1
+			_rush_slash(_skill_stage - 1)
+		if _skill_stage >= TWIN_RUSH_HITS.size():
 			_arm_q_fast_entry()
 		if frame >= 13.0:
 			if _buffer == &"crescent" and _start_skill(false): return
@@ -2337,17 +2343,21 @@ func _rush_thrust(beat: int) -> void:
 
 
 ## The Swordsman's Rush ends in one wide cut through everyone in front.
-func _rush_slash() -> void:
-	Sfx.play(&"swing_heavy")
-	Fx.slash(global_position+Vector3.UP*0.51,_cast_direction,1.05,135.0,0.2,KINTSUGI_GOLD if weapon_awakened else SILVER,0.16)
+func _rush_slash(beat: int) -> void:
+	var second := beat == TWIN_RUSH_HITS.size() - 1
+	Sfx.play(&"swing_heavy" if second else &"swing", Vector3.ZERO, 0.0 if second else -3.0, 0.04)
+	Fx.slash(global_position+Vector3.UP*(0.51 if second else 0.34),_cast_direction,1.05,135.0,0.2 if second else 0.14,KINTSUGI_GOLD if weapon_awakened else SILVER,0.16)
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
 		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.05,135.0): continue
-		var hit := _skill_hit(e, 24.0, CombatMath.flat(e.global_position-global_position).normalized(), 0.5)
-		hit.knockback = 1.6
-		hit.stagger = 0.27
-		hit.hitstop = 0.046
-		hit.shake = 0.18
+		# the former single cut (24 damage, push 1.6 m, stagger 0.27 s) is shared out: the scoop does
+		# 10 and pushes nothing (so the second beat still reaches whoever stood at the edge), the drop does 14
+		# and carries the push, stagger and shake
+		var hit := _skill_hit(e, TWIN_RUSH_DAMAGE[beat], CombatMath.flat(e.global_position-global_position).normalized(), 0.5)
+		hit.knockback = 1.6 if second else 0.0
+		hit.stagger = 0.27 if second else 0.0
+		hit.hitstop = 0.046 if second else 0.03
+		hit.shake = 0.18 if second else 0.08
 		e.take_hit(hit)
 		record_skill_hit(hit)
 		_class_sparks(hit)
