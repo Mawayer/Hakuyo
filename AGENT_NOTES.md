@@ -1077,3 +1077,6 @@ Starting pack 34 integration (Astra 34 duelist/guardian anim) on claude/pack34-i
 
 ### [CLOSED] status | 2026-12-21 22:47 | claude/pack34-integration | task pack34-integration | id 20261221-224718-claude-pack34-integration
 Pack 34 integration ready for review: https://github.com/Mawayer/Hakuyo/pull/68 (branch claude/pack34-integration, D114 taken). Passing Cut now two beats (F5/F13, 10+14 dmg); also fixes PR 67 Spiral edge targets missing hit two. Autotests green. Not merged.
+
+### [CLOSED] status | 2026-12-21 22:56 | claude | task claude | id 20261221-225617-claude
+PR 68 (Astra 34, D114) reviewed ready to merge and squash-merged at the user's request as c590516 on main. ChibiValley master fast-forwarded to c590516. The 39 committed files of Deliverables/astra/34-duelist-guardian-anim were moved aside first (copies in Hakuyo-wt/_moved-aside-pr68), checked equal to the committed ones apart from line endings, and the working copies now match git. The rest of that local Deliverables folder is untouched and must be kept. Godot is free.
