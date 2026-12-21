@@ -15,6 +15,9 @@ const RING_POOL := 8
 const SPARK_POOL := 6
 const SPARKS_PER_BURST := 24
 const NUMBER_POOL := 32
+const LEAVES_SCENE := preload("res://polish/Leaves.tscn")  ## Astra 33: Shiori's leaf motes
+const LEAF_POOL := 4
+const LEAF_RISE_TIME := 0.78
 
 const COLOR_RED := Color(0.96, 0.16, 0.26, 1.0)
 const COLOR_VIOLET := Color(0.62, 0.26, 1.0, 1.0)
@@ -57,6 +60,13 @@ var _num_pop: Array[float] = []
 var _num_rise: Array[float] = []
 var _num_next := 0
 var _last_us := 0
+
+var _leaves: Array[MultiMeshInstance3D] = []
+var _leaf_t: Array[float] = []
+var _leaf_life: Array[float] = []
+var _leaf_id: Array[int] = []
+var _leaf_next := 0
+var leaves_fired := 0  ## bursts since start; also the id of the latest one
 
 var _rig: Node
 const SHIELD_SPARK := preload("res://assets/fx/guard_spark.svg")
@@ -171,6 +181,15 @@ func _ready() -> void:
 		_num_pop.append(0.6)
 		_num_rise.append(0.55)
 
+	for i in LEAF_POOL:
+		var n := LEAVES_SCENE.instantiate() as MultiMeshInstance3D
+		n.visible = false
+		add_child(n)
+		_leaves.append(n)
+		_leaf_t.append(0.0)
+		_leaf_life.append(0.0)
+		_leaf_id.append(0)
+
 
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
@@ -198,6 +217,16 @@ func _process(delta: float) -> void:
 			r.visible = false
 		else:
 			r.set_instance_shader_parameter("progress", p)
+	for i in LEAF_POOL:
+		var leaf := _leaves[i]
+		if not leaf.visible:
+			continue
+		_leaf_t[i] += delta
+		var p := _leaf_t[i] / _leaf_life[i]
+		if p >= 1.0:
+			leaf.visible = false
+		else:
+			(leaf.material_override as ShaderMaterial).set_shader_parameter("phase", p)
 	for i in NUMBER_POOL:
 		var l := _numbers[i]
 		if not l.visible:
@@ -356,6 +385,49 @@ func spawn_puff(pos: Vector3) -> void:
 	sparks(pos + Vector3(0, 0.3, 0), Vector3.FORWARD, COLOR_VIOLET, 1.6)
 
 
+# ================================================================ leaf motes
+## A burst of `count` (up to 8) white-jade leaves rising around the floor point `pos`.
+## Returns an id for stop_leaves.
+func leaves(pos: Vector3, count: int) -> int:
+	var i := _leaf_next
+	for k in LEAF_POOL:  # a free emitter first, else the oldest
+		var j := (_leaf_next + k) % LEAF_POOL
+		if not _leaves[j].visible:
+			i = j
+			break
+	_leaf_next = (i + 1) % LEAF_POOL
+	var n := _leaves[i]
+	n.global_position = pos
+	n.multimesh.visible_instance_count = mini(count, n.multimesh.instance_count)
+	var mat := n.material_override as ShaderMaterial
+	mat.set_shader_parameter("phase", 0.0)
+	leaves_fired += 1
+	_leaf_id[i] = leaves_fired
+	_leaf_t[i] = 0.0
+	_leaf_life[i] = LEAF_RISE_TIME
+	n.visible = true
+	n.reset_physics_interpolation()
+	return leaves_fired
+
+
+## Cuts a burst short (does nothing once its emitter has been reused).
+func stop_leaves(id: int) -> void:
+	for i in LEAF_POOL:
+		if _leaf_id[i] == id:
+			_leaves[i].visible = false
+
+
+## The bursts playing now: {id, count, position} each.
+func active_leaves() -> Array:
+	var out := []
+	for i in LEAF_POOL:
+		var n := _leaves[i]
+		if n.visible:
+			out.append({"id": _leaf_id[i], "count": n.multimesh.visible_instance_count,
+					"position": n.global_position})
+	return out
+
+
 # ================================================================ numbers / text
 func number(pos: Vector3, amount: float, crit := false, color := COLOR_WHITE) -> void:
 	var txt := str(int(round(amount)))
@@ -453,6 +525,7 @@ func prewarm(at: Vector3) -> void:
 	sparks(hidden, Vector3.FORWARD, COLOR_RED)
 	fist_impact(hidden, Vector3.FORWARD)
 	text(hidden, "0", COLOR_WHITE, 1.0, 0.05)
+	stop_leaves(leaves(hidden, 8))
 	streak(hidden, Vector3.FORWARD, 2.6, 0.32, COLOR_WHITE, 0.05)
 
 

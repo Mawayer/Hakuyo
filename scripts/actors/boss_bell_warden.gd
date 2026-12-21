@@ -468,14 +468,12 @@ func _tick_boss_idle(delta: float) -> void:
 		_set_state(State.NOTICE)
 
 
-## Locked §7 Q1: Boss 1 stays on the hero and ignores Shiori's heal threat.
+## Locked §7 Q1: Boss 1 stays on the hero (unless taunted).
 func active_target() -> Node3D:
 	if taunt_time > 0.0 and _actor_alive(taunt_target):
 		target = taunt_target
-		_target_is_shiori = target.is_in_group("shiori")
 		return target
 	target = _hero_ref()
-	_target_is_shiori = false
 	return target
 
 
@@ -929,7 +927,6 @@ func respawn() -> void:
 	threat.clear()
 	taunt_target = null
 	taunt_time = 0.0
-	_target_is_shiori = false
 	_knock = Vector3.ZERO
 	_move_vel = Vector3.ZERO
 	_flash = 0.0

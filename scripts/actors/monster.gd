@@ -23,9 +23,6 @@ enum State { IDLE, NOTICE, CHASE, WINDUP, ATTACK, RECOVERY, HURT, DEAD }
 
 const RADIUS := 0.38
 const CHEST_HEIGHT := 0.5
-## Soft cap on how many enemies may target Shiori at once (locked §3 / §7 Q1).
-const MAX_SHIORI_ATTACKERS := 2
-const THREAT_SWITCH_HYSTERESIS := 1.25
 
 @export var spawn_yaw_deg := 45.0
 
@@ -47,14 +44,13 @@ var move_speed_override := -1.0
 ## F7 toggles: a passive monster never attacks (still notices and turns).
 var passive := false
 var stunned := 0.0
-## Threat, targeting, taunt & Tide Cave archetype support (D50/D52/D58/Shiori).
+## Threat, targeting, taunt & Tide Cave archetype support (D50/D52/D58).
 var threat: Dictionary = {}
 var target: Node3D
 var taunt_target: Node3D
 var taunt_time := 0.0
-var _target_is_shiori := false
 var pack_attack_tokens := 0  ## 0 = unlimited (standalone arena); 1-2 in Tide Cave rooms (D52)
-var respawn_enabled := true  ## false for Tide Cave room waves so clearing triggers Spirit refill
+var respawn_enabled := true  ## false for Tide Cave room waves so a cleared room stays cleared
 var archetype := &"melee"  ## &"melee", &"caster", &"summoner", &"shade", &"elite"
 var applies_burn := false  ## Room 3-5 Tide Casters: 3%/s x 4 s (locked §7 Q4)
 var burn_duration := 4.0
@@ -73,7 +69,6 @@ var _summon_cast_t := 0.0
 var _shade_pool: Array[Monster] = []
 var _is_pooled_shade := false
 var _shade_owner: Monster = null
-var _shiori: Node3D
 
 var _knock := Vector3.ZERO
 var _move_vel := Vector3.ZERO
@@ -272,10 +267,6 @@ func is_in_combat() -> bool:
 	return state in [State.CHASE, State.WINDUP, State.ATTACK, State.RECOVERY]
 
 
-func is_targeting_shiori() -> bool:
-	return _target_is_shiori and state != State.DEAD and is_instance_valid(target)
-
-
 func add_threat(actor: Node3D, amount: float) -> void:
 	if actor == null or not is_instance_valid(actor) or amount <= 0.0 or state == State.DEAD:
 		return
@@ -295,38 +286,8 @@ func taunt(actor: Node3D, duration: float) -> void:
 	taunt_target = actor
 	taunt_time = maxf(taunt_time, duration)
 	target = actor
-	_target_is_shiori = actor.is_in_group("shiori")
 	if state == State.IDLE or state == State.NOTICE:
 		_set_state(State.CHASE)
-
-
-func clear_threat_for(actor: Node3D) -> void:
-	if actor == null:
-		return
-	threat.erase(actor.get_instance_id())
-	if taunt_target == actor:
-		taunt_target = null
-		taunt_time = 0.0
-	if target == actor:
-		target = _hero_ref()
-		_target_is_shiori = false
-
-
-func _shiori_ref() -> Node3D:
-	if _shiori == null or not is_instance_valid(_shiori):
-		_shiori = get_tree().get_first_node_in_group("shiori") as Node3D
-	return _shiori
-
-
-func _shiori_attacker_count() -> int:
-	var n := 0
-	for e in get_tree().get_nodes_in_group("enemy"):
-		if e == self:
-			continue
-		var m := e as Monster
-		if m and m.is_targeting_shiori():
-			n += 1
-	return n
 
 
 func _actor_alive(a: Node3D) -> bool:
@@ -334,41 +295,15 @@ func _actor_alive(a: Node3D) -> bool:
 		return false
 	if a is Hero:
 		return (a as Hero).state != Hero.State.DEAD
-	if a.has_method("can_be_targeted"):
-		return bool(a.call("can_be_targeted"))
 	return true
 
 
-## Resolves the active combat target (taunt > threat with 1.25x hysteresis & max-2 Shiori cap > hero).
+## The active combat target: a live taunt, else the hero. Shiori is never a target.
 func active_target() -> Node3D:
 	if taunt_time > 0.0 and _actor_alive(taunt_target):
 		target = taunt_target
-		_target_is_shiori = target.is_in_group("shiori")
 		return target
-	var h := _hero_ref()
-	var sh := _shiori_ref()
-	if sh == null or not sh.has_method("can_be_targeted") or not bool(sh.call("can_be_targeted")):
-		target = h
-		_target_is_shiori = false
-		return target
-	if h == null or h.state == Hero.State.DEAD:
-		target = h
-		_target_is_shiori = false
-		return target
-	var h_th := threat_of(h)
-	var s_th := threat_of(sh)
-	if _target_is_shiori:
-		if s_th <= 0.0 or (h_th > 0.0 and h_th >= s_th):
-			target = h
-			_target_is_shiori = false
-		else:
-			target = sh
-	else:
-		if s_th > maxf(h_th, 0.001) * THREAT_SWITCH_HYSTERESIS and _shiori_attacker_count() < MAX_SHIORI_ATTACKERS:
-			target = sh
-			_target_is_shiori = true
-		else:
-			target = h
+	target = _hero_ref()
 	return target
 
 
@@ -857,11 +792,9 @@ func _die() -> void:
 	threat.clear()
 	taunt_target = null
 	taunt_time = 0.0
-	_target_is_shiori = false
 	_dissolve = 0.0
 	_set_state(State.DEAD)
 	died.emit()
-	_notify_if_room_cleared()
 
 
 func _exit_tree() -> void:
@@ -985,7 +918,6 @@ func _set_pooled_dormant(dormant: bool) -> void:
 		threat.clear()
 		taunt_target = null
 		taunt_time = 0.0
-		_target_is_shiori = false
 
 
 func _activate_from_pool(spot: Vector3, yaw: float) -> void:
@@ -996,10 +928,9 @@ func _activate_from_pool(spot: Vector3, yaw: float) -> void:
 	if collision:
 		collision.set_deferred("disabled", false)
 	hp = max_hp
-	threat.clear()  # spawns with 0 hero threat so Shiori heals / Guardian Roar are tested (design §5)
+	threat.clear()  # spawns with 0 hero threat so Guardian's Roar is tested (design §5)
 	taunt_target = null
 	taunt_time = 0.0
-	_target_is_shiori = false
 	_knock = Vector3.ZERO
 	_move_vel = Vector3.ZERO
 	_flash = 0.0
@@ -1019,17 +950,6 @@ func _activate_from_pool(spot: Vector3, yaw: float) -> void:
 	visual.cancel_blend()
 	Fx.spawn_puff(spot)
 	hp_changed.emit(hp, max_hp)
-
-
-func _notify_if_room_cleared() -> void:
-	var sh := _shiori_ref()
-	if sh == null or not sh.has_method("on_room_cleared"):
-		return
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var m := e as Monster
-		if m and m != self and m.state != State.DEAD:
-			return
-	sh.call("on_room_cleared")
 
 
 func _tick_dead(_delta: float) -> void:
@@ -1053,7 +973,6 @@ func respawn() -> void:
 	threat.clear()
 	taunt_target = null
 	taunt_time = 0.0
-	_target_is_shiori = false
 	_knock = Vector3.ZERO
 	_move_vel = Vector3.ZERO
 	_flash = 0.0

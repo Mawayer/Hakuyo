@@ -3,23 +3,21 @@ extends CharacterBody3D
 ## Shiori — AI follower healer spirit for Dungeon 1 (Tide Cave) and arena (--shiori / N).
 ## Follows Deliverables/design/shiori-follower/design.md (LOCKED §7):
 ##   - Model: shrine_maiden.glb (9k tris, 4 clips: idle_float, glide_follow, cast_heal, cast_cleanse).
-##   - Follow / keep-out / telegraph avoidance / dash delay / spirit-blink catch-up.
+##   - Follows a slot behind the hero (never backs away from him), slides along walls,
+##     keep-out / telegraph avoidance / dash delay / spirit-blink when far or stuck.
+##   - Untouchable (Lior, 21 Dec): enemies never target or hit her. No HP, no hit reactions.
 ##   - Cooldown-only strict priority queue:
 ##       1. Emergency Mend (+40% max HP at <= 35% hero HP, 0.45 s cast, 20 s CD; pre-empts Tide Mend)
 ##       2. Purify Cleanse (removes status_burn if hero > 35% HP, 0.50 s cast, 6 s CD)
 ##       3. Tide Mend (+12% max HP at < 70% hero HP, 0.65 s cast, 3.0 s CD from cast start)
-##       4. Spirit Knit (+18% self Spirit HP at < 60% Spirit when hero >= 70% or OOC, 0.60 s cast, 6 s CD)
-##   - Spirit Tether HP (= hero.max_hp), max 2 attackers (enforced on Monster), Boss 1 stays on hero,
-##     hit interrupts cast without spending CD (0.35 s flinch + 1.4 m evade step + 1.0 s i-frames),
-##     0 Spirit -> 12.0 s Reforming lockout (untargetable, instant refill on room clear).
+##   - Astra 33 polish (res://polish/): leaf motes on a landed heal, off-screen speech.
 ##   - Single pooled ImmediateMesh for jade cast ring & tether arc (zero per-frame allocations).
 
-signal spirit_changed(hp: float, max_hp: float)
 signal state_changed(new_state: int)
 signal cast_completed(kind: StringName, amount: float)
 signal bark_posted(line: String)
 
-enum State { FOLLOW, CASTING, FLINCH, DISPERSED }
+enum State { FOLLOW, CASTING }
 
 const CFG_PATH := "res://config/shiori.cfg"
 const RADIUS := 0.30
@@ -27,52 +25,37 @@ const CHEST_HEIGHT := 0.58
 const JADE := Color("5ee89c")
 const MINT := Color("8dffbe")
 const SEAFOAM := Color("a6f5d4")
+const BARK_FADE := 0.28
 
 const BARKS := {
 	&"entry": "Stay in the lantern light. I'll keep your thread tied.",
 	&"emergency": ["Hold your footing — I've got you!", "Not here. Breathe."],
 	&"cleanse": "Ash off the skin.",
-	&"hit": ["Behind you — pull them off!", "Careful, they're reaching me!"],
-	&"roar_peel": "Thank you. Keep them on your rim.",
-	&"dispersed": "My tether's slipping… hold for a moment!",
-	&"reformed": "Back with you. Keep moving.",
 	&"boss_entry": "Violet is borrowed shrine craft — block it. Red is older. Step clear.",
 	&"boss_defeated": "He kept the sea-gate bell until the hunger stretched him… rest now.",
 }
 
-var cfg := {"movement": {}, "healing": {}, "defense": {}}
+var cfg := {"movement": {}, "healing": {}, "speech": {}}
 var state := State.FOLLOW
 var state_time := 0.0
 var facing_yaw := 0.0
 
-var max_spirit := 100.0
-var spirit_hp := 100.0
-var defense := 1.0
-var reform_left := 0.0
-var under_attack_t := 0.0
-var _iframes := 0.0
-var _flinch_t := 0.0
-var _evade_vel := Vector3.ZERO
-
 ## Cooldowns (s). Tide Mend CD starts when cast begins (exact 3.0 s metronome);
-## if interrupted by a hit, the interrupted cast's cooldown is restored.
+## a Tide Mend pre-empted by Emergency Mend gets its cooldown back.
 var emergency_cd := 0.0
 var cleanse_cd := 0.0
 var tide_cd := 0.0
-var self_cd := 0.0
 
-var cast_kind := &""  ## &"emergency", &"cleanse", &"tide", &"self"
+var cast_kind := &""  ## &"emergency", &"cleanse", &"tide"
 var cast_time := 0.0
 var cast_duration := 0.0
-var _cast_prev_cd := 0.0  ## cooldown saved before cast started (restored on hit interrupt)
+var _cast_prev_cd := 0.0  ## cooldown saved before cast started (restored if pre-empted)
 
 ## Counters for automated verification (shiori_check.gd)
 var casts_tide := 0
 var casts_emergency := 0
 var casts_cleanse := 0
-var casts_self := 0
 var blinks_count := 0
-var interrupts_count := 0
 var last_bark := ""
 
 var _hero: Hero
@@ -80,12 +63,19 @@ var _arena: Node
 var _move_vel := Vector3.ZERO
 var _dash_delay_t := 0.0
 var _stuck_t := 0.0
+var _trail_dir := Vector3.ZERO  ## from the hero to her slot; turns only while he walks
+var _hero_vel := Vector3.ZERO
+var _hero_prev := Vector3.INF
+var _slot_angle := 0.0  ## swing of the slot off the trail when a wall is in the way
+var _pass_side := 0.0  ## side she passes the hero on (+1 / -1, 0 = not passing)
+var _last_pos := Vector3.INF
+var _gliding := false
 var _last_hero_state := -1
 var _bob_t := 0.0
-var _flash := 0.0
 var _bark_cds := {}
 var _bark_next := {}  ## trigger -> index of the next line when a trigger has several
 var _bark_timer := 0.0
+var _bark_in_hud := false  ## the HUD shows the line while she is off screen
 
 ## Single pooled ImmediateMesh for Shiori's jade cast ring & tether arc (1 draw call).
 var _fx_mesh := ImmediateMesh.new()
@@ -107,8 +97,6 @@ func _ready() -> void:
 	_arena = get_tree().get_first_node_in_group("arena")
 	_hero = get_tree().get_first_node_in_group("hero") as Hero
 	if _hero:
-		max_spirit = maxf(_hero.max_hp, 1.0)
-		spirit_hp = max_spirit
 		facing_yaw = _hero.facing_yaw
 		rotation.y = facing_yaw
 		_last_hero_state = _hero.state
@@ -122,33 +110,16 @@ func load_config() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(CFG_PATH) != OK:
 		return
-	for sec in ["movement", "healing", "defense"]:
+	for sec in ["movement", "healing", "speech"]:
 		var d := {}
 		if cf.has_section(sec):
 			for k in cf.get_section_keys(sec):
 				d[k] = cf.get_value(sec, k)
 		cfg[sec] = d
-	defense = float(_d("defense", "defense", 1.0))
 
 
 func _d(sec: String, key: String, fallback: float) -> float:
 	return float((cfg.get(sec, {}) as Dictionary).get(key, fallback))
-
-
-func hit_radius() -> float:
-	return RADIUS
-
-
-func hurt_capsule() -> Array:
-	return visual.hurt_capsule(global_position, RADIUS)
-
-
-func shield_disc() -> Array:
-	return []
-
-
-func can_be_targeted() -> bool:
-	return state != State.DISPERSED and spirit_hp > 0.0
 
 
 func cast_progress() -> float:
@@ -172,18 +143,10 @@ func _physics_process(delta: float) -> void:
 		_hero = get_tree().get_first_node_in_group("hero") as Hero
 	if _hero == null:
 		return
-	# Sync max_spirit with hero.max_hp on class switch / stat edits without resetting CDs or Spirit HP.
-	if not is_equal_approx(max_spirit, _hero.max_hp):
-		max_spirit = maxf(_hero.max_hp, 1.0)
-		spirit_hp = minf(spirit_hp, max_spirit)
-		spirit_changed.emit(spirit_hp, max_spirit)
 	state_time += delta
 	emergency_cd = maxf(emergency_cd - delta, 0.0)
 	cleanse_cd = maxf(cleanse_cd - delta, 0.0)
 	tide_cd = maxf(tide_cd - delta, 0.0)
-	self_cd = maxf(self_cd - delta, 0.0)
-	_iframes = maxf(_iframes - delta, 0.0)
-	under_attack_t = maxf(under_attack_t - delta, 0.0)
 	_dash_delay_t = maxf(_dash_delay_t - delta, 0.0)
 	for k: StringName in _bark_cds.keys():
 		var left := float(_bark_cds[k]) - delta
@@ -194,14 +157,15 @@ func _physics_process(delta: float) -> void:
 	if _bark_timer > 0.0:
 		_bark_timer = maxf(_bark_timer - delta, 0.0)
 		if _bark_label:
-			_bark_label.visible = _bark_timer > 0.0
-			_bark_label.modulate.a = clampf(_bark_timer / 0.5, 0.0, 1.0)
+			_bark_label.visible = _bark_timer > 0.0 and not _bark_in_hud
+			_bark_label.modulate.a = clampf(_bark_timer / BARK_FADE, 0.0, 1.0)
 			_bark_label.outline_modulate.a = _bark_label.modulate.a
 
 	# Delay chasing when hero starts a Dash or Rush (0.25 s) so she doesn't glide through enemies.
 	if _hero.state in [Hero.State.DASH, Hero.State.RUSH] and not (_last_hero_state in [Hero.State.DASH, Hero.State.RUSH]):
 		_dash_delay_t = _d("movement", "dash_chase_delay", 0.25)
 	_last_hero_state = _hero.state
+	_track_hero(delta)
 
 	match state:
 		State.FOLLOW:
@@ -209,14 +173,8 @@ func _physics_process(delta: float) -> void:
 			_try_start_cast()
 		State.CASTING:
 			_tick_casting(delta)
-		State.FLINCH:
-			_tick_flinch(delta)
-		State.DISPERSED:
-			_tick_dispersed(delta)
 
-	velocity = _move_vel + _evade_vel
-	if _evade_vel != Vector3.ZERO:
-		_evade_vel = _evade_vel.move_toward(Vector3.ZERO, 18.0 * delta)
+	velocity = _move_vel
 	if velocity != Vector3.ZERO:
 		move_and_slide()
 		var p := global_position
@@ -227,12 +185,6 @@ func _physics_process(delta: float) -> void:
 	rotation.y = facing_yaw
 	_update_visual(delta)
 	_draw_cast_fx()
-
-
-func _process(delta: float) -> void:
-	if _flash > 0.0:
-		_flash = maxf(_flash - delta / maxf(Game.tuning.flash_duration, 0.01), 0.0)
-		visual.set_flash(_flash * Game.tuning.flash_scale)
 
 
 # ================================================================ movement & steering
@@ -246,19 +198,124 @@ func _in_combat() -> bool:
 	return false
 
 
-func _desired_back_angle_rad() -> float:
-	if _hero == null:
-		return deg_to_rad(150.0)
-	if not _in_combat():
-		return deg_to_rad(150.0)
-	match _hero.role:
-		Hero.Role.LANCER: return PI  # 180 deg directly behind Guardian shield wall
-		Hero.Role.SWORDSMAN: return deg_to_rad(135.0)  # wider offset for Duelist kiting
-	return deg_to_rad(150.0)
+## The hero's ground speed from where he actually went, and the trail direction, which follows
+## it only while he walks: standing and turning to aim never swings her around him.
+func _track_hero(delta: float) -> void:
+	var p := CombatMath.flat(_hero.global_position)
+	if _hero_prev == Vector3.INF or p.distance_to(_hero_prev) > 1.0:  # first tick, or he was moved
+		_hero_vel = Vector3.ZERO
+		_trail_dir = CombatMath.flat(-_hero.forward()).normalized()
+		_slot_angle = 0.0
+	else:
+		_hero_vel = (p - _hero_prev) / maxf(delta, 0.001)
+		if _hero_vel.length() > 0.4:
+			var turn := _trail_dir.signed_angle_to(-_hero_vel.normalized(), Vector3.UP)
+			var step := 3.0 * delta
+			_trail_dir = _trail_dir.rotated(Vector3.UP, clampf(turn, -step, step)).normalized()
+	_hero_prev = p
+
+
+## Room left between `p` and the arena wall on each side (metres from her body to the stone).
+func _wall_clearance(p: Vector3) -> float:
+	if _arena == null or not _arena.has_method("half_extent"):
+		return INF
+	return float(_arena.call("half_extent")) - maxf(absf(p.x), absf(p.z))
+
+
+func _enemy_distance(p: Vector3) -> float:
+	var best := INF
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var m := e as Monster
+		if m and m.state != Monster.State.DEAD:
+			best = minf(best, CombatMath.flat(p - m.global_position).length())
+	return best
+
+
+## A spot `radius` from the hero, `deg` off the trail; INF when a wall or pillar leaves less than
+## `clear` metres there.
+func _open_spot(radius: float, deg: float, clear: float) -> Vector3:
+	var trail := _trail_dir if _trail_dir != Vector3.ZERO else CombatMath.flat(-_hero.forward()).normalized()
+	var spot := CombatMath.flat(_hero.global_position) + trail.rotated(Vector3.UP, deg_to_rad(deg)) * radius
+	if _wall_clearance(spot) < clear or spot.distance_to(CombatMath.flat(_clip_to_cover(_hero.global_position, spot))) > 0.05:
+		return Vector3.INF
+	return spot
+
+
+## Where she wants to hover: behind the hero (the Duelist in combat: 45 degrees wider), swung
+## along the wall when the rear spot is in the stone.
+func _follow_slot(radius: float, in_c: bool) -> Vector3:
+	var base := 45.0 if in_c and _hero.role == Hero.Role.SWORDSMAN else 0.0
+	var clear := _d("movement", "wall_margin", 1.0) * 0.7
+	var raw := CombatMath.flat(_hero.global_position) + _trail_dir.rotated(Vector3.UP, deg_to_rad(base)) * radius
+	var held := raw
+	if _arena and _arena.has_method("clamp_to_floor"):
+		held = _arena.clamp_to_floor(raw, RADIUS + 0.15)
+	held = CombatMath.flat(_clip_to_cover(_hero.global_position, held))
+	if raw.distance_to(held) <= 0.6:
+		_slot_angle = 0.0
+		return held
+	# keep the side already chosen while it stays open, so she never hops from one to the other
+	if _slot_angle != 0.0:
+		var same := _open_spot(radius, _slot_angle, clear)
+		if same != Vector3.INF:
+			return same
+	for swing: float in [65.0, 95.0, 125.0]:
+		var best := Vector3.INF
+		for deg: float in [base + swing, base - swing]:
+			var spot := _open_spot(radius, deg, clear)
+			if spot != Vector3.INF and (best == Vector3.INF or _enemy_distance(spot) > _enemy_distance(best)):
+				best = spot
+				_slot_angle = deg
+		if best != Vector3.INF:
+			return best
+	return held
+
+
+## `v` with the part pushing into a nearby wall taken away, more the closer the wall is. A push
+## straight into a wall or corner turns into a slide along it toward open floor.
+func _slide_along_walls(v: Vector3) -> Vector3:
+	var speed := v.length()
+	if speed < 0.001:
+		return v
+	var margin := maxf(_d("movement", "wall_margin", 1.0) - RADIUS, 0.05)
+	var walls: Array = []  # [inward normal, weight 0..1]
+	if _arena and _arena.has_method("half_extent"):
+		var lim := float(_arena.call("half_extent")) - RADIUS
+		var p := global_position
+		for side: Array in [[Vector3.LEFT, lim - p.x], [Vector3.RIGHT, lim + p.x],
+				[Vector3.FORWARD, lim - p.z], [Vector3.BACK, lim + p.z]]:
+			if float(side[1]) < margin:
+				walls.append([side[0], clampf(1.0 - float(side[1]) / margin, 0.0, 1.0)])
+	for i in get_slide_collision_count():
+		var n := CombatMath.flat(get_slide_collision(i).get_normal())
+		if n.length() > 0.5:
+			walls.append([n.normalized(), 1.0])
+	var out := v
+	var blocked := Vector3.ZERO
+	for wall: Array in walls:
+		var n: Vector3 = wall[0]
+		var into := out.dot(n)
+		if into < 0.0:
+			out -= n * into * float(wall[1])
+			blocked += n
+	if blocked != Vector3.ZERO and out.length() < 0.35 * speed:
+		var along := blocked.normalized().cross(Vector3.UP)
+		var open := -CombatMath.flat(global_position)  # toward the middle, away from corners
+		var lean := along.dot(open)
+		if absf(lean) < 0.1 and _hero:
+			lean = along.dot(CombatMath.flat(global_position - _hero.global_position))
+		if lean < 0.0:
+			along = -along
+		if walls.size() > 1 and open.length() > 0.5:
+			along = open.normalized()
+		out += along * speed
+		out = out.limit_length(speed)
+	return out
 
 
 func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 	var in_c := _in_combat()
+	var here := CombatMath.flat(global_position)
 	var to_hero := CombatMath.flat(_hero.global_position - global_position)
 	var dist := to_hero.length()
 
@@ -271,18 +328,16 @@ func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 		_spirit_blink()
 		return
 
-	var min_d := _d("movement", "combat_min", 4.2) if in_c else _d("movement", "follow_min", 2.4)
-	var max_d := _d("movement", "combat_max", 5.8) if in_c else _d("movement", "follow_max", 3.6)
-	var keepout := _d("movement", "keepout_radius", 3.4)
+	var keepout := _d("movement", "keepout_radius", 2.8)
 	var soft_sep := _d("movement", "enemy_soft_sep", 0.55)
+	var band := "combat" if in_c else "follow"  # one ideal distance, held inside the stance's band
+	var radius := clampf(_d("movement", "follow_ideal", 2.5),
+			_d("movement", band + "_min", 2.0), _d("movement", band + "_max", 3.0))
 
-	var steer := Vector3.ZERO
 	# 1. Telegraph / hazard ring avoidance (highest priority steering, active even while casting)
-	var hazard_push := _hazard_avoidance()
-	steer += hazard_push * 2.5
+	var steer := _hazard_avoidance() * 2.5
 
-	# 2. Enemy keep-out repulsion (>= 3.4 m in combat, plus 0.55 m soft separation)
-	var repulse := Vector3.ZERO
+	# 2. Enemy keep-out repulsion (only threats really close, plus soft body separation)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var m := e as Monster
 		if m == null or m.state == Monster.State.DEAD:
@@ -291,46 +346,66 @@ func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 		var ed := away.length()
 		var dir := away / maxf(ed, 0.001) if ed > 0.01 else Vector3.BACK
 		if ed < soft_sep + m.hit_radius():
-			repulse += dir * 2.2
+			steer += dir * 2.2
 		elif in_c and ed < keepout:
-			repulse += dir * clampf((keepout - ed) / keepout, 0.25, 1.5)
-	steer += repulse
+			steer += dir * clampf((keepout - ed) / keepout, 0.25, 1.5)
 
-	# 3. Preferred follow / kite band around hero (delayed 0.25 s on hero dash)
-	if _dash_delay_t <= 0.0:
-		var back_dir := _hero.forward().rotated(Vector3.UP, _desired_back_angle_rad())
-		var pref_r := (min_d + max_d) * 0.5
-		var slot := _hero.global_position + back_dir * pref_r
-		if _arena and _arena.has_method("clamp_to_floor"):
-			slot = _arena.clamp_to_floor(slot, RADIUS + 0.15)
-		if dist > max_d:
-			var to_slot := CombatMath.flat(slot - global_position)
-			steer += (to_slot.normalized() if to_slot.length() > 0.1 else to_hero.normalized()) * 1.35
-		elif dist < min_d:
-			var away_h := -to_hero.normalized() if dist > 0.05 else back_dir
-			steer += away_h * 1.1
-		elif not in_c and repulse == Vector3.ZERO and hazard_push == Vector3.ZERO:
-			# Inside [min_d, max_d] deadband: stop moving so she never jitters!
-			steer = Vector3.ZERO
+	# 3. The slot behind the hero, slowing as she arrives. Nothing here ever pushes her off him.
+	var slot := _follow_slot(radius, in_c)
+	var to_slot := slot - here
+	var slot_dist := to_slot.length()
+	var deadband := _d("movement", "slot_deadband", 0.35)
+	var damp := clampf((slot_dist - deadband) / maxf(_d("movement", "arrive_radius", 1.6), 0.1), 0.0, 1.0)
+	if _dash_delay_t <= 0.0 and damp > 0.0:
+		var toward := to_slot / slot_dist
+		var approaching := dist > 0.05 and _hero_vel.dot(-to_hero / dist) > 0.4
+		if approaching:  # he walks at her: whatever the slot says, she does not retreat
+			var back := -to_hero / dist
+			toward -= back * maxf(toward.dot(back), 0.0)
+		var pull := toward * damp
+		# He stands (or walks) between her and the slot: pass beside him, not through his view.
+		var yield_dist := _d("movement", "hero_yield_dist", 1.1)
+		var along := to_slot / slot_dist
+		var ahead := to_hero.dot(along)
+		var off := to_hero - along * ahead
+		var in_way := ahead > 0.0 and ahead < slot_dist and off.length() < yield_dist and dist < yield_dist * 2.0
+		if in_way or (approaching and dist < yield_dist):
+			var side := (_hero_vel if approaching else along).cross(Vector3.UP).normalized()
+			if _pass_side == 0.0:
+				var lean := -to_hero.dot(side)  # the side of his path she is already on
+				if absf(lean) < 0.1:
+					lean = 1.0 if _wall_clearance(here + side) >= _wall_clearance(here - side) else -1.0
+				_pass_side = signf(lean)
+			pull += side * _pass_side * 1.2
+		else:
+			_pass_side = 0.0
+		steer += pull
+	steer = _slide_along_walls(steer.limit_length(1.0))
 
-	var base_speed := _d("movement", "speed_combat", 3.2) if in_c else _d("movement", "speed_idle", 2.4)
-	if dist > _d("movement", "catchup_dist", 7.5):
+	var base_speed := _d("movement", "speed_combat", 3.0) if in_c else _d("movement", "speed_idle", 2.4)
+	if dist > _d("movement", "catchup_dist", 6.5):
 		base_speed = _d("movement", "speed_catchup", 4.8)
 	base_speed *= speed_mult
 
-	var want := steer.normalized() * base_speed if steer.length_squared() > 0.01 else Vector3.ZERO
-	_move_vel = _move_vel.move_toward(want, 22.0 * delta)
+	var want := steer * base_speed
+	if want.length() < 0.15:
+		want = Vector3.ZERO
+	_move_vel = _move_vel.move_toward(want, _d("movement", "accel", 12.0) * delta)
 
-	# Stuck detection out of combat when trying to catch up
-	if not in_c and dist > max_d + 0.8 and _move_vel.length() > 0.5 and get_real_velocity().length() < 0.2:
+	# Stuck: trying to reach the slot and going nowhere, in or out of combat
+	var moved := INF if _last_pos == Vector3.INF else here.distance_to(_last_pos) / maxf(delta, 0.001)
+	_last_pos = here
+	if speed_mult >= 1.0 and want.length() > 0.4 and moved < 0.2 and slot_dist > deadband + 0.5:
 		_stuck_t += delta
 	else:
 		_stuck_t = 0.0
 
-	# Face toward hero while idle/casting, or movement direction while gliding fast
-	var look_dir := to_hero if (want.length_squared() < 0.05 or state == State.CASTING) else want
+	# Face the hero while near her slot, slow or casting; else turn gently into the glide
+	var look_dir := _move_vel
+	if slot_dist < 1.0 or _move_vel.length() < 0.6 or state == State.CASTING:
+		look_dir = to_hero
 	if look_dir.length_squared() > 0.01:
-		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(look_dir), deg_to_rad(540.0) * delta)
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(look_dir), deg_to_rad(360.0) * delta)
 
 
 func _hazard_avoidance() -> Vector3:
@@ -367,28 +442,48 @@ func _los_blocked() -> bool:
 func _spirit_blink() -> void:
 	_stuck_t = 0.0
 	blinks_count += 1
-	var behind := -_hero.forward()
-	if behind.length_squared() < 0.01:
-		behind = Vector3.BACK
-	var target_pos := _hero.global_position + behind.normalized() * _d("movement", "blink_behind_dist", 3.0)
-	if _arena and _arena.has_method("clamp_to_floor"):
-		target_pos = _arena.clamp_to_floor(target_pos, RADIUS + 0.1)
-	# Nudge clear of any enemy body
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var m := e as Monster
-		if m == null or m.state == Monster.State.DEAD:
-			continue
-		var away := CombatMath.flat(target_pos - m.global_position)
-		if away.length() < 1.2:
-			target_pos += (away.normalized() if away.length() > 0.01 else Vector3.RIGHT) * 1.2
-	if _arena and _arena.has_method("clamp_to_floor"):
-		target_pos = _arena.clamp_to_floor(target_pos, RADIUS + 0.1)
-	target_pos.y = 0.0
+	var target_pos := _follow_anchor()
 	Fx.ring(global_position, 1.0, JADE, 0.30)
 	global_position = target_pos
 	_move_vel = Vector3.ZERO
+	_last_pos = Vector3.INF
 	reset_physics_interpolation()
 	Fx.ring(global_position, 1.1, JADE, 0.35)
+
+
+## Where a blink puts her: the first open angle around the trail, 0.8 m off any wall
+## and 1.2 m off any enemy.
+func _follow_anchor() -> Vector3:
+	var radius := _d("movement", "blink_behind_dist", 2.5)
+	for deg: float in [0.0, 60.0, -60.0, 100.0, -100.0, 180.0]:
+		var spot := _open_spot(radius, deg, 0.8)
+		if spot != Vector3.INF and _enemy_distance(spot) >= 1.2:
+			return spot
+	var back := CombatMath.flat(_hero.global_position) + _trail_dir * radius  # all blocked
+	if _arena and _arena.has_method("clamp_to_floor"):
+		back = _arena.clamp_to_floor(back, RADIUS + 0.1)
+	return back
+
+
+## `to`, pulled back to just short of the first wall or pillar (layer 1) on the way from `from`.
+## Three rays: the middle of her body and both sides.
+func _clip_to_cover(from: Vector3, to: Vector3) -> Vector3:
+	var path := CombatMath.flat(to - from)
+	var length := path.length()
+	if length < 0.01:
+		return to
+	var dir := path / length
+	var side := dir.cross(Vector3.UP) * RADIUS
+	var reach := length
+	for off: Vector3 in [Vector3.ZERO, side, -side]:
+		var a := from + off + Vector3.UP * CHEST_HEIGHT
+		var ray := PhysicsRayQueryParameters3D.create(a, a + dir * (length + RADIUS), 1)
+		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+		if not hit.is_empty():
+			reach = minf(reach, maxf(CombatMath.flat((hit["position"] as Vector3) - a).length() - RADIUS - 0.05, 0.0))
+	var out := from + dir * reach
+	out.y = 0.0
+	return out
 
 
 # ================================================================ healing priority queue
@@ -400,8 +495,6 @@ func _try_start_cast() -> bool:
 	var hp_frac := _hero.hp / maxf(_hero.max_hp, 1.0)
 	var emerg_thresh := _d("healing", "emergency_hp_frac", 0.35)
 	var tide_thresh := _d("healing", "tide_hp_frac", 0.70)
-	var self_thresh := _d("healing", "self_hp_frac", 0.60)
-	var sp_frac := spirit_hp / maxf(max_spirit, 1.0)
 
 	# Priority 1: Emergency Mend (+40% at <= 35% hero HP, 20 s CD)
 	if dist <= rng and hp_frac <= emerg_thresh + 0.0001 and emergency_cd <= 0.0:
@@ -414,10 +507,6 @@ func _try_start_cast() -> bool:
 	# Priority 3: Tide Mend (+12% at < 70% hero HP, 3.0 s CD starts at cast begin)
 	if dist <= rng and hp_frac < tide_thresh - 0.0001 and tide_cd <= 0.0:
 		_begin_cast(&"tide", _d("healing", "tide_cast_time", 0.65), _d("healing", "tide_cd", 3.0), &"cast_heal", 1.2)
-		return true
-	# Priority 4: Spirit Knit (Self +18% at < 60% Spirit when hero >= 70% or OOC, 6 s CD)
-	if sp_frac < self_thresh - 0.0001 and (hp_frac >= tide_thresh - 0.0001 or not _in_combat()) and self_cd <= 0.0:
-		_begin_cast(&"self", _d("healing", "self_cast_time", 0.60), _d("healing", "self_cd", 6.0), &"cast_heal", 1.2)
 		return true
 	return false
 
@@ -436,9 +525,6 @@ func _begin_cast(kind: StringName, dur: float, cd: float, clip_id: StringName, s
 		&"tide":
 			_cast_prev_cd = tide_cd
 			tide_cd = cd  # exact 3.0 s metronome starts at cast begin
-		&"self":
-			_cast_prev_cd = self_cd
-			self_cd = cd
 	_set_state(State.CASTING)
 	if visual.has_anims() and visual.has_clip(clip_id):
 		visual.play(clip_id, speed, 0.0, 0.08)
@@ -474,14 +560,12 @@ func _finish_cast() -> void:
 				amount = _hero.max_hp * _d("healing", "emergency_heal_frac", 0.40)
 				_hero.heal(amount, true)
 				casts_emergency += 1
-				_broadcast_heal_threat(amount * _d("healing", "emergency_threat_mult", 0.50))
 				Sfx.play(&"respawn", _hero.global_position, -4.0, 0.05)
 				say(&"emergency")
 		&"cleanse":
 			if _hero and _hero.state != Hero.State.DEAD:
 				_hero.cleanse_burn()
 				casts_cleanse += 1
-				_broadcast_heal_threat(_d("healing", "cleanse_threat_flat", 4.0))
 				Sfx.play(&"respawn", _hero.global_position, -6.0, 0.08)
 				say(&"cleanse")
 		&"tide":
@@ -489,128 +573,13 @@ func _finish_cast() -> void:
 				amount = _hero.max_hp * _d("healing", "tide_heal_frac", 0.12)
 				_hero.heal(amount, false)
 				casts_tide += 1
-				_broadcast_heal_threat(amount * _d("healing", "tide_threat_mult", 0.35))
 				Sfx.play(&"respawn", _hero.global_position, -7.0, 0.06)
-		&"self":
-			amount = max_spirit * _d("healing", "self_heal_frac", 0.18)
-			spirit_hp = minf(spirit_hp + amount, max_spirit)
-			casts_self += 1
-			spirit_changed.emit(spirit_hp, max_spirit)
-			Fx.heal_number(global_position + Vector3(0, 1.3, 0), amount, false)
-			Fx.ring(global_position, 1.0, JADE, 0.32)
+	# leaf motes around whoever was healed, once, when the heal lands (a cleanse heals nothing)
+	if amount > 0.0:
+		var at := _hero.global_position
+		Fx.leaves(Vector3(at.x, 0.0, at.z), 8 if kind == &"emergency" else 5)
 	_set_state(State.FOLLOW)
 	cast_completed.emit(kind, amount)
-
-
-func _broadcast_heal_threat(amount: float) -> void:
-	if amount <= 0.0:
-		return
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var m := e as Monster
-		if m and m.state != Monster.State.DEAD and m.is_in_combat():
-			m.add_threat(self, amount)
-
-
-# ================================================================ hit interrupt & 12 s reform
-func receive_hit(hit: HitInfo) -> StringName:
-	if state == State.DISPERSED or _iframes > 0.0:
-		return &"evaded"
-	hit.resolve(defense, false)
-	spirit_hp = maxf(spirit_hp - hit.damage, 0.0)
-	spirit_changed.emit(spirit_hp, max_spirit)
-	_flash = 1.0
-	under_attack_t = _d("defense", "under_attack_banner", 2.0)
-	Fx.sparks(global_position + Vector3(0, CHEST_HEIGHT, 0), hit.knock_dir, Fx.COLOR_VIOLET, 0.85)
-	Fx.number(global_position + Vector3(0, 1.3, 0), hit.damage, hit.is_crit, Fx.COLOR_HURT)
-	if spirit_hp <= 0.0:
-		_enter_dispersed()
-		return &"hit"
-	# Interrupt active cast WITHOUT consuming its cooldown (design §3)
-	if state == State.CASTING:
-		interrupts_count += 1
-		_restore_interrupted_cd()
-		cast_kind = &""
-		cast_time = 0.0
-		cast_duration = 0.0
-	_iframes = _d("defense", "hurt_iframes", 1.0)
-	_flinch_t = _d("defense", "flinch_duration", 0.35)
-	var away := CombatMath.flat(global_position - hit.source_pos).normalized()
-	if away == Vector3.ZERO:
-		away = -_hero.forward() if _hero else Vector3.BACK
-	var step := _d("defense", "evade_step_dist", 1.4)
-	_evade_vel = away * (step / maxf(_flinch_t, 0.1))
-	_set_state(State.FLINCH)
-	say(&"hit")
-	return &"hit"
-
-
-func _restore_interrupted_cd() -> void:
-	match cast_kind:
-		&"emergency": emergency_cd = _cast_prev_cd
-		&"cleanse": cleanse_cd = _cast_prev_cd
-		&"tide": tide_cd = _cast_prev_cd
-		&"self": self_cd = _cast_prev_cd
-
-
-func _tick_flinch(delta: float) -> void:
-	_move_vel = Vector3.ZERO
-	_flinch_t -= delta
-	if _flinch_t <= 0.0:
-		_set_state(State.FOLLOW)
-
-
-func _enter_dispersed() -> void:
-	if state == State.CASTING:
-		_restore_interrupted_cd()
-	cast_kind = &""
-	cast_time = 0.0
-	cast_duration = 0.0
-	_move_vel = Vector3.ZERO
-	_evade_vel = Vector3.ZERO
-	reform_left = _d("defense", "reform_duration", 12.0)
-	visual.set_dissolve(0.85)
-	blob.set_instance_shader_parameter("opacity", 0.2)
-	Fx.ring(global_position, 1.3, JADE, 0.45)
-	# All enemies targeting Shiori immediately snap back to the hero (design §3)
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var m := e as Monster
-		if m:
-			m.clear_threat_for(self)
-	_set_state(State.DISPERSED)
-	say(&"dispersed")
-
-
-func _tick_dispersed(delta: float) -> void:
-	var total := maxf(_d("defense", "reform_duration", 12.0), 0.1)
-	reform_left = maxf(reform_left - delta, 0.0)
-	spirit_hp = max_spirit * clampf(1.0 - reform_left / total, 0.0, 1.0)
-	spirit_changed.emit(spirit_hp, max_spirit)
-	if reform_left <= 0.0:
-		_finish_reform()
-
-
-## Instant Spirit refill when all enemies in a room are defeated (LOCKED §7 Q2).
-func on_room_cleared() -> void:
-	if state == State.DISPERSED:
-		_finish_reform()
-	elif spirit_hp < max_spirit:
-		spirit_hp = max_spirit
-		spirit_changed.emit(spirit_hp, max_spirit)
-
-
-func _finish_reform() -> void:
-	reform_left = 0.0
-	spirit_hp = max_spirit
-	visual.set_dissolve(0.0)
-	blob.set_instance_shader_parameter("opacity", 1.0)
-	spirit_changed.emit(spirit_hp, max_spirit)
-	Fx.ring(global_position, 1.2, MINT, 0.38)
-	_set_state(State.FOLLOW)
-	say(&"reformed")
-
-
-func on_roar_peeled() -> void:
-	say(&"roar_peel")
 
 
 func on_boss_entered() -> void:
@@ -645,16 +614,34 @@ func say(trigger: StringName) -> bool:
 	var line := _pick_bark(trigger)
 	if line == "":
 		return false
-	_bark_cds[trigger] = _d("defense", "bark_cooldown", 8.0)
+	_bark_cds[trigger] = _d("speech", "bark_cooldown", 8.0)
 	last_bark = line
 	_bark_timer = 3.2
 	if _bark_label:
 		_bark_label.text = line
-		_bark_label.visible = true
+		_bark_label.visible = not _bark_in_hud
 		_bark_label.modulate.a = 1.0
 		_bark_label.outline_modulate.a = 1.0
 	bark_posted.emit(line)
 	return true
+
+
+## Seconds the current line has left (0 = nothing being said).
+func bark_time_left() -> float:
+	return _bark_timer
+
+
+## Where her overhead line hangs; the HUD takes the line over while this is off screen.
+func bark_anchor() -> Vector3:
+	return visual.global_position + Vector3.UP * 1.57
+
+
+func set_bark_in_hud(on: bool) -> void:
+	if on == _bark_in_hud:
+		return
+	_bark_in_hud = on
+	if _bark_label:
+		_bark_label.visible = _bark_timer > 0.0 and not on
 
 
 func _set_state(next: State) -> void:
@@ -669,11 +656,14 @@ func _set_state(next: State) -> void:
 func _update_visual(delta: float) -> void:
 	_bob_t += delta
 	var float_h := _d("movement", "float_height", 0.15)
-	visual.position.y = float_h + sin(_bob_t * 2.6) * 0.035
+	visual.position = Vector3(0.0, float_h + sin(_bob_t * 2.6) * 0.035, 0.0)
+	if _bark_label:
+		_bark_label.position = Vector3(visual.position.x, 1.72, visual.position.z)
 	if not visual.has_anims() or state == State.CASTING:
 		return
 	var sp := _move_vel.length()
-	var pos := 0.0 if sp < 0.25 else clampf(sp / maxf(_d("movement", "speed_combat", 3.2), 0.1) * 2.0, 0.5, 2.0)
+	_gliding = sp > 0.15 if _gliding else sp > 0.35  # hysteresis: no idle/glide flicker
+	var pos := 0.0 if not _gliding else clampf(sp / maxf(_d("movement", "speed_combat", 3.2), 0.1) * 2.0, 0.5, 2.0)
 	visual.locomote(pos, 1.0, 0.15)
 
 
@@ -741,20 +731,19 @@ func _draw_cast_fx() -> void:
 		_strip(base + d0 * (r_out - 0.045), base + d0 * r_out, base + d1 * (r_out - 0.045), base + d1 * r_out, col, 0.12, 0.80)
 		_strip(base + d0 * maxf(0.0, r_fill - 0.14), base + d0 * r_fill, base + d1 * maxf(0.0, r_fill - 0.14), base + d1 * r_fill, col, 0.0, 0.45 * u)
 	# 2. Translucent tether arc from Shiori to Hero (wider/brighter for Emergency Mend)
-	if cast_kind != &"self":
-		var p0 := global_position + Vector3.UP * 0.78
-		var p1 := _hero.global_position + Vector3.UP * 0.65
-		var w := 0.048 if cast_kind == &"emergency" else 0.026
-		var arch := 0.55 if cast_kind == &"emergency" else 0.38
-		var prev := p0
-		var steps := 10
-		for s in range(1, steps + 1):
-			var t := float(s) / float(steps)
-			var cur := p0.lerp(p1, t) + Vector3.UP * (sin(t * PI) * arch)
-			var up_off := Vector3.UP * (w * (0.4 + 0.6 * sin(t * PI)))
-			var alpha := (0.42 + 0.48 * u) * (0.35 + 0.65 * sin(t * PI))
-			_strip(prev - up_off, prev + up_off, cur - up_off, cur + up_off, col, alpha, alpha)
-			prev = cur
+	var p0 := global_position + Vector3.UP * 0.78
+	var p1 := _hero.global_position + Vector3.UP * 0.65
+	var w := 0.048 if cast_kind == &"emergency" else 0.026
+	var arch := 0.55 if cast_kind == &"emergency" else 0.38
+	var prev := p0
+	var steps := 10
+	for s in range(1, steps + 1):
+		var t := float(s) / float(steps)
+		var cur := p0.lerp(p1, t) + Vector3.UP * (sin(t * PI) * arch)
+		var up_off := Vector3.UP * (w * (0.4 + 0.6 * sin(t * PI)))
+		var alpha := (0.42 + 0.48 * u) * (0.35 + 0.65 * sin(t * PI))
+		_strip(prev - up_off, prev + up_off, cur - up_off, cur + up_off, col, alpha, alpha)
+		prev = cur
 	if _fx_drawing:
 		_fx_mesh.surface_end()
 		_fx_drawing = false
