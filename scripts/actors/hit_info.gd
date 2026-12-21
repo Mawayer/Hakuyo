@@ -14,6 +14,8 @@ var damage := 0.0
 var guard_damage := 0.0
 ## Goes through a raised shield (the boss's red slam): it has to be dodged.
 var unblockable := false
+## Lands through the short invulnerability after a hit (the red slam): only a block or a dodge stops it.
+var pierces_iframes := false
 var is_crit := false
 ## The attacker's Crit Damage, applied when is_crit.
 var crit_multiplier := 1.0

@@ -35,7 +35,7 @@ static func groups() -> Array:
 			["Guardian  RMB", "Guard: hold; planted, the shield follows the mouse"],
 			["Guardian  Q", "Shieldquake: jump slam, fast entry after Thrust 3 or E"],
 			["Guardian  E", "Breakthrough: charge, then 3 thrusts on the enemy"],
-			["Guardian  R", "Guardian's Roar: 6 m AoE + 6 s taunt (10 s CD, 0 MP)"],
+			["Guardian  R", "Guardian's Roar: 6 m AoE + 6 s taunt (8 s CD, 4 s right after E or a full combo)"],
 			["Duelist", "Twin Blades"],
 			["Duelist  Space", "Dash: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
 			["Duelist  Q / E / R", "Crystal Flurry (fast entry after Hit 4 or E; half CD after combo) / Passing Cut / Blade Spiral (MP)"]]

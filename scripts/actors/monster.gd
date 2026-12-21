@@ -83,6 +83,15 @@ var _lunge_left := 0.0
 var _hit_done := false
 var _tele_flash := 0.0
 var _prev_hand: Array = []
+## A quick turn toward an actor (Guardian's Roar), over whatever the state does with the facing.
+var _face_to: Node3D
+var _face_left := 0.0
+const FACE_TIME := 0.3
+const FACE_DEG := 900.0
+## Crowd spacing: the room two monsters keep between their bodies (m), and how far past the
+## attack range a melee monster starts to fan out around its target.
+const SPACING_GAP := 0.3
+const RING_EXTRA := 1.2
 ## F2 debug: hand [from, to] pairs of the current/last swipe, and the contact point.
 var debug_sweep := PackedVector3Array()
 var debug_hits := PackedVector3Array()
@@ -350,7 +359,11 @@ func _physics_process(delta: float) -> void:
 		State.ATTACK:
 			lunge = _tick_attack(delta)
 		State.RECOVERY:
-			_decel(delta)
+			var apart := _spacing(null)
+			if apart == Vector3.ZERO:
+				_decel(delta)
+			else:
+				_move_vel = _move_vel.move_toward(apart.limit_length(move_speed()), t.acceleration * 0.5 * delta)
 			if state_time >= t.monster_recovery:
 				_attack_cd = t.monster_attack_cooldown
 				_set_state(State.CHASE)
@@ -362,6 +375,7 @@ func _physics_process(delta: float) -> void:
 		State.DEAD:
 			_move_vel = Vector3.ZERO
 			_tick_dead(delta)
+	_tick_face_actor(delta)
 	velocity = _move_vel + _knock + lunge
 	if _knock != Vector3.ZERO:
 		_knock = _knock.move_toward(Vector3.ZERO, t.knockback_friction * delta)
@@ -530,6 +544,12 @@ func _tick_chase(delta: float) -> void:
 	var want := Vector3.ZERO
 	if dist > atk_r * 0.8:
 		want = to / maxf(dist, 0.001) * move_speed()
+	var ring := tgt if archetype not in [&"caster", &"summoner"] and dist < atk_r + RING_EXTRA else null
+	var spread := _spacing(ring)
+	if spread != Vector3.ZERO:
+		want = (want + spread).limit_length(move_speed())
+		if want.length() < 0.2:
+			want = Vector3.ZERO # nearly settled: stand, don't shuffle
 	if _move_vel != want:
 		_move_vel = _move_vel.move_toward(want, t.acceleration * 0.5 * delta)
 	if visual.has_anims():
@@ -560,6 +580,64 @@ func _tick_chase(delta: float) -> void:
 		_set_state(State.WINDUP)
 		if tgt is Hero:
 			(tgt as Hero).enter_combat()  # being attacked: the hero draws the sword
+
+
+## The velocity that keeps monsters from stacking: apart from any monster closer than SPACING_GAP,
+## and, with `ring`, sideways around that target until each has its own arc of the circle.
+func _spacing(ring: Node3D) -> Vector3:
+	var speed := move_speed()
+	if speed <= 0.0:
+		return Vector3.ZERO
+	var push := Vector3.ZERO
+	var mates: Array[Vector3] = [] # the others on the ring, as seen from the target
+	var ids: Array[int] = []
+	var ring_reach := attack_range() + RING_EXTRA
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var m := e as Monster
+		if m == null or m == self or m.state == State.DEAD:
+			continue
+		var away := CombatMath.flat(global_position - m.global_position)
+		var d := away.length()
+		var room := hit_radius() + m.hit_radius() + SPACING_GAP
+		if d < room:
+			var out := away / d if d > 0.01 else Vector3.RIGHT.rotated(Vector3.UP, fposmod(float(get_instance_id()) * 0.618, TAU))
+			push += out * (1.0 - d / room) * speed * 2.0
+		if ring:
+			var from := CombatMath.flat(m.global_position - ring.global_position)
+			if from.length() < ring_reach:
+				mates.append(from)
+				ids.append(m.get_instance_id())
+	if ring and not mates.is_empty():
+		var mine := CombatMath.flat(global_position - ring.global_position)
+		if mine.length() > 0.05:
+			var slot := minf(TAU / float(mates.size() + 1), PI * 0.6)
+			var turn := 0.0
+			for k in mates.size():
+				var diff := mates[k].signed_angle_to(mine, Vector3.UP)
+				if absf(diff) < slot:
+					var side := signf(diff) if absf(diff) > 0.01 else (1.0 if get_instance_id() > ids[k] else -1.0)
+					turn += side * (1.0 - absf(diff) / slot)
+			push += Vector3.UP.cross(mine).normalized() * clampf(turn, -1.0, 1.0) * speed
+	return push
+
+
+func face_actor(actor: Node3D) -> void:
+	if state == State.ATTACK or state == State.DEAD:
+		return
+	_face_to = actor
+	_face_left = FACE_TIME
+
+
+func _tick_face_actor(delta: float) -> void:
+	if _face_left <= 0.0:
+		return
+	_face_left -= delta
+	if state == State.ATTACK or state == State.DEAD or not is_instance_valid(_face_to):
+		_face_left = 0.0
+		return
+	var to := CombatMath.flat(_face_to.global_position - global_position)
+	if to.length() > 0.05:
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(to), deg_to_rad(FACE_DEG) * delta)
 
 
 func _tick_windup(delta: float) -> void:

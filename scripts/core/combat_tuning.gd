@@ -56,8 +56,12 @@ extends Resource
 ## A press is remembered this long, so it fires as soon as the current action allows.
 @export var input_buffer_time := 0.25
 ## Seconds after the last combo hit or right after E during which pressing Q
-## skips preparation and starts at source frame F5 (25 ms blend). R never speeds up.
-@export var q_fast_entry_window := 0.35
+## skips preparation and starts at source frame F5 (25 ms blend). R never speeds up, but
+## inside the same window Blade Spiral and Guardian's Roar get their short cooldown.
+@export var q_fast_entry_window := 0.8
+## Guardian and Duelist: a click up to this long after a swing ends still continues the
+## combo with the next hit.
+@export var combo_resume_window := 0.8
 
 @export_group("Combo (per hit: 1, 2, 3)")
 @export var attack_speed_sword := 1.0
@@ -148,7 +152,7 @@ extends Resource
 ## real reach (measured hand path + lunge + hand and body radii), so it never swings short.
 @export var monster_attack_range := 1.5
 ## Telegraph time: the floor marker fills up, then the attack lands. Turns slowly meanwhile.
-@export var monster_windup := 0.7
+@export var monster_windup := 0.8
 @export var monster_windup_turn_deg := 80.0
 @export var monster_attack_duration := 0.4
 ## When the swipe's impact frame lands (seconds into the attack, after the wind-up).

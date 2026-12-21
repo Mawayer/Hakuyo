@@ -10,7 +10,8 @@ extends Monster
 ##   1. claw_sweep        — Violet, blockable frontal sector
 ##   2. twin_reap         — Violet, 2-hit blockable sector (<= 75% HP; Astra's Twin Toll Reap clip)
 ##   3. sea_gate_lunge    — Violet, blockable corridor charge (> 3.5 m; Astra's Sea-Gate Lunge clip)
-##   4. crimson_bell_slam — RED UNBLOCKABLE 3.5 m ring, pure hit damage (no Burn)
+##   4. crimson_bell_slam — RED ring, pure hit damage (no Burn); blockable since D113, but the
+##                          post-hit invulnerability does not evade it
 ##   5. echoing_toll      — Violet, blockable 2-wave ring (Phase 2 only; Astra's Echoing Toll clip)
 ##
 ## Phase 2 triggers at 45% HP (capped so burst cannot skip it): 2.0 s invulnerability,
@@ -367,14 +368,11 @@ func _physics_process(delta: float) -> void:
 				if state_time + 0.0001 >= _move_recovery:
 					current_move = &""
 					_set_state(State.CHASE)
-			State.HURT:
-				_move_vel = Vector3.ZERO
-				if state_time + 0.0001 >= _stagger_time:
-					_set_state(State.CHASE)
 			State.DEAD:
 				_move_vel = Vector3.ZERO
 				_tick_boss_dead(delta)
 
+	_tick_face_actor(delta)
 	velocity = _move_vel + _knock + lunge
 	if _knock != Vector3.ZERO:
 		_knock = _knock.move_toward(Vector3.ZERO, t.knockback_friction * delta)
@@ -437,11 +435,6 @@ func _on_enter(s: State) -> void:
 			else:
 				var c := visual.clip(clip_id)
 				visual.play(clip_id, 1.35, float(c.get("impact", 0.6)) * 0.75, 0.04)
-		State.HURT:
-			current_move = &""
-			telegraph.visible = false
-			_lunge_left = 0.0
-			visual.play(&"hurt", visual.speed_to_fit(&"hurt", maxf(_stagger_time, 0.15)), -1.0, 0.04)
 		State.DEAD:
 			current_move = &""
 			_echo_pending = false
@@ -514,6 +507,12 @@ func _tick_chase(delta: float) -> void:
 	var pick := _pick_move(dist)
 	if pick != &"":
 		force_move(pick)
+
+
+## The Roar turns the Warden too, unless its strike's direction is already locked.
+func face_actor(actor: Node3D) -> void:
+	if not _dir_locked:
+		super(actor)
 
 
 func _tick_windup(delta: float) -> void:
@@ -738,6 +737,7 @@ func _deliver_boss_hit(h: Hero, m: Dictionary, source_pos: Vector3, unblockable:
 	hit.kind = &"monster"
 	hit.raw_damage = raw
 	hit.unblockable = unblockable
+	hit.pierces_iframes = bool(m.get("red", false))
 	hit.is_crit = randf() < crit_rate
 	hit.crit_multiplier = crit_damage
 	hit.knock_dir = CombatMath.flat(h.global_position - source_pos).normalized()
@@ -842,16 +842,8 @@ func take_hit(hit: HitInfo) -> void:
 		hit.killed = true
 		_die()
 		return
-	# D55 anti-stunlock: Shieldquake / Spin / Roar / Finisher convert to a short 0.30 s stagger
-	# gated by a 4.0 s stagger immunity cooldown.
-	var heavy_hit := hit.kind in [&"counter", &"spin", &"roar"] or hit.is_finisher
-	if hit.stagger > 0.0 and heavy_hit and _stagger_immune <= 0.0:
-		var cap := float(cfg.boss.get("stagger_duration", 0.30))
-		_stagger_time = minf(hit.stagger, cap)
-		stunned = _stagger_time
-		_stagger_immune = float(cfg.boss.get("stagger_immunity", 4.0))
-		_set_state(State.HURT)
-	elif state == State.IDLE:
+	# D113: nothing the player does staggers a boss
+	if state == State.IDLE:
 		_set_state(State.NOTICE)
 
 
@@ -969,7 +961,7 @@ func _apply_move_telegraph(move_id: StringName, hit2: bool) -> void:
 	if m.is_empty():
 		return
 	var shape := String(m.get("shape", "sector"))
-	var unblockable := bool(m.get("unblockable", false))
+	var unblockable := bool(m.get("red", false)) # drawn red and dashed: the heavy one
 	telegraph.rotation.y = 0.0
 	match shape:
 		"ring":

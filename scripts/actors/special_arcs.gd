@@ -195,17 +195,17 @@ func _gleam(blade: PackedVector3Array) -> void:
 
 
 func _spin() -> void:
-	var fade := 1.0 - smoothstep(0.35,0.535,age)
+	var fade := 1.0 - smoothstep(0.70,0.885,age) # two turns
 	_ring(radius,0.027,_tint(GOLD),fade * 0.26)
 	var right := h.visual.blade_world()
-	if right.size() > 1 and age < 0.41:
+	if right.size() > 1 and age < 0.76:
 		var next := Hero.yaw_of(right[1]-origin)
 		swept = minf(PI, swept + absf(angle_difference(trail_angle,next)))
 		trail_angle = next
 	_wake(right, trail_angle, swept, fade)
 	if not twin: return
 	var left := h.visual.left_blade()
-	if left.size() > 1 and age < 0.41:
+	if left.size() > 1 and age < 0.76:
 		var next := Hero.yaw_of(left[1]-origin)
 		left_swept = minf(PI, left_swept + absf(angle_difference(left_angle,next)))
 		left_angle = next
@@ -214,7 +214,7 @@ func _spin() -> void:
 
 func _wake(blade: PackedVector3Array, lead: float, turned: float, fade: float) -> void:
 	var y := 0.48
-	if blade.size() > 1 and age < 0.41:
+	if blade.size() > 1 and age < 0.76:
 		y = clampf(blade[1].y - origin.y,0.28,0.69)
 	var span := maxf(0.024, turned * fade)
 	var root := 0.75 if blade.size() < 2 else clampf(CombatMath.flat(blade[1] - origin).length(),0.43,0.86)
@@ -558,6 +558,8 @@ const ROAR_TRIM := Color("fbe5b2")
 const ROAR_FLECK := Color("adc1d9")
 const ROAR_BREATH := Color("e0efff")
 var roar_radius := 6.0
+## The effect below is timed around a shout on frame 13; the shout is now on Hero.ROAR_SHOUT_FRAME.
+const ROAR_DELAY := Hero.ROAR_SHOUT_FRAME - 13.0
 
 func start_roar(at: Vector3, direction: Vector3, reach := 6.0) -> void:
 	twin = false
@@ -591,8 +593,17 @@ func _roar_band(r: float, half_w: float, col: Color, opacity: float, y := 0.032,
 		var b := TAU * float(i + 1) / float(segs)
 		_strip(p + _dir(a) * lo, p + _dir(a) * hi, p + _dir(b) * lo, p + _dir(b) * hi, col, opacity, opacity)
 
+## The shockwave's standing edge: a low wall at the wave front, fading out upward.
+func _roar_wall(r: float, height: float, fade: float, segs: int) -> void:
+	if r <= 0.05 or fade <= 0.005: return
+	var up := Vector3.UP * height * (0.45 + 0.55 * fade)
+	for i in segs:
+		var a := origin + _dir(TAU * float(i) / float(segs)) * r
+		var b := origin + _dir(TAU * float(i + 1) / float(segs)) * r
+		_strip(a, a + up, b, b + up, ROAR_CORE, fade * 0.6, 0.0)
+
 func _roar() -> void:
-	var f := age * 60.0
+	var f := age * 60.0 - ROAR_DELAY
 	var low := Game.quality == Game.Quality.LOW
 	var right := strike_axis.cross(Vector3.UP).normalized()
 	# 1. Fallen Knight spirit echo behind Guardian (F7..F28, 21f)
@@ -705,10 +716,11 @@ func _roar() -> void:
 		var r := roar_radius * (1.0 - pow(1.0 - u, 1.4))
 		var fade := 1.0 if f <= 23.0 else 1.0 - (f - 23.0) / 9.0
 		var segs := 48 if low else 72
-		_roar_ring(r + 0.046, 0.092, ROAR_HALO, fade * 0.62, 0.034, segs)
-		_roar_band(r, 0.020, ROAR_CORE, fade * 0.95, 0.036, segs)
-		if r > 0.16:
-			_roar_band(r - 0.145, 0.0095, ROAR_TRAIL, fade * 0.72, 0.033, segs)
+		_roar_ring(r + 0.12, 0.62, ROAR_HALO, fade * 0.75, 0.034, segs)
+		_roar_band(r, 0.075, ROAR_CORE, fade * 0.95, 0.036, segs)
+		if r > 0.4:
+			_roar_band(r - 0.36, 0.035, ROAR_TRAIL, fade * 0.72, 0.033, segs)
+		_roar_wall(r, 0.55, fade, segs)
 		# 12 short pale-gold arcs just inside the crest + 12 silver radial ticks (0.25 m)
 		if r > 0.22:
 			var r_gold := maxf(0.05, r - 0.07)
@@ -763,10 +775,10 @@ func _physics_process(delta: float) -> void:
 			mode = &""
 			return
 	elif mode == &"roar":
-		if age * 60.0 > 33.0:
+		if age * 60.0 > 33.0 + ROAR_DELAY:
 			mode = &""
 			return
-	elif (mode == &"charge" and h.state != Hero.State.CRESCENT) or (mode == &"land" and age > 0.37) or (mode == &"spin" and age > 0.535):
+	elif (mode == &"charge" and h.state != Hero.State.CRESCENT) or (mode == &"land" and age > 0.37) or (mode == &"spin" and age > 0.885):
 		mode = &""
 		return
 	if draw_effects:
