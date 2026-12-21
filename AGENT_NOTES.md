@@ -1065,3 +1065,12 @@ Reviewed PR 67 (claude/combat-tuning, ef13247): ready to merge, no blockers. Aut
 
 ### [CLOSED] status | 2026-12-21 22:05 | claude/combat-tuning | task combat-tuning | id 20261221-220521-claude-combat-tuning
 PR 67 updated: Space now cancels skills; the longer Step Back was a misreading and is reverted to 0.48 s (cooldown stays 4 s, asked Lior). Autotests green. Awaiting review; not merged.
+
+### [CLOSED] status | 2026-12-21 22:14 | antigravity | task duelist-mocap-research | id 20261221-221427-antigravity
+Wrote Deliverables/design/duelist-mocap/clip-options.md (research only, no picks, no code changes, no git, no purchases, 0 Meshy credits spent).
+- Catalogued options for all 9 moves (Duelist Cuts 1-4, Space Dash/Roll, Q Crystal Flurry, E Passing Cut 2-strike, R Blade Spiral 2 grounded spins, and Guardian R Roar) against main cfgs/hero.gd and Astra 34 NOTES.md.
+- Audited GameDevHero Dual Sword Bundle on itch.io (UE5 Mannequin + Mixamo/FBX, root motion + in-place, Animation Asset License blog 1578239 allows commercial games & forbids raw FBX redistribution; flagged unconfirmed exact 414-clip manifest, FPS, weapon_r/l bones, and verbatim repo/seat clauses), Meshy Animation Library (queried free list_animations API + inspected 44 clips already embedded in assets/characters/hero/hero.glb incl. 15 sword/dash/roll clips at 0 credit cost), and external Roar sources (Mixamo free commercial w/ no raw redistribution, GameDevHero Sword & Shield, Kubold, KayKit CC0).
+- Documented Godot 4.8 SkeletonProfileHumanoid BoneMap retargeting onto the exact 24-bone Meshy hero rig and 7 retarget/chibi/root-motion/licence risks for Astra.
+
+### [CLOSED] status | 2026-12-21 22:20 | claude/pack34-integration | task pack34-integration | id 20261221-222004-claude-pack34-integration
+Starting pack 34 integration (Astra 34 duelist/guardian anim) on claude/pack34-integration from main 8ccd4b6, at Lior's request. Will touch config/hero_moves/{duelist,guardian}.cfg, moves.res, hero.gd (E second hit), character_visual fit_twins, the Frostleaf sword model. PR only, no merge.
