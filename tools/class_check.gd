@@ -153,6 +153,7 @@ func _run() -> void:
 	await _roll_checks()
 	await _lancer_checks()
 	await _sword_checks()
+	await _combo_blend_checks()
 	await _rush_checks()
 	await _carry_checks()
 	await _facing_checks()
@@ -482,6 +483,25 @@ func _sword_checks() -> void:
 	_assert(h.crescent_cd == 0, "R leaves Q ready")
 	await _tap("crescent")
 	_assert(h.state == Hero.State.CROSS, "Crystal Flurry while Blade Spiral cools")
+
+## The four cuts chained at their earliest times: no forearm may flip through the cross-fades
+## (the first pass of Astra's pack 30 turned the left one 170 degrees from cut 2 into cut 3).
+func _combo_blend_checks() -> void:
+	await _place(true, false, [])
+	var bones := [h.visual.skeleton.find_bone("LeftForeArm"), h.visual.skeleton.find_bone("RightForeArm")]
+	var worst := [0.0, 0.0, 0.0, 0.0] # deg per tick in each cut, either forearm
+	var last: Array[Quaternion] = []
+	for i in 4:
+		h._start_attack(i)
+		while h.state == Hero.State.ATTACK and h.state_time < h.attack_times(i)[1]:
+			await _ticks(1)
+			var now: Array[Quaternion] = []
+			for b in bones: now.append(h.visual.skeleton.get_bone_pose_rotation(b))
+			for k in last.size():
+				worst[i] = maxf(worst[i], rad_to_deg(last[k].angle_to(now[k])))
+			last = now
+	print("[06] Duelist combo: largest forearm turn per tick in cuts 1-4 (deg): ", worst)
+	_assert(bones[0] >= 0 and bones[1] >= 0 and worst.max() > 0.0 and worst.max() < 30.0, "Duelist combo blends: no forearm flip between cuts " + str(worst))
 
 func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
 	var b := StaticBody3D.new()
