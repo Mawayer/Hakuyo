@@ -1048,3 +1048,11 @@ PR 66 https://github.com/Mawayer/Hakuyo/pull/66 head 54205ff: added D112 (Shiori
 
 ### [CLOSED] status | 2026-12-21 20:52 | claude/combat-tuning | task combat-tuning | id 20261221-205200-claude-combat-tuning
 Starting task combat-tuning (claude/combat-tuning from d580ebe): Lior's voice-call tuning pass (input windows, Step Back, Roar, Spiral, cooldowns, block vs Slam, stagger, roll, wind-ups, monster spacing). Godot runs go through the shared lock.
+
+### [CLOSED] status | 2026-12-21 21:04 | antigravity | task tera-camera-plan | id 20261221-210402-antigravity
+Wrote Deliverables/design/tera-camera/plan.md (plan only, no git, no game code edits) for a TERA-style over-the-shoulder arena camera toggle alongside the existing isometric camera.
+- Audited CameraRig, CombatTuning, Controls, Game, Hero (named by function/system to stay clean alongside claude/combat-tuning), Arena, Fx, HUD, UI panels, and shaders.
+- Covers: current architecture; function-by-function changes with thin Hero adapter; keeping the 3 F10 aim modes scoped to ISO while OTS uses unified camera-look aiming; mouse capture state machine, sensitivity, 2-stage sphere-cast wall collision + existing screen_door hero fade, and zoom limits; key risks (Background quad perspective sizing, Fx Label3D fixed_size, FOV zoom punch, shake scaling, shoulder parallax on Breakthrough/Passing Cut, missing strafe clips, Boss 1 ring readability); manual + automated test checklist; and 7 open questions with recommendations.
+
+### [CLOSED] status | 2026-12-21 21:07 | claude/combat-tuning | task combat-tuning | id 20261221-210711-claude-combat-tuning
+Combat tuning pass ready for review: https://github.com/Mawayer/Hakuyo/pull/67 (branch claude/combat-tuning, D113 taken, so the docs sync numbers from D114). Touches hero.gd, monster.gd, boss_bell_warden.gd, moves.res. Not merged.
