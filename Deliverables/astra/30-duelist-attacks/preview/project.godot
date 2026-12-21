@@ -1,0 +1,12 @@
+config_version=5
+[application]
+run/main_scene="res://Study.tscn"
+config/name="Hakuyo Duelist 30"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+
+[display]
+window/size/viewport_width=1080
+window/size/viewport_height=560
+window/stretch/mode="canvas_items"
+

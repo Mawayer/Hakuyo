@@ -1,0 +1,6 @@
+2405b7e5993c2fd115e59cb9217031ec85a4a10411082d28c173499aeef1e643  C:\AI PROJECTS 2027\ChibiValley\assets\props\sword\sword.glb
+89630afcab7a7304f738ced3717a2107fb42520a3364a83267e60ddcc1d7e314  C:\AI PROJECTS 2027\ChibiValley\assets\props\sword\sword_Image_0.png
+a496b54e9e873cd00d766d772b3649ae13fbda6e387dd2f9625d21bc8644c2dc  C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\31-duelist-frostleaf\sword_frostleaf.glb
+89630afcab7a7304f738ced3717a2107fb42520a3364a83267e60ddcc1d7e314  C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\31-duelist-frostleaf\original.png
+5965cf417d803a810ed087eddcc2cb9fd4cb891ab6e7d56d51bc2ede5bd44003  C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\31-duelist-frostleaf\frostleaf.png
+02bb82832b13ceacc3cf4d003475d50bd39a3d0131204841e6cac589b7c0d451  C:\AI PROJECTS 2027\ChibiValley\Deliverables\astra\31-duelist-frostleaf\comparison.png

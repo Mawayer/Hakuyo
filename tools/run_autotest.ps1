@@ -37,6 +37,15 @@ if (-not $godot) {
 # The import cache is stale when .godot/ is missing, or any asset's cached copy is missing
 # (for example after pulling a PR that adds models or sounds). A stale cache makes the game
 # fall back to placeholder capsules and break scripts that preload art, so import first.
+# True when the folder, or one above it up to the project, has a .gdignore: Godot never imports it
+# (for example a deliverable's own preview project).
+function Test-GodotIgnored {
+    param($Dir, [string]$Root)
+    $d = $Dir
+    while ($d -and $d.FullName.Length -ge $Root.Length) { if (Test-Path (Join-Path $d.FullName '.gdignore')) { return $true }; $d = $d.Parent }
+    return $false
+}
+
 function Test-ImportCurrent {
     param([string]$Root)
     if (-not (Test-Path (Join-Path $Root '.godot'))) { return 'no .godot cache' }
@@ -44,6 +53,7 @@ function Test-ImportCurrent {
     $imports = Get-ChildItem -Path $Root -Recurse -Filter '*.import' -File -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch $skip }
     foreach ($f in $imports) {
+        if (Test-GodotIgnored -Dir $f.Directory -Root $Root) { continue }
         $m = Select-String -Path $f.FullName -Pattern '^path="res://(.godot/imported/[^"]+)"' | Select-Object -First 1
         if ($m -and -not (Test-Path (Join-Path $Root $m.Matches[0].Groups[1].Value))) {
             return "missing cache for $($f.Name)"
@@ -52,9 +62,7 @@ function Test-ImportCurrent {
     $sources = Get-ChildItem -Path $Root -Recurse -File -Include '*.glb', '*.png', '*.wav', '*.ogg', '*.jpg' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch $skip -and -not (Test-Path ($_.FullName + '.import')) -and -not (Test-Path (Join-Path $_.DirectoryName '.gdignore')) }
     foreach ($s in $sources) {
-        $d = $s.Directory; $ignored = $false
-        while ($d -and $d.FullName.Length -ge $Root.Length) { if (Test-Path (Join-Path $d.FullName '.gdignore')) { $ignored = $true; break }; $d = $d.Parent }
-        if (-not $ignored) { return "no .import for $($s.Name)" }
+        if (-not (Test-GodotIgnored -Dir $s.Directory -Root $Root)) { return "no .import for $($s.Name)" }
     }
     return $null
 }

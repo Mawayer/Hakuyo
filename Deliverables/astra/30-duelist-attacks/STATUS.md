@@ -1,0 +1,14 @@
+# Handoff · review before applying
+
+**Use preview/refined.cfg and preview/refined.res for the corrected combo review.** The first pass (clips/moves_patch.cfg, clips/duelist.res and the original Combo.gif comparison) is diagnostic only. Do not integrate that version. The special sections in the first pass are independent of the chain correction.
+
+## Findings
+
+- PASS for the first variation in isolation. Godot 4.8 imported the original hero and swords and loaded all eight replacement clips. Durations matched current main, all 25 tracks per clip resolved, event seeks and eight transition smoke tests completed. Full sequences rendered under GL Compatibility. The 494 sampled poses in qa/clearance.csv cleared the exposed-blade checks after separating the finisher at impact and on recovery. Measured clearance capped at 6 mm. Hilt and sleeve contacts persist. This check excludes blends.
+- FAIL for the first variation's cut 2 to cut 3. qa/final-verify.txt reports 170.05° between the local left forearm quaternions at F15 and F0. That is a near half-turn in bone space, not a 170° sword sweep or a timing error. A load or playback smoke pass cannot detect this defect. Keep the original report as evidence.
+- CORRECTED in the separate refined export. I reduced the changes in the left arm and trunk around cut two to 52% of the original variation. The largest raw joint gap fell to 35.79° (qa/trial.txt). The cut 1 to cut 2 gap also fell from 24.22° to 20.35°.
+- VISUALLY CHECKED. preview/blend30.gd actually plays cut 2 at F15 into cut 3 using AnimationPlayer.play with the Duelist's 0.035 s crossfade from hero.gd. The two actors use the rejected and corrected libraries. At 120 Hz and 1× speed the largest left forearm step fell from 67.35° to 17.38° over the recorded window. At 17 ms the rejected blade jumps up beside the head while the corrected one stays outside the left hip. At 33 ms it continues out from that low position. See qa/blend.txt and preview/shots/blend00–10.png. This is an isolated Godot blend with no live controller.
+- UNRUN for the correction at handoff. Full repeat of all eight transition tests, all-frame triangle checks on revised cuts 1–3 and blended mesh clearance. Do those before integration. The earlier gallery is a direct pose comparison, not a crossfade recording. The 35 ms comparison is the relevant evidence for this handoff.
+- UNRUN in the real game. Shared library rebake, hit measurement, targeting, movement, hit-stop, buffed attack speeds, effects, gameplay and regression tests. No game code or originals were changed.
+
+To replay the isolated comparison from the preview directory with the game closed, use `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Run.ps1 --disable-vsync --quit-after 90 -s blend30.gd`. It writes the frame sequence in shots. See NOTES.md for the other controls and mechanics checks.

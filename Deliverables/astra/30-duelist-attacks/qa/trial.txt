@@ -1,0 +1,15 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+sword[P: (-0.137241, -0.17, -0.067027), S: (0.270495, 1.0, 0.13305)] inv 100.000002235174
+buckler[P: (-0.5, -0.5, -0.03), S: (1.0, 1.0, 0.204503)] inv 100.000002235174
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 154 finger verts, plate 0.0022 m, axis x 0.0342 y 0.0550 m
+Chain test 1.0   24.2195895421295   170.047463161764
+Chain test 0.84   22.8531640948915   170.692697472277
+Chain test 0.68   21.5607881435403   171.280776759815
+Chain test 0.52   20.3482297828298   35.7890403639917
+Chain test 0.36   19.2158236920294   35.9305857892564
+Chain test 0.2   18.1600728142841   35.8790964081983
+Chain test 0.0   16.9378121698576   35.5107955326783
+verified [&"twin_cross", &"twin_cut1", &"twin_cut2", &"twin_cut3", &"twin_cut4", &"twin_impact", &"twin_rush", &"twin_spin"]
+[["duelist", "twin_cut1", [40, 0.32]], ["duelist", "twin_cut2", [37, 0.3]], ["duelist", "twin_cut3", [42, 0.34]], ["duelist", "twin_cut4", [57, 0.46]], ["duelist", "twin_cross", [133, 1.1]], ["duelist", "twin_spin", [95, 0.7833333]], ["duelist", "twin_rush", [47, 0.3833333]], ["duelist", "twin_impact", [43, 0.35]]]
