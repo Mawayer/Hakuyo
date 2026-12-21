@@ -89,6 +89,13 @@ func _bursts() -> void:
 			var p := hits[j] + d*(0.055+t*(0.21+0.14*sin(i*4.23)))
 			_spark(p, d*0.15*(1.0-t),0.021*(1.0-t),_tint(IVORY if i%3 else GOLD),1.0-t)
 
+## Space cut the cast short: the Spiral's ring (it follows the hero) goes, and so does a Roar that
+## never shouted. A landed Shieldquake, a shouted Roar and the Flurry fade out by themselves.
+func interrupt(from: int, released: bool) -> void:
+	if from == Hero.State.CRESCENT or (from == Hero.State.ROAR and not released):
+		mode = &""
+		surface.clear_surfaces()
+
 func wind_up() -> void:
 	twin = h.role == Hero.Role.SWORDSMAN
 	mode = &"charge"

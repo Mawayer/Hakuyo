@@ -256,7 +256,41 @@ func _tuning_checks() -> void:
 		_assert(foes[k].forward().dot(to) > 0.95, "Roar turns enemy %d to face the hero (%.2f)" % [k, foes[k].forward().dot(to)])
 		foes[k].set_physics_process(false)
 		foes[k].move_speed_override = -1.0
+	await _cancel_checks()
 	await _spacing_checks()
+
+
+## Space cuts every skill short and starts the dodge at once, if a charge is ready.
+func _cancel_checks() -> void:
+	for shield in [true, false]:
+		var skills := {"Q": "crescent", "E": "counter", "R": "skill_r"}
+		for key in skills:
+			for at in [0.1, 0.45]:
+				await _place(true, shield, [])
+				await _tap(skills[key])
+				var cast := h.state
+				await _sec(at)
+				var who := "%s %s at %.2f s" % ["Guardian" if shield else "Duelist", key, at]
+				_assert(cast in Hero.SKILL_STATES and h.state == cast, who + ": the skill is running")
+				await _tap("dash")
+				_assert(h.state == Hero.State.DASH and h.is_invulnerable() and h.rolls == h.max_rolls() - 1, who + ": Space cancels it into the dodge")
+				await _sec(1.0)
+				_assert(h.state == Hero.State.MOVE, who + ": the skill does not come back")
+	# cancelled before it lands: no damage, no leftover effect
+	for key in ["crescent", "skill_r"]:
+		await _place(true, true, [Vector3(0, 0, -1.2)])
+		await _tap(key)
+		await _sec(0.1)
+		await _tap("dash")
+		await _sec(1.0)
+		_assert(samples.is_empty() and h._special.mode == &"", "Guardian %s cancelled early does nothing %s" % [key, str(samples)])
+	# no charge: the skill goes on
+	await _place(true, true, [])
+	h.rolls = 0
+	await _tap("skill_r")
+	await _tap("dash")
+	_assert(h.state == Hero.State.ROAR, "no charge: Space does not cancel")
+	await _sec(1.2)
 
 
 ## Monsters that start in one spot push apart and fan out around the hero.
@@ -450,17 +484,12 @@ func _roll_checks() -> void:
 	Input.action_release("move_right")
 	_assert(h.rolls == 0 and h.visual.current_clip() == &"knight_step", "Lancer backstep")
 	await _sec(0.55)
-	_assert(h.state == Hero.State.DASH and h.is_invulnerable(), "Step Back: still evading at 0.55 s")
-	await _sec(1.37)
-	_assert(h.state == Hero.State.DASH and h.is_invulnerable(), "Step Back: still evading at 1.95 s")
-	await _sec(0.10)
-	_assert(h.state == Hero.State.MOVE and not h.is_invulnerable(), "Step Back: over by 2.05 s (0.48 s + 1.5 s)")
+	_assert(h.state == Hero.State.MOVE and not h.is_invulnerable(), "Step Back: over by 0.55 s")
 	_assert(h.position.dot(_right()) < -1.35 and absf(h.position.dot(_right().cross(Vector3.UP))) < 0.05, "backstep goes back from the WASD facing " + str(h.position))
-	_assert(h.rolls == 0, "backstep not yet recharged when it ends")
-	await _sec(1.80)
-	_assert(h.rolls == 0, "backstep still recharging at 3.85 s")
-	await _sec(0.25)
-	_assert(h.rolls == 1, "backstep recharged after 4 s")
+	await _sec(3.25)
+	_assert(h.rolls == 0, "backstep not ready before 4 s")
+	await _sec(0.3)
+	_assert(h.rolls == 1, "backstep ready at 4 s")
 
 func _block(n := 1) -> void:
 	Input.action_press("block")

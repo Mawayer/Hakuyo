@@ -17,7 +17,6 @@ const HERO_ROWS := [
 	["sword_roll_cd", "Duelist dash recharge", 0.5, 10, 0.25, 1.0, "%.2f s"],
 	["sword_rolls", "Duelist dash charges", 1, 3, 1, 1.0, "%.0f"],
 	["backstep_cd", "Step Back CD", 0.5, 10, 0.25, 1.0, "%.2f s"],
-	["backstep_time", "Step Back time (i-frames)", 0.3, 3.0, 0.01, 1.0, "%.2f s"],
 	["cross_cd", "Crystal Flurry CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["twin_rush_cd", "Passing Cut CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["rush_cd", "Breakthrough CD", 0.5, 12, 0.25, 1.0, "%.2f s"],

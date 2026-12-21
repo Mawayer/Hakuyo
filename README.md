@@ -74,7 +74,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
 | Right mouse (hold) | **Guardian only:** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
 | Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
-| Space | The dodge: Roll (Wanderer), Step Back (Guardian), Dash with two charges (Duelist). Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
+| Space | The dodge: Roll (Wanderer), Step Back (Guardian), Dash with two charges (Duelist). It cancels any skill in progress. Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
 | 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
 | Q | Guardian: Shieldquake. Duelist: Crystal Flurry |
 | E | Guardian: Breakthrough. Duelist: Passing Cut |
@@ -107,6 +107,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | While doing | Can be cancelled by | When |
 |---|---|---|
 | Attack (combo hit) | Dash | Before or after the blade's hit window, not during it |
+| Skill (Q, E, R, Roar) | Roll, Dash or Step Back | Any time, if a charge is ready. A cooldown already started stays spent |
 | Attack | Next combo hit | From the clip entry's `chain` time |
 | Attack | Block | From the clip entry's `chain` time |
 | Attack | Moving | From the clip entry's `move_cancel` time (default: its end) |

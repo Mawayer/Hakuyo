@@ -27,6 +27,7 @@ signal weapon_awakened_changed(awakened: bool)
 signal status_changed
 
 enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER, CROSS, RUSH, ROAR }
+const SKILL_STATES := [State.CRESCENT, State.COUNTER, State.CROSS, State.RUSH, State.ROAR]
 
 const RADIUS := 0.3
 const CHEST_HEIGHT := 0.55
@@ -63,7 +64,7 @@ var mouse_locked := false
 const MP_MAX := 30.0
 const FLOW_DEFAULTS := {
 	"cross_cd": 4.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
-	"backstep_cd": 4.0, "backstep_time": 29.0 / 60.0 + 1.5, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
+	"backstep_cd": 4.0, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
 	"sword_pause": 0.25,
 	"fist_pause": 0.25,
 	"fist_hits": 3.00,
@@ -413,7 +414,11 @@ func _physics_process(delta: float) -> void:
 		combo_changed.emit(0)
 	state_time += delta
 	var extra := Vector3.ZERO
-	match state:
+	# Space cuts any skill short (D113); the dodge it starts ticks from the next frame
+	var tick: int = state
+	if state in SKILL_STATES and _try_dash():
+		tick = -1
+	match tick:
 		State.MOVE:
 			_tick_move(delta)
 		State.ATTACK:
@@ -804,8 +809,6 @@ func _tick_roar(_delta: float) -> void:
 	if not _released and frame >= ROAR_SHOUT_FRAME:
 		_released = true
 		_fire_roar()
-	if frame >= ROAR_SHOUT_FRAME + 13.0 and _try_dash():
-		return
 	if frame >= ROAR_END_FRAME:
 		_enter_move()
 
@@ -953,8 +956,6 @@ func _tick_aegis(delta: float) -> Vector3:
 		Sfx.play(&"swing_heavy")
 		_radial(true, TAU)
 	var t := frame / 60.0
-	if t >= 0.65 and _try_dash():
-		return velocity_step
 	if t >= 0.73 and (_try_block() or _try_attack()):
 		return velocity_step
 	if frame >= 53.0 - 0.0001 or (t >= 0.78 and move_input != Vector3.ZERO):
@@ -1105,8 +1106,6 @@ func _tick_spin(_delta: float) -> void:
 		var to := SPIN_TURN_END if _spin_index == 0 else SPIN_TURN_END + SPIN_TURN
 		_radial(false, clampf((state_time - from) / (to - from), 0.0, 1.0) * TAU)
 		_draw_twin_trails(true, true)
-	if (not _released or state_time >= 0.62 + SPIN_TURN) and _try_dash():
-		return
 	if state_time >= 0.67 + SPIN_TURN and (_try_block() or _try_attack()):
 		return
 	if state_time >= float(pose.end) or (state_time >= 0.71 + SPIN_TURN and move_input != Vector3.ZERO):
@@ -1180,6 +1179,7 @@ func _start_dash() -> void:
 	if rolls >= max_rolls():
 		_roll_t = 0.0  # the first charge spent starts the recharge; the next one keeps it running
 	rolls -= 1
+	_special.interrupt(state, _released)
 	if role == Role.LANCER:
 		_backstep()
 		return
@@ -2099,8 +2099,7 @@ func _backstep() -> void:
 	var look := aim_dir.normalized() if aim_dir.length_squared() > 0.01 else forward()
 	_dash_dir = -look
 	facing_yaw = yaw_of(look)
-	# the hop takes its first 0.283 s; the rest is planted, still invulnerable (D113, for playtest)
-	_step_total = float(flow.backstep_time)
+	_step_total = 29.0 / 60.0
 	_step_distance = 1.42
 	# through monsters from the first tick (solid terrain still stops it)
 	set_collision_mask_value(3, false)
@@ -2254,8 +2253,6 @@ func _cross_tick(_delta: float) -> Vector3:
 		var beat := _skill_stage
 		_skill_stage += 1
 		_flurry_strike(beat)
-	if frame >= 59.0 and _try_dash():
-		return Vector3.ZERO
 	if frame >= 62.0 and move_input != Vector3.ZERO:
 		_enter_move()
 		return Vector3.ZERO
@@ -2285,7 +2282,6 @@ func _rush_follow_through(delta: float, heavy: bool) -> void:
 		if _skill_stage >= 3:
 			_arm_q_fast_entry()
 		if frame >= 24.0:
-			if _try_dash(): return
 			if _buffer == &"crescent" and _try_aegis_impact(): return
 	else:
 		if frame >= 3.0 and frame <= 11.0: _draw_twin_trails(true,false)
@@ -2295,7 +2291,6 @@ func _rush_follow_through(delta: float, heavy: bool) -> void:
 		if _skill_stage >= 1:
 			_arm_q_fast_entry()
 		if frame >= 13.0:
-			if _try_dash(): return
 			if _buffer == &"crescent" and _start_skill(false): return
 	if frame >= (32.0 if heavy else 21.0):
 		_rush_enemy = null
