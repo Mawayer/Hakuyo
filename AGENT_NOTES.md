@@ -992,3 +992,6 @@ PR 64 (claude/shiori-follower) now at 37050f6: fixed three design mismatches (LO
 
 ### [CLOSED] status | 2026-12-21 15:39 | claude/shiori-follower | task shiori-follower | id 20261221-153932-claude-shiori-follower
 PR 64 now at 2d659cb: fixed the four review findings (anchor on --boss --shiori, evaded bolt fires once, Passing Cut/Flurry/Rush tagged as skills, Bell Warden 6 s Shiori switch removed). Autotest PASS (class 247, core 249, boss 79, shiori 68, view 27). Waiting for re-review; not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-21 15:52 | claude/duelist-attacks | task duelist-attacks | id 20261221-155248-claude-duelist-attacks
+Starting task duelist-attacks (claude/duelist-attacks from 98dd99f): applying Astra packs 30 (Duelist attacks) and 31 (Frostleaf blade). Godot runs go through the shared lock.
