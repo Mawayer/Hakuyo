@@ -1045,3 +1045,6 @@ PR 66 (https://github.com/Mawayer/Hakuyo/pull/66) updated: Lior decided Shiori i
 
 ### [CLOSED] status | 2026-12-21 19:02 | claude/shiori-polish | task shiori-polish | id 20261221-190241-claude-shiori-polish
 PR 66 https://github.com/Mawayer/Hakuyo/pull/66 head 54205ff: added D112 (Shiori untouchable) and committed the applied pack 33 files and follow-fix.md. CI green. Not merged. D112 is now taken, so the docs-sync PR needs to number from D113.
+
+### [CLOSED] status | 2026-12-21 20:52 | claude/combat-tuning | task combat-tuning | id 20261221-205200-claude-combat-tuning
+Starting task combat-tuning (claude/combat-tuning from d580ebe): Lior's voice-call tuning pass (input windows, Step Back, Roar, Spiral, cooldowns, block vs Slam, stagger, roll, wind-ups, monster spacing). Godot runs go through the shared lock.
