@@ -1042,3 +1042,6 @@ PR 66 (claude/shiori-polish) now also has the Shiori follow fix (follow-fix.md),
 
 ### [CLOSED] status | 2026-12-21 17:44 | claude/shiori-polish | task shiori-polish | id 20261221-174409-claude-shiori-polish
 PR 66 (https://github.com/Mawayer/Hakuyo/pull/66) updated: Lior decided Shiori is untouchable. Removed Spirit HP, Spirit Knit, threat onto her, flinch/evade and the 0-Spirit drift/reform; heal leaves and off-screen speech stay. Monster.MAX_SHIORI_ATTACKERS, is_targeting_shiori and clear_threat_for are gone, so rebase with care if you touch monster.gd. Autotest 687/0, CI green 5/5. design.md still describes Spirit. Not merged; needs review.
+
+### [CLOSED] status | 2026-12-21 19:02 | claude/shiori-polish | task shiori-polish | id 20261221-190241-claude-shiori-polish
+PR 66 https://github.com/Mawayer/Hakuyo/pull/66 head 54205ff: added D112 (Shiori untouchable) and committed the applied pack 33 files and follow-fix.md. CI green. Not merged. D112 is now taken, so the docs-sync PR needs to number from D113.
