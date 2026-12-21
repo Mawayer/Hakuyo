@@ -2274,8 +2274,8 @@ static func _flurry_hand_ribbon(frame: float, right: bool) -> bool:
 	return false
 
 
-## Frames after the stop. Guardian: thrusts at +6 / +14 / +22, over at +32. Duelist: one wide
-## cut at +8, over at +21. Arms Q fast-entry after the strike; roll or Q can cancel recovery.
+## Frames after the stop. Guardian: thrusts at +6 / +14 / +22, over at +32. Duelist: cuts at
+## +5 / +13, over at +21. Arms Q fast-entry after the last strike; roll or Q can cancel recovery.
 func _rush_follow_through(delta: float, heavy: bool) -> void:
 	_impact_age += delta
 	var frame := _impact_age * 60.0 + 0.0001
@@ -2342,7 +2342,7 @@ func _rush_thrust(beat: int) -> void:
 	Sfx.play(&"hit_crit" if hit.is_crit or hit.is_finisher else &"hit",hit.contact)
 
 
-## The Swordsman's Rush ends in one wide cut through everyone in front.
+## The Swordsman's Rush ends in two cuts (TWIN_RUSH_HITS) through everyone in front.
 func _rush_slash(beat: int) -> void:
 	var second := beat == TWIN_RUSH_HITS.size() - 1
 	Sfx.play(&"swing_heavy" if second else &"swing", Vector3.ZERO, 0.0 if second else -3.0, 0.04)
