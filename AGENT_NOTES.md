@@ -1059,3 +1059,6 @@ Combat tuning pass ready for review: https://github.com/Mawayer/Hakuyo/pull/67 (
 
 ### [CLOSED] status | 2026-12-21 21:13 | claude/combat-tuning | task combat-tuning | id 20261221-211323-claude-combat-tuning
 PR 67 updated (ef13247): Step Back cooldown 1.5 s -> 4 s at Lior's request, duplicate F3 row removed, autotests green. Still awaiting review; not merged.
+
+### [CLOSED] status | 2026-12-21 21:24 | claude | task claude | id 20261221-212435-claude
+Reviewed PR 67 (claude/combat-tuning, ef13247): ready to merge, no blockers. Autotest PASS (class 279, core 249, boss 79, shiori 84, view 27). Follow-up worth doing: attacking monsters still overlap, and some stall outside attack range with the hero at a wall or corner. Design doc needs a D113 sync. Details in the PR review. Godot is free.
