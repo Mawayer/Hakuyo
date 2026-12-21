@@ -3,7 +3,8 @@ extends CharacterBody3D
 ## Shiori — AI follower healer spirit for Dungeon 1 (Tide Cave) and arena (--shiori / N).
 ## Follows Deliverables/design/shiori-follower/design.md (LOCKED §7):
 ##   - Model: shrine_maiden.glb (9k tris, 4 clips: idle_float, glide_follow, cast_heal, cast_cleanse).
-##   - Follow / keep-out / telegraph avoidance / dash delay / spirit-blink catch-up.
+##   - Follows a slot behind the hero (never backs away from him), slides along walls,
+##     keep-out / telegraph avoidance / dash delay / spirit-blink when far or stuck.
 ##   - Cooldown-only strict priority queue:
 ##       1. Emergency Mend (+40% max HP at <= 35% hero HP, 0.45 s cast, 20 s CD; pre-empts Tide Mend)
 ##       2. Purify Cleanse (removes status_burn if hero > 35% HP, 0.50 s cast, 6 s CD)
@@ -91,6 +92,13 @@ var _arena: Node
 var _move_vel := Vector3.ZERO
 var _dash_delay_t := 0.0
 var _stuck_t := 0.0
+var _trail_dir := Vector3.ZERO  ## from the hero to her slot; turns only while he walks
+var _hero_vel := Vector3.ZERO
+var _hero_prev := Vector3.INF
+var _slot_angle := 0.0  ## swing of the slot off the trail when a wall is in the way
+var _pass_side := 0.0  ## side she passes the hero on (+1 / -1, 0 = not passing)
+var _last_pos := Vector3.INF
+var _gliding := false
 var _last_hero_state := -1
 var _bob_t := 0.0
 var _flash := 0.0
@@ -221,6 +229,7 @@ func _physics_process(delta: float) -> void:
 	if _hero.state in [Hero.State.DASH, Hero.State.RUSH] and not (_last_hero_state in [Hero.State.DASH, Hero.State.RUSH]):
 		_dash_delay_t = _d("movement", "dash_chase_delay", 0.25)
 	_last_hero_state = _hero.state
+	_track_hero(delta)
 
 	match state:
 		State.FOLLOW:
@@ -265,19 +274,124 @@ func _in_combat() -> bool:
 	return false
 
 
-func _desired_back_angle_rad() -> float:
-	if _hero == null:
-		return deg_to_rad(150.0)
-	if not _in_combat():
-		return deg_to_rad(150.0)
-	match _hero.role:
-		Hero.Role.LANCER: return PI  # 180 deg directly behind Guardian shield wall
-		Hero.Role.SWORDSMAN: return deg_to_rad(135.0)  # wider offset for Duelist kiting
-	return deg_to_rad(150.0)
+## The hero's ground speed from where he actually went, and the trail direction, which follows
+## it only while he walks: standing and turning to aim never swings her around him.
+func _track_hero(delta: float) -> void:
+	var p := CombatMath.flat(_hero.global_position)
+	if _hero_prev == Vector3.INF or p.distance_to(_hero_prev) > 1.0:  # first tick, or he was moved
+		_hero_vel = Vector3.ZERO
+		_trail_dir = CombatMath.flat(-_hero.forward()).normalized()
+		_slot_angle = 0.0
+	else:
+		_hero_vel = (p - _hero_prev) / maxf(delta, 0.001)
+		if _hero_vel.length() > 0.4:
+			var turn := _trail_dir.signed_angle_to(-_hero_vel.normalized(), Vector3.UP)
+			var step := 3.0 * delta
+			_trail_dir = _trail_dir.rotated(Vector3.UP, clampf(turn, -step, step)).normalized()
+	_hero_prev = p
+
+
+## Room left between `p` and the arena wall on each side (metres from her body to the stone).
+func _wall_clearance(p: Vector3) -> float:
+	if _arena == null or not _arena.has_method("half_extent"):
+		return INF
+	return float(_arena.call("half_extent")) - maxf(absf(p.x), absf(p.z))
+
+
+func _enemy_distance(p: Vector3) -> float:
+	var best := INF
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var m := e as Monster
+		if m and m.state != Monster.State.DEAD:
+			best = minf(best, CombatMath.flat(p - m.global_position).length())
+	return best
+
+
+## A spot `radius` from the hero, `deg` off the trail; INF when a wall or pillar leaves less than
+## `clear` metres there.
+func _open_spot(radius: float, deg: float, clear: float) -> Vector3:
+	var trail := _trail_dir if _trail_dir != Vector3.ZERO else CombatMath.flat(-_hero.forward()).normalized()
+	var spot := CombatMath.flat(_hero.global_position) + trail.rotated(Vector3.UP, deg_to_rad(deg)) * radius
+	if _wall_clearance(spot) < clear or spot.distance_to(CombatMath.flat(_clip_to_cover(_hero.global_position, spot))) > 0.05:
+		return Vector3.INF
+	return spot
+
+
+## Where she wants to hover: behind the hero (the Duelist in combat: 45 degrees wider), swung
+## along the wall when the rear spot is in the stone.
+func _follow_slot(radius: float, in_c: bool) -> Vector3:
+	var base := 45.0 if in_c and _hero.role == Hero.Role.SWORDSMAN else 0.0
+	var clear := _d("movement", "wall_margin", 1.0) * 0.7
+	var raw := CombatMath.flat(_hero.global_position) + _trail_dir.rotated(Vector3.UP, deg_to_rad(base)) * radius
+	var held := raw
+	if _arena and _arena.has_method("clamp_to_floor"):
+		held = _arena.clamp_to_floor(raw, RADIUS + 0.15)
+	held = CombatMath.flat(_clip_to_cover(_hero.global_position, held))
+	if raw.distance_to(held) <= 0.6:
+		_slot_angle = 0.0
+		return held
+	# keep the side already chosen while it stays open, so she never hops from one to the other
+	if _slot_angle != 0.0:
+		var same := _open_spot(radius, _slot_angle, clear)
+		if same != Vector3.INF:
+			return same
+	for swing: float in [65.0, 95.0, 125.0]:
+		var best := Vector3.INF
+		for deg: float in [base + swing, base - swing]:
+			var spot := _open_spot(radius, deg, clear)
+			if spot != Vector3.INF and (best == Vector3.INF or _enemy_distance(spot) > _enemy_distance(best)):
+				best = spot
+				_slot_angle = deg
+		if best != Vector3.INF:
+			return best
+	return held
+
+
+## `v` with the part pushing into a nearby wall taken away, more the closer the wall is. A push
+## straight into a wall or corner turns into a slide along it toward open floor.
+func _slide_along_walls(v: Vector3) -> Vector3:
+	var speed := v.length()
+	if speed < 0.001:
+		return v
+	var margin := maxf(_d("movement", "wall_margin", 1.0) - RADIUS, 0.05)
+	var walls: Array = []  # [inward normal, weight 0..1]
+	if _arena and _arena.has_method("half_extent"):
+		var lim := float(_arena.call("half_extent")) - RADIUS
+		var p := global_position
+		for side: Array in [[Vector3.LEFT, lim - p.x], [Vector3.RIGHT, lim + p.x],
+				[Vector3.FORWARD, lim - p.z], [Vector3.BACK, lim + p.z]]:
+			if float(side[1]) < margin:
+				walls.append([side[0], clampf(1.0 - float(side[1]) / margin, 0.0, 1.0)])
+	for i in get_slide_collision_count():
+		var n := CombatMath.flat(get_slide_collision(i).get_normal())
+		if n.length() > 0.5:
+			walls.append([n.normalized(), 1.0])
+	var out := v
+	var blocked := Vector3.ZERO
+	for wall: Array in walls:
+		var n: Vector3 = wall[0]
+		var into := out.dot(n)
+		if into < 0.0:
+			out -= n * into * float(wall[1])
+			blocked += n
+	if blocked != Vector3.ZERO and out.length() < 0.35 * speed:
+		var along := blocked.normalized().cross(Vector3.UP)
+		var open := -CombatMath.flat(global_position)  # toward the middle, away from corners
+		var lean := along.dot(open)
+		if absf(lean) < 0.1 and _hero:
+			lean = along.dot(CombatMath.flat(global_position - _hero.global_position))
+		if lean < 0.0:
+			along = -along
+		if walls.size() > 1 and open.length() > 0.5:
+			along = open.normalized()
+		out += along * speed
+		out = out.limit_length(speed)
+	return out
 
 
 func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 	var in_c := _in_combat()
+	var here := CombatMath.flat(global_position)
 	var to_hero := CombatMath.flat(_hero.global_position - global_position)
 	var dist := to_hero.length()
 
@@ -290,18 +404,16 @@ func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 		_spirit_blink()
 		return
 
-	var min_d := _d("movement", "combat_min", 4.2) if in_c else _d("movement", "follow_min", 2.4)
-	var max_d := _d("movement", "combat_max", 5.8) if in_c else _d("movement", "follow_max", 3.6)
-	var keepout := _d("movement", "keepout_radius", 3.4)
+	var keepout := _d("movement", "keepout_radius", 2.8)
 	var soft_sep := _d("movement", "enemy_soft_sep", 0.55)
+	var band := "combat" if in_c else "follow"  # one ideal distance, held inside the stance's band
+	var radius := clampf(_d("movement", "follow_ideal", 2.5),
+			_d("movement", band + "_min", 2.0), _d("movement", band + "_max", 3.0))
 
-	var steer := Vector3.ZERO
 	# 1. Telegraph / hazard ring avoidance (highest priority steering, active even while casting)
-	var hazard_push := _hazard_avoidance()
-	steer += hazard_push * 2.5
+	var steer := _hazard_avoidance() * 2.5
 
-	# 2. Enemy keep-out repulsion (>= 3.4 m in combat, plus 0.55 m soft separation)
-	var repulse := Vector3.ZERO
+	# 2. Enemy keep-out repulsion (only threats really close, plus soft body separation)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var m := e as Monster
 		if m == null or m.state == Monster.State.DEAD:
@@ -310,46 +422,66 @@ func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 		var ed := away.length()
 		var dir := away / maxf(ed, 0.001) if ed > 0.01 else Vector3.BACK
 		if ed < soft_sep + m.hit_radius():
-			repulse += dir * 2.2
+			steer += dir * 2.2
 		elif in_c and ed < keepout:
-			repulse += dir * clampf((keepout - ed) / keepout, 0.25, 1.5)
-	steer += repulse
+			steer += dir * clampf((keepout - ed) / keepout, 0.25, 1.5)
 
-	# 3. Preferred follow / kite band around hero (delayed 0.25 s on hero dash)
-	if _dash_delay_t <= 0.0:
-		var back_dir := _hero.forward().rotated(Vector3.UP, _desired_back_angle_rad())
-		var pref_r := (min_d + max_d) * 0.5
-		var slot := _hero.global_position + back_dir * pref_r
-		if _arena and _arena.has_method("clamp_to_floor"):
-			slot = _arena.clamp_to_floor(slot, RADIUS + 0.15)
-		if dist > max_d:
-			var to_slot := CombatMath.flat(slot - global_position)
-			steer += (to_slot.normalized() if to_slot.length() > 0.1 else to_hero.normalized()) * 1.35
-		elif dist < min_d:
-			var away_h := -to_hero.normalized() if dist > 0.05 else back_dir
-			steer += away_h * 1.1
-		elif not in_c and repulse == Vector3.ZERO and hazard_push == Vector3.ZERO:
-			# Inside [min_d, max_d] deadband: stop moving so she never jitters!
-			steer = Vector3.ZERO
+	# 3. The slot behind the hero, slowing as she arrives. Nothing here ever pushes her off him.
+	var slot := _follow_slot(radius, in_c)
+	var to_slot := slot - here
+	var slot_dist := to_slot.length()
+	var deadband := _d("movement", "slot_deadband", 0.35)
+	var damp := clampf((slot_dist - deadband) / maxf(_d("movement", "arrive_radius", 1.6), 0.1), 0.0, 1.0)
+	if _dash_delay_t <= 0.0 and damp > 0.0:
+		var toward := to_slot / slot_dist
+		var approaching := dist > 0.05 and _hero_vel.dot(-to_hero / dist) > 0.4
+		if approaching:  # he walks at her: whatever the slot says, she does not retreat
+			var back := -to_hero / dist
+			toward -= back * maxf(toward.dot(back), 0.0)
+		var pull := toward * damp
+		# He stands (or walks) between her and the slot: pass beside him, not through his view.
+		var yield_dist := _d("movement", "hero_yield_dist", 1.1)
+		var along := to_slot / slot_dist
+		var ahead := to_hero.dot(along)
+		var off := to_hero - along * ahead
+		var in_way := ahead > 0.0 and ahead < slot_dist and off.length() < yield_dist and dist < yield_dist * 2.0
+		if in_way or (approaching and dist < yield_dist):
+			var side := (_hero_vel if approaching else along).cross(Vector3.UP).normalized()
+			if _pass_side == 0.0:
+				var lean := -to_hero.dot(side)  # the side of his path she is already on
+				if absf(lean) < 0.1:
+					lean = 1.0 if _wall_clearance(here + side) >= _wall_clearance(here - side) else -1.0
+				_pass_side = signf(lean)
+			pull += side * _pass_side * 1.2
+		else:
+			_pass_side = 0.0
+		steer += pull
+	steer = _slide_along_walls(steer.limit_length(1.0))
 
-	var base_speed := _d("movement", "speed_combat", 3.2) if in_c else _d("movement", "speed_idle", 2.4)
-	if dist > _d("movement", "catchup_dist", 7.5):
+	var base_speed := _d("movement", "speed_combat", 3.0) if in_c else _d("movement", "speed_idle", 2.4)
+	if dist > _d("movement", "catchup_dist", 6.5):
 		base_speed = _d("movement", "speed_catchup", 4.8)
 	base_speed *= speed_mult
 
-	var want := steer.normalized() * base_speed if steer.length_squared() > 0.01 else Vector3.ZERO
-	_move_vel = _move_vel.move_toward(want, 22.0 * delta)
+	var want := steer * base_speed
+	if want.length() < 0.15:
+		want = Vector3.ZERO
+	_move_vel = _move_vel.move_toward(want, _d("movement", "accel", 12.0) * delta)
 
-	# Stuck detection out of combat when trying to catch up
-	if not in_c and dist > max_d + 0.8 and _move_vel.length() > 0.5 and get_real_velocity().length() < 0.2:
+	# Stuck: trying to reach the slot and going nowhere, in or out of combat
+	var moved := INF if _last_pos == Vector3.INF else here.distance_to(_last_pos) / maxf(delta, 0.001)
+	_last_pos = here
+	if speed_mult >= 1.0 and want.length() > 0.4 and moved < 0.2 and slot_dist > deadband + 0.5:
 		_stuck_t += delta
 	else:
 		_stuck_t = 0.0
 
-	# Face toward hero while idle/casting, or movement direction while gliding fast
-	var look_dir := to_hero if (want.length_squared() < 0.05 or state == State.CASTING) else want
+	# Face the hero while near her slot, slow or casting; else turn gently into the glide
+	var look_dir := _move_vel
+	if slot_dist < 1.0 or _move_vel.length() < 0.6 or state == State.CASTING:
+		look_dir = to_hero
 	if look_dir.length_squared() > 0.01:
-		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(look_dir), deg_to_rad(540.0) * delta)
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(look_dir), deg_to_rad(360.0) * delta)
 
 
 func _hazard_avoidance() -> Vector3:
@@ -390,30 +522,23 @@ func _spirit_blink() -> void:
 	Fx.ring(global_position, 1.0, JADE, 0.30)
 	global_position = target_pos
 	_move_vel = Vector3.ZERO
+	_last_pos = Vector3.INF
 	reset_physics_interpolation()
 	Fx.ring(global_position, 1.1, JADE, 0.35)
 
 
-## A spot behind the hero, on the floor and clear of enemy bodies.
+## Where a blink or a reform puts her: the first open angle around the trail, 0.8 m off any wall
+## and 1.2 m off any enemy.
 func _follow_anchor() -> Vector3:
-	var behind := -_hero.forward()
-	if behind.length_squared() < 0.01:
-		behind = Vector3.BACK
-	var target_pos := _hero.global_position + behind.normalized() * _d("movement", "blink_behind_dist", 3.0)
+	var radius := _d("movement", "blink_behind_dist", 2.5)
+	for deg: float in [0.0, 60.0, -60.0, 100.0, -100.0, 180.0]:
+		var spot := _open_spot(radius, deg, 0.8)
+		if spot != Vector3.INF and _enemy_distance(spot) >= 1.2:
+			return spot
+	var back := CombatMath.flat(_hero.global_position) + _trail_dir * radius  # all blocked
 	if _arena and _arena.has_method("clamp_to_floor"):
-		target_pos = _arena.clamp_to_floor(target_pos, RADIUS + 0.1)
-	# Nudge clear of any enemy body
-	for e in get_tree().get_nodes_in_group("enemy"):
-		var m := e as Monster
-		if m == null or m.state == Monster.State.DEAD:
-			continue
-		var away := CombatMath.flat(target_pos - m.global_position)
-		if away.length() < 1.2:
-			target_pos += (away.normalized() if away.length() > 0.01 else Vector3.RIGHT) * 1.2
-	if _arena and _arena.has_method("clamp_to_floor"):
-		target_pos = _arena.clamp_to_floor(target_pos, RADIUS + 0.1)
-	target_pos.y = 0.0
-	return target_pos
+		back = _arena.clamp_to_floor(back, RADIUS + 0.1)
+	return back
 
 
 ## `to`, pulled back to just short of the first wall or pillar (layer 1) on the way from `from`.
@@ -588,7 +713,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 	if away == Vector3.ZERO:
 		away = -_hero.forward() if _hero else Vector3.BACK
 	var step := _d("defense", "evade_step_dist", 1.4)
-	_evade_vel = away * (step / maxf(_flinch_t, 0.1))
+	_evade_vel = _slide_along_walls(away * (step / maxf(_flinch_t, 0.1)))
 	_set_state(State.FLINCH)
 	say(&"hit")
 	return &"hit"
@@ -852,7 +977,8 @@ func _update_visual(delta: float) -> void:
 	if not visual.has_anims() or state in [State.CASTING, State.DISPERSED] or _reform_pose:
 		return
 	var sp := _move_vel.length()
-	var pos := 0.0 if sp < 0.25 else clampf(sp / maxf(_d("movement", "speed_combat", 3.2), 0.1) * 2.0, 0.5, 2.0)
+	_gliding = sp > 0.15 if _gliding else sp > 0.35  # hysteresis: no idle/glide flicker
+	var pos := 0.0 if not _gliding else clampf(sp / maxf(_d("movement", "speed_combat", 3.2), 0.1) * 2.0, 0.5, 2.0)
 	visual.locomote(pos, 1.0, 0.15)
 
 

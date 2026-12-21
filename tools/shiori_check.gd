@@ -60,6 +60,7 @@ func _run() -> void:
 		await _tide_cave_tests(arena, hero, shiori, hud, base_cultist)
 		await _summoner_shade_tests(arena, hero, shiori, base_cultist)
 		await _bolt_and_skill_tag_tests(arena, hero)
+		await _follow_fix_tests(arena, hero, shiori, base_cultist)
 		await _leaf_tests(arena, hero, shiori, base_cultist)
 		await _exit_and_reform_fx_tests(arena, hero, shiori, base_cultist)
 		await _speech_line_tests(arena, hero, shiori, hud)
@@ -119,11 +120,11 @@ func _movement_and_follow_tests(arena: Node, hero: Hero, shiori: Variant) -> voi
 	hero.reset_physics_interpolation()
 	shiori.global_position = Vector3(0.0, 0.0, 5.5)
 	shiori.reset_physics_interpolation()
-	await _sec(2.4)
+	await _sec(4.5)  # she goes round him to the slot behind, wherever he faces
 	var d_ooc := CombatMath.flat(shiori.global_position - hero.global_position).length()
 	var hero_drift := CombatMath.flat(hero.global_position).length()
-	_check(d_ooc >= 2.2 and d_ooc <= 3.8 and hero_drift < 0.05,
-			"Shiori OOC follow settles in 2.4-3.6 m band without pushing hero (dist=%.2f m, hero_drift=%.3f m)" % [d_ooc, hero_drift])
+	_check(d_ooc >= 1.9 and d_ooc <= 3.2 and hero_drift < 0.05,
+			"Shiori OOC follow settles in 2.0-3.0 m band without pushing hero (dist=%.2f m, hero_drift=%.3f m)" % [d_ooc, hero_drift])
 
 	# Catch-up Spirit-blink beyond 12 m OOC
 	hero.global_position = Vector3(-7.0, 0.0, -7.0)
@@ -146,7 +147,7 @@ func _movement_and_follow_tests(arena: Node, hero: Hero, shiori: Variant) -> voi
 	threat.add_threat(hero, 20.0)
 	await _sec(2.2)
 	var d_enemy := CombatMath.flat(shiori.global_position - threat.global_position).length()
-	_check(d_enemy >= 3.0, "Shiori kites outside enemy keep-out distance (dist=%.2f m, target >=3.4 m)" % d_enemy)
+	_check(d_enemy >= 2.5, "Shiori kites outside enemy keep-out distance (dist=%.2f m, target 2.8 m)" % d_enemy)
 	_clear_temp_foes()
 
 	# Class switch 1/2/3 mid-cast: active heal completes without resetting cooldowns
@@ -1007,6 +1008,144 @@ func _bolt_and_skill_tag_tests(arena: Node, hero: Hero) -> void:
 	_check(raw > 0.0 and is_equal_approx(elite.threat_of(hero), 1.5 * raw),
 			"A rapid Crystal Flurry cut gives 1.5x threat (threat=%.1f, raw=%.1f)" % [elite.threat_of(hero), raw])
 	_clear_temp_foes()
+
+
+# ================================================================ follow fix, default 9 x 9 m arena
+func _place(hero: Hero, shiori: Variant, hero_at: Vector3, facing: Vector3, at: Vector3) -> void:
+	hero.switch_class(Hero.Role.LANCER)
+	hero.hp = hero.max_hp
+	hero.combat_time = 0.0
+	hero.facing_yaw = Hero.yaw_of(facing)
+	hero.rotation.y = hero.facing_yaw
+	hero.aim_override = facing.normalized()
+	hero.global_position = hero_at
+	hero.reset_physics_interpolation()
+	shiori.global_position = at
+	shiori.reset_physics_interpolation()
+	shiori.spirit_hp = shiori.max_spirit
+	shiori._move_vel = Vector3.ZERO
+	shiori._evade_vel = Vector3.ZERO
+	shiori._stuck_t = 0.0
+	shiori._hero_prev = Vector3.INF  # the hero was moved: forget his old trail
+	_reset_shiori_cds(shiori)
+
+
+## Walks the hero at `vel` for `seconds`; returns her position on every tick.
+func _walk_hero(hero: Hero, shiori: Variant, vel: Vector3, seconds: float) -> Array[Vector3]:
+	var path: Array[Vector3] = []
+	var dt := 1.0 / float(Engine.physics_ticks_per_second)
+	var arena := get_tree().get_first_node_in_group("arena")
+	for i in roundi(seconds / dt):
+		hero.global_position = arena.clamp_to_floor(hero.global_position + vel * dt, Hero.RADIUS)
+		await _ticks(1)
+		path.append(shiori.global_position)
+	return path
+
+
+func _passive_foe(at: Vector3, hero: Hero) -> Monster:
+	var m := _spawn_temp_foe(at)
+	m.passive = true
+	m.add_threat(hero, 20.0)
+	return m
+
+
+func _follow_fix_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster) -> void:
+	_clear_temp_foes()
+	arena.half_extent_override = 0.0
+	arena.rebuild()
+	if base_cultist:
+		base_cultist.remove_from_group("enemy")
+	var south := Vector3(0, 0, 1)
+
+	for fighting in [false, true]:
+		_clear_temp_foes()
+		if fighting:
+			_passive_foe(Vector3(3.5, 0, -2.5), hero)
+		_place(hero, shiori, Vector3(0, 0, -2.5), south, Vector3.ZERO)
+		await _ticks(2)
+		var path := await _walk_hero(hero, shiori, south * 2.1, 1.5)
+		var retreat := 0.0
+		for p in path:
+			retreat = maxf(retreat, p.z)  # she starts at z = 0; away from him is +z
+		await _sec(2.0)
+		var d := CombatMath.flat(shiori.global_position - hero.global_position).length()
+		var behind: float = shiori.global_position.z - hero.global_position.z
+		_check(retreat <= 0.35 and d >= 1.8 and d <= 3.2 and behind < 0.0,
+				"Walking at her (%s) she does not back away and settles behind (retreat=%.2f m, dist=%.2f m)" % [
+					"combat" if fighting else "out of combat", retreat, d])
+
+	_clear_temp_foes()
+	_place(hero, shiori, Vector3(0, 0, 1.8), south, Vector3(0, 0, 4.0))
+	await _ticks(2)
+	var wall_path := await _walk_hero(hero, shiori, south * 2.1, 2.0)
+	var side := 0.0
+	for p in wall_path:
+		side = maxf(side, absf(p.x))
+	await _sec(2.0)
+	var wd := CombatMath.flat(shiori.global_position - hero.global_position).length()
+	_check(side >= 0.8 and wd >= 1.8 and wd <= 3.4,
+			"Backed against a wall she passes beside him, never pinned (lateral=%.2f m, dist=%.2f m)" % [side, wd])
+
+	_place(hero, shiori, Vector3(2.4, 0, 2.4), Vector3(1, 0, 1), Vector3(4.0, 0, 4.0))
+	_passive_foe(Vector3(1.5, 0, 3.2), hero)
+	var corner := Vector3(4.2, 0, 4.2)
+	var stuck_ticks := 0
+	for i in roundi(2.5 * Engine.physics_ticks_per_second):
+		await _ticks(1)
+		var p: Vector3 = shiori.global_position
+		if i > 60 and absf(p.x) >= 4.15 and absf(p.z) >= 4.15:
+			stuck_ticks += 1
+	var cp: Vector3 = shiori.global_position
+	_check(CombatMath.flat(cp - corner).length() >= 1.2 and stuck_ticks == 0 and absf(cp.x) <= 4.2 and absf(cp.z) <= 4.2,
+			"She gets out of a corner under pressure (%.2f, %.2f)" % [cp.x, cp.z])
+
+	_clear_temp_foes()
+	_place(hero, shiori, Vector3.ZERO, Vector3(0, 0, -1), Vector3(0, 0, 2.5))
+	await _sec(1.0)
+	var start: Vector3 = shiori.global_position
+	hero.facing_yaw += PI
+	hero.rotation.y = hero.facing_yaw
+	hero.aim_override = south
+	await _sec(1.5)
+	var moved := CombatMath.flat(shiori.global_position - start).length()
+	_check(moved < 0.6, "Turning in place does not swing her around him (moved %.2f m)" % moved)
+
+	_place(hero, shiori, Vector3.ZERO, Vector3(0, 0, -1), Vector3(0.3, 0, 2.6))
+	_passive_foe(Vector3(0, 0, -2.0), hero)
+	await _sec(2.5)
+	var cd := CombatMath.flat(shiori.global_position).length()
+	var edge: float = 4.2 - maxf(absf(shiori.global_position.x), absf(shiori.global_position.z))
+	_check(cd >= 2.0 and cd <= 3.4 and edge >= 0.25,
+			"Default 9 x 9 m combat: she settles %.2f m from the hero, %.2f m off the wall" % [cd, edge])
+
+	_clear_temp_foes()
+	_place(hero, shiori, Vector3(0, 0, 3.8), Vector3(0, 0, -1), Vector3(-3.5, 0, -3.5))
+	await _ticks(1)
+	shiori._spirit_blink()
+	var b: Vector3 = shiori.global_position
+	_check(absf(b.z) <= 3.71 and absf(b.x) >= 1.5 and absf(b.x) <= 3.71,
+			"With his back to a wall she blinks to an open flank, not behind him into the edge (%.2f, %.2f)" % [b.x, b.z])
+
+	_place(hero, shiori, Vector3(0, 0, -3.5), south, Vector3(0.4, 0, -4.0))
+	await _ticks(2)
+	await _walk_hero(hero, shiori, south * 2.1, 5.0 / 2.1)
+	var rest := await _walk_hero(hero, shiori, Vector3.ZERO, 2.0)
+	var flips := 0
+	var last_step := Vector3.ZERO
+	var from := rest.size() - int(Engine.physics_ticks_per_second)
+	for i in range(from, rest.size()):
+		var step := rest[i] - rest[i - 1]
+		if step.length() > 0.001:
+			if last_step != Vector3.ZERO and step.dot(last_step) < 0.0:
+				flips += 1
+			last_step = step
+	var rd := CombatMath.flat(shiori.global_position - hero.global_position).length()
+	var speed: float = shiori._move_vel.length()
+	_check(rd >= 2.0 and rd <= 3.0 and speed < 0.1 and flips == 0,
+			"After a 5 m walk she comes to rest (dist=%.2f m, speed=%.2f, reversals=%d)" % [rd, speed, flips])
+
+	if base_cultist:
+		base_cultist.add_to_group("enemy")
 
 
 # ================================================================ Astra 33: leaf motes
