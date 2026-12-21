@@ -8,6 +8,10 @@ extends SceneTree
 ## Medium. Enemies can't die, so the whole crowd stays on screen. Kinds other than
 ## "monster" are wired in here at run time (game code and assets.cfg are not changed);
 ## they need their models under assets/.
+##
+## --shiori adds the live healer with all her effects forced at once (a worse case than play can
+## make): two heal bursts always on, the HUD speech line always up, and a 0-Spirit drift and
+## return every 3 s. --shiori=live adds her without forcing anything.
 
 const WARMUP := 4.0
 ## Model and attack clip for the kinds the game doesn't wire in yet.
@@ -25,6 +29,10 @@ var _extras: Array[String] = []
 var _class := "swordsman"  # the busiest: two blades and their trails
 var _bot: Node
 var _nodes: Array[Node3D] = []
+var _with_shiori := false
+var _force_fx := true
+var _shiori: CharacterBody3D
+var _fx_clock := 0.0
 
 
 func _initialize() -> void:
@@ -44,6 +52,11 @@ func _run() -> void:
 					_enemies.append(part.get_slice(":", 0))
 		elif arg.begins_with("--extras="):
 			_extras.assign(v.split(","))
+		elif arg == "--shiori=live":
+			_with_shiori = true
+			_force_fx = false
+		elif arg == "--shiori":
+			_with_shiori = true
 	var game := root.get_node("Game")
 	game.automated = true
 	game.start_class = {"fists": 1, "lancer": 2, "swordsman": 3}.get(_class, 3)
@@ -84,6 +97,12 @@ func _run() -> void:
 	_bot.set("keep_class", true)
 	root.add_child(_bot)
 	physics_frame.connect(_aim_at_nearest)
+	if _with_shiori:
+		await process_frame
+		_shiori = get_first_node_in_group("arena").set_shiori_enabled(true)
+		if _force_fx:
+			physics_frame.connect(_force_shiori_fx)
+			RenderingServer.frame_pre_draw.connect(_force_shiori_line)
 
 	var vp := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
@@ -127,6 +146,32 @@ func _register(kind: String) -> bool:
 			cfg.set_value(section, "bone", spec.prop[1])
 			cfg.set_value(section, "size", 1.0)
 	return true
+
+
+## Heals, drift and return on a 3 s cycle, with two extra leaf bursts topped up.
+func _force_shiori_fx() -> void:
+	var fx := root.get_node("Fx")
+	var hero: Node3D = get_first_node_in_group("hero")
+	var before := _fx_clock
+	_fx_clock = fposmod(_fx_clock + 1.0 / Engine.physics_ticks_per_second, 3.0)
+	if _fx_clock < before:
+		_shiori.on_room_cleared()
+	elif before < 1.2 and _fx_clock >= 1.2:
+		var hit := HitInfo.new()
+		hit.raw_damage = 1e6
+		hit.source_pos = hero.global_position
+		_shiori.set("_iframes", 0.0)
+		_shiori.receive_hit(hit)
+	if fx.active_leaves().size() < 2:
+		fx.leaves(hero.global_position * Vector3(1, 0, 1), 8)
+		fx.leaves(_shiori.global_position, 5)
+
+
+func _force_shiori_line() -> void:
+	var hud := get_first_node_in_group("hud")
+	var panel: Control = hud.get("_shiori_line_panel")
+	panel.visible = true
+	(panel.get_node("Line") as Label).text = "Violet is borrowed shrine craft — block it. Red is older. Step clear."
 
 
 ## The autopilot fights whichever enemy is nearest.
