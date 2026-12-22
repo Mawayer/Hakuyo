@@ -1950,6 +1950,8 @@ func receive_hit(hit: HitInfo) -> StringName:
 	var resists := _resists_interrupt()
 	if not resists:
 		_knock = hit.knock_dir * hit.knockback
+		# his hurt clip bows forward: more against it for a blow from the front, less from behind
+		visual.hit_lean(hit.knock_dir, 44.0 - 14.0 * forward().dot(CombatMath.flat(hit.knock_dir).normalized()))
 	_flash = 1.0
 	Fx.hit_feel(hit)
 	var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0)
@@ -1976,8 +1978,8 @@ func receive_hit(hit: HitInfo) -> StringName:
 		if _blade_trail: _blade_trail.clear()
 		_left_trail.clear()
 		# hurt keeps the combat idle's arms (config/hero_moves/*.cfg clip_hurt); a little more blend
-		# than 0.04 for a hit taken mid-swing (the arm comes back from the cut)
-		visual.play(&"hurt", visual.speed_to_fit(&"hurt", _hurt_time), -1.0, 0.07)
+		# than a clean cut for a hit taken mid-swing (the arm comes back from the cut)
+		visual.play(&"hurt", visual.speed_to_fit(&"hurt", _hurt_time), -1.0, 0.1)
 	return &"hit"
 
 

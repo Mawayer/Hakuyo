@@ -61,3 +61,14 @@ Still visible: his feet slip in the first and last step of a walk, and after the
 ## Not in this pass
 
 The hero's attacks, skills and combat timings (another session), new models, and anything that costs credits.
+
+**3. Hits** (cultist [iso](after/hit_iso.gif), [close](after/hit_close.gif), [death](after/death_close.gif); hero [iso](after/hero_hurt_iso.gif), [close](after/hero_hurt_close.gif); before: [iso](before/hit_iso.gif), [close](before/hit_close.gif), [death](before/death_close.gif), [hero iso](before/hero_hurt_iso.gif), [hero close](before/hero_hurt_close.gif)).
+
+| | Before | After |
+|---|---|---|
+| Hit flash | a blank white shape | lit up from the edges in, folds and pose stay readable |
+| Reaction | the same small bow from every side, toward a frontal blow | the body bends away from the blow, then swings back |
+| Largest turn of a bone in one tick: cultist hit / death / hero hit | 21 / 31 / 29 degrees | 20 / 11 / 21 degrees |
+
+Every blow shows on the body, also one that doesn't stagger, except during the strike itself, so the hand still goes where it was measured.
+Still visible: the hero's flash is close to white in the normal camera, because his hair and coat are light.

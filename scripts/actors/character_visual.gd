@@ -214,6 +214,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_apply_pose_blend(delta)
 	_apply_travel_twist()
+	_apply_hit_lean(delta)
 	if _idle_mix != _idle_mix_target:
 		_idle_mix = move_toward(_idle_mix, _idle_mix_target, delta / maxf(idle_fade_time, 0.01))
 		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
@@ -248,7 +249,7 @@ func _wake_tree() -> void:
 func _sync_tree_active() -> void:
 	if tree == null:
 		return
-	var frozen := _in_loco and _loco_speed == 0.0 and _xf_dur <= 0.0 and _idle_mix == _idle_mix_target and not _tree_dirty
+	var frozen := _in_loco and _loco_speed == 0.0 and _xf_dur <= 0.0 and _idle_mix == _idle_mix_target and not _tree_dirty and _lean_time <= 0.0
 	if frozen:
 		if tree.active:
 			tree.active = false
@@ -256,7 +257,7 @@ func _sync_tree_active() -> void:
 	elif _tree_sleeping:
 		_tree_sleeping = false
 		tree.active = true
-	var need_phys := turns_hips or _tree_dirty or (not _in_loco) or _xf_dur > 0.0 or _idle_mix != _idle_mix_target
+	var need_phys := turns_hips or _lean_time > 0.0 or _tree_dirty or (not _in_loco) or _xf_dur > 0.0 or _idle_mix != _idle_mix_target
 	if is_physics_processing() != need_phys:
 		set_physics_process(need_phys)
 
@@ -434,13 +435,80 @@ func _apply_travel_twist() -> void:
 
 ## Turns a bone (and what hangs on it) about the world's up axis.
 func _turn_bone_yaw(b: int, yaw: float) -> void:
-	var up := (skeleton.global_basis.inverse() * Vector3.UP).normalized()
+	_turn_bone(b, _axis_at(b, (skeleton.global_basis.inverse() * Vector3.UP).normalized()), yaw)
+
+
+## An axis of the skeleton's space, as the bone's parent sees it.
+func _axis_at(b: int, axis: Vector3) -> Vector3:
 	var parent := skeleton.get_bone_parent(b)
-	if parent >= 0:
-		up = (skeleton.get_bone_global_pose(parent).basis.inverse() * up).normalized()
+	return axis if parent < 0 else (skeleton.get_bone_global_pose(parent).basis.inverse() * axis).normalized()
+
+
+func _turn_bone(b: int, axis: Vector3, angle: float) -> void:
 	var r := skeleton.get_bone_pose_rotation(b)
-	_untwisted[b] = r
-	skeleton.set_bone_pose_rotation(b, Quaternion(up, yaw) * r)
+	if not _untwisted.has(b):
+		_untwisted[b] = r
+	skeleton.set_bone_pose_rotation(b, Quaternion(axis, angle) * r)
+
+
+## A blow bends the body away from where it came from, on top of whatever clip plays: at once by a
+## part of `deg` (the frame that hit stop holds), then all of it, then back with a small overswing.
+## The feet stay. The head follows a moment later and keeps a little more upright than the chest.
+const LEAN := {"Spine02": 0.55, "Spine01": 0.3, "Spine": 0.15}
+const LEAN_START := 0.35  ## share of the lean shown on the tick of the hit
+const LEAN_PEAK := 0.065  ## seconds until the full lean
+const LEAN_HEAD_LAG := 0.05  ## seconds the head trails the chest
+var _lean_axis := Vector3.ZERO
+var _lean := 0.0  ## radians at the peak
+var _lean_t := 0.0
+var _lean_time := 0.0  ## length of the running lean, 0 = none
+var _lean_bones := {}
+var _lean_head := -1
+
+
+func hit_lean(dir: Vector3, deg: float, time := 0.55) -> void:
+	dir.y = 0.0
+	if skeleton == null or dir.length_squared() < 0.0001:
+		return
+	if _lean_bones.is_empty():
+		for bone: String in LEAN:
+			_lean_bones[skeleton.find_bone(bone)] = float(LEAN[bone])
+		_lean_bones.erase(-1)
+		_lean_head = skeleton.find_bone("Head")
+	_lean_axis = Vector3.UP.cross(dir.normalized())
+	_lean = deg_to_rad(deg)
+	_lean_t = 0.0
+	_lean_time = time
+	_wake_tree()
+
+
+func _lean_at(t: float) -> float:
+	if t < 0.0:
+		return 0.0
+	if t < LEAN_PEAK:
+		return _lean * lerpf(LEAN_START, 1.0, t / LEAN_PEAK)
+	var v := clampf((t - LEAN_PEAK) / maxf(_lean_time - LEAN_PEAK, 0.01), 0.0, 1.0)
+	return _lean * cos(v * PI * 1.1) * (1.0 - v)
+
+
+func _apply_hit_lean(delta: float) -> void:
+	if _lean_time <= 0.0:
+		return
+	var angle := _lean_at(_lean_t)
+	# All turns share one axis, so a turned parent sees it just as before: read every bone's axis
+	# first, then turn them. Reading after each turn would recompute the skeleton every time.
+	var axis := (skeleton.global_basis.inverse() * _lean_axis).normalized()
+	var axes := {}
+	for b: int in _lean_bones:
+		axes[b] = _axis_at(b, axis)
+	var head_axis := _axis_at(_lean_head, axis) if _lean_head >= 0 else axis
+	for b: int in _lean_bones:
+		_turn_bone(b, axes[b], angle * float(_lean_bones[b]))
+	if _lean_head >= 0:
+		_turn_bone(_lean_head, head_axis, (_lean_at(_lean_t - LEAN_HEAD_LAG) - angle) * 0.35 - angle * 0.35)
+	_lean_t += delta
+	if _lean_t >= _lean_time:
+		_lean_time = 0.0
 
 
 ## Runs after the AnimationTree has posed the skeleton for this tick: mixes the snapshot

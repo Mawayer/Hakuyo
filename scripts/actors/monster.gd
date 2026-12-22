@@ -122,6 +122,10 @@ var _look_t := 0.0  # seconds left in this look or this wait
 var _first_look := true
 var _idle_look_len := -1.0
 var _has_stance := false  # a combat stance of its own (assets.cfg combat_idle), which keeps moving
+const LEAN_LIGHT := 34.0  ## degrees his body bends away from a blow
+const LEAN_HEAVY := 42.0  ## from a finisher or a skill
+const LEAN_BOW := 24.0  ## his hurt clip bows forward: more for a blow from the front, less from behind
+const LEAN_LAST := 18.0  ## from the last blow
 static var _glow_mesh: QuadMesh
 static var _glow_mat: ShaderMaterial
 var _hand_glow: MeshInstance3D  # null for a body without striking-hand bones
@@ -543,9 +547,9 @@ func _on_enter(s: State) -> void:
 			_prev_hand = []
 			debug_sweep.resize(0)
 		State.HURT:
-			visual.play(&"hurt", visual.speed_to_fit(&"hurt", maxf(_stagger_time, 0.15)), -1.0, 0.04)
+			visual.play(&"hurt", visual.speed_to_fit(&"hurt", maxf(_stagger_time, 0.15)), -1.0, 0.09)
 		State.DEAD:
-			visual.play(&"death", 1.4, -1.0, 0.05)
+			visual.play(&"death", 1.4, -1.0, 0.12)
 			Sfx.play(&"monster_death")
 
 
@@ -916,6 +920,7 @@ func take_hit(hit: HitInfo) -> void:
 	damaged.emit(hit)
 	_flash = 1.0
 	_knock = hit.knock_dir * hit.knockback
+	_lean_from(hit)
 	if hp <= 0.0:
 		hit.killed = true
 		_die()
@@ -934,6 +939,25 @@ func take_hit(hit: HitInfo) -> void:
 		_set_state(State.HURT)
 	elif state == State.IDLE:
 		_set_state(State.NOTICE)
+
+
+## Every blow shows on the body, also one that doesn't stagger. Not during the strike itself: the
+## hand's path is what hits.
+func _lean_from(hit: HitInfo) -> void:
+	if state == State.ATTACK and hp > 0.0:
+		return
+	if hp <= 0.0:
+		visual.hit_lean(hit.knock_dir, LEAN_LAST, 0.3)  # the death clip itself falls back
+		return
+	var deg := LEAN_HEAVY if hit.is_finisher or hit.is_skill() else LEAN_LIGHT
+	deg -= LEAN_BOW * forward().dot(CombatMath.flat(hit.knock_dir).normalized())
+	if state == State.WINDUP:
+		# straight again before the strike starts, so the hand goes where it was measured
+		var left := Game.tuning.monster_windup - state_time
+		if left > 0.12:
+			visual.hit_lean(hit.knock_dir, deg * 0.5, minf(0.55, left - 0.02))
+		return
+	visual.hit_lean(hit.knock_dir, deg)
 
 
 func _die() -> void:
