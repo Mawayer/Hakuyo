@@ -36,6 +36,15 @@ const HERO_ROWS := [
 	["roar_radius", "Guardian's Roar radius", 2.0, 10.0, 0.25, 1.0, "%.2f m"],
 	["roar_power", "Guardian's Roar damage", 0.2, 4.0, 0.1, 1.0, "%.2f ×"],
 	["roar_taunt", "Guardian's Roar taunt", 1.0, 12.0, 0.5, 1.0, "%.1f s"],
+	["leap_cd", "Leaping Slash CD", 1.0, 20.0, 0.5, 1.0, "%.1f s"],
+	["leap_range", "Leaping Slash distance", 0.5, 5.0, 0.1, 1.0, "%.1f m"],
+	["leap_iframes", "Leaping Slash i-frames", 0.0, 0.9, 0.05, 1.0, "%.2f s"],
+	["leap_radius", "Leaping Slash radius", 0.5, 3.0, 0.05, 1.0, "%.2f m"],
+	["leap_damage", "Leaping Slash damage", 1.0, 80.0, 1.0, 1.0, "%.0f"],
+	["bash_window", "Shield Bash window after a block", 0.2, 2.0, 0.05, 1.0, "%.2f s"],
+	["bash_cd", "Shield Bash CD", 0.0, 12.0, 0.5, 1.0, "%.1f s"],
+	["bash_damage", "Shield Bash: shield damage", 1.0, 60.0, 1.0, 1.0, "%.0f"],
+	["bash_pike_damage", "Shield Bash: pike damage", 1.0, 60.0, 1.0, 1.0, "%.0f"],
 	["fist_reach", "Fist extra reach", 0, 0.6, 0.05, 1.0, "%.2f m"],
 	["cross_combo_cd", "Crystal Flurry CD after combo", 0.1, 1.0, 0.05, 1.0, "%.2f ×"],
 	["cross_slow", "Crystal Flurry speed, no combo", 0.3, 1.0, 0.05, 1.0, "%.2f ×"],
@@ -197,6 +206,8 @@ func _state_name() -> String:
 		Hero.State.CROSS: return "Crystal Flurry"
 		Hero.State.RUSH: return "Breakthrough" if guardian else "Passing Cut"
 		Hero.State.ROAR: return "Guardian's Roar"
+		Hero.State.LEAP: return "Leaping Slash"
+		Hero.State.BASH: return "Shield Bash"
 	return ""
 
 
@@ -223,11 +234,11 @@ func _hero_text() -> String:
 	lines.append("Swing %s s | crit %.0f%% x%.2f | move %.1f m/s" % [" / ".join(swing), hero.crit_rate * 100.0,
 			hero.crit_damage, hero.move_speed()])
 	if hero.role == Hero.Role.SWORDSMAN:
-		lines.append("Dash %d/%d | Crystal Flurry %.1fs | Passing Cut %.1fs | Blade Spiral %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.reserve.mp])
+		lines.append("Dash %d/%d | Crystal Flurry %.1fs | Passing Cut %.1fs | Blade Spiral %.1fs | Leaping Slash %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.leap_cd, hero.reserve.mp])
 	elif hero.role == Hero.Role.FISTS:
 		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:
-		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs | Guardian's Roar CD %.1fs" % [hero.counter_cd, " (fast entry)" if hero.combo_q_ready() else "", hero.rush_cd, hero.r_cd])
+		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs | Guardian's Roar CD %.1fs | Shield Bash CD %.1fs" % [hero.counter_cd, " (fast entry)" if hero.combo_q_ready() else "", hero.rush_cd, hero.r_cd, hero.bash_cd])
 	lines.append("Taken: " + hit_text(hero.last_hit_taken))
 	lines.append("Dealt: " + hit_text(hero.last_hit_dealt))
 	return "\n".join(lines)

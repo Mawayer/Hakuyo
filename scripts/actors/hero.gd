@@ -4,8 +4,8 @@ extends CharacterBody3D
 ## actor's -Z is "forward". The Visual child holds the model (CharacterVisual).
 ##
 ## Three classes (1 / 2 / 3): the Wanderer's fists and roll; the Guardian's pike, shield
-## block, Step Back, Shieldquake and Breakthrough; the Duelist's twin blades, dashes,
-## Crystal Flurry, Passing Cut and Blade Spiral. Feel values come from Game.tuning and flow;
+## block, Step Back, Shieldquake, Breakthrough and Shield Bash; the Duelist's twin blades, dashes,
+## Crystal Flurry, Passing Cut, Blade Spiral and Leaping Slash. Feel values come from Game.tuning and flow;
 ## attack timing comes from the clip entries in assets.cfg (start / impact / end) and CLASS_CLIPS.
 ##
 ## Guard meter: a blocked hit comes off the meter, not HP. It refills a while after the
@@ -26,8 +26,8 @@ signal died
 signal weapon_awakened_changed(awakened: bool)
 signal status_changed
 
-enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER, CROSS, RUSH, ROAR }
-const SKILL_STATES := [State.CRESCENT, State.COUNTER, State.CROSS, State.RUSH, State.ROAR]
+enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER, CROSS, RUSH, ROAR, LEAP, BASH }
+const SKILL_STATES := [State.CRESCENT, State.COUNTER, State.CROSS, State.RUSH, State.ROAR, State.LEAP, State.BASH]
 
 const RADIUS := 0.3
 const CHEST_HEIGHT := 0.55
@@ -83,6 +83,15 @@ const FLOW_DEFAULTS := {
 	"roar_radius": 6.0,
 	"roar_power": 1.2,
 	"roar_taunt": 6.0,
+	"leap_cd": 10.0,
+	"leap_range": 2.8,
+	"leap_iframes": 0.65,
+	"leap_radius": 1.7,
+	"leap_damage": 30.0,
+	"bash_window": 0.8,
+	"bash_cd": 3.0,
+	"bash_damage": 12.0,
+	"bash_pike_damage": 20.0,
 	"fist_reach": 0.15,
 	"cross_combo_cd": 0.50,
 	"cross_slow": 0.60,
@@ -393,6 +402,9 @@ func _physics_process(delta: float) -> void:
 	counter_cd = maxf(counter_cd - delta, 0.0)
 	rush_cd = maxf(0.0,rush_cd-delta)
 	r_cd = maxf(0.0,r_cd-delta)
+	leap_cd = maxf(0.0, leap_cd - delta)
+	bash_cd = maxf(0.0, bash_cd - delta)
+	_bash_window = maxf(0.0, _bash_window - delta)
 	reserve.mp = minf(MP_MAX, reserve.mp + delta * 2.0)
 	crescent_cd = maxf(0.0, crescent_cd - delta)
 	_combo_rest = maxf(_combo_rest - delta, 0.0)
@@ -435,6 +447,10 @@ func _physics_process(delta: float) -> void:
 			extra = _skill_tick(delta)
 		State.ROAR:
 			_tick_roar(delta)
+		State.LEAP:
+			extra = _tick_leap(delta)
+		State.BASH:
+			extra = _tick_bash(delta)
 		State.GUARD_BREAK:
 			_tick_guard_break(delta)
 		State.DEAD:
@@ -447,7 +463,7 @@ func _physics_process(delta: float) -> void:
 	# don't feel the hero (layer 2), so a roll never shoves a monster. A roll that ends
 	# inside one stays a "ghost" and eases only the hero out, then collides again.
 	var sep := _ghost_separation()
-	var ghost := state == State.DASH or sep != Vector3.ZERO
+	var ghost := passes_through() or sep != Vector3.ZERO
 	set_collision_mask_value(3, not ghost)
 	set_collision_layer_value(2, solid_body and not ghost)
 	velocity = _move_vel + _knock + extra + sep
@@ -523,9 +539,20 @@ func is_invulnerable() -> bool:
 	return _evading()
 
 
-## A roll covers its whole length, recovery included, and so does the Guardian's backstep.
+## A roll covers its whole length, recovery included, and so does the Guardian's backstep. The
+## Duelist's leap covers the flight and the moment after the landing (flow.leap_iframes).
 func _evading() -> bool:
-	return state == State.DASH
+	return state == State.DASH or (state == State.LEAP and state_time < float(flow.leap_iframes))
+
+
+## Rolling, stepping back or in the air: monsters and the hero don't block each other.
+func passes_through() -> bool:
+	return state == State.DASH or airborne()
+
+
+## In the Duelist's leap, before the landing.
+func airborne() -> bool:
+	return state == State.LEAP and not _released
 
 
 ## 0 = dash ready, 1 = just used (for the HUD).
@@ -609,9 +636,11 @@ func _poll_inputs(delta: float) -> void:
 	if Input.is_action_just_pressed("counter") and not _mouse_blocked():
 		_buffer = &"counter"
 		_buffer_age = 0.0
-	if role in [Role.SWORDSMAN, Role.LANCER] and Input.is_action_just_pressed("skill_r") and not _mouse_blocked():
-		_buffer = &"skill_r"
-		_buffer_age = 0.0
+	if role in [Role.SWORDSMAN, Role.LANCER]:
+		for action: StringName in [&"skill_r", &"class_skill"]:
+			if Input.is_action_just_pressed(action) and not _mouse_blocked():
+				_buffer = action
+				_buffer_age = 0.0
 	if _block_latched and not Input.is_action_pressed("block"):
 		_block_latched = false
 	if Input.is_action_just_pressed("dash"):
@@ -628,8 +657,8 @@ func _poll_inputs(delta: float) -> void:
 	# attack state (roll, hurt, block, death) lets it age out as before
 	if _buffer == &"attack" and _chain_pending():
 		_buffer_age = 0.0
-	# a class roll can't be cut short: the one buffered press waits for its end
-	if _buffer != &"" and state == State.DASH and role in [Role.FISTS, Role.SWORDSMAN]:
+	# a class roll or a leap can't be cut short: the one buffered press waits for its end
+	if _buffer != &"" and ((state == State.DASH and role in [Role.FISTS, Role.SWORDSMAN]) or airborne()):
 		_buffer_age = 0.0
 	if _buffer_age > Game.tuning.input_buffer_time:
 		_buffer = &""
@@ -669,7 +698,7 @@ func _turn_toward(dir: Vector3, delta: float, speed_mult := 1.0) -> void:
 ## (only the hero moves) out along enemy -> hero; zero when clear. Eases from
 ## GHOST_SEP_MAX m/s with a deep overlap down to GHOST_SEP_MIN as they part.
 func _ghost_separation() -> Vector3:
-	if state == State.DASH:
+	if passes_through():
 		_ghosting = true
 		return Vector3.ZERO
 	if not _ghosting:
@@ -736,8 +765,13 @@ func _enter_move() -> void:
 	combo_index = 0
 
 
-## Dash has top priority; returns true if a dash started.
+## Dash has top priority; returns true if a dash started. The Duelist's leap is an evade too: it
+## comes out wherever the dash does. Nothing cuts a leap short in the air.
 func _try_dash() -> bool:
+	if airborne():
+		return false
+	if _buffer == &"class_skill" and role == Role.SWORDSMAN:
+		return _try_leap()
 	if _buffer != &"dash" or rolls <= 0:
 		return false
 	_consume()
@@ -758,14 +792,15 @@ func _try_counter() -> bool:
 			if _buffer == &"crescent": return _try_aegis_impact()
 			if _buffer == &"counter": return _start_skill(true)
 			if _buffer == &"skill_r": return _try_roar()
+			if _buffer == &"class_skill": return _try_bash()
 		Role.SWORDSMAN:
 			if _buffer == &"counter": return _start_skill(true)
 	return false
 
 
-## The class Rush skills, Shieldquake and Guardian's Roar can't be staggered or pushed; damage still lands.
+## The class Rush skills, Shieldquake, Guardian's Roar and Shield Bash can't be staggered or pushed; damage still lands.
 func _resists_interrupt() -> bool:
-	return state in [State.RUSH, State.COUNTER, State.ROAR]
+	return state in [State.RUSH, State.COUNTER, State.ROAR, State.BASH]
 
 
 ## Guardian R: Guardian's Roar (clip knight_roar, 1.0 s: plant to F17, breathe in, roar on F30 with
@@ -843,6 +878,231 @@ func _fire_roar() -> void:
 		record_skill_hit(hit)
 		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
+
+
+# ---------------------------------------------------------------- Duelist C: Leaping Slash
+## Frames of twin_leap (60 Hz): off the ground, blades out, both blades down and the feet back on it.
+const LEAP_OFF_FRAME := 7.0
+const LEAP_SLASH_FRAME := 18.0
+const LEAP_LAND_FRAME := 33.0
+const LEAP_CHAIN_FRAME := 44.0
+const LEAP_MOVE_FRAME := 47.0
+const LEAP_END_FRAME := 54.0
+var leap_cd := 0.0
+
+
+## An evade and an attack in one: over the enemies to the landing spot, untouchable for
+## flow.leap_iframes, then one hit around the landing.
+func _try_leap() -> bool:
+	if leap_cd > 0.0 or not is_sword():
+		return false
+	_special.interrupt(state, _released)
+	_finish_pause()
+	_q_window = 0.0
+	_resume_left = 0.0
+	_consume()
+	enter_combat()
+	leap_cd = float(flow.leap_cd)
+	_begin_cast(State.LEAP)
+	_released = false
+	_knock = Vector3.ZERO
+	_dash_dir = _cast_direction  # which way it eases out of an enemy it lands on
+	set_collision_mask_value(3, false)
+	_blade_trail.clear()
+	_left_trail.clear()
+	visual.play(&"twin_leap", 1.0, get_physics_process_delta_time(), 0.04)
+	Sfx.play(&"dash")
+	return true
+
+
+func _tick_leap(delta: float) -> Vector3:
+	var frame := state_time * 60.0 + 0.0001
+	var step := Vector3.ZERO
+	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1550.0) * delta)
+	if not _released:
+		var span := LEAP_LAND_FRAME - LEAP_OFF_FRAME
+		var u := clampf((frame - LEAP_OFF_FRAME) / span, 0.0, 1.0)
+		var was := clampf((frame - delta * 60.0 - LEAP_OFF_FRAME) / span, 0.0, 1.0)
+		if u > was:
+			var advance := maxf(_leap_goal() - _travelled, 0.0) * (u - was) / (1.0 - was)
+			var wall := move_and_collide(_cast_direction * advance, true) if advance > 0.0 else null
+			if wall:
+				advance = minf(advance, maxf(0.0, wall.get_travel().dot(_cast_direction) - 0.005))
+			_travelled += advance
+			step = _cast_direction * advance / maxf(delta, 0.00001)
+		if frame >= LEAP_LAND_FRAME:
+			_released = true
+			_leap_strike()
+	if frame >= LEAP_SLASH_FRAME and frame - delta * 60.0 < LEAP_SLASH_FRAME:
+		_special.start_leap()
+	if frame >= LEAP_SLASH_FRAME and frame <= LEAP_LAND_FRAME + 2.0:
+		_draw_twin_trails(true, true)
+	if frame >= LEAP_CHAIN_FRAME and _try_attack():
+		return step
+	if frame >= LEAP_END_FRAME or (frame >= LEAP_MOVE_FRAME and move_input != Vector3.ZERO):
+		_enter_move()
+	return step
+
+
+## How far (m) this leap goes: flow.leap_range, or beside whoever stands on that spot: in front of
+## them, or past them when they are too close to land in front of.
+func _leap_goal() -> float:
+	var goal := float(flow.leap_range)
+	for turn in 4:  # moving off one enemy can put it on the next
+		var clear := true
+		for e: Node in _enemies():
+			var m := e as Monster
+			if m == null or m.state == Monster.State.DEAD:
+				continue
+			var d := CombatMath.flat(m.global_position - global_position)
+			var along := d.dot(_cast_direction) + _travelled
+			var stop := RADIUS + m.hit_radius() + LUNGE_STOP_GAP
+			var side_sq := d.length_squared() - pow(along - _travelled, 2.0)
+			if side_sq >= stop * stop:
+				continue
+			var half := sqrt(stop * stop - side_sq)
+			if absf(goal - along) >= half - 0.001:
+				continue
+			goal = along - half if along - half >= maxf(_travelled, LEAP_MIN) else along + half
+			clear = false
+		if clear:
+			break
+	return goal
+
+
+const LEAP_MIN := 0.5
+
+
+func _leap_strike() -> void:
+	var radius := float(flow.leap_radius)
+	_special.land(global_position, radius, true)
+	Sfx.play(&"swing_heavy")
+	Fx.shake(0.22)
+	for e: Monster in _enemies():
+		if not e.can_be_hit() or _covered(e):
+			continue
+		var d := CombatMath.flat(e.global_position - global_position)
+		if d.length() > radius + e.hit_radius():
+			continue
+		var hit := _skill_hit(e, float(flow.leap_damage), d.normalized() if d.length() > 0.001 else _cast_direction, 0.4)
+		hit.is_finisher = true
+		hit.knockback = 3.0
+		hit.stagger = 0.5
+		hit.hitstop = 0.07
+		hit.shake = 0.34
+		_strike_feel(e, hit)
+
+
+## Lands a skill's area hit: damage, numbers, sparks, one hit sound and one hit-stop per strike.
+func _strike_feel(e: Monster, hit: HitInfo) -> void:
+	e.take_hit(hit)
+	record_skill_hit(hit)
+	_class_sparks(hit)
+	if _special.draw_effects:
+		_special.burst(hit.contact)
+	if not _felt:
+		_crit_sfx = hit.is_crit or hit.is_finisher
+		Sfx.play(&"hit_crit" if _crit_sfx else &"hit", hit.contact)
+	elif hit.is_crit and not _crit_sfx:
+		_crit_sfx = true
+		Sfx.play(&"hit_crit", hit.contact)
+	_feel_cast(hit)
+
+
+# ---------------------------------------------------------------- Guardian C: Shield Bash
+## Frames of knight_bash (60 Hz): the shield's face and then the pike's point at full reach.
+const BASH_SHIELD_FRAME := 7.0
+const BASH_PIKE_FRAME := 19.0
+const BASH_CHAIN_FRAME := 25.0
+const BASH_MOVE_FRAME := 28.0
+const BASH_END_FRAME := 35.0
+## The steps that go with them: [from frame, to frame, metres]. Both stop at a body.
+const BASH_STEPS := [[2.0, 7.0, 0.7], [13.0, 19.0, 0.3]]
+const BASH_REACH := 0.65
+const BASH_ARC := 100.0
+var bash_cd := 0.0
+## Seconds left to answer the last blocked hit, and who threw it.
+var _bash_window := 0.0
+var _bash_target: Node3D
+
+
+func bash_ready() -> bool:
+	return role == Role.LANCER and _bash_window > 0.0 and bash_cd <= 0.0 and has_shield_equipped()
+
+
+## The counter: only within flow.bash_window of a hit stopped by the shield. It goes at whoever
+## was blocked when they are roughly ahead, else where the skill aims.
+func _try_bash() -> bool:
+	if not bash_ready():
+		return false
+	_finish_pause()
+	_q_window = 0.0
+	_resume_left = 0.0
+	_bash_window = 0.0
+	_consume()
+	enter_combat()
+	bash_cd = float(flow.bash_cd)
+	_begin_cast(State.BASH)
+	_skill_stage = 0
+	_knock = Vector3.ZERO
+	if is_instance_valid(_bash_target) and _bash_target is Monster and (_bash_target as Monster).can_be_hit():
+		var to := CombatMath.flat(_bash_target.global_position - global_position)
+		if to.length() > 0.01 and to.length() < 3.0 and to.angle_to(_cast_direction) <= deg_to_rad(60.0):
+			_cast_direction = to.normalized()
+	visual.play(&"knight_bash", 1.0, get_physics_process_delta_time(), 0.03)
+	Sfx.play(&"swing")
+	return true
+
+
+func _tick_bash(delta: float) -> Vector3:
+	var frame := state_time * 60.0 + 0.0001
+	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1550.0) * delta)
+	var step := Vector3.ZERO
+	for s: Array in BASH_STEPS:
+		if frame > float(s[0]) and frame - delta * 60.0 < float(s[1]):
+			var speed := float(s[2]) / ((float(s[1]) - float(s[0])) / 60.0)
+			step = _cast_direction * _safe_stride(_cast_direction, speed * delta, delta) / maxf(delta, 0.00001)
+	if _skill_stage == 0 and frame >= BASH_SHIELD_FRAME:
+		_skill_stage = 1
+		_bash_strike(false)
+	elif _skill_stage == 1 and frame >= BASH_PIKE_FRAME:
+		_skill_stage = 2
+		_bash_strike(true)
+	if frame >= BASH_CHAIN_FRAME and (_try_block() or _try_attack()):
+		return step
+	if frame >= BASH_END_FRAME or (frame >= BASH_MOVE_FRAME and move_input != Vector3.ZERO):
+		_enter_move()
+	return step
+
+
+## The shield stuns and pushes nobody, so the pike still finds them; the pike pushes.
+func _bash_strike(pike: bool) -> void:
+	_felt = false
+	_stopped = false
+	_crit_sfx = false
+	if pike:
+		_pike_streak(_cast_direction)
+		Sfx.play(&"swing_heavy")
+	else:
+		Sfx.play(&"block", global_position)
+		_special.start_bash(_cast_direction)
+	var reach := LANCER_REACH if pike else BASH_REACH
+	var arc := float(flow.lancer_arc) if pike else BASH_ARC
+	for e: Monster in _enemies():
+		if not e.can_be_hit() or _covered(e):
+			continue
+		if not CombatMath.in_arc(global_position, _cast_direction, e.global_position, e.hit_radius(), reach, arc):
+			continue
+		var out := CombatMath.flat(e.global_position - global_position).normalized()
+		var hit := _skill_hit(e, float(flow.bash_pike_damage if pike else flow.bash_damage), out, 0.5)
+		if not pike:
+			hit.kind = &"counter"  # a full stun, as Shieldquake's
+		hit.is_finisher = pike
+		hit.knockback = 3.2 if pike else 0.0
+		hit.stagger = 0.44 if pike else 0.6
+		hit.hitstop = 0.055 if pike else 0.05
+		hit.shake = 0.28 if pike else 0.24
+		_strike_feel(e, hit)
 
 
 # Keep the landing envelope clear even if an enemy enters it after takeoff.
@@ -1384,6 +1644,7 @@ func _break_guard(from_dir: Vector3) -> void:
 	guard_meter = 0.0
 	guard_broken = true
 	_resume_left = 0.0
+	_bash_window = 0.0
 	state = State.GUARD_BREAK
 	state_time = 0.0
 	combo_index = 0
@@ -1709,6 +1970,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 	# hurt, which could be rolled out of early
 	if state != State.GUARD_BREAK and not resists:
 		_hurt_time = maxf(t.hero_hurt_duration, hit.stagger)
+		_bash_window = 0.0
 		_resume_left = 0.0
 		state = State.HURT
 		state_time = 0.0
@@ -1729,6 +1991,8 @@ func _block_hit(hit: HitInfo, from_dir: Vector3) -> void:
 	if not god_mode:
 		guard_meter = maxf(guard_meter - hit.guard_damage, 0.0)
 	_guard_rest = 0.0
+	_bash_window = float(flow.bash_window)
+	_bash_target = hit.attacker
 	_knock = -from_dir * t.block_knockback
 	Fx.shake(0.15)
 	var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
@@ -1993,6 +2257,10 @@ func switch_class(next: int) -> void:
 	rolls = max_rolls()
 	_roll_t = 0.0
 	r_cd = 0.0
+	leap_cd = 0.0
+	bash_cd = 0.0
+	_bash_window = 0.0
+	_bash_target = null
 	_block_latched = Input.is_action_pressed("block")
 	_combo_timer = 0.0
 	burn_time = 0.0
@@ -2064,7 +2332,7 @@ func _class_clips() -> void:
 		visual.override_clip(n,n,{"start":0.0,"impact":t[0]/60.0,"chain":t[1]/60.0,"move_cancel":t[2]/60.0,
 			"end":t[3]/60.0,"hit_start":(t[0]-2.0)/60.0,"hit_end":(t[0]+3.0)/60.0,
 			"reach":0.78 if n.begins_with("twin") else LANCER_REACH,"arc_deg":128.0 if n.begins_with("twin") else 55.0})
-	for n in ["twin_cross","twin_rush","knight_step","knight_rush","knight_aegis","knight_roar","twin_impact","knight_impact"]:
+	for n in ["twin_cross","twin_rush","knight_step","knight_rush","knight_aegis","knight_roar","twin_impact","knight_impact","twin_leap","knight_bash"]:
 		visual.override_clip(n,n)
 	visual.override_clip(&"spin","twin_spin" if twin else "spin_sweep", {"end": 68.0/60.0} if twin else {})
 	var dash_table: Dictionary = AssetConfig.get_value("hero", "dash_clips", {})

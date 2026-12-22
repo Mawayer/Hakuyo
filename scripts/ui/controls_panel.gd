@@ -39,9 +39,11 @@ static func groups() -> Array:
 			["Guardian  Q", "Shieldquake: jump slam, fast entry after Thrust 3 or E"],
 			["Guardian  E", "Breakthrough: charge, then 3 thrusts on the enemy"],
 			["Guardian  R", "Guardian's Roar: 6 m AoE + 6 s taunt (8 s CD, 4 s right after E or a full combo)"],
+			["Guardian  C", "Shield Bash: shield hit, then pike hit; only within %.1f s of a block (%.0f s CD)" % [Hero.FLOW_DEFAULTS.bash_window, Hero.FLOW_DEFAULTS.bash_cd]],
 			["Duelist", "Twin Blades"],
 			["Duelist  Space", "Dash: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
-			["Duelist  Q / E / R", "Crystal Flurry (fast right after Hit 3 or E, slow otherwise; half CD after combo) / Passing Cut / Blade Spiral (MP)"]]
+			["Duelist  Q / E / R", "Crystal Flurry (fast right after Hit 3 or E, slow otherwise; half CD after combo) / Passing Cut / Blade Spiral (MP)"],
+			["Duelist  C", "Leaping Slash: jump over enemies, hit around the landing; %.2f s untouchable (%.0f s CD)" % [Hero.FLOW_DEFAULTS.leap_iframes, Hero.FLOW_DEFAULTS.leap_cd]]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],

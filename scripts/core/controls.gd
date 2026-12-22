@@ -12,6 +12,7 @@ const KEYS := {
 	"crescent": [KEY_Q],
 	"counter": [KEY_E],
 	"skill_r": [KEY_R],  # Swordsman Spin Sweep (class arena only)
+	"class_skill": [KEY_C],  # Duelist Leaping Slash, Guardian Shield Bash
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 	"camera_toggle": [KEY_V],  # isometric / over the shoulder
