@@ -42,7 +42,9 @@ static func groups() -> Array:
 			["Guardian  C", "Shield Bash: shield hit, then pike hit; only within %.1f s of a block (%.0f s CD)" % [Hero.FLOW_DEFAULTS.bash_window, Hero.FLOW_DEFAULTS.bash_cd]],
 			["Duelist", "Twin Blades"],
 			["Duelist  Space", "Dash: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
-			["Duelist  Q / E / R", "Crystal Flurry (fast right after Hit 3 or E, slow otherwise; half CD after combo) / Passing Cut / Blade Spiral (MP)"],
+			["Duelist  Q", "Crystal Flurry: fast right after Hit 3 or E, slow otherwise; half CD after a combo"],
+			["Duelist  E", "Passing Cut"],
+			["Duelist  R", "Blade Spiral (MP)"],
 			["Duelist  C", "Leaping Slash: jump over enemies, hit around the landing; %.2f s untouchable (%.0f s CD)" % [Hero.FLOW_DEFAULTS.leap_iframes, Hero.FLOW_DEFAULTS.leap_cd]]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
@@ -79,9 +81,11 @@ func _build() -> void:
 	cols.add_theme_constant_override("separation", 28)
 	outer.add_child(cols)
 	for g: Array in groups():
-		var col := VBoxContainer.new()
+		# GAME goes under MOVEMENT: four columns side by side are wider than the screen
+		var col: VBoxContainer = cols.get_child(0) if g[0] == "GAME" else VBoxContainer.new()
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_theme_constant_override("separation", 3)
+		if g[0] == "GAME": col.add_child(_label("", 6, Color.WHITE))
 		col.add_child(_label(g[0], 15, Color(1, 0.85, 0.55)))
 		for row: Array in g[1]:
 			var h := HBoxContainer.new()
@@ -91,7 +95,7 @@ func _build() -> void:
 			h.add_child(k)
 			h.add_child(_label(row[1], 14, Color(0.93, 0.93, 1.0)))
 			col.add_child(h)
-		cols.add_child(col)
+		if col.get_parent() == null: cols.add_child(col)
 
 
 func _label(text: String, size: int, col: Color) -> Label:

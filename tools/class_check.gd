@@ -1406,6 +1406,9 @@ func _panel_checks() -> void:
 			"H controls panel shows Guardian's Roar and Shiori (N)")
 	_assert(keys.count("Guardian  C") + keys.count("Duelist  C") == 2 or (h_text.contains("Leaping Slash") and h_text.contains("Shield Bash")),
 			"H controls panel shows both C attacks")
+	var help: Node = get_tree().get_first_node_in_group("controls_panel")
+	var need: Vector2 = help._panel.get_combined_minimum_size()
+	_assert(need.x <= 1900.0 and need.y <= 900.0, "H controls panel fits a 16:9 screen " + str(need))
 	var bound := []
 	for action: StringName in InputMap.get_actions():
 		if String(action).begins_with("ui_"): continue
