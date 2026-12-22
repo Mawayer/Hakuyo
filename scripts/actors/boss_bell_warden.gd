@@ -613,7 +613,7 @@ func _tick_attack(delta: float) -> Vector3:
 				Fx.slash(global_position + Vector3(0, float(cfg.boss.get("chest_height", 1.2)), 0),
 						_attack_dir, float(m.get("reach", 2.0)), float(m.get("arc_deg", 135.0)),
 						0.45, Fx.COLOR_VIOLET, 0.24, false, 0.45)
-				Sfx.play(&"monster_swipe", global_position)
+				Sfx.play(&"boss_claw_sweep", global_position)
 			if not _hit_done and state_time <= _move_active + 0.0001:
 				_check_sector_hit(m, float(m.get("reach", 2.0)), float(m.get("arc_deg", 135.0)), false)
 
@@ -627,7 +627,7 @@ func _tick_attack(delta: float) -> Vector3:
 				Fx.slash(global_position + Vector3(0, float(cfg.boss.get("chest_height", 1.2)), 0),
 						_attack_dir, float(m.get("reach", 2.1)), float(m.get("arc_deg", 150.0)),
 						0.45, Fx.COLOR_VIOLET, 0.22, false, 0.45)
-				Sfx.play(&"monster_swipe", global_position)
+				Sfx.play(&"boss_claw_sweep", global_position)
 			if _sub_stage == 1:
 				if not _hit_done and state_time <= hit1_end + 0.0001:
 					_check_sector_hit(m, float(m.get("reach", 2.1)), float(m.get("arc_deg", 150.0)), false)
@@ -645,7 +645,7 @@ func _tick_attack(delta: float) -> Vector3:
 					Fx.slash(global_position + Vector3(0, float(cfg.boss.get("chest_height", 1.2)), 0),
 							_attack_dir, float(m.get("hit2_reach", 2.3)), float(m.get("hit2_arc_deg", 190.0)),
 							0.52, Fx.COLOR_VIOLET, 0.26, true, 0.45)
-					Sfx.play(&"swing_heavy", global_position)
+					Sfx.play(&"boss_claw_sweep", global_position, 1.0)
 			elif _sub_stage == 2:
 				if not _hit_done and state_time <= _move_duration + 0.0001:
 					_check_sector_hit(m, float(m.get("hit2_reach", 2.3)), float(m.get("hit2_arc_deg", 190.0)), true)
@@ -657,7 +657,7 @@ func _tick_attack(delta: float) -> Vector3:
 				move_hit_window.emit(current_move, 1)
 				Fx.streak(global_position + Vector3(0, 0.45, 0), _attack_dir,
 						float(m.get("length", 4.2)), 0.55, Fx.COLOR_VIOLET, 0.32)
-				Sfx.play(&"monster_swipe", global_position)
+				Sfx.play(&"boss_claw_sweep", global_position)
 			if not _hit_done and state_time <= _move_active + 0.0001:
 				_check_corridor_hit(m)
 
@@ -670,7 +670,7 @@ func _tick_attack(delta: float) -> Vector3:
 				Fx.ring(global_position, rad * 2.0, Fx.COLOR_RED, 0.45)
 				Fx.sparks(global_position + Vector3(0, 0.25, 0), forward(), Fx.COLOR_RED, 2.0)
 				Fx.shake(0.45)
-				Sfx.play(&"swing_heavy", global_position)
+				Sfx.play(&"boss_bell_slam", global_position, 0.0, 0.03)
 			if not _hit_done and state_time <= _move_active + 0.0001:
 				_check_ring_hit(m, global_position, float(m.get("radius", 3.5)), true)
 
@@ -681,8 +681,7 @@ func _tick_attack(delta: float) -> Vector3:
 				move_hit_window.emit(current_move, 1)
 				var rad := float(m.get("radius", 2.8))
 				Fx.ring(global_position, rad * 2.0, Fx.COLOR_VIOLET, 0.42)
-				Sfx.play(&"block", global_position)
-				Sfx.play(&"monster_swipe", global_position)
+				Sfx.play(&"boss_echoing_toll", global_position, 0.0, 0.02)
 				_arm_west_bell_echo(m)
 			if not _hit_done and state_time <= _move_active + 0.0001:
 				_check_ring_hit(m, global_position, float(m.get("radius", 2.8)), false)
@@ -854,7 +853,7 @@ func _tick_echo(delta: float) -> void:
 			_echo_flash = 1.0
 			move_hit_window.emit(&"echoing_toll", 2)
 			Fx.ring(_echo_pos, _echo_radius * 2.0, Fx.COLOR_VIOLET, 0.42)
-			Sfx.play(&"block", _echo_pos)
+			Sfx.play(&"boss_echo_wave", _echo_pos, 0.0, 0.02)
 		if not _echo_hit_done and _echo_t <= _echo_delay + _echo_active + 0.0001:
 			_check_ring_hit(m, _echo_pos, _echo_radius, false, true)
 		if _echo_t + 0.0001 >= _echo_delay + _echo_active:
@@ -913,7 +912,7 @@ func _enter_phase2() -> void:
 	visual.play(&"bell_toll", 1.0, 0.0, 0.08)
 	Fx.ring(global_position, 8.0, Fx.COLOR_VIOLET, 0.55)
 	Fx.shake(0.45)
-	Sfx.play(&"block", global_position)
+	Sfx.play(&"boss_phase2_toll", global_position, 0.0, 0.02)
 	# Harmless knockback wave (0 damage) + mid-fight weapon awakening (locked decision #1 & #5).
 	var h := _hero_ref()
 	if h and h.state != Hero.State.DEAD:

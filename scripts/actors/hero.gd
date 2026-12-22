@@ -296,7 +296,7 @@ func awaken_weapon(mult := 1.15) -> bool:
 	awakening_damage_mult = maxf(mult, 1.0)
 	Fx.ring(global_position, 2.4, KINTSUGI_GOLD, 0.55)
 	Fx.sparks(global_position + Vector3(0, CHEST_HEIGHT, 0), forward(), KINTSUGI_GOLD, 1.8)
-	Sfx.play(&"hit_crit")
+	Sfx.play(&"weapon_awaken")
 	weapon_awakened_changed.emit(true)
 	return true
 
@@ -842,8 +842,7 @@ func _tick_roar(_delta: float) -> void:
 
 
 func _fire_roar() -> void:
-	Sfx.play(&"swing_heavy", global_position, 0.0, 0.04)
-	Sfx.play(&"block", global_position, -3.0, 0.02)
+	Sfx.play(&"skill_guardians_roar", global_position, 0.0, 0.03, 0.14)  # from its horn blast
 	Fx.shake(0.45)
 	var rad := float(flow.roar_radius)
 	var taunt_dur := float(flow.roar_taunt)
@@ -948,7 +947,7 @@ func _leap_strike(landing: bool) -> void:
 	var radius := float(flow.leap_radius) if landing else LEAP_CUT_REACH
 	if landing:
 		_special.land(global_position, radius, true)
-		Sfx.play(&"swing_heavy")
+		Sfx.play(&"skill_leaping_slash", global_position, 0.0, 0.04, 0.235)  # from its landing
 		Fx.shake(0.22)
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e):
@@ -1081,7 +1080,7 @@ func _bash_strike(pike: bool) -> void:
 			Fx.streak(pike_line[1] - _cast_direction * 0.42, _cast_direction, 0.5, 0.092, Fx.COLOR_GOLD, 0.125)
 		Sfx.play(&"swing_heavy")
 	else:
-		Sfx.play(&"block", global_position)
+		Sfx.play(&"skill_shield_bash", global_position)
 		_special.start_bash(_cast_direction)
 	var reach := LANCER_REACH if pike else BASH_REACH
 	var arc := float(flow.lancer_arc) if pike else BASH_ARC
@@ -1199,11 +1198,12 @@ func _tick_aegis(delta: float) -> Vector3:
 			velocity_step = _cast_direction * advance / maxf(delta, 0.00001)
 			_travelled += advance
 			_travel_left = 0.0 if advance < request - 0.00001 else _travel_left - advance
+	# the file's leap comes 0.075 s before its slam, so it starts that much early
+	if frame >= 26.5 and frame - delta * 60.0 < 26.5:
+		Sfx.play(&"skill_shieldquake", global_position, 0.0, 0.04)
 	if not _released and frame >= 31.0 - 0.0001:
 		_released = true
 		_special.land(global_position, flow.slam_radius)
-		Sfx.play(&"block", global_position)
-		Sfx.play(&"swing_heavy")
 		_radial(true, TAU)
 	var t := frame / 60.0
 	if t >= 0.73 and (_try_block() or _try_attack()):
@@ -1342,7 +1342,7 @@ func _tick_spin(_delta: float) -> void:
 		_released = true
 		reserve.mp = maxf(0.0, reserve.mp - _spin_mp)
 		r_cd = float(flow.spin_combo_cd if _spin_quick else flow.spin_cd)
-		Sfx.play(&"swing_heavy")
+		Sfx.play(&"skill_blade_spiral", global_position, 0.0, 0.04)
 		_special.release(global_position, flow.spin_radius)
 	if _released and state_time < SPIN_TURN_END + SPIN_TURN + 0.055:
 		if _spin_index == 0 and state_time >= SPIN_TURN_END:
@@ -1654,7 +1654,7 @@ func _break_guard(from_dir: Vector3) -> void:
 	Fx.shield_sparks(spark_at, from_dir)
 	Fx.ring(global_position, 1.3, Fx.COLOR_GOLD, 0.35)
 	Fx.shake(0.4)
-	Sfx.play(&"hurt")
+	Sfx.play(&"guard_break")
 
 
 # ================================================================ offence
@@ -2121,6 +2121,7 @@ var _turned_back := false
 func _update_anim() -> void:
 	if state != State.MOVE:
 		_gait_pos = 0.0
+		_stride_half = -1
 		if _tipping:
 			_tipping = false
 			visual.end_lean()
@@ -2150,11 +2151,22 @@ func _update_anim() -> void:
 	_turned_back = back
 	if move_input == Vector3.ZERO:
 		_gait_pos = 0.0
+		_stride_half = -1
 		visual.locomote(0.0, 1.0, STOP_BLEND)
 		return
 	var dt := get_physics_process_delta_time()
 	_gait_pos = clampf(pos, _gait_pos - GAIT_FALL * dt, _gait_pos + (GAIT_RISE if _gait_pos < 1.0 else GAIT_RISE_RUN) * dt)
 	visual.locomote(_gait_pos, minf(loco_rate(sp, _gait_pos), GAIT_RATE_MAX), 0.15)
+	_footsteps(sp)
+
+
+## A step each time the stride passes a footfall.
+func _footsteps(sp: float) -> void:
+	visual.turns_hips = true  # keeps the stride's phase counted
+	var half := visual.stride_half()
+	if _stride_half >= 0 and half != _stride_half and sp > 0.2:
+		Sfx.play(&"footstep", global_position)
+	_stride_half = half
 
 
 func _tip(dir: Vector3, deg: float) -> void:
@@ -2236,6 +2248,7 @@ var rush_cd := 0.0
 var _rush_enemy: Monster
 var _impact_age := -1.0
 var _combat_stride := false
+var _stride_half := -1  # which foot is coming down next; -1 while not walking
 var _skill_stage := 0
 var _travel_left := 0.0
 var _travelled := 0.0
@@ -2407,7 +2420,7 @@ func _backstep() -> void:
 	# through monsters from the first tick (solid terrain still stops it)
 	set_collision_mask_value(3, false)
 	visual.play(&"knight_step", 1.0, get_physics_process_delta_time(), 0.033)
-	Sfx.play(&"dash")
+	Sfx.play(&"step_back")
 	dashed.emit()
 
 
@@ -2457,7 +2470,7 @@ func _start_skill(rush: bool) -> bool:
 		_knock = Vector3.ZERO
 		rush_cd = flow.rush_cd if role == Role.LANCER else flow.twin_rush_cd
 		_travel_left = flow.rush_range
-		Sfx.play(&"dash")
+		Sfx.play(&"skill_breakthrough" if role == Role.LANCER else &"dash")
 		visual.play(&"knight_rush" if role == Role.LANCER else &"twin_rush", 1.0, dt, 0.048)
 	else:
 		crescent_cd = flow.cross_cd
@@ -2644,7 +2657,8 @@ func _rush_thrust(beat: int) -> void:
 ## The Swordsman's Rush ends in two cuts (TWIN_RUSH_HITS) through everyone in front.
 func _rush_slash(beat: int) -> void:
 	var second := beat == TWIN_RUSH_HITS.size() - 1
-	Sfx.play(&"swing_heavy" if second else &"swing", Vector3.ZERO, 0.0 if second else -3.0, 0.04)
+	if beat == 0:  # one sound for both cuts
+		Sfx.play(&"skill_passing_cut", global_position, 0.0, 0.04)
 	Fx.slash(global_position+Vector3.UP*(0.51 if second else 0.34),_cast_direction,1.05,135.0,0.2 if second else 0.14,KINTSUGI_GOLD if weapon_awakened else SILVER,0.16)
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
@@ -2692,9 +2706,9 @@ func _draw_twin_trails(right: bool,left: bool) -> void:
 func _flurry_strike(beat: int) -> void:
 	var fan := beat == FLURRY_FRAMES.size() - 1
 	if fan:
-		Sfx.play(&"swing_heavy")
+		Sfx.play(&"skill_crystal_flurry_fan", global_position)
 	else:
-		Sfx.play(&"swing", Vector3.ZERO, -5.0, 0.12)
+		Sfx.play(&"skill_crystal_flurry_cut", global_position, 0.0, 0.12)
 	var reach := FLURRY_FAN_REACH if fan else FLURRY_RAPID_REACH
 	var arc := FLURRY_FAN_ARC if fan else FLURRY_RAPID_ARC
 	var dmg := FLURRY_FAN_DAMAGE if fan else FLURRY_RAPID_DAMAGE
