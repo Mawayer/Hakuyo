@@ -1101,3 +1101,6 @@ Started pack35-integration (Lior: put Astra pack 35 in): config/hero_moves/{duel
 
 ### [CLOSED] status | 2026-12-22 08:57 | claude/tera-camera | task tera-camera | id 20261222-085743-claude-tera-camera
 Started tera-camera (Lior: build the TERA over-shoulder camera toggle, V): camera_rig.gd, game.gd, controls.gd, combat_tuning.gd, hud/panels, fx.gd, small hooks in hero.gd. pack35 also touches hero.gd; whoever merges second rebases.
+
+### [CLOSED] status | 2026-12-22 08:58 | claude/pack35-integration | task pack35-integration | id 20261222-085809-claude-pack35-integration
+pack35-integration ready for review: https://github.com/Mawayer/Hakuyo/pull/70 (D132 taken). run_autotest PASS 758/758, Low 8 enemies 92-106 draws. Not merged. Godot is free.
