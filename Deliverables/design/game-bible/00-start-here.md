@@ -111,6 +111,4 @@ The code kept older words. Use the left column in anything a player or teammate 
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 
-The skill window on `K` (Lior, Dec 22) isn't in the decision log yet. Until it is, this bible is its record.
-
 The bible describes the game; it doesn't decide anything. If it disagrees with the decision log on anything else, the log wins.

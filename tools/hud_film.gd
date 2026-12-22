@@ -5,7 +5,8 @@ extends Node
 ## Bigger than the screen works too: the window is borderless.
 
 const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain", "bar_prompt",
-		"crowd", "boss", "help", "pause", "death", "stats", "spawner"]
+		"crowd", "boss", "help", "pause", "death", "stats", "spawner",
+		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked"]
 
 var hero: Hero
 var arena: Node
@@ -71,6 +72,8 @@ func _reset() -> void:
 		var panel := get_tree().get_first_node_in_group(group)
 		if panel.visible:
 			panel.toggle()
+	get_tree().get_first_node_in_group("skill_window").close()
+	Game.skill_unlock_overrides.clear()
 	hero.cleanse_burn()
 	hero.reset_weapon_awakening()
 	hud._combo.set_count(0)
@@ -78,9 +81,9 @@ func _reset() -> void:
 
 func _pose(shot: String) -> void:
 	var role := Hero.Role.LANCER
-	if shot == "wanderer":
+	if shot in ["wanderer", "skills_wanderer"]:
 		role = Hero.Role.FISTS
-	elif shot in ["duelist", "duelist_low", "boss"]:
+	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist"]:
 		role = Hero.Role.SWORDSMAN
 	hero.switch_class(role)
 	hero.global_position = Vector3.ZERO
@@ -140,6 +143,10 @@ func _pose(shot: String) -> void:
 		"spawner":
 			get_tree().get_first_node_in_group("monster_spawner").toggle()
 			Game.note_posted.emit("Spawned 3 x Hooded Cultist")
+		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked":
+			if shot == "skills_locked":
+				Game.skill_unlock_overrides = {&"breakthrough": false, &"guardians_roar": false}
+			get_tree().get_first_node_in_group("skill_window").open()
 		"pause":
 			Game.set_paused(true)
 		"death":

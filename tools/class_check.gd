@@ -182,6 +182,7 @@ func _run() -> void:
 	await _breath_checks()
 	_panel_checks()
 	await _binding_checks()
+	await _skill_window_tests()
 	await _hitstop_checks()
 	await _empty_arc_checks()
 	await _late_frame_checks()
@@ -578,11 +579,149 @@ func _hud_frame_tests(h: Hero, hud: Node) -> void:
 	for i in 20:
 		hud._combo.tick(0.05)
 	_assert(not hud._combo.visible, "and the count fades when the combo ends")
-	for layout: Array in [SkillBar.WANDERER, SkillBar.GUARDIAN, SkillBar.DUELIST]:
-		for entry: Array in layout:
-			_assert(entry.is_empty() or entry[0] in HudKit.ICON_ORDER, "every tile has an icon on the sheet " + str(entry))
+	for id: StringName in SkillCatalog.SKILLS:
+		_assert(id in HudKit.ICON_ORDER and InputMap.has_action(SkillCatalog.action(id)), "%s has an icon and a key" % id)
 	h.switch_class(Hero.Role.FISTS)
 	hud._process(0.016)
+
+
+## D154: the skill window lists the class's skills, a locked one can't be cast, keys are live, and
+## Esc closes it without pausing.
+func _skill_window_tests() -> void:
+	var win := get_tree().get_first_node_in_group("skill_window") as SkillWindow
+	var hud := get_tree().get_first_node_in_group("hud")
+	var bars := [[], SkillBar.WANDERER, SkillBar.GUARDIAN, SkillBar.DUELIST]
+	_assert(win != null and not win.visible, "the skill window starts closed")
+	await _press(KEY_K)
+	_assert(win.visible and Game.is_mouse_locked(), "K opens it and it takes the mouse")
+	for row: Array in [[1, 2], [2, 7], [3, 6]]:
+		await _place(row[0] > 1, row[0] == 2, [])
+		win.page.refresh(h)
+		var ids := win.page.rows.map(func(r: Dictionary) -> StringName: return r.id)
+		_assert(ids.size() == row[1] + 1 and ids.back() == &"quickening", "class %d: %d skills and Quickening (%s)" % [row[0], row[1], ids])
+		_assert(bars[row[0]].all(func(id: StringName) -> bool: return id == &"" or id in ids), "class %d: all of the bar is in the window" % row[0])
+		var locked := win.page.rows.filter(func(r: Dictionary) -> bool: return r.locked).map(func(r: Dictionary) -> StringName: return r.id)
+		_assert(locked == ([&"quickening"] if row[0] == 1 else []), "class %d: the arena locks nothing but the bare fists' Quickening (%s)" % [row[0], locked])
+		_assert(Rect2(0, 0, 1920, 1080).encloses(win.page.frame), "class %d: the window fits the screen (%s)" % [row[0], win.page.frame])
+	# numbers are the hero's own
+	await _place(true, false, [])
+	_assert(SkillCatalog.format_meta(&"blade_spiral", h.flow) == ["9 MP  ·  8 s", "4 s after a combo"], "Blade Spiral's cost and cooldowns " + str(SkillCatalog.format_meta(&"blade_spiral", h.flow)))
+	_assert(SkillCatalog.format_meta(&"crystal_flurry", h.flow) == ["8 s", "Fast, 4 s after a combo"], "Crystal Flurry's half cooldown " + str(SkillCatalog.format_meta(&"crystal_flurry", h.flow)))
+	h.flow.twin_rush_cd = 2.5
+	_assert(SkillCatalog.format_meta(&"passing_cut", h.flow)[0] == "2.5 s", "an edited cooldown shows")
+	h.flow.twin_rush_cd = Hero.FLOW_DEFAULTS.twin_rush_cd
+	# rebinding: the row, the close button, and the key that opens it
+	var was := {&"crescent": InputMap.action_get_events(&"crescent"), &"skill_window": InputMap.action_get_events(&"skill_window")}
+	for pair: Array in [[&"crescent", KEY_F], [&"skill_window", KEY_J]]:
+		var key := InputEventKey.new()
+		key.physical_keycode = pair[1]
+		InputMap.action_erase_events(pair[0])
+		InputMap.action_add_event(pair[0], key)
+	win.page.refresh(h)
+	_assert(_window_row(win, &"crystal_flurry").key == "F" and win.page._close_key == "J", "rebound keys show at once")
+	await _press(KEY_K)
+	_assert(win.visible, "the old key does nothing")
+	await _press(KEY_J)
+	_assert(not win.visible and not Game.is_mouse_locked(), "the new key closes it and gives the mouse back")
+	for id: StringName in was:
+		InputMap.action_erase_events(id)
+		for ev: InputEvent in was[id]:
+			InputMap.action_add_event(id, ev)
+	# locked: greyed with its condition, padlocked on the bar, not castable, not prompted
+	for row: Array in [[2, &"breakthrough", KEY_E], [2, &"shieldquake", KEY_Q], [3, &"blade_spiral", KEY_R], [3, &"dash", -1]]:
+		for locked: bool in [true, false]:
+			await _place(true, row[0] == 2, [])
+			h.reserve.mp = Hero.MP_MAX
+			Game.skill_unlock_overrides[row[1]] = not locked
+			var cast := [false]
+			var watch := func() -> void: cast[0] = cast[0] or h.state != Hero.State.MOVE
+			get_tree().physics_frame.connect(watch)
+			if int(row[2]) >= 0: await _press(row[2])
+			else: await _click(MOUSE_BUTTON_RIGHT)
+			get_tree().physics_frame.disconnect(watch)
+			_assert(cast[0] != locked, "%s %s" % [row[1], "locked: its key does nothing" if locked else "unlocked: casts"])
+			win.page.refresh(h)
+			var shown := _window_row(win, row[1])
+			_assert(shown.locked == locked and (shown.note == "Complete Quest 2") == locked, "%s: its row says so (%s)" % [row[1], shown.note])
+			hud._process(0.016)
+			_assert(hud._skill_bar.slot(row[1]).locked == locked, "%s: and its tile" % row[1])
+	# a locked key leaves the press before it alone
+	Game.skill_unlock_overrides = {&"passing_cut": false}
+	await _place(true, false, [])
+	h._combo_rest = 0.3
+	h._buffer = &"attack"
+	h._buffer_age = 0.0
+	await _press(KEY_E)
+	_assert(h._buffer == &"attack" or h.state == Hero.State.ATTACK, "a locked key doesn't lose the hit already pressed")
+	Game.skill_unlock_overrides = {&"shieldquake": false}
+	await _place(true, true, [])
+	h._arm_q_fast_entry()
+	_assert(h.chain_skill() == &"", "no prompt for a skill he hasn't learned")
+	Game.skill_unlock_overrides.clear()
+	_assert(h.chain_skill() == &"shieldquake", "and one once he has")
+	# outside the arena the story decides
+	var arena := get_tree().get_first_node_in_group("combat_arena")
+	arena.remove_from_group("combat_arena")
+	_assert(not Game.is_skill_unlocked(&"thrust", 2) and Game.is_skill_unlocked(&"fist_combo", 1), "a new story: only the bare fists")
+	Game.quests_done = 1
+	_assert(not Game.is_skill_unlocked(&"thrust", 2), "Quest 1 doesn't open the class")
+	Game.quests_done = 2
+	_assert(Game.is_skill_unlocked(&"thrust", 2) and Game.is_skill_unlocked(&"quickening", 3) and not Game.is_skill_unlocked(&"quickening", 1),
+			"Quest 2 opens the class's whole kit")
+	Game.quests_done = 0
+	arena.add_to_group("combat_arena")
+	# with it open: no skill casts, Esc closes it and doesn't pause, death closes it
+	await _place(true, false, [])
+	await _press(KEY_K)
+	await _click(MOUSE_BUTTON_LEFT)
+	await _press(KEY_Q)
+	_assert(win.visible and h.state == Hero.State.MOVE, "clicks and skill keys wait while it is open")
+	await _press(KEY_ESCAPE)
+	_assert(not win.visible and not get_tree().paused, "Esc closes it without pausing")
+	# its button: closes on release, and that click is not an attack
+	await _place(true, false, [])
+	await _press(KEY_K)
+	win.page.refresh(h)
+	var swung := [false]
+	var look := func() -> void: swung[0] = swung[0] or h.state != Hero.State.MOVE
+	get_tree().physics_frame.connect(look)
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = win.page.close_rect.get_center()
+		if down: Input.action_press("attack")
+		else: Input.action_release("attack")
+		win._on_gui_input(click)
+		_assert(win.visible == down, "Close: %s" % ("waits for the release" if down else "closes"))
+		await _ticks(3)
+	get_tree().physics_frame.disconnect(look)
+	_assert(not swung[0], "clicking Close is not an attack")
+	# T and K are one at a time
+	var spawner := get_tree().get_first_node_in_group("monster_spawner")
+	spawner.toggle()
+	await _press(KEY_K)
+	_assert(win.visible and not spawner.visible, "K closes the spawner")
+	spawner.toggle()
+	_assert(spawner.visible and not win.visible, "and the spawner closes K")
+	spawner.toggle()
+	_assert(not Game.is_mouse_locked(), "with both shut the mouse is the hero's")
+	get_tree().get_first_node_in_group("controls_panel").toggle()
+	await _press(KEY_K)
+	_assert(win.visible and not get_tree().get_first_node_in_group("controls_panel").visible, "it takes the place of the H list")
+	var state := h.state
+	h.state = Hero.State.DEAD
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_assert(not win.visible and not Game.is_mouse_locked(), "it closes when he dies")
+	h.state = state
+
+
+func _window_row(win: SkillWindow, id: StringName) -> Dictionary:
+	for r in win.page.rows:
+		if r.id == id:
+			return r
+	return {}
 
 
 func _slot_keys(bar: SkillBar) -> Array:

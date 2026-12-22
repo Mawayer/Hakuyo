@@ -6,8 +6,8 @@ The first group blocks work that is coming soon.
 
 | # | Question | Why it matters |
 | --- | --- | --- |
-| 1 | **Which skills unlock when?** The new skill window shows locked skills opening by level or quest, but D120 and D122 give the full kit at Quest 2 | With today's rule almost nothing would ever be locked |
-| 2 | **When do glyph-style tweaks arrive?** D57 says no runes in Chapter 1 | It decides whether the window needs room for them now. An "extra hit" also changes balance |
+| 1 | **Which skills unlock when?** The skill window (D154) shows locked skills opening by level or quest, but D120 and D122 give the full kit at Quest 2 | With today's rule nothing is locked once you have a class. Each skill's rule is one line in `skill_catalog.gd` |
+| 2 | **When do glyph-style tweaks arrive?** D57 says no runes in Chapter 1 | The window keeps room for two per skill. An "extra hit" also changes balance |
 | 3 | **How does the game open?** The aunt's passage, the broken world, or both (D15 to D21, D92, D116) | Blocks the opening scene and Quest 1 dialogue |
 | 4 | **Damage multiples for both classes** | Blocks real campaign numbers |
 
@@ -104,4 +104,4 @@ The last column is what this bible uses.
 
 - The **Kite Shield** is still the old round shield model, 0.36 m wide.
 - The **elite, shade and cinder caster** borrow other models until Astra's are added, and only tests spawn them.
-- The skill window and Quickening appear in this bible but **not in the game**. Quickening has only its slot on the skill bar.
+- **Quickening** appears in this bible but **not in the game**: it has only its slot on the skill bar and its row in the skill window.

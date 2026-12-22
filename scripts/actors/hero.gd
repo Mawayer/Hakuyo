@@ -634,25 +634,26 @@ func _update_aim() -> void:
 		aim_dir = to.normalized()
 
 
+## A locked skill's key does nothing, not even to a press already waiting.
 func _poll_inputs(delta: float) -> void:
 	_buffer_age += delta
-	if Input.is_action_just_pressed("attack") and not _mouse_blocked():
+	if Input.is_action_just_pressed("attack") and not _mouse_blocked() and _unlocked(&"attack"):
 		_buffer = &"attack"
 		_buffer_age = 0.0
-	if Input.is_action_just_pressed("crescent") and not _mouse_blocked():
+	if Input.is_action_just_pressed("crescent") and not _mouse_blocked() and _unlocked(&"crescent"):
 		_buffer = &"crescent"
 		_buffer_age = 0.0
-	if Input.is_action_just_pressed("counter") and not _mouse_blocked():
+	if Input.is_action_just_pressed("counter") and not _mouse_blocked() and _unlocked(&"counter"):
 		_buffer = &"counter"
 		_buffer_age = 0.0
 	if role in [Role.SWORDSMAN, Role.LANCER]:
 		for action: StringName in [&"skill_r", &"class_skill"]:
-			if Input.is_action_just_pressed(action) and not _mouse_blocked():
+			if Input.is_action_just_pressed(action) and not _mouse_blocked() and _unlocked(action):
 				_buffer = action
 				_buffer_age = 0.0
 	if _block_latched and not Input.is_action_pressed("block"):
 		_block_latched = false
-	if _evade_pressed():
+	if _evade_pressed() and _unlocked(evade_action()):
 		_buffer = &"dash"
 		_buffer_age = 0.0
 	# a click in the combo pause after their combo is kept: it starts the next combo the
@@ -673,6 +674,11 @@ func _poll_inputs(delta: float) -> void:
 		_buffer_age = 0.0
 	if _buffer_age > Game.tuning.input_buffer_time:
 		_buffer = &""
+
+
+## The class's skill on this input action is open to him.
+func _unlocked(action: StringName) -> bool:
+	return Game.is_skill_unlocked(SkillCatalog.skill_on(action, role), role)
 
 
 ## True from the start of a swing to its first chain tick, when another hit can follow it.
@@ -705,7 +711,7 @@ func _evade_pressed() -> bool:
 
 
 func _block_held() -> bool:
-	return Input.is_action_pressed("block") and not _block_latched and not _mouse_blocked()
+	return Input.is_action_pressed("block") and not _block_latched and not _mouse_blocked() and _unlocked(&"block")
 
 
 ## The mouse is over the Movement Lab or the stats panel.
@@ -1212,6 +1218,8 @@ func skill_cd_left(id: StringName) -> float:
 ## False when something other than the cooldown stands in the way: no block to answer, too
 ## little MP, a broken guard.
 func skill_usable(id: StringName) -> bool:
+	if not Game.is_skill_unlocked(id, role):
+		return false
 	match id:
 		&"guard": return has_shield_equipped() and not guard_broken
 		&"shield_bash": return _bash_window > 0.0 and has_shield_equipped()
@@ -1223,6 +1231,11 @@ func skill_usable(id: StringName) -> bool:
 ## The skill to chain into right now, or empty. A block to answer comes before a fast Q. It is
 ## named while on cooldown too: the prompt shows how long is left.
 func chain_skill() -> StringName:
+	var id := _chain_skill()
+	return id if id != &"" and Game.is_skill_unlocked(id, role) else &""
+
+
+func _chain_skill() -> StringName:
 	if role == Role.LANCER and _bash_window > 0.0 and has_shield_equipped():
 		return &"shield_bash"
 	if _q_window > 0.0:
@@ -1238,6 +1251,8 @@ func chain_secondary() -> StringName:
 	if (first != &"shieldquake" and first != &"crystal_flurry") or skill_cd_left(first) <= 0.0:
 		return &""
 	var r: StringName = &"guardians_roar" if role == Role.LANCER else &"blade_spiral"
+	if not Game.is_skill_unlocked(r, role):
+		return &""
 	return r if skill_cd_left(r) <= 0.0 and skill_usable(r) else &""
 
 

@@ -7,6 +7,8 @@ extends CanvasLayer
 ## Clicks on a panel belong to it; clicks elsewhere attack and block as usual.
 
 const WIDTH := 340.0
+## What "Skill locks: Preview" shows as not learned yet, to see and test the locked look.
+const LOCK_PREVIEW: Array[StringName] = [&"breakthrough", &"guardians_roar", &"passing_cut", &"blade_spiral"]
 ## [stat, label, min, max, step, shown = value * scale, format]
 const HERO_ROWS := [
 	["sword_pause", "Blade end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
@@ -338,6 +340,20 @@ func _build() -> void:
 		Game.set_chain_prompt_mode(modes[(modes.find(Game.chain_prompt_mode) + 1) % modes.size()])
 		caption.call())
 	box.add_child(prompts)
+	var locks := _button("", func() -> void: pass)
+	locks.name = "SkillLocks"
+	var lock_caption := func() -> void:
+		locks.text = "Skill locks: %s" % ("Preview" if Game.skill_unlock_overrides.has(LOCK_PREVIEW[0]) else "Off")
+	lock_caption.call()
+	locks.pressed.connect(func() -> void:
+		var on := not Game.skill_unlock_overrides.has(LOCK_PREVIEW[0])
+		for id in LOCK_PREVIEW:
+			if on:
+				Game.skill_unlock_overrides[id] = false
+			else:
+				Game.skill_unlock_overrides.erase(id)
+		lock_caption.call())
+	box.add_child(locks)
 	hero_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
 	box.add_child(hero_readout)
 	box.add_child(HSeparator.new())

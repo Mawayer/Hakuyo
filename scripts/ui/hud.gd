@@ -129,6 +129,7 @@ func _ready() -> void:
 
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
 	add_sibling.call_deferred(preload("res://scripts/ui/controls_panel.gd").new())  # H
+	add_sibling.call_deferred(SkillWindow.new())  # K
 	_bind.call_deferred()
 	_add_stats_panel.call_deferred()
 
@@ -617,7 +618,7 @@ class ComboCount extends Control:
 
 ## The keys worth knowing, in the bottom corners; H lists the rest.
 class KeyHints extends Control:
-	const LEFT := [["H", "Controls"], [&"camera_toggle", "Camera"]]
+	const LEFT := [[&"skill_window", "Skills"], ["H", "Controls"], [&"camera_toggle", "Camera"]]
 	const ARENA := [[["1", ""], ["2", ""], ["3", "Class"], ["F3", "Stats"]], [["T", "Spawn"], ["B", "Boss"], ["N", "Shiori"]]]
 	const Y := 1026.0
 	const RIGHT := 1868.0

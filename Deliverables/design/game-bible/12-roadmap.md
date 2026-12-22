@@ -9,12 +9,13 @@
 | Order | Work | State |
 | --- | --- | --- |
 | Done | **Playtest pass, D140:** new keys, heavier Guardian, stronger Duelist finishers | Merged Dec 22 in [PR 82](https://github.com/Mawayer/Hakuyo/pull/82). Needs Lior's playtest |
-| 1 | **Skill-bar icons and combo prompts** | Built on `claude/skill-bar-prompts` (D141, D144). Needs a review and Lior's merge |
-| 2 | **Skill window on `K`:** every class skill, locked ones greyed with what unlocks them | Decided Dec 22, not designed in detail |
+| Done | **Skill-bar icons and combo prompts** | Merged (D141, D144) |
+| 1 | **The HUD in pack 38's look** | Built on `claude/hud-pack38` (D153). Needs a review and Lior's merge |
+| 2 | **Skill window on `K`:** every class skill, locked ones greyed with what unlocks them | Built on `claude/skill-window` (D154). Needs a review and Lior's merge |
 | 2 or 3 | **Quickening** on Shift, after or alongside the skill window | Decided (D122). Neon's code draft exists |
 | Later | **Glyph-style tweaks** in the skill window: small changes per skill | Decided in outline |
 
-**Needed before the skill window is built:** which skill unlocks at which level or quest.
+**Needed before the campaign uses the skill window:** which skill unlocks at which level or quest.
 
 Also waiting, in no agreed order:
 
