@@ -1,5 +1,10 @@
 extends Node3D
-## Fixed orthographic isometric camera rig.
+## The camera rig, with two modes. ISO (the default) is the fixed orthographic isometric camera
+## described here. OTS (V) is the over-the-shoulder perspective camera: the mouse turns the view,
+## WASD is relative to it (ground_right / ground_up) and attacks go where it looks
+## (aim_direction_from). See the "over the shoulder" section at the end.
+##
+## Isometric:
 ## The rig sits on the ground at its look target; the Camera3D child is placed
 ## camera_distance back along the view direction. All values come from tuning.tres.
 ## Follows `target` with smoothing, but never drifts more than
@@ -28,6 +33,29 @@ var _widest := 0.0
 ## Boss arena (set_arena_view): the floor half-extent to frame and follow (0 = the tuning arena).
 var _arena_extent := 0.0
 const SETTINGS := "user://settings.cfg"
+
+enum Mode { ISO, OTS }
+var mode := Mode.ISO
+## Where the OTS camera looks (radians). Yaw 0 looks toward -Z; a negative pitch looks down.
+var ots_yaw := 0.0
+var ots_pitch := 0.0
+## The player's own OTS zoom (m), before the boss arena's extra distance.
+var ots_distance := 0.0
+var _ots_dist := 0.0  ## eased toward the zoom, before walls
+var _ots_cam_dist := 0.0  ## after walls
+var _ots_shoulder := 0.0
+var _ots_pivot := Vector3.ZERO
+var _skip_motion := false
+var _probe := SphereShape3D.new()
+var _probe_query := PhysicsShapeQueryParameters3D.new()
+var _aim_query := PhysicsRayQueryParameters3D.new()
+var _background: MeshInstance3D
+var _background_size := Vector2.ZERO
+## One mouse event turns at most this many pixels' worth (no whip after a focus change).
+const MOUSE_SPIKE_PX := 250.0
+const FLOOR_CLEARANCE := 0.35
+const WALL_LAYER := 1
+const ENEMY_LAYER := 4
 ## Isometric floor height on screen per metre of half-extent (2 x sqrt 2 x sin 30 deg = 1.41, plus the boss height).
 const ARENA_VIEW_PER_EXTENT := 1.85
 
@@ -44,15 +72,36 @@ func _ready() -> void:
 	cfg.load(SETTINGS)
 	zoom_target = start_zoom(cfg)
 	zoom_size = zoom_target
+	var t := Game.tuning
+	ots_distance = clampf(float(cfg.get_value("camera", "ots_distance", t.ots_distance_default)),
+			t.ots_distance_min, t.ots_distance_max)
+	_background = camera.get_node_or_null("Background") as MeshInstance3D
+	if _background and _background.mesh is QuadMesh:
+		_background_size = (_background.mesh as QuadMesh).size
+	_probe_query.shape = _probe
+	_probe_query.collision_mask = WALL_LAYER
 	apply_settings()
 	Game.tuning_reloaded.connect(apply_settings)
 	if target:
 		global_position = _goal()
 	reset_physics_interpolation()
+	# --tera-cam, or the mode the player last used (tests and captures always start isometric)
+	if Game.start_ots_camera or (not Game.automated and str(cfg.get_value("camera", "mode", "iso")) == "ots"):
+		Game.start_ots_camera = false
+		set_mode.call_deferred(Mode.OTS, false)
 
 
 func apply_settings() -> void:
 	var t := Game.tuning
+	if is_ots():
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		camera.fov = t.ots_fov_deg
+		camera.near = 0.1
+		camera.far = 220.0  # past the background quad (150 m)
+		return
+	if _background:
+		_background.scale = Vector3.ONE
 	var b := Basis.from_euler(Vector3(deg_to_rad(t.camera_pitch_deg), deg_to_rad(t.camera_yaw_deg), 0.0))
 	camera.transform = Transform3D(b, b.z * t.camera_distance)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -129,15 +178,31 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb and mb.pressed:
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_by(1.0)
+			_zoom_input(1.0)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_by(-1.0)
-	var k := event as InputEventKey
-	if k and k.pressed and not k.echo:
-		if k.physical_keycode == KEY_EQUAL or k.physical_keycode == KEY_KP_ADD:
-			zoom_by(1.0)
-		elif k.physical_keycode == KEY_MINUS or k.physical_keycode == KEY_KP_SUBTRACT:
-			zoom_by(-1.0)
+			_zoom_input(-1.0)
+	if event.is_action_pressed("zoom_in"):
+		_zoom_input(1.0)
+	elif event.is_action_pressed("zoom_out"):
+		_zoom_input(-1.0)
+
+
+func _zoom_input(steps: float) -> void:
+	if is_ots():
+		ots_zoom_by(steps)
+	else:
+		zoom_by(steps)
+
+
+## Mouse look. In _input, so no HUD control under the captured (centred) cursor can eat it.
+func _input(event: InputEvent) -> void:
+	var mm := event as InputEventMouseMotion
+	if mm == null or not is_ots() or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	if _skip_motion:
+		_skip_motion = false
+		return
+	look(mm.screen_relative)
 
 
 func zoom_punch(amount: float) -> void:
@@ -154,6 +219,9 @@ func _process(delta: float) -> void:
 	_last_us = now
 	_update_shake(real_dt)
 	_punch = move_toward(_punch, 0.0, real_dt * 0.25)
+	if is_ots():
+		_process_ots(real_dt)
+		return
 	if widest_size() != _widest:  # widest view changed (tuning / tools): apply at once
 		_widest = widest_size()
 		zoom_target = _clamp_zoom(zoom_target)
@@ -176,6 +244,8 @@ func _update_shake(real_dt: float) -> void:
 	var t := Game.tuning
 	_noise_t += real_dt * 60.0
 	var amt := t.shake_max_offset * trauma * trauma
+	if is_ots():
+		amt *= t.ots_shake_scale
 	camera.h_offset = amt * _noise.get_noise_2d(_noise_t, 0.0)
 	camera.v_offset = amt * _noise.get_noise_2d(0.0, _noise_t + 100.0)
 	trauma = maxf(trauma - t.shake_decay * real_dt, 0.0)
@@ -208,3 +278,161 @@ func screen_to_ground(screen_pos: Vector2, height := 0.0) -> Vector3:
 		return Vector3(origin.x, height, origin.z)
 	var t := (height - origin.y) / dir.y
 	return origin + dir * t
+
+
+# ================================================================ over the shoulder
+func is_ots() -> bool:
+	return mode == Mode.OTS
+
+
+func toggle_mode() -> void:
+	set_mode(Mode.ISO if is_ots() else Mode.OTS)
+
+
+## `remember` keeps the choice for the next launch.
+func set_mode(next: Mode, remember := true) -> void:
+	if next == mode:
+		return
+	mode = next
+	var hero := target as Hero
+	if is_ots():
+		# start straight behind the hero
+		var f := hero.forward() if hero else ground_up()
+		ots_yaw = atan2(-f.x, -f.z)
+		ots_pitch = deg_to_rad(Game.tuning.ots_pitch_default_deg)
+		apply_settings()
+		_ots_dist = _ots_zoom_distance()
+		_ots_cam_dist = _ots_dist
+		_ots_shoulder = Game.tuning.ots_shoulder_x
+		if target:
+			_ots_pivot = _ots_pivot_goal()
+		_process_ots(0.0)
+	else:
+		apply_settings()
+		camera.size = zoom_size
+		if hero:
+			hero.visual.set_screen_door(0.0)
+		if target:
+			global_position = _goal()
+	camera.reset_physics_interpolation()
+	reset_physics_interpolation()
+	if remember and not Game.automated:
+		var cfg := _settings_cfg()
+		cfg.set_value("camera", "mode", "ots" if is_ots() else "iso")
+		cfg.save(SETTINGS)
+
+
+## The next mouse motion is the jump to the captured centre, not the player.
+func ignore_next_motion() -> void:
+	_skip_motion = true
+
+
+## Turns the OTS view by a mouse movement in screen pixels.
+func look(pixels: Vector2) -> void:
+	var t := Game.tuning
+	var p := pixels.limit_length(MOUSE_SPIKE_PX)
+	var sens := deg_to_rad(t.ots_mouse_sensitivity)
+	ots_yaw = wrapf(ots_yaw - p.x * sens, -PI, PI)
+	ots_pitch = clampf(ots_pitch - p.y * sens * (-1.0 if t.ots_invert_y else 1.0),
+			deg_to_rad(t.ots_pitch_min_deg), deg_to_rad(t.ots_pitch_max_deg))
+
+
+func ots_zoom_by(steps: float) -> void:
+	var t := Game.tuning
+	ots_distance = clampf(ots_distance - steps * t.ots_zoom_step, t.ots_distance_min, t.ots_distance_max)
+	if not Game.automated:
+		var cfg := _settings_cfg()
+		cfg.set_value("camera", "ots_distance", ots_distance)
+		cfg.save(SETTINGS)
+
+
+## The player's zoom, pulled back further in the boss arena.
+func _ots_zoom_distance() -> float:
+	var t := Game.tuning
+	return ots_distance + (t.ots_boss_distance_bonus if _arena_extent > t.arena_half_extent else 0.0)
+
+
+func _ots_pivot_goal() -> Vector3:
+	return target.get_global_transform_interpolated().origin + Vector3.UP * Game.tuning.ots_pivot_height
+
+
+func _process_ots(real_dt: float) -> void:
+	if target == null:
+		return
+	var t := Game.tuning
+	_ots_pivot = _ots_pivot.lerp(_ots_pivot_goal(), 1.0 - exp(-t.ots_follow_smoothing * real_dt))
+	global_position = _ots_pivot
+	var b := Basis.from_euler(Vector3(ots_pitch, ots_yaw, 0.0))
+	# the shoulder step, then back: walls stop both, so the camera stays inside them
+	_probe.radius = t.ots_collision_radius
+	var side := _probe_travel(_ots_pivot, b.x * t.ots_shoulder_x)
+	_ots_shoulder = minf(side.length(), move_toward(_ots_shoulder, t.ots_shoulder_x, 2.0 * real_dt))
+	var anchor := _ots_pivot + b.x * _ots_shoulder
+	_ots_dist = lerpf(_ots_dist, _ots_zoom_distance(), 1.0 - exp(-12.0 * real_dt))
+	var free := _probe_travel(anchor, b.z * _ots_dist).length() if t.ots_wall_collision else _ots_dist
+	if free < _ots_cam_dist:
+		_ots_cam_dist = free
+	else:
+		_ots_cam_dist = move_toward(_ots_cam_dist, free, t.ots_collision_pull_out_speed * real_dt)
+	var at := anchor + b.z * _ots_cam_dist
+	at.y = maxf(at.y, FLOOR_CLEARANCE)
+	camera.global_transform = Transform3D(b, at)
+	camera.fov = t.ots_fov_deg * (1.0 - _punch * 1.4)
+	var hero := target as Hero
+	if hero:
+		# dithered away when a wall pushes the camera into them
+		var near := clampf(inverse_lerp(t.ots_hero_fade_start, t.ots_hero_fade_end, _ots_cam_dist), 0.0, 1.0)
+		hero.visual.set_screen_door(0.72 * near)
+	_fit_background()
+
+
+## How much of `motion` a small sphere can travel from `from` before a wall.
+func _probe_travel(from: Vector3, motion: Vector3) -> Vector3:
+	if not is_inside_tree() or get_world_3d() == null:
+		return motion
+	_probe_query.transform = Transform3D(Basis.IDENTITY, from)
+	_probe_query.motion = motion
+	var hit := get_world_3d().direct_space_state.cast_motion(_probe_query)
+	return motion * (hit[0] if hit.size() > 0 else 1.0)
+
+
+## The background quad is sized for the ortho view; in perspective it must fill the frustum.
+func _fit_background() -> void:
+	if _background == null or _background_size.x <= 0.0:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var h := 2.0 * absf(_background.position.z) * tan(deg_to_rad(Game.tuning.ots_fov_deg) * 0.5) * 1.15
+	var w := h * maxf(vp.x / maxf(vp.y, 1.0), 1.0)
+	_background.scale = Vector3(w / _background_size.x, h / _background_size.y, 1.0)
+
+
+## OTS: the flat direction from `origin` to what is under the screen centre (an enemy, else the
+## ground), so the right-shoulder offset doesn't make attacks miss to one side.
+func aim_direction_from(origin: Vector3) -> Vector3:
+	var flat_look := Vector3(-sin(ots_yaw), 0.0, -cos(ots_yaw))
+	if not is_ots() or not is_inside_tree():
+		return flat_look
+	var t := Game.tuning
+	var centre := get_viewport().get_visible_rect().size * 0.5
+	var from := camera.project_ray_origin(centre)
+	var dir := camera.project_ray_normal(centre)
+	# start level with the hero: nothing between them and the camera counts
+	from += dir * maxf((origin + Vector3.UP * 0.6 - from).dot(dir), 0.0)
+	_aim_query.from = from
+	_aim_query.to = from + dir * t.ots_convergence_max_dist
+	_aim_query.collision_mask = ENEMY_LAYER
+	var hit := get_world_3d().direct_space_state.intersect_ray(_aim_query)
+	if not hit.is_empty():
+		var body := hit.collider as Node3D
+		var to_enemy := CombatMath.flat(body.global_position - origin)
+		if to_enemy.dot(flat_look) > 0.0:
+			return to_enemy.normalized()
+	var point := _aim_query.to
+	if dir.y < -0.001:
+		var d := (origin.y + 0.5 - from.y) / dir.y
+		point = from + dir * clampf(d, 0.0, t.ots_convergence_max_dist)
+	var to := CombatMath.flat(point - origin)
+	# too close (or behind): converging there would swing the aim wildly
+	if to.dot(flat_look) < t.ots_convergence_min_dist:
+		return flat_look
+	return to.normalized()

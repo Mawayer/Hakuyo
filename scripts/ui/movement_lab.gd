@@ -20,6 +20,7 @@ const SLIDERS := [
 	["dash_distance", "Dash distance (m)", 1.0, 5.0, 0.05, "%.2f"],
 	["dash_duration", "Dash time (s)", 0.1, 0.5, 0.01, "%.2f"],
 	["dash_recovery", "Dash recovery (s)", 0.0, 0.3, 0.01, "%.2f"],
+	["ots_mouse_sensitivity", "OTS mouse (deg/px)", 0.04, 0.4, 0.01, "%.2f"],
 ]
 const PICKERS := [
 	# [property, label, clip names]

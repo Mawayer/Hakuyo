@@ -24,6 +24,38 @@ extends Resource
 @export var camera_zoom_min_size := 4.0
 @export var camera_zoom_step := 0.12
 
+@export_group("Camera - over the shoulder (V)")
+## Vertical field of view.
+@export var ots_fov_deg := 58.0
+@export var ots_distance_default := 4.6
+@export var ots_distance_min := 2.6
+@export var ots_distance_max := 6.8
+## Added to the distance in the bigger boss arena.
+@export var ots_boss_distance_bonus := 1.2
+@export var ots_zoom_step := 0.5
+## Height above the hero's feet the camera looks over, and its step to the right.
+@export var ots_pivot_height := 1.15
+@export var ots_shoulder_x := 0.32
+@export var ots_pitch_default_deg := -18.0
+@export var ots_pitch_min_deg := -52.0
+@export var ots_pitch_max_deg := 18.0
+## Degrees per mouse pixel.
+@export var ots_mouse_sensitivity := 0.16
+@export var ots_invert_y := false
+@export var ots_follow_smoothing := 20.0
+## Walls pull the camera in (the arena's walls are invisible; false lets it pass them).
+@export var ots_wall_collision := true
+@export var ots_collision_radius := 0.22
+@export var ots_collision_pull_out_speed := 8.0
+## Camera distance at which the hero starts to dither away, and where it is most see-through.
+@export var ots_hero_fade_start := 1.5
+@export var ots_hero_fade_end := 0.75
+@export var ots_shake_scale := 0.38
+## Aim assist on basic attacks (0 = off).
+@export var ots_aim_assist_deg := 15.0
+@export var ots_convergence_max_dist := 25.0
+@export var ots_convergence_min_dist := 1.8
+
 @export_group("Arena")
 ## Half the floor side length (4.5 = 9x9 m floor).
 @export var arena_half_extent := 4.5

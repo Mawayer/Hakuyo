@@ -31,6 +31,7 @@ var _bot: Node
 var _nodes: Array[Node3D] = []
 var _with_shiori := false
 var _force_fx := true
+var _ots := false  ## --tera-cam: the over-the-shoulder camera, turned toward the nearest enemy
 var _shiori: CharacterBody3D
 
 
@@ -56,8 +57,11 @@ func _run() -> void:
 			_force_fx = false
 		elif arg == "--shiori":
 			_with_shiori = true
+		elif arg == "--tera-cam":
+			_ots = true
 	var game := root.get_node("Game")
 	game.automated = true
+	game.start_ots_camera = _ots
 	game.start_class = {"fists": 1, "lancer": 2, "swordsman": 3}.get(_class, 3)
 	game.mouse_facing = true  # the autopilot aims through aim_override
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
@@ -173,6 +177,10 @@ func _aim_at_nearest() -> void:
 		if best == null or m.global_position.distance_squared_to(hero.global_position) < best.global_position.distance_squared_to(hero.global_position):
 			best = m
 	_bot.set("_monster", best)
+	if _ots and best:
+		var rig := get_first_node_in_group("camera_rig")
+		var to := best.global_position - hero.global_position
+		rig.ots_yaw = lerp_angle(rig.ots_yaw, atan2(-to.x, -to.z), 0.05)
 
 
 func _wait(seconds: float) -> void:

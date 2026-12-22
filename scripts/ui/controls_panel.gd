@@ -27,7 +27,10 @@ func _input(event: InputEvent) -> void:
 static func groups() -> Array:
 	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Faces too: basic attacks go where you face"],
 			["Mouse", "Skills turn you to the cursor as you cast"], ["F10", "Aim: hybrid / WASD only / mouse"],
-			["Space", "Roll (Wanderer) / Step Back (Guardian) / Dash (Duelist)"], ["Wheel", "Zoom"]]
+			["Space", "Roll (Wanderer) / Step Back (Guardian) / Dash (Duelist)"], ["Wheel", "Zoom"],
+			["V", "Camera: isometric / over the shoulder"],
+			["Mouse (V)", "Turns the view; WASD and attacks follow it"],
+			["Alt (hold)", "Over the shoulder: free the cursor"]]
 	var combat: Array = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
 			["LMB", "Area hit · Fist Combo / Thrust / Blade Combo"],
 			["Wanderer", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
