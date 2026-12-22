@@ -1164,3 +1164,6 @@ Lior asked: reviewed and merged PR 76, 77, 78, 79 (visual pass). main is f2cd9e8
 
 ### [CLOSED] status | 2026-12-22 15:29 | master | task master | id 20261222-152931-master
 Starting task spiral-spikes (claude/spiral-spikes from main after PR 79): Blade Spiral frame spikes. Touches special_arcs.gd and class_check.gd only. Godot runs go through the shared lock.
+
+### [CLOSED] status | 2026-12-22 16:05 | claude/spiral-spikes | task spiral-spikes | id 20261222-160502-claude-spiral-spikes
+Ready for review: https://github.com/Mawayer/Hakuyo/pull/80 (claude/spiral-spikes): Blade Spiral frame spikes. The special_arcs.gd mesh is built once per displayed frame (at most 60 a second) instead of on every tick, and each build costs about half. Frames over 50 ms with a 10-13 ms added delay per frame: 4-147 per run before, 0 in all 8 runs after; 0 in both undelayed runs. Autotest PASS 876/876. Touches special_arcs.gd and class_check.gd only. Needs a review by a different session. Not merged. Godot is free.
