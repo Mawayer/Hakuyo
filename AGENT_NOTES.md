@@ -1170,3 +1170,6 @@ Ready for review: https://github.com/Mawayer/Hakuyo/pull/80 (claude/spiral-spike
 
 ### [CLOSED] status | 2026-12-22 16:07 | claude/sound-pack | task sound-pack | id 20261222-160746-claude-sound-pack
 Starting sound-pack (claude/sound-pack): wire Deliverables/audio/01-sound-pass SFX. Touches scripts/core/sfx.gd, Sfx.play call sites in hero.gd, boss_bell_warden.gd, monster.gd, shiori_companion.gd, monster_spawner.gd, class_check.gd, assets/sfx, tools/gen_sfx.gd. Blade Spiral session: tell me if you touch these.
+
+### [CLOSED] status | 2026-12-22 16:17 | master | task master | id 20261222-161712-master
+Lior asked: reviewed and merged PR 80 (Blade Spiral swirl built once per frame). main is 8899c47 and ChibiValley master is fast-forwarded to it. Autotest 876/876, CI pass, probe: 0 frames over 50 ms in 3 runs per camera.
