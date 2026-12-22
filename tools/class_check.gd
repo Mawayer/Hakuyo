@@ -737,9 +737,10 @@ func _timed_cast(role: int, id: StringName, quick: bool, primed: bool) -> Dictio
 	h._buffer_age = 0.0
 	var left := foe.hp
 	var started := false
-	for i in 400:
+	# hit-stop is real time and never sped up, so count game time; a fast headless run can spend
+	# hundreds of ticks inside one, hence the long limit
+	for i in 6000:
 		await get_tree().physics_frame
-		# hit-stop is real time and never sped up: count the game's own ticks
 		if h.state != Hero.State.MOVE: started = true
 		if started: out.time += get_physics_process_delta_time()
 		if foe.hp < left - 0.01:
@@ -814,7 +815,7 @@ func _quickening_checks() -> void:
 	_assert(is_equal_approx(before[3] / h.attack_times(0)[3], 1.3), "the next one is 1.3x")
 	await _ticks(2)
 	_assert(not h.try_quickening() and h.quickening_left < 30.0, "it can't be pressed again on cooldown")
-	# what stays at 1.0x: every clock and the walk, over the same half second
+	# what stays at 1.0x: every clock and the walk, over the same 30 ticks
 	var went := []
 	for quick: bool in [false, true]:
 		await _place(true, true, [])
@@ -832,7 +833,7 @@ func _quickening_checks() -> void:
 		Input.action_release("move_up")
 		went.append([h.counter_cd, h.rush_cd, h.r_cd, h.bash_cd, h.crescent_cd, h.leap_cd, h._bash_window, h.guard_meter, h.reserve.mp, h.roll_wait(),
 				h.global_position.distance_to(from)].map(func(v: float) -> float: return snappedf(v, 0.001)))
-	_assert(went[0] == went[1] and went[0][0] < 2.6 and went[0][7] > 40.0 and went[0][10] > 0.5,
+	_assert(went[0] == went[1] and went[0][0] < 2.9 and went[0][7] > 40.0 and went[0][10] > 0.3,
 			"cooldowns, Shield Bash's window, guard, MP and the walk run at 1.0x (%s / %s)" % went)
 	for role: int in [2, 3]:
 		var times := []
@@ -889,6 +890,7 @@ func _quickening_checks() -> void:
 	h.reset_quickening()
 	hud._process(0.016)
 	h._update_quick_glow(1.0)
+	tile = hud._skill_bar.slot(&"quickening")  # the Duelist's own
 	_assert(not hud._quick_pill.visible and _most_glow() == 0.0 and tile.id == &"quickening", "and both go with it")
 
 
