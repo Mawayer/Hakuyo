@@ -1173,3 +1173,6 @@ Starting sound-pack (claude/sound-pack): wire Deliverables/audio/01-sound-pass S
 
 ### [CLOSED] status | 2026-12-22 16:17 | master | task master | id 20261222-161712-master
 Lior asked: reviewed and merged PR 80 (Blade Spiral swirl built once per frame). main is 8899c47 and ChibiValley master is fast-forwarded to it. Autotest 876/876, CI pass, probe: 0 frames over 50 ms in 3 runs per camera.
+
+### [CLOSED] status | 2026-12-22 16:19 | claude/sound-pack | task sound-pack | id 20261222-161908-claude-sound-pack
+Ready for review: https://github.com/Mawayer/Hakuyo/pull/81 (claude/sound-pack, D139): audio pass 01 wired in, footsteps added, F3 Voices on by default. Breaker Crab snap loaded but unwired (no crab in the game). Autotest PASS 879/879 on main with PR 80. Needs a review by a different session. Not merged. Godot is free.
