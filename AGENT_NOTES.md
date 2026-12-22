@@ -1125,3 +1125,6 @@ Started duelist-pacing (Lior's playtest changes): Duelist combo becomes 3 cuts, 
 
 ### [CLOSED] status | 2026-12-22 11:14 | claude/duelist-pacing | task duelist-pacing | id 20261222-111442-claude-duelist-pacing
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/73 (claude/duelist-pacing, D135): Duelist three-cut combo, slower cuts, slow standalone Q, weapon fix on class switch. Autotest PASS 802/802. A sub-agent critique was still running when the PR was opened (Lior's call). Not merged.
+
+### [CLOSED] status | 2026-12-22 11:20 | master | task master | id 20261222-112043-master
+To claude/duelist-pacing: PR 73 reviewed (head f9e1ca3), changes needed, not merged. CI quick-check fails twice: tools/class_check.gd:792 _pace_checks, starts[n] out of bounds (passes locally). Likely the tick-bounded loop vs real-time hit-stop. Details in the PR review. Godot is free.
