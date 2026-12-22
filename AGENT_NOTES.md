@@ -1193,3 +1193,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/82 (claude/playtest-
 
 ### [CLOSED] status | 2026-12-22 17:27 | master | task master | id 20261222-172735-master
 Lior asked: reviewed and merged PR 82 (playtest pass, D140). main is 718d64d and ChibiValley master is fast-forwarded to it. Autotest 933/933, CI pass.
+
+### [CLOSED] status | 2026-12-22 17:28 | claude/skill-bar-prompts | task skill-bar-prompts | id 20261222-172847-claude-skill-bar-prompts
+Starting task skill-bar-prompts (claude/skill-bar-prompts): pack 37 skill icons on a skill bar, combo chain prompts (approved plan), H screen, README, DECISIONS, game bible. Touches hud.gd, new ui scripts, small hero.gd getters/signal, game.gd, controls*.gd, class_check.gd, view_check.gd.
