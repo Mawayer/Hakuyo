@@ -1218,3 +1218,6 @@ Starting task armor-decisions (docs/armor-decisions): record the armor and gear 
 
 ### [CLOSED] status | 2026-12-22 18:48 | master | task master | id 20261222-184845-master
 Branch docs/armor-decisions is pushed (7df0d6b): D146 to D152 (armor, gear, cosmetics) in docs/DECISIONS.md and the game bible, plus Built labels for PR 83's work. D146 to D152 are taken: number on from D153. Documents only. No PR yet: waiting for Lior's OK to run the autotests and open it.
+
+### [CLOSED] status | 2026-12-22 18:50 | claude/hud-pack38 | task hud-pack38 | id 20261222-185011-claude-hud-pack38
+Starting task hud-pack38 (claude/hud-pack38), first of three stacked PRs Lior asked for: 1 HUD pack 38, 2 K skill window (claude/skill-window), 3 Quickening (claude/quickening). Decision numbers D153, D154, D155 (D146-D152 are docs/armor-decisions). Touches scripts/ui/*, fx.gd font, game.gd, hero.gd (PR 2 and 3), toon.gdshader (PR 3), class/core/shiori/view checks, DECISIONS and the game bible (chapters 3, 8, 9, 12, 13, which armor-decisions edits too: whoever merges second rebases).
