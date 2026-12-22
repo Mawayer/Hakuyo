@@ -52,7 +52,7 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Merging (D154) |
-| Shift | Quickening (its slot is on the skill bar) | Decided, not built |
+| Shift | Quickening: faster attacks (Guardian, Duelist) | Merging (D155) |
 | M | Island map | Decided, not built |
 | F | Interact, pick up | Decided, not built |
 | G | Drink a potion | Decided, not built |

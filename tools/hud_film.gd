@@ -5,7 +5,7 @@ extends Node
 ## Bigger than the screen works too: the window is borderless.
 
 const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain", "bar_prompt",
-		"crowd", "boss", "help", "pause", "death", "stats", "spawner",
+		"crowd", "boss", "help", "pause", "death", "stats", "spawner", "quick_guardian", "quick_duelist",
 		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked"]
 
 var hero: Hero
@@ -75,6 +75,7 @@ func _reset() -> void:
 	get_tree().get_first_node_in_group("skill_window").close()
 	Game.skill_unlock_overrides.clear()
 	hero.cleanse_burn()
+	hero.reset_quickening()
 	hero.reset_weapon_awakening()
 	hud._combo.set_count(0)
 
@@ -83,7 +84,7 @@ func _pose(shot: String) -> void:
 	var role := Hero.Role.LANCER
 	if shot in ["wanderer", "skills_wanderer"]:
 		role = Hero.Role.FISTS
-	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist"]:
+	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist", "quick_duelist"]:
 		role = Hero.Role.SWORDSMAN
 	hero.switch_class(role)
 	hero.global_position = Vector3.ZERO
@@ -96,6 +97,8 @@ func _pose(shot: String) -> void:
 			spawner.spawn(kind, 2 if kind < 3 else 1, false)
 	elif shot == "boss":
 		arena.set_boss_mode(true)
+		arena.set_shiori_enabled(true)
+	elif shot == "quick_duelist":
 		arena.set_shiori_enabled(true)
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var m := node as Monster
@@ -137,6 +140,14 @@ func _pose(shot: String) -> void:
 			hero._q_window = 2.0
 		"help":
 			get_tree().get_first_node_in_group("controls_panel").toggle()
+		"quick_guardian", "quick_duelist":
+			(get_tree().get_first_node_in_group("enemy") as Monster).global_position = Vector3(1.9, 0, -1.2)
+			hero.try_quickening()
+			hero.quickening_left = 23.4 if shot == "quick_guardian" else 4.2
+			hero.quickening_cd = 53.4 if shot == "quick_guardian" else 34.2
+			if shot == "quick_duelist":
+				hero.apply_burn()
+			await _sec(0.8)
 		"stats":
 			get_tree().get_first_node_in_group("arena_stats_panel").toggle()
 			hero.apply_burn()

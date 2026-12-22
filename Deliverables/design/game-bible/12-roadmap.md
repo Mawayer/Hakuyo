@@ -12,7 +12,7 @@
 | Done | **Skill-bar icons and combo prompts** | Merged (D141, D144) |
 | 1 | **The HUD in pack 38's look** | Built on `claude/hud-pack38` (D153). Needs a review and Lior's merge |
 | 2 | **Skill window on `K`:** every class skill, locked ones greyed with what unlocks them | Built on `claude/skill-window` (D154). Needs a review and Lior's merge |
-| 2 or 3 | **Quickening** on Shift, after or alongside the skill window | Decided (D122). Neon's code draft exists |
+| 2 or 3 | **Quickening** on Shift, after or alongside the skill window | Built on `claude/quickening` (D155). Needs a review and Lior's merge. Still to come: its own sound |
 | Later | **Glyph-style tweaks** in the skill window: small changes per skill | Decided in outline |
 
 **Needed before the campaign uses the skill window:** which skill unlocks at which level or quest.
@@ -35,7 +35,6 @@ Passed on by another session, not confirmed by Lior in writing. Treat as intenti
 
 | Item | Note |
 | --- | --- |
-| A blue glow on the blades while Quickening is active | Must stay distinct from Frostleaf's azure look |
 | A new approach to voices | The current ones aren't liked |
 
 ## Phases
@@ -47,7 +46,7 @@ From the project plan. A phase starts when the previous gate passes. In practice
 | 0 | Combat proof | One hero, one enemy | Lior's hands-on check | Built; hands-on checks still open |
 | 1 | Foundation | Commands, data tables, stable IDs, level 1 numbers | Tests pass, feel unchanged | Guard meter done, the rest not started |
 | 2 | Dark look | Dusk palette, painted floor and backdrop | Matches the target at 60 FPS on Low | Not started |
-| 3 | Combat depth | Packs, casters, skills, status effects, potions, boss | 6 enemies fun and smooth | Mostly built. Potions, status icons and Quickening missing |
+| 3 | Combat depth | Packs, casters, skills, status effects, potions, boss | 6 enemies fun and smooth | Mostly built. Quickening is in review; potions and status icons missing |
 | 4 | Systems | Levels, loot, coins, shop, shrines, saves, screens | Fight, loot, level, save, reload | Not started |
 | 5 | Area 1 slice | Hub, Area 1, Tide Cave, levels 1 to 5 | Start to first boss in about 2.6 hours | Designed, previewed |
 | 6 | Areas 2 and 3 | Two more areas, dungeons and bosses | Whole chapter in 8 to 9 hours | Framework only |

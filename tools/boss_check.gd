@@ -32,7 +32,10 @@ func _run() -> void:
 	Game.mouse_facing = true
 	hero.aim_override_on = true
 
+	hero.quickening_left = 12.0
+	hero.quickening_cd = 42.0
 	var boss: Variant = arena.set_boss_mode(true)
+	_check(not hero.quickening_active() and hero.quickening_cd == 0.0, "walking in to the Bell Warden makes Quickening ready")
 	await _ticks(6)
 	_spawn_and_config_tests(arena, boss, hud)
 	if boss != null:

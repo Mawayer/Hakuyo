@@ -266,6 +266,16 @@ func is_skill_unlocked(id: StringName, role: int) -> bool:
 	return true
 
 
+## The campaign calls these when the hero walks into a dungeon and when a shrine brings him back;
+## today the arena's boss fight is the one dungeon.
+func on_dungeon_entered(hero: Hero) -> void:
+	hero.reset_quickening()
+
+
+func on_shrine_respawn(hero: Hero) -> void:
+	hero.reset_quickening()
+
+
 # ---------------------------------------------------------------- input
 ## A UI panel under the mouse claims the mouse buttons, so clicking it doesn't attack.
 func register_mouse_blocker(id: StringName, blocked: bool) -> void:

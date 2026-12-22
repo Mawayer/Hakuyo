@@ -11,6 +11,7 @@ var ink := StandardMaterial3D.new()
 var bounds := PackedFloat32Array()
 var mode := &""
 var age := 0.0
+var _spin_rate := 1.0  ## Blade Spiral's speed: its wake keeps up with the blades
 var origin := Vector3.ZERO
 var radius := 1.0
 var rim := Vector3.ZERO
@@ -130,7 +131,8 @@ func _tint(c: Color) -> Color:
 	return Color("1384de")
 
 
-func release(at: Vector3, reach: float) -> void:
+func release(at: Vector3, reach: float, rate := 1.0) -> void:
+	_spin_rate = rate
 	twin = h.role == Hero.Role.SWORDSMAN
 	mode = &"spin"
 	age = 0.0
@@ -961,7 +963,7 @@ func _physics_process(delta: float) -> void:
 	_since = BUILD_EVERY if age == 0.0 else _since + delta  # a new effect shows at once
 	_shown_age = age
 	_stale = true
-	age += delta
+	age += delta * (_spin_rate if mode == &"spin" else 1.0)
 
 func _over() -> bool:
 	match mode:

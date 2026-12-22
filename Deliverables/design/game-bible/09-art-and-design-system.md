@@ -102,6 +102,7 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 | Guard bar, with a shield only | `#849CA5`; broken `#D47739` with a mark where blocking comes back (30%) |
 | What a bar just lost | Amber `#E5B681`, held, then drained |
 | Burn tag | Seconds left, under the hero panel |
+| Quickening | A pill under the hero panel with icon, name, seconds and a bar in the glow's `#3B8BFF` (the name in the lighter `#7CC2FF`, to read on dark); the seconds turn gold for the last 5 |
 | Shiori's strap | Name in soft jade `#ACDCC4`, how close her emergency mend is, her cast |
 | Boss panel, top centre | `#AC3540`, 702 px bar, percent, gem and tag at the 45% phase line; lost letters of the name stay blank |
 | Every other enemy | Name and a 130 px bar over its head, `#CD5042`. In a crowd the nearest names win; every bar stays |
@@ -119,18 +120,23 @@ Not on screen because the game doesn't have them yet: level, EXP and the minimap
 | Tile | Means |
 | --- | --- |
 | Grey, sweep and seconds | Cooling down; it flashes when it comes back |
-| Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken*, *Soon* (Quickening, until it exists) |
+| Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken* |
 | Grey with a padlock | Not learned yet |
 | Gold edge | The next skill of an open chain |
+| Blue edge `#3B8BFF`, bar above | Quickening is running; the sweep is its cooldown |
 | Two small bars above | The Duelist's roll charges |
 
 | | Ground | Frame |
 | --- | --- | --- |
 | Guardian | Oxblood | Bronze corners with rivets |
 | Duelist | Coastal blue | Steel, paired corner cuts |
-| Shared | Olive | Small diamond corners |
+| Shared (Quickening) | Blue, matching its glow (Astra drew it olive) | Small diamond corners |
 
 Plain steel and leather with no glow, because bright colour is saved for upgrades. Bold dark outlines, flat shading, one clear action each. They must read at 48 px, and in grey while cooling down. Keep key labels out of the art, because keys can be remapped.
+
+### Quickening's glow
+
+**Merging** (D155). A `#3B8BFF` light from the edges in, on the hero and everything he holds, breathing slowly while it runs. From Medium quality up the outline turns the same blue. It costs no light and no draw call (`quickening_glow` in `toon.gdshader` and `outline.gdshader`), and a hit still flashes white over it. It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
 
 ### Combo prompts
 

@@ -24,6 +24,7 @@ signal combo_changed(count: int)
 signal dashed
 signal died
 signal weapon_awakened_changed(awakened: bool)
+signal quickening_changed(active: bool)
 signal status_changed
 ## A skill was cast that the combo prompt was offering (the HUD flashes the tile away).
 signal chain_taken(id: StringName)
@@ -95,6 +96,9 @@ const FLOW_DEFAULTS := {
 	"leap_radius": 1.7,
 	"leap_slash_damage": 12.0,
 	"leap_damage": 18.0,
+	"quickening_speed": 1.30,
+	"quickening_time": 30.0,
+	"quickening_cd": 60.0,
 	"bash_window": 3.0,
 	"bash_rate": 0.60,
 	"bash_cd": 6.0,
@@ -317,6 +321,79 @@ func reset_weapon_awakening() -> void:
 	weapon_awakened_changed.emit(false)
 
 
+# ---------------------------------------------------------------- Quickening (Shift, D122)
+const QUICK_BLUE := Color("3b8bff")
+const QUICK_FADE := 0.2  ## seconds the glow takes to come and go
+var quickening_left := 0.0
+var quickening_cd := 0.0
+## How fast the swing or cast under way goes. Set as it starts, so pressing Shift, or its end,
+## never bends one that is already moving.
+var _pace := 1.0
+var _quick_glow := 0.0
+var _quick_clock := 0.0
+
+
+func quickening_active() -> bool:
+	return quickening_left > 0.0
+
+
+## The speed the next swing or cast will start with.
+func quickening_factor() -> float:
+	return clampf(float(flow.quickening_speed), 1.0, 3.0) if quickening_active() and role != Role.FISTS else 1.0
+
+
+## Share of its time left, for the HUD.
+func quickening_frac() -> float:
+	return clampf(quickening_left / maxf(float(flow.quickening_time), 0.01), 0.0, 1.0)
+
+
+func can_use_quickening() -> bool:
+	return role != Role.FISTS and quickening_cd <= 0.0 and not state in [State.DEAD, State.GUARD_BREAK] \
+			and Game.is_skill_unlocked(&"quickening", role)
+
+
+## Off the other skills' clocks: it interrupts nothing and can be pressed in any of them.
+func try_quickening() -> bool:
+	if not can_use_quickening():
+		return false
+	quickening_left = float(flow.quickening_time)
+	quickening_cd = float(flow.quickening_cd)
+	enter_combat()
+	Fx.ring(global_position, 1.9, QUICK_BLUE, 0.42)
+	Fx.sparks(global_position + Vector3(0, CHEST_HEIGHT, 0), Vector3.UP, QUICK_BLUE, 1.4)
+	Sfx.play(&"weapon_awaken", global_position, -3.0, 0.04)  # until it has a sound of its own
+	quickening_changed.emit(true)
+	return true
+
+
+## Ends it and makes it ready again: a dungeon's entrance, a shrine, another class, death.
+func reset_quickening() -> void:
+	var was := quickening_active()
+	quickening_left = 0.0
+	quickening_cd = 0.0
+	if was:
+		quickening_changed.emit(false)
+
+
+func _tick_quickening(delta: float) -> void:
+	quickening_cd = maxf(quickening_cd - delta, 0.0)
+	if quickening_active():
+		quickening_left = maxf(quickening_left - delta, 0.0)
+		if not quickening_active():
+			quickening_changed.emit(false)
+
+
+func _update_quick_glow(delta: float) -> void:
+	_quick_glow = move_toward(_quick_glow, 1.0 if quickening_active() else 0.0, delta / QUICK_FADE)
+	_quick_clock = fmod(_quick_clock + delta, TAU) if _quick_glow > 0.0 else 0.0
+	visual.set_quickening_glow(_quick_glow * (0.78 + 0.22 * sin(_quick_clock * 5.0)))
+
+
+## The pace of what he does now, or of what he would start.
+func _swing_pace() -> float:
+	return _pace if state == State.ATTACK or state in SKILL_STATES else quickening_factor()
+
+
 ## Damage of the three hits of the current set, before crit and the target's defense.
 func attack_damages() -> PackedFloat32Array:
 	var mult := effective_attack_mult()
@@ -413,6 +490,7 @@ func _physics_process(delta: float) -> void:
 	leap_cd = maxf(0.0, leap_cd - delta)
 	bash_cd = maxf(0.0, bash_cd - delta)
 	_bash_window = maxf(0.0, _bash_window - delta)
+	_tick_quickening(delta)
 	reserve.mp = minf(MP_MAX, reserve.mp + delta * 2.0)
 	crescent_cd = maxf(0.0, crescent_cd - delta)
 	_combo_rest = maxf(_combo_rest - delta, 0.0)
@@ -497,6 +575,7 @@ func _process(delta: float) -> void:
 	if aim_marker.visible:
 		aim_marker.global_position = aim_point + Vector3(0, 0.03, 0)
 	_update_pose()
+	_update_quick_glow(delta)
 	if _flash > 0.0:
 		_flash = maxf(_flash - delta / maxf(Game.tuning.flash_duration, 0.01), 0.0)
 		visual.set_flash(_flash * Game.tuning.flash_scale)
@@ -551,7 +630,7 @@ func is_invulnerable() -> bool:
 ## Duelist's leap covers the whole flight at any speed, and the moment after the landing
 ## (flow.leap_iframes, counted from the start).
 func _evading() -> bool:
-	return state == State.DASH or airborne() or (state == State.LEAP and state_time < float(flow.leap_iframes))
+	return state == State.DASH or airborne() or (state == State.LEAP and state_time < float(flow.leap_iframes) / _pace)
 
 
 ## Rolling, stepping back or in the air: monsters and the hero don't block each other.
@@ -646,6 +725,8 @@ func _poll_inputs(delta: float) -> void:
 	if Input.is_action_just_pressed("counter") and not _mouse_blocked() and _unlocked(&"counter"):
 		_buffer = &"counter"
 		_buffer_age = 0.0
+	if Input.is_action_just_pressed("speed_burst") and not _mouse_blocked():
+		try_quickening()
 	if role in [Role.SWORDSMAN, Role.LANCER]:
 		for action: StringName in [&"skill_r", &"class_skill"]:
 			if Input.is_action_just_pressed(action) and not _mouse_blocked() and _unlocked(action):
@@ -857,7 +938,7 @@ func _try_roar() -> bool:
 	_released = false
 	_roar_clicked = false
 	var dt := get_physics_process_delta_time()
-	_cast_rate = _rate(&"roar_rate")
+	_cast_rate = _rate(&"roar_rate") * _pace
 	visual.play(&"knight_roar", _cast_rate, dt * _cast_rate, 0.048)
 	_special.start_roar(global_position, forward(), float(flow.roar_radius), _cast_rate)
 	return true
@@ -952,7 +1033,7 @@ func _try_leap() -> bool:
 	set_collision_mask_value(3, false)
 	_blade_trail.clear()
 	_left_trail.clear()
-	_cast_rate = _rate(&"leap_rate")
+	_cast_rate = _rate(&"leap_rate") * _pace
 	visual.play(&"twin_leap", _cast_rate, get_physics_process_delta_time() * _cast_rate, 0.04)
 	Sfx.play(&"dash")
 	return true
@@ -1070,7 +1151,7 @@ func _try_bash() -> bool:
 		if to.length() > 0.01 and to.length() < 3.0 and to.angle_to(_cast_direction) <= deg_to_rad(60.0):
 			_cast_direction = to.normalized()
 	Fx.clear_blocked()  # the counter's own numbers take its place
-	_cast_rate = _rate(&"bash_rate")
+	_cast_rate = _rate(&"bash_rate") * _pace
 	visual.play(&"knight_bash", _cast_rate, get_physics_process_delta_time() * _cast_rate, 0.03)
 	Sfx.play(&"swing")
 	return true
@@ -1173,7 +1254,7 @@ func _try_aegis_impact() -> bool:
 	q_entry_frame = _take_q_entry()
 	if q_entry_frame > 0.0:
 		chain_taken.emit(&"shieldquake")
-	_q_rate = 1.0 if q_entry_frame > 0.0 else _rate(&"slam_slow")
+	_q_rate = (1.0 if q_entry_frame > 0.0 else _rate(&"slam_slow")) * _pace
 	_travel_left = flow.slam_travel
 	var dt := get_physics_process_delta_time()
 	var start_s := q_entry_frame / 60.0
@@ -1210,6 +1291,7 @@ func skill_cd_left(id: StringName) -> float:
 		&"breakthrough", &"passing_cut": return rush_cd
 		&"guardians_roar", &"blade_spiral": return r_cd
 		&"leaping_slash": return leap_cd
+		&"quickening": return quickening_cd
 		&"crystal_flurry": return crescent_cd
 		&"step_back", &"dash", &"wanderer_roll": return roll_wait() if rolls <= 0 else 0.0
 	return 0.0
@@ -1224,6 +1306,7 @@ func skill_usable(id: StringName) -> bool:
 		&"guard": return has_shield_equipped() and not guard_broken
 		&"shield_bash": return _bash_window > 0.0 and has_shield_equipped()
 		&"shieldquake", &"guardians_roar": return has_shield_equipped()
+		&"quickening": return state != State.GUARD_BREAK
 		&"blade_spiral": return reserve != null and reserve.mp >= float(flow.spin_cost) and is_sword()
 	return true
 
@@ -1291,7 +1374,8 @@ func _begin_cast(next: State) -> void:
 	state = next
 	state_time = 0.0
 	combo_index = 0
-	_cast_rate = 1.0
+	_pace = quickening_factor()
+	_cast_rate = _pace
 	_bash_window = 0.0
 	_move_vel = Vector3.ZERO
 	_lunge_dir = _cast_direction
@@ -1442,6 +1526,8 @@ func _try_sweep() -> bool:
 	enter_combat()
 	state = State.CRESCENT
 	state_time = 0.0
+	_pace = quickening_factor()
+	_cast_rate = _pace
 	_move_vel = Vector3.ZERO
 	_released = false
 	_felt = false
@@ -1455,7 +1541,7 @@ func _try_sweep() -> bool:
 		_blade_trail.clear()
 	_left_trail.clear()
 	_special.wind_up()
-	visual.play(&"spin", 1.0, 0.0, 0.055)
+	visual.play(&"spin", _cast_rate, 0.0, 0.055)
 	return true
 
 
@@ -1477,14 +1563,15 @@ static func spin_hit_end(i: int, start: float) -> float:
 func _tick_spin(_delta: float) -> void:
 	var pose := visual.clip(&"spin")
 	var start := float(pose.impact)
-	if not _released and state_time >= start:
+	var st := state_time * _cast_rate  # the clip's own time
+	if not _released and st >= start:
 		_released = true
 		reserve.mp = maxf(0.0, reserve.mp - _spin_mp)
 		r_cd = float(flow.spin_combo_cd if _spin_quick else flow.spin_cd)
 		Sfx.play(&"skill_blade_spiral", global_position, 0.0, 0.04)
-		_special.release(global_position, flow.spin_radius)
-	if _released and state_time < SPIN_TURN_END + SPIN_TURN + 0.055:
-		while _spin_index < SPIN_HITS - 1 and state_time >= spin_hit_end(_spin_index, start):
+		_special.release(global_position, flow.spin_radius, _cast_rate)
+	if _released and st < SPIN_TURN_END + SPIN_TURN + 0.055:
+		while _spin_index < SPIN_HITS - 1 and st >= spin_hit_end(_spin_index, start):
 			_radial(false, PI) # whoever this half turn still owes
 			_spin_index += 1
 			_struck.clear()
@@ -1494,11 +1581,11 @@ func _tick_spin(_delta: float) -> void:
 			Sfx.play(&"swing_heavy" if _spin_index == 2 else &"swing")
 		var from := spin_hit_end(_spin_index - 1, start)
 		var to := spin_hit_end(_spin_index, start)
-		_radial(false, clampf((state_time - from) / (to - from), 0.0, 1.0) * PI)
+		_radial(false, clampf((st - from) / (to - from), 0.0, 1.0) * PI)
 		_draw_twin_trails(true, true)
-	if state_time >= 0.67 + SPIN_TURN and (_try_block() or _try_attack()):
+	if st >= 0.67 + SPIN_TURN and (_try_block() or _try_attack()):
 		return
-	if state_time >= float(pose.end) or (state_time >= 0.71 + SPIN_TURN and move_input != Vector3.ZERO):
+	if st >= float(pose.end) or (st >= 0.71 + SPIN_TURN and move_input != Vector3.ZERO):
 		_enter_move()
 
 
@@ -1520,6 +1607,7 @@ func _start_attack(i: int) -> void:
 	state = State.ATTACK
 	state_time = 0.0
 	combo_index = i
+	_pace = quickening_factor()
 	_resume_left = 0.0
 	_bash_window = 0.0  # Shield Bash answers a block only as the first attack after it
 	_left_trail.clear()
@@ -1547,7 +1635,7 @@ func _start_attack(i: int) -> void:
 	_attack_yaw = yaw_of(dir) - _aim_off
 	_attack_turning = true
 	_lunge_dir = dir
-	var lt: float = _arr(&"lunge_time", i)
+	var lt: float = _arr(&"lunge_time", i) / _pace
 	# the step forward arrives together with the blow
 	_lunge_delay = maxf(attack_times(i)[0] - lt - 0.03, 0.0)
 	_lunge_left = lt
@@ -1691,7 +1779,7 @@ func _finish_pause() -> void:
 		_resume_left = Game.tuning.combo_resume_window
 		_resume_hit = combo_index + 1
 	if state == State.ATTACK and combo_index == combo_entries().size() - 1 and state_time >= attack_times(combo_index)[0]:
-		_combo_rest = flow.sword_pause if is_sword() else flow.fist_pause
+		_combo_rest = float(flow.sword_pause if is_sword() else flow.fist_pause) / _pace
 		_arm_q_fast_entry()
 
 
@@ -1864,7 +1952,7 @@ func _clip_speed(i: int) -> float:
 	var base := Game.tuning.attack_speed_sword if is_sword() else Game.tuning.attack_speed_unarmed
 	if role == Role.LANCER:
 		base *= _rate(&"lancer_rate")
-	return clampf(float(c.get("speed", 1.0)) * base * attack_speed_mult, 0.05, 8.0)
+	return clampf(float(c.get("speed", 1.0)) * base * attack_speed_mult * _swing_pace(), 0.05, 8.0)
 
 
 ## Attack timing in seconds after the click: [impact, chain from, move-cancel from, end].
@@ -2224,6 +2312,7 @@ func _die() -> void:
 	state = State.DEAD
 	state_time = 0.0
 	_q_window = 0.0
+	reset_quickening()
 	burn_time = 0.0
 	_burn_tick_t = 0.0
 	TimeManager.request(&"hero_death", 0.3, 1.2, TimeManager.PRIO_DEATH)
@@ -2460,6 +2549,7 @@ func switch_class(next: int) -> void:
 	r_cd = 0.0
 	leap_cd = 0.0
 	bash_cd = 0.0
+	reset_quickening()
 	_bash_window = 0.0
 	_bash_target = null
 	_block_latched = Input.is_action_pressed("block")
@@ -2621,7 +2711,7 @@ func _start_skill(rush: bool) -> bool:
 		_travel_left = flow.rush_range
 		Sfx.play(&"skill_breakthrough" if role == Role.LANCER else &"dash")
 		if role == Role.LANCER:
-			_cast_rate = _rate(&"rush_rate")
+			_cast_rate = _rate(&"rush_rate") * _pace
 		visual.play(&"knight_rush" if role == Role.LANCER else &"twin_rush", _cast_rate, dt * _cast_rate, 0.048)
 	else:
 		crescent_cd = flow.cross_cd
@@ -2632,7 +2722,7 @@ func _start_skill(rush: bool) -> bool:
 		q_entry_frame = _take_q_entry()
 		if q_entry_frame > 0.0:
 			chain_taken.emit(&"crystal_flurry")
-		_q_rate = 1.0 if q_entry_frame > 0.0 else maxf(float(flow.cross_slow), 0.1)
+		_q_rate = (1.0 if q_entry_frame > 0.0 else maxf(float(flow.cross_slow), 0.1)) * _pace
 		_flurry_winding = false
 		_flurry_right_trail = false
 		_flurry_left_trail = false

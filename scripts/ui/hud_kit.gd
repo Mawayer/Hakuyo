@@ -24,7 +24,7 @@ const GUARD := Color("849ca5")
 const GUARD_BROKEN := Color("d47739")
 const BOSS := Color("ac3540")
 const ENEMY := Color("cd5042")
-const QUICK := Color("7cc2ff")  ## Quickening, a step lighter than the hero's glow so text reads
+const QUICK := Color("7cc2ff")  ## Quickening's text: a step lighter than Hero.QUICK_BLUE, which its bars and edges use
 const HEAL := Color("6fc6aa")
 const TRAIL := Color("e5b681")  ## what a bar just lost
 

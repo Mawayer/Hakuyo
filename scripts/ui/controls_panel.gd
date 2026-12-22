@@ -41,6 +41,7 @@ static func groups() -> Array:
 			["C (hold)", "Over the shoulder, F3 open: turn the view (or side button)"]]
 	var combat: Array = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
 			["Skill bar", "Grey: cooling down or can't be used now · gold: the chain's next skill"],
+			[&"speed_burst", "Quickening (Guardian, Duelist): attacks and skills 30% faster for 30 s (60 s CD)"],
 			["Combo prompt", "The next skill of a chain pops up · F3: by the hero / over the bar / off"],
 			["LMB", "Area hit · Fist Combo / Thrust / Blade Combo"],
 			["Wanderer  Space", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],

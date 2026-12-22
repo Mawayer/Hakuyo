@@ -142,6 +142,7 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 		var hspot: Vector3 = boss.hero_entry_pos()
 		if hero:
 			hero.reset_weapon_awakening()
+			Game.on_dungeon_entered(hero)
 			hero.global_position = hspot
 			hero.facing_yaw = Hero.yaw_of(CombatMath.flat(bspot - hspot).normalized())
 			hero.rotation.y = hero.facing_yaw

@@ -104,4 +104,3 @@ The last column is what this bible uses.
 
 - The **Kite Shield** is still the old round shield model, 0.36 m wide.
 - The **elite, shade and cinder caster** borrow other models until Astra's are added, and only tests spawn them.
-- **Quickening** appears in this bible but **not in the game**: it has only its slot on the skill bar and its row in the skill window.

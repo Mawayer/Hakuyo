@@ -10,6 +10,7 @@ uniform float noise_scale = 16.0;
 
 instance uniform float screen_door : instance_index(2) = 0.0;
 instance uniform float dissolve : instance_index(1) = 0.0;
+instance uniform float quickening_glow : instance_index(3) = 0.0; // Quickening: the outline turns #3B8BFF and a touch wider
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -27,7 +28,7 @@ float value_noise(vec2 p) {
 
 void vertex() {
 	float model_scale = length(MODEL_MATRIX[0].xyz);
-	VERTEX += normalize(NORMAL) * outline_width / max(model_scale, 0.000001);
+	VERTEX += normalize(NORMAL) * outline_width * (1.0 + 0.15 * quickening_glow) / max(model_scale, 0.000001);
 }
 
 void fragment() {
@@ -46,5 +47,5 @@ void fragment() {
 			discard;
 		}
 	}
-	ALBEDO = outline_color.rgb;
+	ALBEDO = mix(outline_color.rgb, vec3(0.231, 0.545, 1.0), clamp(quickening_glow * 1.6, 0.0, 1.0));
 }
