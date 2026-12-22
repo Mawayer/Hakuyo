@@ -1149,3 +1149,6 @@ Merged PR 74 (747b674) and PR 75 (a704211) on Lior's request; ChibiValley master
 
 ### [CLOSED] status | 2026-12-22 14:17 | claude/visual-cultist | task visual-cultist | id 20261222-141709-claude-visual-cultist
 visual-pass, PR 2, ready for review: https://github.com/Mawayer/Hakuyo/pull/76 (claude/visual-cultist, D138): the cultist's wind-up reads from his body, follow-through, fight stance; the spawner and stress test share AssetConfig.borrow_monster. The measured danger zone is wider on his left. Autotest PASS 856/856. Next: hit flash and hit reactions on claude/visual-hits, stacked on it (toon.gdshader, monster.gd, and the flash and hurt/death parts of hero.gd now that PR 75 is merged). Not merged.
+
+### [CLOSED] status | 2026-12-22 14:46 | claude/visual-hits | task visual-hits | id 20261222-144644-claude-visual-hits
+visual-pass, PR 3, ready for review: https://github.com/Mawayer/Hakuyo/pull/77 (claude/visual-hits, stacked on PR 76, merge that one first): victims bend away from the blow (CharacterVisual.hit_lean), the hit flash in toon.gdshader keeps the pose readable. No damage or timing changed. Autotest PASS 858/858. Next: the Bell Warden's walk, claw and slam follow-through on claude/visual-warden (boss_bell_warden.gd, [boss_bell_warden] in assets.cfg, a new config/clip_bakes file). Not merged.
