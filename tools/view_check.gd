@@ -145,15 +145,39 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	Input.action_release("block")
 	await _seconds(0.5)
 
-	# --- walls pull the camera in and dither the hero
+	# --- at the arena's edge (an invisible wall) the camera stays where it is in the middle
+	var view := get_viewport().get_visible_rect().size
+	for pitch in [t.ots_pitch_default_deg, t.ots_pitch_max_deg, t.ots_pitch_min_deg]:
+		rig.ots_pitch = deg_to_rad(pitch)
+		var seen := []
+		for spot in [[Vector3.ZERO, 0.0], [Vector3(0, 0, half - 0.35), 0.0], [Vector3(half - 0.35, 0, half - 0.35), PI * 0.25], [Vector3(half - 0.35, 0, 0), PI * 0.5]]:
+			rig.ots_yaw = spot[1]
+			hero.global_position = spot[0]
+			hero.velocity = Vector3.ZERO
+			hero.reset_physics_interpolation()
+			await _seconds(0.8)
+			seen.append(cam.unproject_position(hero.global_position + Vector3.UP * 0.6) / view)
+		var off := 0.0
+		for p: Vector2 in seen: off = maxf(off, p.distance_to(seen[0]))
+		_check(off < 0.02 and Rect2(0, 0, 1, 1).has_point(seen[0]), "back to the arena's edge or corner, looking %d deg: the hero stays put on screen (%.3f off, %s)" % [pitch, off, seen[0]])
+	rig.ots_pitch = deg_to_rad(t.ots_pitch_default_deg)
+	# --- scenery still pulls it in
 	rig.ots_yaw = 0.0
-	hero.global_position = Vector3(0, 0, half - 0.4)
+	var wall := StaticBody3D.new()
+	wall.collision_layer = 1
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(4, 4, 0.2)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector3(0, 1, 1.5)
+	add_child(wall)
+	hero.global_position = Vector3.ZERO
 	hero.velocity = Vector3.ZERO
 	hero.reset_physics_interpolation()
-	await _seconds(1.0)
-	var at := cam.global_position
-	_check(absf(at.x) <= half and at.z <= half and at.y >= 0.35, "with a wall behind, the camera stays inside it (%s)" % at.snapped(Vector3.ONE * 0.01))
-	_check(cam.unproject_position(monster.global_position) != Vector2.ZERO and at.distance_to(hero.global_position) < 2.0, "the camera is pulled in close to the hero")
+	await _seconds(0.8)
+	_check(cam.global_position.z < 1.4 and cam.global_position.y >= 0.35, "a solid wall behind the hero keeps the camera on their side (%s)" % cam.global_position.snapped(Vector3.ONE * 0.01))
+	wall.queue_free()
 	hero.global_position = Vector3.ZERO
 	hero.velocity = Vector3.ZERO
 	hero.reset_physics_interpolation()
@@ -162,6 +186,15 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	_press_key(KEY_F3)
 	await _frames(3)
 	_check(not Game.mouse_look_wanted(), "the F3 panel frees the cursor")
+	for button in [false, true]:
+		for down in [true, false]:
+			var ev: InputEvent = InputEventMouseButton.new() if button else InputEventKey.new()
+			if button: ev.button_index = MOUSE_BUTTON_XBUTTON1
+			else: ev.physical_keycode = KEY_C
+			ev.pressed = down
+			Input.parse_input_event(ev)
+			await _frames(3)
+			_check(Game.mouse_look_wanted() == down, "F3 open, %s %s: the mouse %s the view" % ["side button" if button else "C", "held" if down else "let go", "turns" if down else "doesn't turn"])
 	_press_key(KEY_F3)
 	Input.action_press("free_cursor")
 	await _frames(3)

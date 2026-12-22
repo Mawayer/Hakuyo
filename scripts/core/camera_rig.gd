@@ -390,10 +390,20 @@ func _process_ots(real_dt: float) -> void:
 func _probe_travel(from: Vector3, motion: Vector3) -> Vector3:
 	if not is_inside_tree() or get_world_3d() == null:
 		return motion
+	_probe_query.exclude = _see_through()
 	_probe_query.transform = Transform3D(Basis.IDENTITY, from)
 	_probe_query.motion = motion
 	var hit := get_world_3d().direct_space_state.cast_motion(_probe_query)
 	return motion * (hit[0] if hit.size() > 0 else 1.0)
+
+
+## Bodies the camera passes: the arena's edge is an invisible wall, and stopping there put the camera
+## on the hero's neck whenever their back was to it. Scenery you can see still stops it.
+func _see_through() -> Array[RID]:
+	var out: Array[RID] = []
+	for body: CollisionObject3D in get_tree().get_nodes_in_group(&"camera_passes"):
+		out.append(body.get_rid())
+	return out
 
 
 ## The background quad is sized for the ortho view; in perspective it must fill the frustum.

@@ -25,7 +25,7 @@ func _damaged(_hit: HitInfo, i: int) -> void:
 func _place(sword: bool, shield: bool, spots: Array) -> void:
 	TimeManager.clear_all()
 	h.switch_class(2 if shield else (3 if sword else 1))
-	for key in ["attack","block","counter","crescent","dash","skill_r","class_skill"]: Input.action_release(key)
+	for key in ["attack","block","counter","crescent","dash","roll","step_back","skill_r","class_skill"]: Input.action_release(key)
 	h._enter_move()
 	h._move_vel = Vector3.ZERO
 	h._knock = Vector3.ZERO
@@ -70,7 +70,9 @@ func _place(sword: bool, shield: bool, spots: Array) -> void:
 	samples.clear()
 	await _ticks(38)
 
+## "dash" is the class's own evade, whatever its key.
 func _tap(key: String) -> void:
+	if key == "dash": key = h.evade_action()
 	Input.action_press(key)
 	await _ticks(2)
 	Input.action_release(key)
@@ -97,6 +99,14 @@ func _press(code: Key) -> void:
 	evt.pressed = false
 	Input.parse_input_event(evt)
 	await _ticks(3)
+
+func _click(button: MouseButton) -> void:
+	for down in [true, false]:
+		var evt := InputEventMouseButton.new()
+		evt.button_index = button
+		evt.pressed = down
+		Input.parse_input_event(evt)
+		await _ticks(3)
 
 func _run() -> void:
 	await _ticks(18)
@@ -171,6 +181,7 @@ func _run() -> void:
 	_look_checks()
 	await _breath_checks()
 	_panel_checks()
+	await _binding_checks()
 	await _hitstop_checks()
 	await _empty_arc_checks()
 	await _late_frame_checks()
@@ -248,8 +259,8 @@ func _tuning_checks() -> void:
 	await _place(true, false, [Vector3(0, 0, -(reach - 0.05)), Vector3(0, 0, reach + 0.05)])
 	await _tap("skill_r")
 	await _sec(1.35)
-	_assert(samples == {0:2}, "Blade Spiral reaches 1.86 m, twice " + str(samples))
-	# the push comes with the second turn: a live enemy at the edge is still in reach for it
+	_assert(samples == {0:4}, "Blade Spiral reaches 1.86 m, four hits " + str(samples))
+	# the push comes with the last hit: a live enemy at the edge is still in reach for it
 	await _place(true, false, [Vector3(0, 0, -(reach - 0.1))])
 	foes[0]._set_state(Monster.State.IDLE)
 	foes[0]._knock = Vector3.ZERO
@@ -259,7 +270,7 @@ func _tuning_checks() -> void:
 	await _sec(1.35)
 	foes[0].set_physics_process(false)
 	foes[0].move_speed_override = -1.0
-	_assert(samples == {0:2}, "Blade Spiral: an enemy at the edge, pushed by the first turn, still takes the second " + str(samples))
+	_assert(samples == {0:4}, "Blade Spiral: a live enemy at the edge takes all four hits " + str(samples))
 	# Roar: everyone in range turns to the hero, whatever they were facing
 	await _place(true, true, [Vector3(0, 0, -2.5), Vector3(2.5, 0, 0), Vector3(0, 0, 3.0)])
 	for k in 3:
@@ -288,7 +299,7 @@ func _tuning_checks() -> void:
 	await _spacing_checks()
 
 
-## Space cuts every skill short and starts the dodge at once, if a charge is ready.
+## The evade cuts every skill short and starts the dodge at once, if a charge is ready.
 func _cancel_checks() -> void:
 	for shield in [true, false]:
 		var skills := {"Q": "crescent", "E": "counter", "R": "skill_r"}
@@ -301,7 +312,7 @@ func _cancel_checks() -> void:
 				var who := "%s %s at %.2f s" % ["Guardian" if shield else "Duelist", key, at]
 				_assert(cast in Hero.SKILL_STATES and h.state == cast, who + ": the skill is running")
 				await _tap("dash")
-				_assert(h.state == Hero.State.DASH and h.is_invulnerable() and h.rolls == h.max_rolls() - 1, who + ": Space cancels it into the dodge")
+				_assert(h.state == Hero.State.DASH and h.is_invulnerable() and h.rolls == h.max_rolls() - 1, who + ": the evade cancels it into the dodge")
 				await _sec(1.0)
 				_assert(h.state == Hero.State.MOVE, who + ": the skill does not come back")
 	# cancelled before it lands: no damage, no leftover effect
@@ -317,7 +328,7 @@ func _cancel_checks() -> void:
 	h.rolls = 0
 	await _tap("skill_r")
 	await _tap("dash")
-	_assert(h.state == Hero.State.ROAR, "no charge: Space does not cancel")
+	_assert(h.state == Hero.State.ROAR, "no charge: the evade does not cancel")
 	await _sec(1.2)
 
 
@@ -514,10 +525,10 @@ func _roll_checks() -> void:
 	await _sec(0.55)
 	_assert(h.state == Hero.State.MOVE and not h.is_invulnerable(), "Step Back: over by 0.55 s")
 	_assert(h.position.dot(_right()) < -1.35 and absf(h.position.dot(_right().cross(Vector3.UP))) < 0.05, "backstep goes back from the WASD facing " + str(h.position))
-	await _sec(3.25)
-	_assert(h.rolls == 0, "backstep not ready before 4 s")
+	await _sec(4.25)
+	_assert(h.rolls == 0, "backstep not ready before 5 s")
 	await _sec(0.3)
-	_assert(h.rolls == 1, "backstep ready at 4 s")
+	_assert(h.rolls == 1, "backstep ready at 5 s")
 
 func _block(n := 1) -> void:
 	Input.action_press("block")
@@ -530,21 +541,23 @@ func _lancer_checks() -> void:
 	await _place(true, true, [Vector3(0,0,-1.1)])
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.ROAR and h.r_cd > 7.5 and h.r_cd <= 8.0 and h.visual.current_clip() == &"knight_roar", "Guardian Roar: R starts knight_roar with 8 s cooldown")
-	await _sec(1.15)
+	await _sec(0.5)
+	_assert(samples.is_empty(), "Guardian Roar: nothing before the shout at 0.59 s " + str(samples))
+	await _sec(0.8)
 	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Guardian Roar: lands once and finishes " + str(samples))
 	samples.clear()
 	h.r_cd = 0.0
 	await _tap("crescent")
 	_assert(h.state == Hero.State.COUNTER and h.counter_cd > 4.9 and h.visual.current_clip() == &"knight_aegis", "Guardian Shieldquake: starts from combat stance, no block needed")
-	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0), "Guardian Shieldquake: standalone starts at F0 at 1.0x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
-	await _sec(0.45)
-	_assert(samples.is_empty(), "Guardian Shieldquake: standalone F0 has not landed by 0.45 s " + str(samples))
-	await _sec(0.55)
+	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 0.7), "Guardian Shieldquake: standalone starts at F0 at 0.7x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
+	await _sec(0.69)
+	_assert(samples.is_empty(), "Guardian Shieldquake: standalone F0 has not landed by 0.70 s " + str(samples))
+	await _sec(0.65)
 	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Guardian Shieldquake: standalone lands once and finishes " + str(samples))
 	# Breakthrough E arms fast entry for Shieldquake (F5)
 	await _tap("counter")
 	_assert(h.state == Hero.State.RUSH and h.rush_cd > 4.9, "Guardian Breakthrough: needs no block, 5 s cooldown")
-	await _sec(1.0)
+	await _sec(1.15)
 	_assert(h.combo_q_ready(), "Guardian Breakthrough: finishing E arms Q fast entry")
 	h.counter_cd = 0.0
 	samples.clear()
@@ -629,7 +642,7 @@ func _hit_times(i: int, n: int, limit := 200) -> Array:
 	TimeManager.clear_all()
 	return at
 
-## D136, Duelist C: Leaping Slash.
+## D136 and D140, Duelist Space: Leaping Slash.
 func _leap_checks() -> void:
 	var prev_crit := h.crit_rate
 	h.crit_rate = 0.0  # the F3 reset put it back; a crit would change the damage
@@ -641,25 +654,49 @@ func _leap_checks() -> void:
 		await _ticks(1)
 	# straight up and down: the slash in the air for those the blades reach, the landing for all around
 	await _place(true, false, [Vector3(0,0,-0.95), Vector3(0.9,0,0.4), Vector3(-1.6,0,0.8), Vector3(0,0,-2.4)])
-	await _press(KEY_C)
-	_assert(h.state == Hero.State.LEAP and h.visual.current_clip() == &"twin_leap" and h.leap_cd > 9.8 and h.rolls == 2, "C leaps: 10 s cooldown, no dash charge spent")
+	await _press(KEY_SPACE)
+	_assert(h.state == Hero.State.LEAP and h.visual.current_clip() == &"twin_leap" and h.leap_cd > 9.8 and h.rolls == 2, "Space leaps: 10 s cooldown, no dash charge spent")
 	var at := await _hit_times(0, 1)
-	_assert(at.size() == 1 and at[0] >= 0.399 and at[0] < 0.425 and h.airborne(), "the slash hits in the air, 0.40 s " + str(at))
+	_assert(at.size() == 1 and at[0] >= 0.532 and at[0] < 0.558 and h.airborne(), "the slash hits in the air, 0.53 s " + str(at))
 	_assert(samples == {0:1, 1:1} and is_equal_approx(foes[0].hp, 489.0), "in front and behind, within the blades: 12 damage (1 DEF) %s %.2f HP" % [samples, foes[0].hp])
 	_assert(_hit(foes[0]) == &"evaded", "untouchable in the air")
 	at = await _hit_times(2, 1)
-	_assert(at.size() == 1 and at[0] >= 0.549 and at[0] < 0.575 and not h.airborne(), "the landing hits at 0.55 s " + str(at))
+	_assert(at.size() == 1 and at[0] >= 0.732 and at[0] < 0.758 and not h.airborne(), "the landing hits at 0.73 s " + str(at))
 	_assert(samples == {0:2, 1:2, 2:1} and is_equal_approx(foes[0].hp, 472.0) and is_equal_approx(foes[2].hp, 483.0), "18 more (1 DEF) for everyone within 1.7 m, nobody else %s %.2f %.2f HP" % [samples, foes[0].hp, foes[2].hp])
 	_assert(CombatMath.flat(h.position).length() < 0.02, "lands where it began " + str(h.position))
 	_assert(_hit(foes[0]) == &"evaded", "still untouchable on the landing")
-	await _sec(0.63 - h.state_time)
+	await _sec(0.83 - h.state_time)
 	_assert(_hit(foes[0]) == &"evaded" and h.state_time > roll + 0.2, "i-frames outlast the roll's %.2f s" % roll)
-	await _sec(0.665 - h.state_time)
+	await _sec(0.865 - h.state_time)
 	_assert(h.state == Hero.State.LEAP and not h.is_invulnerable() and _hit(foes[0]) != &"evaded", "the end of the landing can be hit")
 	await _sec(0.4)
-	_assert(samples == {0:2, 1:2, 2:1} and h.state == Hero.State.MOVE, "over by 0.9 s, no more hits " + str(samples))
+	_assert(samples == {0:2, 1:2, 2:1} and h.state == Hero.State.MOVE, "over by 1.2 s, no more hits " + str(samples))
 	await _tap("class_skill")
 	_assert(h.state == Hero.State.MOVE, "refused on cooldown")
+	# the i-frames follow the jump itself: at any speed, and with the slider at nothing
+	for rate in [0.4, 1.5]:
+		await _place(true, false, [])
+		h.flow.leap_rate = rate
+		h.flow.leap_iframes = 0.0
+		await _tap("class_skill")
+		var safe := h.airborne()
+		var ticks := 0
+		while h.airborne():
+			safe = safe and h.is_invulnerable()
+			ticks += 1
+			await _ticks(1)
+		_assert(safe and ticks > 20 and not h.is_invulnerable(), "leap at %.1fx: untouchable for all %d ticks of the jump" % [rate, ticks])
+		h.flow = Hero.FLOW_DEFAULTS.duplicate()
+	# it clears the ground by more than the first version did
+	await _place(true, false, [])
+	var hips := h.visual.skeleton.find_bone("Hips")
+	var ground := (h.visual.skeleton.global_transform * h.visual.skeleton.get_bone_global_pose(hips)).origin.y
+	var peak := 0.0
+	await _tap("class_skill")
+	while h.airborne():
+		peak = maxf(peak, (h.visual.skeleton.global_transform * h.visual.skeleton.get_bone_global_pose(hips)).origin.y - ground)
+		await _ticks(1)
+	print("[06] Leaping Slash: the hips rise %.2f m" % peak)
 	# holding a direction doesn't carry it off
 	await _place(true, false, [])
 	h.leap_cd = 0.0
@@ -669,21 +706,21 @@ func _leap_checks() -> void:
 	var drift := CombatMath.flat(h.position).length()
 	Input.action_release("move_up")
 	_assert(drift < 0.02, "a held direction doesn't move the leap (%.2f m)" % drift)
-	# the air can't be cut short; Space then comes out of the landing, after the hit
+	# the air can't be cut short; the roll then comes out of the landing, after the hit
 	await _place(true, false, [Vector3(0,0,-1.5)])
 	await _tap("class_skill")
-	await _sec(0.2)
+	await _sec(0.3)
 	await _tap("dash")
-	await _sec(0.25)
+	await _sec(0.33)
 	_assert(h.state == Hero.State.LEAP and h.rolls == 2, "no dash out of the air")
 	at = await _hit_times(0, 1, 40)
 	await _ticks(4)
 	_assert(at.size() == 1 and h.state == Hero.State.DASH, "the buffered dash comes out after the landing hit")
 	await _place(true, false, [Vector3(0,0,-1.5)])
 	await _tap("class_skill")
-	await _sec(0.3)
+	await _sec(0.4)
 	await _tap("attack")
-	await _sec(0.55)
+	await _sec(0.62)
 	_assert(h.state == Hero.State.ATTACK, "a cut pressed in the air follows the landing")
 	# an evade: out of a cut's wind-up, and out of the other skills
 	await _place(true, false, [])
@@ -696,7 +733,7 @@ func _leap_checks() -> void:
 	var wall := _wall(Vector3(0,0.6,-0.7), Vector3(6,1.2,0.2))
 	await _ticks(3)
 	await _tap("class_skill")
-	await _sec(0.7)
+	await _sec(0.9)
 	_assert(samples.is_empty(), "a wall stops both hits " + str(samples))
 	wall.queue_free()
 	await _ticks(3)
@@ -706,7 +743,7 @@ func _leap_checks() -> void:
 		_assert(h.state == Hero.State.MOVE, "no leap for the other classes")
 	h.crit_rate = prev_crit
 
-## D136, Guardian C: Shield Bash, only right after a block.
+## D136 and D140, Guardian Space: Shield Bash, only as the first attack within 3 s of a block.
 func _bash_checks() -> void:
 	var prev_crit := h.crit_rate
 	h.crit_rate = 0.0
@@ -720,14 +757,14 @@ func _bash_checks() -> void:
 	_assert(_hit(foes[0]) == &"blocked" and h.bash_ready(), "a blocked hit opens the window")
 	await _ticks(4)
 	await _tap("class_skill")
-	_assert(h.state == Hero.State.BASH and h.visual.current_clip() == &"knight_bash" and h.bash_cd > 2.9 and not h.bash_ready(), "C answers the block, 3 s cooldown")
+	_assert(h.state == Hero.State.BASH and h.visual.current_clip() == &"knight_bash" and h.bash_cd > 5.9 and h.bash_cd <= 6.0 and not h.bash_ready(), "Space answers the block, 6 s cooldown")
 	var at := await _hit_times(0, 1)
-	_assert(at.size() == 1 and at[0] >= 0.116 and at[0] < 0.14 and is_equal_approx(foes[0].hp, 489.0), "the shield first: 0.12 s, 12 damage (1 DEF) %s %.2f HP" % [at, foes[0].hp])
+	_assert(at.size() == 1 and at[0] >= 0.193 and at[0] < 0.217 and is_equal_approx(foes[0].hp, 489.0), "the shield first: 0.19 s, 12 damage (1 DEF) %s %.2f HP" % [at, foes[0].hp])
 	_hit(foes[0])
 	_assert(h.state == Hero.State.BASH, "a hit doesn't stagger it out")
 	at = await _hit_times(0, 2)
-	_assert(at.size() == 2 and at[1] >= 0.316 and at[1] < 0.34 and is_equal_approx(foes[0].hp, 470.0), "then the pike: 0.32 s, 20 damage (1 DEF) %s %.2f HP" % [at, foes[0].hp])
-	await _sec(0.15)
+	_assert(at.size() == 2 and at[1] >= 0.527 and at[1] < 0.551 and is_equal_approx(foes[0].hp, 470.0), "then the pike: 0.53 s, 20 damage (1 DEF) %s %.2f HP" % [at, foes[0].hp])
+	await _sec(0.22)
 	_assert(h.state == Hero.State.BLOCK and samples == {0:2}, "still holding guard: back behind the shield, two hits only")
 	_hit(foes[0])
 	await _tap("class_skill")
@@ -735,11 +772,11 @@ func _bash_checks() -> void:
 	# the window closes by itself, and with the guard
 	await _place(true, true, [Vector3(0,0,-1.0)])
 	await _block()
-	await _sec(0.7 - 2.0 / 120.0)
-	_assert(h.bash_ready(), "still open at 0.7 s")
+	await _sec(2.9 - 2.0 / 120.0)
+	_assert(h.bash_ready(), "still open at 2.9 s")
 	await _sec(0.12)
 	await _tap("class_skill")
-	_assert(not h.bash_ready() and h.state == Hero.State.BLOCK, "closed after 0.8 s")
+	_assert(not h.bash_ready() and h.state == Hero.State.BLOCK, "closed after 3 s")
 	_hit(foes[0])
 	h._break_guard(Vector3.FORWARD)
 	_assert(not h.bash_ready(), "a broken guard closes it")
@@ -749,18 +786,41 @@ func _bash_checks() -> void:
 	await _block()
 	await _press(KEY_3)
 	_assert(not h.bash_ready() and h._bash_window <= 0.0, "switching class closes it")
+	# any other attack uses the chance up; letting go of the guard, a Step Back or being hit doesn't
+	for key in ["attack", "crescent", "counter", "skill_r"]:
+		await _place(true, true, [Vector3(0,0,-1.0)])
+		await _block()
+		Input.action_release("block")
+		await _ticks(3)
+		_assert(h.bash_ready(), "still open with the guard down, before " + key)
+		await _tap(key)
+		_assert(h.state != Hero.State.MOVE and not h.bash_ready() and h._bash_window == 0.0, "another attack first closes it: " + key)
+		while h.state != Hero.State.MOVE: await _ticks(1)
+		await _tap("class_skill")
+		_assert(h.state == Hero.State.MOVE, "and Space does nothing after " + key)
+	await _place(true, true, [Vector3(0,0,-1.0)])
+	await _block()
+	Input.action_release("block")
+	await _tap("dash")
+	_assert(h.state == Hero.State.DASH and h.bash_ready(), "a Step Back keeps it open")
+	await _sec(0.55)
+	h._iframes = 0.0
+	_assert(_hit(foes[0]) == &"hit" and h.state == Hero.State.HURT and h.bash_ready(), "and so does being hit")
+	await _sec(0.6)
+	await _tap("class_skill")
+	_assert(h.state == Hero.State.BASH, "Space still answers after both")
 	# it goes at whoever was blocked, not past them
 	await _place(true, true, [Vector3(0.75,0,-0.9)])
 	await _block()
 	await _tap("class_skill")
 	_assert(h._cast_direction.angle_to(Vector3(0.75,0,-0.9).normalized()) < 0.05, "turns to the enemy it blocked")
-	await _sec(0.5)
+	await _sec(0.65)
 	_assert(samples == {0:2}, "and lands both hits " + str(samples))
 	# the steps stop at a body
 	await _place(true, true, [Vector3(0,0,-1.3)])
 	await _block()
 	await _tap("class_skill")
-	await _sec(0.5)
+	await _sec(0.65)
 	TimeManager.clear_all()
 	var gap := CombatMath.flat(h.global_position - foes[0].global_position).length() - Hero.RADIUS - foes[0].hit_radius()
 	_assert(gap > -0.01 and samples == {0:2}, "steps in without going through (gap %.2f) %s" % [gap, samples])
@@ -773,28 +833,40 @@ func _sword_checks() -> void:
 	var before := h.hp
 	Input.action_press("block")
 	await _ticks(10)
-	_assert(_hit(foes[0]) == &"hit" and h.hp < before and h.state != Hero.State.BLOCK and h.guard_meter == 0, "Swordsman RMB does nothing")
+	_assert(_hit(foes[0]) == &"hit" and h.hp < before and h.state != Hero.State.BLOCK and h.guard_meter == 0, "the Duelist has no guard")
 	Input.action_release("block")
 	h.god_mode = true
 	h.hp = h.max_hp
 	await _place(true, false, [Vector3(-0.52,0,-1.08), Vector3(0.52,0,-1.08), Vector3(0,0,1.05)])
 	await _tap("crescent")
 	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 0.6), "Duelist Crystal Flurry: standalone Q starts at F0 at 0.6x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
-	await _sec(2.0)
-	_assert(samples == {0:11, 1:11} and h.crescent_cd > 1.5, "Duelist Crystal Flurry: 11 hits on frontal dummies, 0 behind " + str(samples))
+	await _sec(2.25)
+	_assert(samples == {0:11, 1:11} and h.crescent_cd > 5.4, "Duelist Crystal Flurry: 11 hits on frontal dummies, 0 behind " + str(samples))
 	_assert(h.r_cd == 0, "Q leaves R ready")
 	# Wider frontal cone on the F56 crystal fan: a dummy outside rapid reach (1.42+0.30) still takes the fan (1.85+0.30)
 	await _place(true, false, [Vector3(0,0,-1.95)])
 	await _tap("crescent")
-	await _sec(2.0)
+	await _sec(2.25)
 	_assert(samples == {0:1}, "Duelist Crystal Flurry: F56 crystal fan reaches farther frontal target (expected {0:1}, got %s)" % str(samples))
 	await _place(true, false, [Vector3(-0.52,0,-1.08), Vector3(0.52,0,-1.08), Vector3(0,0,1.05)])
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.CRESCENT and String(h.visual.clip(&"spin").clip) == "twin_spin", "R starts the twin Spin Sweep")
 	samples.clear()
 	await _sec(1.35)
-	_assert(samples == {0:2, 1:2, 2:2}, "Spin Sweep hits all round, twice each (two turns) " + str(samples))
+	_assert(samples == {0:4, 1:4, 2:4}, "Spin Sweep hits all round, four times each (two turns, two blades) " + str(samples))
 	_assert(h.r_cd > 6.0 and h.r_cd < 8.0 and h.reserve.mp < Hero.MP_MAX and h.state == Hero.State.MOVE, "spin cooldown and MP, back to ready")
+	# the four hits share the old two's damage (2 x 24.2 raw), the last one pushes
+	var prev_crit := h.crit_rate
+	h.crit_rate = 0.0
+	await _place(true, false, [Vector3(0,0,-1.0)])
+	var spin_hits := []
+	var log_hit := func(hit: HitInfo) -> void: spin_hits.append([snappedf(hit.raw_damage, 0.01), hit.knockback])
+	foes[0].damaged.connect(log_hit)
+	await _tap("skill_r")
+	await _sec(1.35)
+	foes[0].damaged.disconnect(log_hit)
+	h.crit_rate = prev_crit
+	_assert(spin_hits == [[12.1, 0.0], [12.1, 0.0], [12.1, 0.0], [12.1, 2.7]], "Blade Spiral: 4 x 12.1 = 48.4 raw, push on the last " + str(spin_hits))
 	await _place(true, false, [])
 	await _tap("skill_r")
 	await _sec(1.35)
@@ -861,8 +933,8 @@ func _rush_checks() -> void:
 	await _tap("counter")
 	await _sec(0.75)
 	_assert(h.state==Hero.State.RUSH and h._skill_stage>0 and absf(h.position.z+3.6)<0.02,"Lancer miss thrusts at the end point "+str(h.position)+" "+str(h._skill_stage))
-	await _sec(0.35)
-	_assert(absf(h.position.z+3.6)<0.02 and h.state==Hero.State.MOVE and h._skill_stage==3,"Lancer miss: 3.6 m, all three thrusts, over by 1.1 s "+str(h.position))
+	await _sec(0.48)
+	_assert(absf(h.position.z+3.6)<0.02 and h.state==Hero.State.MOVE and h._skill_stage==3,"Lancer miss: 3.6 m, all three thrusts, over by 1.25 s "+str(h.position))
 	# nothing stops the charge, but the nearer of two in the cone at its end takes the thrusts
 	var full: float = h.flow.rush_range
 	h.flow.rush_range = 2.0 # a short charge: the arena has cover beyond the full one
@@ -1086,7 +1158,7 @@ func _playtest_checks() -> void:
 	samples.clear()
 	await _tap("crescent")
 	var fast_t0 := h.visual.current_time()
-	_assert(h.state == Hero.State.CROSS and is_equal_approx(h.q_entry_frame, 5.0) and is_equal_approx(h._q_rate, 1.0) and absf(h.crescent_cd - 2.0) < 0.1,
+	_assert(h.state == Hero.State.CROSS and is_equal_approx(h.q_entry_frame, 5.0) and is_equal_approx(h._q_rate, 1.0) and absf(h.crescent_cd - 4.0) < 0.1,
 			"Duelist Crystal Flurry after Hit 3: starts at F5 (t=%.3f s), 1.0x speed, half CD (cd=%.2f)" % [fast_t0, h.crescent_cd])
 	var fast_first := -1
 	for k in roundi(0.30 * Engine.physics_ticks_per_second):
@@ -1120,10 +1192,10 @@ func _playtest_checks() -> void:
 			solo_first = k
 			break
 		await _ticks(1)
-	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 0.6) and h.crescent_cd > 3.5,
+	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 0.6) and h.crescent_cd > 7.5,
 			"Duelist Crystal Flurry standalone: starts at F0, 0.6x speed, full CD (F%.1f, cd=%.2f)" % [h.q_entry_frame, h.crescent_cd])
 	_assert(fast_first >= 0 and solo_first > fast_first * 3, "Duelist Crystal Flurry: fast entry first hit arrives earlier than standalone (%d vs %d ticks)" % [fast_first, solo_first])
-	await _sec(1.75)
+	await _sec(2.0)
 	# R (Blade Spiral) speed and start time are completely unchanged even while fast-entry is armed
 	await _place(true, false, [Vector3(0,0,-1.0)])
 	var r_times := []
@@ -1196,7 +1268,7 @@ func _playtest_checks() -> void:
 	_assert(block_res == &"blocked" and not h.combo_q_ready(), "Guardian Guard: plain block does not arm Q fast entry")
 	_assert(is_equal_approx(block_ts0, 1.0) and is_equal_approx(block_ts1, 1.0), "Guardian Guard: plain block keeps time_scale at 1.0 (got %.2f then %.2f)" % [block_ts0, block_ts1])
 	await _tap("crescent")
-	_assert(h.state == Hero.State.COUNTER and is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0), "Guardian Shieldquake: after a block starts at F0 at 1.0x (F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
+	_assert(h.state == Hero.State.COUNTER and is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 0.7), "Guardian Shieldquake: after a block starts at F0 at 0.7x (F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
 	Input.action_release("block")
 	await _sec(1.2)
 	# class dodges: invincible to their end, and through a monster
@@ -1297,7 +1369,7 @@ func _skill_stop(shield: bool, key: String, first_hp: float, second_hp: float, s
 	# game time, not frames: hit-stop lasts real milliseconds, which fast machines fill with more frames
 	var tick := -1
 	var played := 0.0
-	var limit := 2.1 * Engine.physics_ticks_per_second # the slow Flurry's fan lands at 1.56 s
+	var limit := 2.3 * Engine.physics_ticks_per_second # the slow Flurry's fan lands at 1.81 s
 	while played < limit:
 		await get_tree().physics_frame
 		played += Engine.time_scale
@@ -1314,7 +1386,7 @@ func _skill_stop(shield: bool, key: String, first_hp: float, second_hp: float, s
 
 func _hitstop_checks() -> void:
 	for skill in [[false,"counter","Passing Cut",1.0], [false,"skill_r","Blade Spiral",1.0], [true,"crescent","Shieldquake",1.0], [false,"crescent","Crystal Flurry",18.0]]:
-		# Crystal Flurry deals 15 net across the 10 rapid hits (<=17.5 even with 4 crits); 18 HP dies right on the F56 fan
+		# Crystal Flurry deals 10 net across the 10 rapid hits (<=15 even if all crit); 18 HP dies right on the F56 fan
 		var side := 1.0 if skill[1] == "skill_r" else -1.0
 		var hp0: float = float(skill[3])
 		var r := await _skill_stop(skill[0], skill[1], hp0, 500.0, side)
@@ -1383,8 +1455,8 @@ func _burst_builds(hit: Callable) -> Array[int]:
 		out.append(h._special.builds - built)
 	return out
 
-## Crystal Flurry feel: 11 hits total (26 net vs DEF 1), zero stop/shake on the 10 rapid hits,
-## brief hit-stop and small shake on the F56 crystal fan only, and independent rapid crit rolls.
+## Crystal Flurry feel: 11 hits (37 raw, the last one 17 of them), zero stop/shake on the 10 rapid hits,
+## the heavy hit-stop and shake on the F56 crystal fan only, which always crits; the rapid ones roll.
 func _cross_feel_checks() -> void:
 	await _place(true, false, [Vector3(0,0,-1.0)])
 	var prev_crit := h.crit_rate
@@ -1393,13 +1465,16 @@ func _cross_feel_checks() -> void:
 	TimeManager.clear_all()
 	rig.trauma = 0.0
 	var hp0 := foes[0].hp
+	var log := [] # [raw damage, crit, time in the cast] of each hit
+	var log_hit := func(hit: HitInfo) -> void: log.append([hit.raw_damage, hit.is_crit, h.state_time])
+	foes[0].damaged.connect(log_hit)
 	Input.action_press("crescent")
 	var stops := [] # seconds of each new hit-stop request
 	var shakes := []
 	var last := -1
 	var tick := -1
 	var played := 0.0
-	var limit := 2.1 * Engine.physics_ticks_per_second
+	var limit := 2.3 * Engine.physics_ticks_per_second
 	while played < limit:
 		await get_tree().physics_frame
 		played += Engine.time_scale
@@ -1411,12 +1486,18 @@ func _cross_feel_checks() -> void:
 			stops.append((r.until_us - Time.get_ticks_usec()) / 1000000.0)
 			shakes.append(rig.trauma / Game.tuning.shake_scale)
 	var lost := hp0 - foes[0].hp
-	_assert(samples == {0:11} and absf(lost - 26.0) < 0.15,
-			"Duelist Crystal Flurry: 11 hits deal 26.0 net damage vs DEF 1 (hits=%s, lost=%.2f)" % [samples, lost])
-	_assert(stops.size() == 1 and stops[0] > 0.02 and stops[0] <= 0.06,
-			"Duelist Crystal Flurry: brief hit-stop on F56 fan only (stops=%s)" % str(stops))
-	_assert(shakes.size() == 1 and shakes[0] >= 0.10 and shakes[0] <= 0.25,
-			"Duelist Crystal Flurry: small camera shake on F56 fan only (shakes=%s)" % str(shakes))
+	foes[0].damaged.disconnect(log_hit)
+	var raw := 0.0
+	for one: Array in log: raw += one[0]
+	_assert(samples == {0:11} and is_equal_approx(raw, 37.0) and is_equal_approx(log[-1][0], 17.0) and absf(lost - 30.25) < 0.15,
+			"Duelist Crystal Flurry: 11 hits, 37 raw as before, 17 of it in the last; 30.25 off a 1 DEF foe with its crit (hits=%s, raw=%.2f, lost=%.2f)" % [samples, raw, lost])
+	_assert(log.slice(0, 10).all(func(one: Array) -> bool: return not one[1]) and log[-1][1], "Duelist Crystal Flurry: the last hit crits at 0% crit rate, the others don't")
+	var gap: float = log[10][2] - log[9][2]
+	_assert(gap > 0.36 and gap < 0.44, "Duelist Crystal Flurry: the last hit winds up for 0.40 s when slow (%.3f s)" % gap)
+	_assert(stops.size() == 1 and stops[0] > 0.06 and stops[0] <= 0.095,
+			"Duelist Crystal Flurry: heavy hit-stop on F56 fan only (stops=%s)" % str(stops))
+	_assert(shakes.size() == 1 and shakes[0] >= 0.26 and shakes[0] <= 0.36,
+			"Duelist Crystal Flurry: camera shake on F56 fan only (shakes=%s)" % str(shakes))
 	# Independent crit roll per rapid hit: at 50% crit rate across 2 flurries (20 rapid hits), expect both crits and non-crits
 	await _place(true, false, [Vector3(0,0,-1.0)])
 	var crit_counts := [0, 0] # [crits, non-crits] on rapid hits only
@@ -1429,7 +1510,7 @@ func _cross_feel_checks() -> void:
 		h.crescent_cd = 0.0
 		foes[0].hp = 500.0
 		await _tap("crescent")
-		await _sec(2.0)
+		await _sec(2.25)
 	foes[0].damaged.disconnect(check_crit)
 	h.crit_rate = prev_crit
 	_assert(crit_counts[0] > 0 and crit_counts[1] > 0 and crit_counts[0] + crit_counts[1] == 20,
@@ -1440,7 +1521,7 @@ func _panel_checks() -> void:
 	var keys := []
 	for row: Array in groups[0][1]:
 		keys.append(row[0])
-	_assert(keys.count("F10") == 1 and keys.count("Space") == 1, "H panel lists F10 and Space once each " + str(keys))
+	_assert(keys.count("F10") == 1 and keys.count("Evade") == 1 and keys.count("C (hold)") == 1, "H panel lists F10, the evade and the camera turn once each " + str(keys))
 	# Crystal Flurry display name in H panel, HUD, and F3 panel
 	var h_text := ""
 	for g: Array in groups:
@@ -1450,17 +1531,13 @@ func _panel_checks() -> void:
 			"H controls panel shows Crystal Flurry")
 	_assert(h_text.contains("Guardian's Roar") and h_text.contains("Shiori"),
 			"H controls panel shows Guardian's Roar and Shiori (N)")
-	_assert(keys.count("Guardian  C") + keys.count("Duelist  C") == 2 or (h_text.contains("Leaping Slash") and h_text.contains("Shield Bash")),
-			"H controls panel shows both C attacks")
+	for line in ["Guardian  Space Shield Bash", "Guardian  Wheel Step Back", "Duelist  Space Leaping Slash", "Duelist  RMB Roll", "Wanderer  Space Roll"]:
+		_assert(h_text.contains(line), "H controls panel: " + line)
 	var help: Node = get_tree().get_first_node_in_group("controls_panel")
 	var need: Vector2 = help._panel.get_combined_minimum_size()
 	_assert(need.x <= 1900.0 and need.y <= 900.0, "H controls panel fits a 16:9 screen " + str(need))
-	var bound := []
-	for action: StringName in InputMap.get_actions():
-		if String(action).begins_with("ui_"): continue
-		for ev in InputMap.action_get_events(action):
-			if ev is InputEventKey and KEY_C in [ev.physical_keycode, ev.keycode]: bound.append(action)
-	_assert(bound == [&"class_skill"], "C belongs to the class attack alone " + str(bound))
+	_assert(_bound(KEY_C) == [&"camera_turn"], "C belongs to the camera alone " + str(_bound(KEY_C)))
+	_assert(_bound(KEY_SPACE) == [&"class_skill", &"dash"], "Space is the Wanderer's roll and the class attack " + str(_bound(KEY_SPACE)))
 	var hud := get_tree().get_first_node_in_group("hud")
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	var was_role := h.role
@@ -1494,6 +1571,58 @@ func _panel_checks() -> void:
 	h.switch_class(was_role)
 	h._enter_move()
 	_assert(leaks.is_empty(), "F3 readout shows no internal or old skill names " + str(leaks))
+
+## The actions a key is on, by name.
+func _bound(code: Key) -> Array:
+	var out := []
+	for action: StringName in InputMap.get_actions():
+		if String(action).begins_with("ui_"): continue
+		for ev in InputMap.action_get_events(action):
+			if ev is InputEventKey and code in [ev.physical_keycode, ev.keycode]: out.append(action)
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
+	return out
+
+## D140: real key and button presses, per class, and each one rebound.
+func _binding_checks() -> void:
+	var dodge := Hero.State.DASH
+	var still := Hero.State.MOVE
+	# [class, [Space, right button, wheel click] -> state]
+	for row: Array in [[1, dodge, still, still], [2, still, Hero.State.BLOCK, dodge], [3, Hero.State.LEAP, dodge, still]]:
+		for k in 3:
+			await _place(row[0] > 1, row[0] == 2, [])
+			var seen := [h.state]
+			var watch := func() -> void: seen.append(h.state)
+			get_tree().physics_frame.connect(watch)
+			if k == 0: await _press(KEY_SPACE)
+			else: await _click(MOUSE_BUTTON_RIGHT if k == 1 else MOUSE_BUTTON_MIDDLE)
+			get_tree().physics_frame.disconnect(watch)
+			var want: int = row[k + 1]
+			_assert(seen.has(want) if want != still else seen.all(func(s: int) -> bool: return s == still),
+					"class %d, %s: state %d (saw %s)" % [row[0], ["Space", "right button", "wheel click"][k], want, seen])
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	var zoom: float = rig.zoom_target
+	await _click(MOUSE_BUTTON_MIDDLE)
+	_assert(is_equal_approx(rig.zoom_target, zoom), "the wheel's click doesn't zoom")
+	# a click on a panel is the panel's; the same evade on a key still works there
+	for row: Array in [[2, &"step_back", MOUSE_BUTTON_MIDDLE], [3, &"roll", MOUSE_BUTTON_RIGHT]]:
+		await _place(true, row[0] == 2, [])
+		h.mouse_locked = true
+		await _click(row[2])
+		_assert(h.state == still, "class %d: an evade click over a panel does nothing" % row[0])
+		var was := InputMap.action_get_events(row[1])
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_X
+		InputMap.action_erase_events(row[1])
+		InputMap.action_add_event(row[1], key)
+		await _press(KEY_X)
+		_assert(h.state == dodge, "class %d: the evade rebound to a key works, over a panel too" % row[0])
+		h.mouse_locked = false
+		InputMap.action_erase_events(row[1])
+		for ev in was: InputMap.action_add_event(row[1], ev)
+	# the start look: the plain sword; the blue pair stays in the project for later
+	var plain := [String(AssetConfig.get_value(&"prop_sword", "model", "")), String(AssetConfig.get_value(&"prop_sword", "twin_model", ""))]
+	_assert(plain == ["res://assets/props/sword/sword.glb", "res://assets/props/sword/sword_dual.glb"], "the Duelist starts with the plain sword " + str(plain))
+	_assert(ResourceLoader.exists("res://assets/props/frostleaf/frostleaf.glb") and ResourceLoader.exists("res://assets/props/frostleaf/frostleaf_dual.glb"), "the Frostleaf pair is kept")
 
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
@@ -1536,9 +1665,9 @@ func _cover_tests() -> void:
 		var group := [Vector3(0,0,-1.4),Vector3(1.4,0,0),Vector3(-0.92,0,0),Vector3(-1.72,0,0)]
 		await _place(true,false,group)
 		await _tap("skill_r")
-		await _ticks(94)
+		await _ticks(112)
 		print("[cover] Q bounds ",h._special.origin," wall ", wall.position," ",h._special._clip(0)," / ",h._special._clip(PI))
-		_assert(samples == {1:2,2:2,3:2},"Q pillar blocks only covered foe, two in line hit "+str(samples))
+		_assert(samples == {1:4,2:4,3:4},"Q pillar blocks only covered foe, two in line hit "+str(samples))
 		_assert(absf(h._special._clip(0) - (h._special.origin.z + 0.862)) < 0.03 and h._special._clip(PI) > 1.5,"Q visual cut at cover")
 		await _place(true,true,group)
 		await _tap("counter")
@@ -1549,13 +1678,13 @@ func _cover_tests() -> void:
 	await _ticks(45)
 	_assert(samples.is_empty() and h._struck.is_empty() and not h._felt and h.r_cd > 0.0,"blocked spin spent once with no feedback")
 	foes[0].global_position = Vector3(-1.32,0,-1.4)
-	await _ticks(43)
-	_assert(samples == {0:2},"Q target emerges into the active sweep "+str(samples))
+	await _ticks(66)
+	_assert(samples == {0:3},"Q target emerges into the active sweep "+str(samples))
 	wall.queue_free()
 	await _ticks(3)
 	await _place(true,true,[Vector3(0,0,-0.695)])
 	await _tap("counter")
-	await _ticks(62)
+	await _ticks(76)
 	_assert(samples=={0:3} and absf(h.position.z)<0.015,"point blank: three thrusts without overlap "+str(samples))
 	h.flow = Hero.FLOW_DEFAULTS.duplicate()
 	await _place(true,false,[])
@@ -1563,7 +1692,7 @@ func _cover_tests() -> void:
 	await _place(true,false,[Vector3(0,0,-1.35)])
 	print("[thin] ",h.position," ",foes[0].position," ",thin.global_position)
 	await _tap("skill_r")
-	await _ticks(96)
+	await _ticks(112)
 	print("[thin] ",samples,h._special._clip(0),h._special.origin)
 	_assert(samples.is_empty() and absf(h._special._clip(0) - h._special.origin.z - 0.4845)<0.015 and absf(h._special.origin.z)<0.01, "thin solid fully covers Q from center")
 	thin.queue_free()

@@ -141,7 +141,7 @@ func _run() -> void:
 					if rng.randf() < 0.35:
 						Input.action_press(a)
 			_rand_tap(rng, &"attack", 0.06)
-			_rand_tap(rng, &"dash", 0.025)
+			_rand_tap(rng, _hero.call("evade_action"), 0.025)
 			_rand_tap(rng, &"crescent", 0.025)
 			_rand_tap(rng, &"counter", 0.025)
 			_rand_tap(rng, &"skill_r", 0.02)
@@ -188,7 +188,7 @@ func _rand_tap(rng: RandomNumberGenerator, action: StringName, prob: float) -> v
 
 
 func _release_all() -> void:
-	for a in [&"move_left", &"move_right", &"move_up", &"move_down", &"attack", &"block", &"dash", &"crescent", &"counter", &"skill_r", &"class_skill"]:
+	for a in [&"move_left", &"move_right", &"move_up", &"move_down", &"attack", &"block", &"dash", &"roll", &"step_back", &"crescent", &"counter", &"skill_r", &"class_skill"]:
 		Input.action_release(a)
 
 

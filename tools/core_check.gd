@@ -342,10 +342,10 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	while hero.state == Hero.State.GUARD_BREAK and ticks < int(2.0 * tps):
 		if ticks == 5 or ticks == 30:
 			Input.action_press(&"attack")
-			Input.action_press(&"dash")
+			Input.action_press(hero.evade_action())
 		if ticks == 8 or ticks == 33:
 			Input.action_release(&"attack")
-			Input.action_release(&"dash")
+			Input.action_release(hero.evade_action())
 		if ticks == 10:
 			hero._iframes = 0.0
 			var during := hero.receive_hit(_monster_hit(monster, hero))

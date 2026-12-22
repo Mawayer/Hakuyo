@@ -329,15 +329,22 @@ func toggle_camera() -> void:
 	note_posted.emit("Camera: over the shoulder  (V back, Alt frees the cursor)" if rig.is_ots() else "Camera: isometric")
 
 
-## True while the mouse turns the OTS camera: not paused, no panel open, free_cursor not held.
+## True while the mouse turns the OTS camera: not paused, free_cursor not held, and no panel open
+## (holding camera_turn turns it with one open).
 func mouse_look_wanted() -> bool:
 	if not is_ots() or get_tree().paused or Input.is_action_pressed("free_cursor"):
 		return false
+	if Input.is_action_pressed("camera_turn"):
+		return true
 	for group in [&"movement_lab", &"arena_stats_panel", &"monster_spawner"]:
 		var panel := get_tree().get_first_node_in_group(group)
 		if panel and panel.visible:
 			return false
 	return true
+
+
+## Where the cursor was when camera_turn took it (INF = it did not).
+var _cursor_was := Vector2.INF
 
 
 ## The one owner of the mouse mode. Automated runs and an unfocused window never capture.
@@ -346,9 +353,13 @@ func _sync_mouse_mode() -> void:
 	if capture and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		var rig := _camera_rig()
 		rig.ignore_next_motion()
+		_cursor_was = get_viewport().get_mouse_position() if Input.is_action_pressed("camera_turn") else Vector2.INF
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif not capture and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if _cursor_was != Vector2.INF:  # back to the slider it left, not to the window's centre
+			Input.warp_mouse(get_viewport().get_screen_transform() * _cursor_was)
+			_cursor_was = Vector2.INF
 
 
 # ---------------------------------------------------------------- restart

@@ -27,25 +27,27 @@ func _input(event: InputEvent) -> void:
 static func groups() -> Array:
 	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Faces too: basic attacks go where you face"],
 			["Mouse", "Skills turn you to the cursor as you cast"], ["F10", "Aim: hybrid / WASD only / mouse"],
-			["Space", "Roll (Wanderer) / Step Back (Guardian) / Dash (Duelist)"], ["Wheel", "Zoom"],
+			["Evade", "Space (Wanderer) / Wheel click (Guardian) / RMB (Duelist)"], ["Wheel", "Scroll: zoom"],
 			["V", "Camera: isometric / over the shoulder"],
 			["Mouse (V)", "Turns the view; WASD and attacks follow it"],
-			["Alt (hold)", "Over the shoulder: free the cursor"]]
+			["Alt (hold)", "Over the shoulder: free the cursor"],
+			["C (hold)", "Over the shoulder, F3 open: turn the view (or side button)"]]
 	var combat: Array = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
 			["LMB", "Area hit · Fist Combo / Thrust / Blade Combo"],
-			["Wanderer", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
+			["Wanderer  Space", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
 			["Guardian", "Guardian's Pike and Kite Shield"],
 			["Guardian  RMB", "Guard: hold; planted, the shield follows the mouse"],
-			["Guardian  Q", "Shieldquake: jump slam, fast entry after Thrust 3 or E"],
+			["Guardian  Wheel", "Step Back: click the wheel (%.0f s CD)" % Hero.FLOW_DEFAULTS.backstep_cd],
+			["Guardian  Space", "Shield Bash: shield, then pike; first attack within %.0f s of a block (%.0f s CD)" % [Hero.FLOW_DEFAULTS.bash_window, Hero.FLOW_DEFAULTS.bash_cd]],
+			["Guardian  Q", "Shieldquake: jump slam; fast right after Thrust 3 or E, slow otherwise"],
 			["Guardian  E", "Breakthrough: charge, then 3 thrusts on the enemy"],
 			["Guardian  R", "Guardian's Roar: 6 m AoE + 6 s taunt (8 s CD, 4 s right after E or a full combo)"],
-			["Guardian  C", "Shield Bash: shield hit, then pike hit; only within %.1f s of a block (%.0f s CD)" % [Hero.FLOW_DEFAULTS.bash_window, Hero.FLOW_DEFAULTS.bash_cd]],
 			["Duelist", "Twin Blades"],
-			["Duelist  Space", "Dash: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
-			["Duelist  Q", "Crystal Flurry: fast right after Hit 3 or E, slow otherwise; half CD after a combo"],
+			["Duelist  RMB", "Roll: two charges, one back every %.1f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
+			["Duelist  Space", "Leaping Slash: jump on the spot, slash in the air, hit on landing; untouchable (%.0f s CD)" % Hero.FLOW_DEFAULTS.leap_cd],
+			["Duelist  Q", "Crystal Flurry: last hit always crits; fast right after Hit 3 or E (%.0f s CD, half after a combo)" % Hero.FLOW_DEFAULTS.cross_cd],
 			["Duelist  E", "Passing Cut"],
-			["Duelist  R", "Blade Spiral (MP)"],
-			["Duelist  C", "Leaping Slash: jump on the spot, slash in the air, hit on landing; %.2f s untouchable (%.0f s CD)" % [Hero.FLOW_DEFAULTS.leap_iframes, Hero.FLOW_DEFAULTS.leap_cd]]]
+			["Duelist  R", "Blade Spiral: 4 hits all round (MP)"]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],

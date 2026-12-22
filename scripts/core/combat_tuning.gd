@@ -43,7 +43,7 @@ extends Resource
 @export var ots_mouse_sensitivity := 0.16
 @export var ots_invert_y := false
 @export var ots_follow_smoothing := 20.0
-## Walls pull the camera in (the arena's walls are invisible; false lets it pass them).
+## Scenery pulls the camera in. It always passes the arena's own edge, which nobody can see.
 @export var ots_wall_collision := true
 @export var ots_collision_radius := 0.22
 @export var ots_collision_pull_out_speed := 8.0

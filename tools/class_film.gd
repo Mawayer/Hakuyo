@@ -75,7 +75,7 @@ func _run() -> void:
 		return
 	for node in get_tree().current_scene.get_children():
 		if node is CanvasLayer: node.visible = false
-	for info in [[3,"idle",78],[3,"walk",70],[3,"run",65],[3,"combat-run",68],[3,"combat-side",66],[3,"roll",60],[3,"rush",63],[2,"return",65],[2,"aegis",72],[2,"backstep",50],[1,"dash",48],[3,"crosscut",124],[3,"combo-q",176],[3,"spin",63],[3,"twins",112],[3,"ready",88],[2,"thrusts",94],[1,"fists",96],[2,"guard",55],[2,"charge",62],[3,"draw",148],[3,"leap",72],[2,"bash",74]]:
+	for info in [[3,"idle",78],[3,"walk",70],[3,"run",65],[3,"combat-run",68],[3,"combat-side",66],[3,"roll",60],[3,"rush",63],[2,"return",82],[2,"aegis",104],[2,"backstep",50],[1,"dash",48],[3,"crosscut",150],[3,"combo-q",176],[3,"spin",63],[3,"twins",112],[3,"ready",88],[2,"thrusts",94],[1,"fists",96],[2,"guard",55],[2,"charge",62],[3,"draw",148],[3,"leap",92],[2,"bash",100]]:
 		if "--only" in OS.get_cmdline_user_args() and not info[1] in OS.get_cmdline_user_args(): continue
 		for v in views:
 			view = v
@@ -85,7 +85,7 @@ func _run() -> void:
 
 func _take(role: int,id: String,n: int) -> void:
 	TimeManager.clear_all()
-	for a in ["block","attack","counter","crescent","skill_r","class_skill","move_down","move_right","move_up","move_left","dash"]:
+	for a in ["block","attack","counter","crescent","skill_r","class_skill","move_down","move_right","move_up","move_left","dash","roll","step_back"]:
 		Input.action_release(a)
 	h.switch_class(role)
 	dir = Vector3(0.97,0,0.22).normalized()
@@ -168,7 +168,7 @@ func _take(role: int,id: String,n: int) -> void:
 			if i in taps: Input.action_press("attack")
 			if i-2 in taps: Input.action_release("attack")
 		if i == 6:
-			if id in ["dash","backstep","roll"]: Input.action_press("dash")
+			if id in ["dash","backstep","roll"]: Input.action_press(h.evade_action())
 			if id=="crosscut": Input.action_press("crescent")
 			if id=="spin": Input.action_press("skill_r")
 			if id=="leap": Input.action_press("class_skill")
@@ -177,7 +177,7 @@ func _take(role: int,id: String,n: int) -> void:
 			if id in ["return","rush"]: Input.action_press("counter")
 			if id in ["guard","block"]: Input.action_press("block")
 		if i==9:
-			for a in ["dash","crescent","counter","skill_r","class_skill"]: Input.action_release(a)
+			for a in ["dash","roll","step_back","crescent","counter","skill_r","class_skill"]: Input.action_release(a)
 		if (id in ["aegis","bash"] and i==(12 if id=="aegis" else 20)) or (id=="guard" and i==29):
 			var hit := HitInfo.new()
 			hit.attacker = m
