@@ -62,7 +62,7 @@ func _run() -> void:
 		return
 	for node in get_tree().current_scene.get_children():
 		if node is CanvasLayer: node.visible = false
-	for info in [[3,"idle",78],[3,"walk",70],[3,"run",65],[3,"combat-run",68],[3,"combat-side",66],[3,"roll",60],[3,"rush",63],[2,"return",65],[2,"aegis",72],[2,"backstep",50],[1,"dash",48],[3,"crosscut",51],[3,"spin",63],[3,"twins",86],[3,"ready",88],[2,"thrusts",94],[1,"fists",96],[2,"guard",55],[2,"charge",62],[3,"draw",148]]:
+	for info in [[3,"idle",78],[3,"walk",70],[3,"run",65],[3,"combat-run",68],[3,"combat-side",66],[3,"roll",60],[3,"rush",63],[2,"return",65],[2,"aegis",72],[2,"backstep",50],[1,"dash",48],[3,"crosscut",124],[3,"combo-q",176],[3,"spin",63],[3,"twins",112],[3,"ready",88],[2,"thrusts",94],[1,"fists",96],[2,"guard",55],[2,"charge",62],[3,"draw",148]]:
 		if "--only" in OS.get_cmdline_user_args() and not info[1] in OS.get_cmdline_user_args(): continue
 		await _take(info[0],info[1],info[2])
 	print("[06] capture complete")
@@ -95,7 +95,7 @@ func _take(role: int,id: String,n: int) -> void:
 	m.rotation.y = Hero.yaw_of(-dir)
 	m.reset_physics_interpolation()
 	anchor = Vector3.ZERO
-	follow = id in ["twins","thrusts","walk","run","charge","combat-run","combat-side","fists","draw"]
+	follow = id in ["twins","thrusts","walk","run","charge","combat-run","combat-side","fists","draw","combo-q"]
 	cam.size = 2.17
 	match id:
 		"spin": cam.size = 3.45
@@ -130,8 +130,8 @@ func _take(role: int,id: String,n: int) -> void:
 			if i==98: Input.action_press("move_right")
 			if i==109: Input.action_release("move_up")
 			if i==129: Input.action_release("move_right")
-		if id in ["twins","thrusts","fists"]:
-			var taps := [6,17,32,48] if id=="twins" else ([6,20,40] if id=="thrusts" else [6,22,42])
+		if id in ["twins","combo-q","thrusts","fists"]:
+			var taps := [6,20,44] if id in ["twins","combo-q"] else ([6,20,40] if id=="thrusts" else [6,22,42])
 			if i in taps: Input.action_press("attack")
 			if i-2 in taps: Input.action_release("attack")
 		if i == 6:
@@ -152,6 +152,8 @@ func _take(role: int,id: String,n: int) -> void:
 			hit.knock_dir = -dir
 			hit.on_shield = true
 			print("[06] ",id," ",h.receive_hit(hit))
+		if id=="combo-q" and i==82: Input.action_press("crescent") # held over from the last cut: the fast Flurry
+		if id=="combo-q" and i==85: Input.action_release("crescent")
 		if id=="aegis" and i==18: Input.action_press("crescent")
 		if id=="aegis" and i==21:
 			Input.action_release("crescent")

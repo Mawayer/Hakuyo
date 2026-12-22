@@ -148,6 +148,7 @@ func _run() -> void:
 	await _place(true, false, [])
 	var v := h.visual
 	_assert(v.twin_holder.visible and is_equal_approx(v.twin_holder.scale.x / v.full_scale.x, 0.8) and is_equal_approx(v.weapon_holder.scale.x / v.full_scale.x, 0.8), "80 percent dual blades")
+	await _pace_checks()
 	await _basic_checks()
 	await _basic_boundary_checks()
 	await _roll_checks()
@@ -341,7 +342,7 @@ func _spacing_checks() -> void:
 func _basic_checks() -> void:
 	# basic attacks are area attacks: both foes in the arc once each, not the far one or the one behind
 	for cls in [1, 2, 3]:
-		for index in (4 if cls == 3 else 3):
+		for index in 3:
 			await _place(cls > 1, cls == 2, [Vector3(-0.3,0,-0.78), Vector3(0.3,0,-0.78), Vector3(0,0,-2.4), Vector3(0,0,1.05)])
 			h._start_attack(index)
 			await _ticks(90)
@@ -370,15 +371,15 @@ func _basic_checks() -> void:
 	foes[0].collision.disabled = false
 	await _place(true, false, [Vector3(0,0,-0.88)])
 	await _tap("attack")
-	for i in [1, 2, 3]:
+	for i in [1, 2]:
 		await _ticks(7)
 		await _tap("attack")
 		for j in 60:
 			if h.combo_index == i: break
 			await _ticks(1)
 		_assert(h.combo_index == i, "buffer links to twin cut " + str(i + 1))
-	await _ticks(58)
-	_assert(h._combo_rest > 0 and samples == {0:4}, "4 impacts and finisher pause " + str(samples))
+	await _sec(0.8)
+	_assert(h.combo_entries().size() == 3 and h._combo_rest > 0 and samples == {0:3}, "3 impacts and finisher pause " + str(samples))
 
 ## Tight basic-attack boundary checks for all three classes: just inside reach hits,
 ## just past reach misses, outside the class arc misses, and close behind misses;
@@ -624,14 +625,14 @@ func _sword_checks() -> void:
 	h.hp = h.max_hp
 	await _place(true, false, [Vector3(-0.52,0,-1.08), Vector3(0.52,0,-1.08), Vector3(0,0,1.05)])
 	await _tap("crescent")
-	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0), "Duelist Crystal Flurry: standalone Q starts at F0 at 1.0x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
-	await _sec(1.35)
-	_assert(samples == {0:11, 1:11} and h.crescent_cd > 2.5, "Duelist Crystal Flurry: 11 hits on frontal dummies, 0 behind " + str(samples))
+	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 0.6), "Duelist Crystal Flurry: standalone Q starts at F0 at 0.6x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
+	await _sec(2.0)
+	_assert(samples == {0:11, 1:11} and h.crescent_cd > 1.5, "Duelist Crystal Flurry: 11 hits on frontal dummies, 0 behind " + str(samples))
 	_assert(h.r_cd == 0, "Q leaves R ready")
 	# Wider frontal cone on the F56 crystal fan: a dummy outside rapid reach (1.42+0.30) still takes the fan (1.85+0.30)
 	await _place(true, false, [Vector3(0,0,-1.95)])
 	await _tap("crescent")
-	await _sec(1.35)
+	await _sec(2.0)
 	_assert(samples == {0:1}, "Duelist Crystal Flurry: F56 crystal fan reaches farther frontal target (expected {0:1}, got %s)" % str(samples))
 	await _place(true, false, [Vector3(-0.52,0,-1.08), Vector3(0.52,0,-1.08), Vector3(0,0,1.05)])
 	await _tap("skill_r")
@@ -647,14 +648,14 @@ func _sword_checks() -> void:
 	await _tap("crescent")
 	_assert(h.state == Hero.State.CROSS, "Crystal Flurry while Blade Spiral cools")
 
-## The four cuts chained at their earliest times: no forearm may flip through the cross-fades
+## The three cuts chained at their earliest times: no forearm may flip through the cross-fades
 ## (the first pass of Astra's pack 30 turned the left one 170 degrees from cut 2 into cut 3).
 func _combo_blend_checks() -> void:
 	await _place(true, false, [])
 	var bones := [h.visual.skeleton.find_bone("LeftForeArm"), h.visual.skeleton.find_bone("RightForeArm")]
-	var worst := [0.0, 0.0, 0.0, 0.0] # deg per tick in each cut, either forearm
+	var worst := [0.0, 0.0, 0.0] # deg per tick in each cut, either forearm
 	var last: Array[Quaternion] = []
-	for i in 4:
+	for i in 3:
 		h._start_attack(i)
 		while h.state == Hero.State.ATTACK and h.state_time < h.attack_times(i)[1]:
 			await _ticks(1)
@@ -663,7 +664,7 @@ func _combo_blend_checks() -> void:
 			for k in last.size():
 				worst[i] = maxf(worst[i], rad_to_deg(last[k].angle_to(now[k])))
 			last = now
-	print("[06] Duelist combo: largest forearm turn per tick in cuts 1-4 (deg): ", worst)
+	print("[06] Duelist combo: largest forearm turn per tick in cuts 1-3 (deg): ", worst)
 	_assert(bones[0] >= 0 and bones[1] >= 0 and worst.max() > 0.0 and worst.max() < 30.0, "Duelist combo blends: no forearm flip between cuts " + str(worst))
 
 func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
@@ -758,6 +759,82 @@ func _rush_checks() -> void:
 	_assert(h.rush_cd>4.47 and h.rush_cd<=4.5,"Rush accepts F3 tuning")
 	h.flow = Hero.FLOW_DEFAULTS.duplicate()
 
+## The Duelist's pace as played: attack clicked all the time on one foe in reach, and Crystal Flurry on
+## its own and right after the last cut. Game time (hit-stop left out), damage after the foe's 1 DEF.
+## Hit-stop is cleared every tick: it lasts real time, so on a fast headless machine it would eat the
+## loops' tick limits.
+func _pace_checks() -> void:
+	var tps := float(Engine.physics_ticks_per_second)
+	var prev_crit := h.crit_rate
+	h.crit_rate = 0.0
+	await _place(true, false, [Vector3(0,0,-0.8)])
+	var n := h.combo_entries().size()
+	var clock := 0.0
+	var starts := [] # when each cut began
+	var hits := []
+	var lost := []
+	var hp := foes[0].hp
+	var was := -1
+	var was_t := 99.0
+	for k in roundi(6.0 * tps):
+		if k % 8 == 0: Input.action_press("attack")
+		if k % 8 == 4: Input.action_release("attack")
+		await get_tree().physics_frame
+		TimeManager.clear(&"hitstop")
+		clock += Engine.time_scale / tps
+		if h.state == Hero.State.ATTACK and (h.combo_index != was or h.state_time < was_t):
+			starts.append(clock)
+			was = h.combo_index
+		was_t = h.state_time if h.state == Hero.State.ATTACK else 99.0
+		if foes[0].hp < hp:
+			hits.append(clock)
+			lost.append(hp - foes[0].hp)
+			hp = foes[0].hp
+		if starts.size() == n + 1: break
+	Input.action_release("attack")
+	if starts.size() <= n or hits.size() < n:
+		_assert(false, "Duelist combo: saw %d cut starts and %d hits, wanted %d and %d" % [starts.size(), hits.size(), n + 1, n])
+		h.crit_rate = prev_crit
+		return
+	var cycle: float = starts[n] - starts[0]
+	var dealt := 0.0
+	for i in n: dealt += lost[i]
+	var contact := []
+	for i in n: contact.append(snappedf(hits[i] - starts[i], 0.001))
+	print("[06] Duelist pace: %d cuts, first-hit time in each cut %s s, one combo to the next %.3f s, %.1f damage, %.1f DPS" % [n, str(contact), cycle, dealt, dealt / cycle])
+	_assert(n == 3 and hits.size() >= 3 and contact.max() < 0.35 and cycle > 1.65 and cycle < 1.80, "Duelist combo: three cuts, about 1.7 s from one combo to the next (%.3f s)" % cycle)
+	for i in n: print("[06]   cut %d: %s (contact, chain, move cancel, end; s)" % [i + 1, str(h.attack_times(i))])
+	await _sec(1.5)
+	var casts := []
+	for after in [false, true]:
+		await _place(true, false, [Vector3(0,0,-0.8)])
+		if after:
+			h._start_attack(n - 1)
+			while h.state == Hero.State.ATTACK: await _ticks(1)
+		foes[0].hp = 500
+		hp = foes[0].hp
+		Input.action_press("crescent")
+		var began := -1.0
+		var times := []
+		clock = 0.0
+		for k in roundi(4.0 * tps):
+			await get_tree().physics_frame
+			TimeManager.clear(&"hitstop")
+			if k == 3: Input.action_release("crescent")
+			clock += Engine.time_scale / tps
+			if began < 0.0:
+				if h.state != Hero.State.CROSS: continue
+				began = clock
+			if foes[0].hp < hp:
+				times.append(clock - began)
+				hp = foes[0].hp
+			if h.state != Hero.State.CROSS: break
+		var full := clock - began
+		print("[06] Crystal Flurry %s: first hit %.3f s, fan %.3f s, over at %.3f s, %.1f damage, %.1f DPS while casting" % ["after the last cut" if after else "on its own", times[0], times[-1], full, 500.0 - hp, (500.0 - hp) / full])
+		casts.append([times[0], full])
+	h.crit_rate = prev_crit
+	_assert(casts[0][0] > casts[1][0] * 4.0 and casts[0][1] > casts[1][1] * 1.6, "Crystal Flurry on its own is clearly slower than after the combo (first hit, length: %s)" % str(casts))
+
 ## Where the D key points on the ground (the camera is turned).
 func _right() -> Vector3:
 	return get_tree().get_first_node_in_group("camera_rig").ground_right()
@@ -835,28 +912,28 @@ func _reach_checks() -> void:
 
 ## Lior's playtest of Dec 16.
 func _playtest_checks() -> void:
-	# Duelist: hit 3 alone does NOT halve CD or arm fast entry; hit 4 (last combo hit) does both once
+	# Duelist: hits 1 and 2 do NOT halve CD or arm fast entry; hit 3 (last combo hit) does both once
 	await _place(true, false, [Vector3(0,0,-0.8)])
 	h.crescent_cd = 4.0
-	for i in 3:
+	for i in 2:
 		h._start_attack(i)
 		await _sec(0.42)
-	_assert(h.crescent_cd > 2.0 and not h.combo_q_ready(), "Duelist Blade Combo 1-3: neither halves CD nor arms fast entry (cd=%.2f, ready=%s)" % [h.crescent_cd, h.combo_q_ready()])
+	_assert(h.crescent_cd > 2.0 and not h.combo_q_ready(), "Duelist Blade Combo 1-2: neither halves CD nor arms fast entry (cd=%.2f, ready=%s)" % [h.crescent_cd, h.combo_q_ready()])
 	var was := h.crescent_cd
-	h._start_attack(3)
-	await _sec(0.50)
-	_assert(h.crescent_cd < was * 0.5 and h.crescent_cd > was * 0.5 - 0.6 and h.combo_q_ready(), "Duelist Blade Combo 4: halves running CD %.2f -> %.2f and arms Q fast entry" % [was, h.crescent_cd])
-	# Fast entry from Hit 4: Q starts at F5 (25 ms blend, full 1.0x speed, half CD), first hit arrives earlier than standalone
+	h._start_attack(2)
+	await _sec(0.60)
+	_assert(h.crescent_cd < was * 0.5 and h.crescent_cd > was * 0.5 - 0.7 and h.combo_q_ready(), "Duelist Blade Combo 3: halves running CD %.2f -> %.2f and arms Q fast entry" % [was, h.crescent_cd])
+	# Fast entry from Hit 3: Q starts at F5 (25 ms blend, full 1.0x speed, half CD), first hit arrives earlier than standalone
 	await _place(true, false, [Vector3(0,0,-0.9)])
-	for i in 4:
+	for i in 3:
 		h._start_attack(i)
-		await _sec(0.48)
-	_assert(h.combo_q_ready(), "Duelist Hit 4: fast-entry window armed after hit 4")
+		await _sec(0.60)
+	_assert(h.combo_q_ready(), "Duelist Hit 3: fast-entry window armed after hit 3")
 	samples.clear()
 	await _tap("crescent")
 	var fast_t0 := h.visual.current_time()
 	_assert(h.state == Hero.State.CROSS and is_equal_approx(h.q_entry_frame, 5.0) and is_equal_approx(h._q_rate, 1.0) and absf(h.crescent_cd - 2.0) < 0.1,
-			"Duelist Crystal Flurry after Hit 4: starts at F5 (t=%.3f s), 1.0x speed, half CD (cd=%.2f)" % [fast_t0, h.crescent_cd])
+			"Duelist Crystal Flurry after Hit 3: starts at F5 (t=%.3f s), 1.0x speed, half CD (cd=%.2f)" % [fast_t0, h.crescent_cd])
 	var fast_first := -1
 	for k in roundi(0.30 * Engine.physics_ticks_per_second):
 		if samples.get(0, 0) >= 1:
@@ -864,7 +941,7 @@ func _playtest_checks() -> void:
 			break
 		await _ticks(1)
 	await _sec(1.25)
-	_assert(samples == {0:11}, "Duelist Crystal Flurry fast entry from Hit 4: all 11 hits land " + str(samples))
+	_assert(samples == {0:11}, "Duelist Crystal Flurry fast entry from Hit 3: all 11 hits land " + str(samples))
 	# Fast entry from E (Passing Cut): Q right after E starts at F5 at 1.0x speed
 	await _place(true, false, [Vector3(0,0,-1.0)])
 	await _tap("counter")
@@ -876,10 +953,10 @@ func _playtest_checks() -> void:
 			"Duelist Crystal Flurry after E: starts at F5 at 1.0x (got F%.1f, %.2fx)" % [h.q_entry_frame, h._q_rate])
 	await _sec(1.25)
 	_assert(samples == {0:11}, "Duelist Crystal Flurry fast entry from E: all 11 hits land " + str(samples))
-	# Standalone Q (and after fast-entry window expires): starts at F0 at 1.0x speed, full CD
+	# Standalone Q (and after fast-entry window expires): starts at F0 at 0.6x speed, full CD
 	await _place(true, false, [Vector3(0,0,-0.9)])
-	h._start_attack(3)
-	await _sec(0.50 + Game.tuning.q_fast_entry_window + 0.10)
+	h._start_attack(2)
+	await _sec(h.attack_times(2)[3] + Game.tuning.q_fast_entry_window + 0.10)
 	_assert(not h.combo_q_ready(), "Duelist Q fast-entry window expires after %.2f s" % Game.tuning.q_fast_entry_window)
 	samples.clear()
 	await _tap("crescent")
@@ -889,18 +966,18 @@ func _playtest_checks() -> void:
 			solo_first = k
 			break
 		await _ticks(1)
-	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 1.0) and h.crescent_cd > 3.5,
-			"Duelist Crystal Flurry standalone: starts at F0, 1.0x speed, full CD (F%.1f, cd=%.2f)" % [h.q_entry_frame, h.crescent_cd])
-	_assert(fast_first >= 0 and solo_first > fast_first, "Duelist Crystal Flurry: fast entry first hit arrives earlier than standalone (%d vs %d ticks)" % [fast_first, solo_first])
-	await _sec(1.25)
+	_assert(is_equal_approx(h.q_entry_frame, 0.0) and is_equal_approx(h._q_rate, 0.6) and h.crescent_cd > 3.5,
+			"Duelist Crystal Flurry standalone: starts at F0, 0.6x speed, full CD (F%.1f, cd=%.2f)" % [h.q_entry_frame, h.crescent_cd])
+	_assert(fast_first >= 0 and solo_first > fast_first * 3, "Duelist Crystal Flurry: fast entry first hit arrives earlier than standalone (%d vs %d ticks)" % [fast_first, solo_first])
+	await _sec(1.75)
 	# R (Blade Spiral) speed and start time are completely unchanged even while fast-entry is armed
 	await _place(true, false, [Vector3(0,0,-1.0)])
 	var r_times := []
-	for mode in ["standalone", "after_hit4", "after_e"]:
+	for mode in ["standalone", "after_hit3", "after_e"]:
 		await _place(true, false, [Vector3(0,0,-1.0)])
-		if mode == "after_hit4":
-			h._start_attack(3)
-			await _sec(0.48)
+		if mode == "after_hit3":
+			h._start_attack(2)
+			await _sec(0.60)
 		elif mode == "after_e":
 			await _tap("counter")
 			await _sec(0.58)
@@ -918,7 +995,7 @@ func _playtest_checks() -> void:
 		r_times.append(r_hit_tick)
 		await _sec(0.8)
 	_assert(absi(r_times[0] - r_times[1]) <= 2 and absi(r_times[0] - r_times[2]) <= 2,
-			"Duelist Blade Spiral: R hit timing unchanged across standalone / Hit 4 / E (%s ticks)" % str(r_times))
+			"Duelist Blade Spiral: R hit timing unchanged across standalone / Hit 3 / E (%s ticks)" % str(r_times))
 	# Lancer: guard is planted and follows the cursor, whatever WASD does
 	await _place(true, true, [])
 	h.aim_override = _right() * 4
@@ -1066,7 +1143,7 @@ func _skill_stop(shield: bool, key: String, first_hp: float, second_hp: float, s
 	# game time, not frames: hit-stop lasts real milliseconds, which fast machines fill with more frames
 	var tick := -1
 	var played := 0.0
-	var limit := 1.5 * Engine.physics_ticks_per_second
+	var limit := 2.1 * Engine.physics_ticks_per_second # the slow Flurry's fan lands at 1.56 s
 	while played < limit:
 		await get_tree().physics_frame
 		played += Engine.time_scale
@@ -1125,7 +1202,7 @@ func _cross_feel_checks() -> void:
 	var last := -1
 	var tick := -1
 	var played := 0.0
-	var limit := 1.3 * Engine.physics_ticks_per_second
+	var limit := 2.1 * Engine.physics_ticks_per_second
 	while played < limit:
 		await get_tree().physics_frame
 		played += Engine.time_scale
@@ -1155,7 +1232,7 @@ func _cross_feel_checks() -> void:
 		h.crescent_cd = 0.0
 		foes[0].hp = 500.0
 		await _tap("crescent")
-		await _sec(1.25)
+		await _sec(2.0)
 	foes[0].damaged.disconnect(check_crit)
 	h.crit_rate = prev_crit
 	_assert(crit_counts[0] > 0 and crit_counts[1] > 0 and crit_counts[0] + crit_counts[1] == 20,
@@ -1281,7 +1358,49 @@ func _cover_tests() -> void:
 	_assert(samples.is_empty() and absf(h._special._clip(0) - h._special.origin.z - 0.4845)<0.015 and absf(h._special.origin.z)<0.01, "thin solid fully covers Q from center")
 	thin.queue_free()
 
+## Which weapon models show on the hero right now: the sword's own look, the Duelist's twin-grip look or the pike's.
+func _shown_weapons() -> Dictionary:
+	var out := {}
+	for section: StringName in h.visual._weapons:
+		var prop: Node3D = h.visual._weapons[section][1]
+		if prop.visible:
+			for child in prop.get_children():
+				if child is Node3D and child.visible:
+					out["twin" if child.name == "TwinLook" else String(section)] = h.visual.weapon_drawn
+	if h.visual.twin_prop and h.visual.twin_prop.is_visible_in_tree():
+		out["offhand"] = h.visual.weapon_drawn
+	return out
+
+## Every class switch, relaxed and in the middle of a fight, shows only the new class's weapon: on the
+## back right after it, and in the hand at the first attack.
+func _weapon_match_checks() -> void:
+	var names := {1: "Wanderer", 2: "Guardian", 3: "Duelist"}
+	var on_back := {1: [], 2: ["prop_pike"], 3: ["prop_sword", "offhand"]}
+	var in_hand := {1: [], 2: ["prop_pike"], 3: ["twin", "offhand"]}
+	for fighting in [false, true]:
+		for from in [1, 2, 3]:
+			for to in [1, 2, 3]:
+				if from == to: continue
+				await _place(from > 1, from == 2, [])
+				if fighting:
+					await _tap("attack")
+					await _ticks(6)
+				else:
+					h.combat_time = 0.0
+					h.visual.set_combat_idle(false, true)
+					h.visual.set_weapon_drawn(false)
+					await _ticks(4)
+				await _press(KEY_1 + to - 1)
+				var rest := _shown_weapons().keys()
+				h.enter_combat()
+				await _ticks(4)
+				var held := _shown_weapons().keys()
+				var hand_ok: bool = to == 1 or h.visual.weapon_prop.get_parent() == h.visual.weapon_holder
+				_assert(rest == on_back[to] and held == in_hand[to] and hand_ok,
+						"%s to %s, %s: the weapon matches the class (after the switch %s, drawn %s)" % [names[from], names[to], "fighting" if fighting else "relaxed", rest, held])
+
 func _switch_checks() -> void:
+	await _weapon_match_checks()
 	await _place(true,false,[])
 	await _tap("dash")
 	await _sec(0.5)

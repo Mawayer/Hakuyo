@@ -443,8 +443,11 @@ func set_weapon_drawn(drawn: bool) -> void:
 	set_fist(not drawn)
 	if weapon_prop == null or sheath_holder == null:
 		return
-	var to := weapon_holder if drawn else (back_pair[0] if twins else sheath_holder)
-	if twins:
+	# only the sword is ever one of a pair: a class switch picks the pike up while `twins` is still on,
+	# and dressing it as a twin blade left a sword in the Guardian's hand
+	var paired := twins and weapon_section == &"prop_sword"
+	var to := weapon_holder if drawn else (back_pair[0] if paired else sheath_holder)
+	if paired:
 		_twin_look(weapon_prop, drawn)
 		_twin_look(twin_prop, drawn)
 		var offhand := twin_holder if drawn else back_pair[1]
