@@ -327,12 +327,14 @@ func _process(_delta: float) -> void:
 				var aegis := "Ready FAST" if hero.combo_q_ready() else "Ready"
 				if hero.counter_cd > 0.0: aegis = "%.1fs" % hero.counter_cd
 				var roar := "Ready" if hero.r_cd <= 0.0 else "%.1fs" % hero.r_cd
-				_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nR  Guardian's Roar   %s    RMB  Guard" % [aegis, rush, roar]
+				var bash := "%.1fs" % hero.bash_cd if hero.bash_cd > 0.0 else ("NOW!" if hero.bash_ready() else "after a block")
+				_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nR  Guardian's Roar   %s    C  Shield Bash   %s" % [aegis, rush, roar, bash]
 			Hero.Role.SWORDSMAN:
 				var q := ("Ready FAST" if hero.combo_q_ready() else "Ready") if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
 				var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
 				if hero.r_cd <= 0.0 and hero.reserve.mp < hero.flow.spin_cost: sweep = "Low MP"
-				_skills.text = "Q  Crystal Flurry   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    MP  %d" % [q, rush, sweep, roundi(hero.reserve.mp)]
+				var leap := "Ready" if hero.leap_cd <= 0.0 else "%.1fs" % hero.leap_cd
+				_skills.text = "Q  Crystal Flurry   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    C  Leaping Slash   %s    MP  %d" % [q, rush, sweep, leap, roundi(hero.reserve.mp)]
 		if _hint.text != hint:
 			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,

@@ -717,7 +717,7 @@ func _lunge_room(want: float) -> float:
 		return want
 	if tgt is Hero:
 		var h := tgt as Hero
-		if h.state == Hero.State.DEAD or h.state == Hero.State.DASH or not h.solid_body:
+		if h.state == Hero.State.DEAD or h.passes_through() or not h.solid_body:
 			return want
 	var tgt_r := Hero.RADIUS if tgt is Hero else (float(tgt.call("hit_radius")) if tgt.has_method("hit_radius") else 0.3)
 	var stop := tgt_r + RADIUS + 0.02

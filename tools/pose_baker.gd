@@ -1093,6 +1093,8 @@ func _bake_clip_warped(cfg: ConfigFile, section: String) -> Animation:
 			sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(target, w))
 		var up := (sk.global_basis.inverse() * Vector3.UP) * _lift(cfg.get_value(section, "lift", [[0.0, 0.0], [length, 0.0]]), t)
 		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips).lerp((body[o[0]][-1] as Vector3).lerp(body[o[1]][-1], o[2]), w) + up)
+		_check_clear(t)
+		_check_joints(t)
 		for i in tracks:
 			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
 		anim.position_track_insert_key(out_pos, t, sk.get_bone_pose_position(hips))
@@ -1207,7 +1209,7 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := fa
 	# Solve the hands at authored beats. Interpolate the resulting joint rotations
 	# across fast changes of elbow plane instead of rolling the wrist at a singularity.
 	var arm_keys := {}
-	if _baking.begins_with("twin_") or _baking.begins_with("knight_jab") or _baking in ["knight_spin","knight_impact"]:
+	if _baking.begins_with("twin_") or _baking.begins_with("knight_jab") or _baking in ["knight_spin","knight_impact","knight_bash"]:
 		for key in keys:
 			_pose(key)
 			for n in ["LeftArm","LeftForeArm","LeftHand","RightArm","RightForeArm","RightHand"]:
@@ -1216,7 +1218,7 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := fa
 				arm_keys[idx].append(sk.get_bone_pose_rotation(idx))
 		# The Rush follow-ups' thrust and slash peaks must survive smoothing (brief 07 QA).
 		var pinned := {}
-		if _baking in ["knight_impact","twin_impact"]:
+		if _baking in ["knight_impact","twin_impact","knight_bash"]:
 			for key in keys: pinned[roundi(float(key.t) * FPS)] = true
 		for idx in arm_keys:
 			var rotations: Array[Quaternion] = []

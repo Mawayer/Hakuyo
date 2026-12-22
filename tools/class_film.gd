@@ -9,6 +9,9 @@ var cam: Camera3D
 var anchor := Vector3.ZERO
 var follow := false
 var frame_id := 0
+## --view=iso,tera,back: also film over the shoulder, or walking away from the camera (isometric)
+var view := ""
+var views := PackedStringArray([""])
 
 func _ready() -> void:
 	process_priority = 100
@@ -28,12 +31,14 @@ func _save(id: String, i: int) -> void:
 	var w := mini(size.x, int(size.y * 1.30))
 	image = image.get_region(Rect2((size.x - w) / 2, 0, w, size.y))
 	image.resize(624,480,Image.INTERPOLATE_LANCZOS)
-	image.save_png(path.path_join("%s_%03d.png" % [id, i]))
+	image.save_png(path.path_join("%s%s_%03d.png" % [id, view, i]))
 	if i % 6 == 0:
 		print("[film] %s %d %s %.3f" % [id, i, h.visual.current_clip(), h.visual.current_time()])
 
 
 func _run() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--view="): views = arg.trim_prefix("--view=").replace("iso", "").split(",")
 	await _step(12)
 	h = get_tree().get_first_node_in_group("hero")
 	m = get_tree().get_first_node_in_group("enemy")
@@ -58,19 +63,29 @@ func _run() -> void:
 	get_viewport().get_texture().get_image().save_png(path.path_join("stats.png"))
 	panel.toggle()
 	if "--hud" in OS.get_cmdline_user_args():
+		# the H screen, at a big and a small window
+		for size: Vector2i in [Vector2i(1920,1080), Vector2i(1280,720)]:
+			get_window().size = size
+			var help := get_tree().get_first_node_in_group("controls_panel")
+			help.visible = true
+			await _step(8)
+			get_viewport().get_texture().get_image().save_png(path.path_join("help%d.png" % size.y))
+			help.visible = false
 		get_tree().quit()
 		return
 	for node in get_tree().current_scene.get_children():
 		if node is CanvasLayer: node.visible = false
-	for info in [[3,"idle",78],[3,"walk",70],[3,"run",65],[3,"combat-run",68],[3,"combat-side",66],[3,"roll",60],[3,"rush",63],[2,"return",65],[2,"aegis",72],[2,"backstep",50],[1,"dash",48],[3,"crosscut",124],[3,"combo-q",176],[3,"spin",63],[3,"twins",112],[3,"ready",88],[2,"thrusts",94],[1,"fists",96],[2,"guard",55],[2,"charge",62],[3,"draw",148]]:
+	for info in [[3,"idle",78],[3,"walk",70],[3,"run",65],[3,"combat-run",68],[3,"combat-side",66],[3,"roll",60],[3,"rush",63],[2,"return",65],[2,"aegis",72],[2,"backstep",50],[1,"dash",48],[3,"crosscut",124],[3,"combo-q",176],[3,"spin",63],[3,"twins",112],[3,"ready",88],[2,"thrusts",94],[1,"fists",96],[2,"guard",55],[2,"charge",62],[3,"draw",148],[3,"leap",72],[2,"bash",74]]:
 		if "--only" in OS.get_cmdline_user_args() and not info[1] in OS.get_cmdline_user_args(): continue
-		await _take(info[0],info[1],info[2])
+		for v in views:
+			view = v
+			await _take(info[0],info[1],info[2])
 	print("[06] capture complete")
 	get_tree().quit()
 
 func _take(role: int,id: String,n: int) -> void:
 	TimeManager.clear_all()
-	for a in ["block","attack","counter","crescent","skill_r","move_down","move_right","move_up","move_left","dash"]:
+	for a in ["block","attack","counter","crescent","skill_r","class_skill","move_down","move_right","move_up","move_left","dash"]:
 		Input.action_release(a)
 	h.switch_class(role)
 	dir = Vector3(0.97,0,0.22).normalized()
@@ -79,6 +94,7 @@ func _take(role: int,id: String,n: int) -> void:
 	if id in ["idle","draw"]: dir = Vector3(-0.86,0,-0.51).normalized()
 	if id=="block": dir = Vector3(0.68,0,0.735).normalized()
 	if id in ["rush","return"]: dir = Vector3(0.75,0,-0.66).normalized()
+	if view == "back": dir = -dir
 	h.position = Vector3.ZERO
 	h.aim_override_on = true
 	h.aim_override = dir*8
@@ -90,15 +106,32 @@ func _take(role: int,id: String,n: int) -> void:
 		h.combat_time = 60.0
 		h.visual.set_combat_idle(true,true)
 	m.hp = 800
-	m.visible = id in ["rush","return","aegis"]
+	m.set_physics_process(id == "bash")  # so the shield's knock-back shows
+	m._knock = Vector3.ZERO
+	m.stunned = 0.0
+	m.visible = id in ["rush","return","aegis","leap","bash"]
 	m.position = dir * (2.95 if id in ["return","rush"] else 1.15 if id=="aegis" else (1.57 if m.visible else 6.0))
 	m.rotation.y = Hero.yaw_of(-dir)
 	m.reset_physics_interpolation()
+	if id=="leap": m.position = dir * 0.95
+	if id=="bash": m.position = dir * 1.3
+	m.reset_physics_interpolation()
 	anchor = Vector3.ZERO
 	follow = id in ["twins","thrusts","walk","run","charge","combat-run","combat-side","fists","draw","combo-q"]
-	cam.size = 2.17
+	set_process(view != "tera")
+	rig.set_process(view == "tera")
+	if rig.mode != 0:
+		rig.set_mode(0, false)
+	if view == "tera": rig.set_mode(1, false)
+	if view != "tera": cam.size = 2.17
 	match id:
 		"spin": cam.size = 3.45
+		"leap":
+			anchor = dir*0.4 + Vector3.UP*0.3
+			cam.size = 3.4
+		"bash":
+			anchor = dir*0.75
+			cam.size = 2.9
 		"return":
 			anchor = dir*1.46
 			cam.size = 3.73
@@ -138,15 +171,17 @@ func _take(role: int,id: String,n: int) -> void:
 			if id in ["dash","backstep","roll"]: Input.action_press("dash")
 			if id=="crosscut": Input.action_press("crescent")
 			if id=="spin": Input.action_press("skill_r")
+			if id=="leap": Input.action_press("class_skill")
+			if id=="bash": Input.action_press("block")
 			if id=="aegis": Input.action_press("block")
 			if id in ["return","rush"]: Input.action_press("counter")
 			if id in ["guard","block"]: Input.action_press("block")
 		if i==9:
-			for a in ["dash","crescent","counter","skill_r"]: Input.action_release(a)
-		if (id=="aegis" and i==12) or (id=="guard" and i==29):
+			for a in ["dash","crescent","counter","skill_r","class_skill"]: Input.action_release(a)
+		if (id in ["aegis","bash"] and i==(12 if id=="aegis" else 20)) or (id=="guard" and i==29):
 			var hit := HitInfo.new()
 			hit.attacker = m
-			hit.source_pos = m.position if id=="aegis" else dir*1.2
+			hit.source_pos = m.position if id in ["aegis","bash"] else dir*1.2
 			hit.kind = &"monster"
 			hit.raw_damage = 10.0
 			hit.knock_dir = -dir
@@ -154,6 +189,8 @@ func _take(role: int,id: String,n: int) -> void:
 			print("[06] ",id," ",h.receive_hit(hit))
 		if id=="combo-q" and i==82: Input.action_press("crescent") # held over from the last cut: the fast Flurry
 		if id=="combo-q" and i==85: Input.action_release("crescent")
+		if id=="bash" and i==26: Input.action_press("class_skill")
+		if id=="bash" and i==28: Input.action_release("class_skill")
 		if id=="aegis" and i==18: Input.action_press("crescent")
 		if id=="aegis" and i==21:
 			Input.action_release("crescent")

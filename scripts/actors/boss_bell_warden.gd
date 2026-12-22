@@ -671,7 +671,7 @@ func _step_boss_lunge(delta: float) -> Vector3:
 
 func _lunge_room(want: float) -> float:
 	var h := _hero_ref()
-	if h == null or h.state == Hero.State.DEAD or h.state == Hero.State.DASH or not h.solid_body:
+	if h == null or h.state == Hero.State.DEAD or h.passes_through() or not h.solid_body:
 		return want
 	var stop := Hero.RADIUS + hit_radius() + 0.02
 	var d := CombatMath.flat(h.global_position - global_position)

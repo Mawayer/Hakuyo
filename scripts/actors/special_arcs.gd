@@ -138,8 +138,9 @@ func release(at: Vector3, reach: float) -> void:
 	left_angle = Hero.yaw_of(left[1] - origin) if left.size() > 1 else trail_angle + PI
 	left_swept = 0.0
 
-func land(at: Vector3, reach: float) -> void:
-	twin = false
+## The ring of a landing: Shieldquake's gold, or the Duelist's leap in ice.
+func land(at: Vector3, reach: float, duelist := false) -> void:
+	twin = duelist
 	mode = &"land"
 	age = 0.0
 	_limit(at, reach, 0.24)
@@ -176,10 +177,10 @@ func _spark(p: Vector3, velocity: Vector3, size: float, col: Color, alpha: float
 	_v(p + side,col,alpha)
 	_v(tip,col,alpha * 0.12)
 
-func _ring(r: float, width: float, col: Color, opacity: float) -> void:
-	for i in N:
+func _ring(r: float, width: float, col: Color, opacity: float, step := 1) -> void:
+	for i in range(0, N, step):
 		var a := TAU * i / N
-		var b := TAU * (i + 1) / N
+		var b := TAU * (i + step) / N
 		if minf(_clip(a),_clip(b)) < r - 0.002: continue
 		var p := origin + Vector3.UP * 0.034
 		var inner := maxf(0.0,r-width)
@@ -280,31 +281,110 @@ func _wake(blade: PackedVector3Array, lead: float, turned: float, fade: float) -
 		var p := origin + d*r + Vector3.UP*(y+0.21*sin(i*12.1 + age*6.0))
 		_spark(p, d.cross(Vector3.UP)*(0.04 + 0.14*u)*fade + Vector3.UP*0.013,0.009,_tint(IVORY),fade*sin(u*PI))
 
+## Leaping Slash: both blades' sweep through the air, a broad sheet of ice behind each edge.
+## It goes on fading under the landing ring.
+const LEAP_WAKE := 0.24
+var _wakes: Array = []  # [age, right blade, left blade], oldest first
+
+func start_leap() -> void:
+	twin = true
+	mode = &"leap"
+	age = 0.0
+	hits.clear()
+	times.clear()
+	_wakes.clear()
+
+func _leap(delta: float, cutting: bool) -> void:
+	for w: Array in _wakes: w[0] += delta
+	while not _wakes.is_empty() and float(_wakes[0][0]) > LEAP_WAKE: _wakes.pop_front()
+	if cutting: _wakes.append([0.0, h.visual.blade_world(), h.visual.left_blade()])
+	for i in range(1, _wakes.size()):
+		for side in [1, 2]:
+			var a: PackedVector3Array = _wakes[i-1][side]
+			var b: PackedVector3Array = _wakes[i][side]
+			if a.size() < 2 or b.size() < 2: continue
+			var fade := 1.0 - float(_wakes[i][0]) / LEAP_WAKE
+			var a0 := a[0].lerp(a[1], 0.25)
+			var b0 := b[0].lerp(b[1], 0.25)
+			var a1 := a[0].lerp(a[1], 1.22)
+			var b1 := b[0].lerp(b[1], 1.22)
+			_strip(a0, a1, b0, b1, _tint(GOLD), fade * 0.12, fade * 0.72)
+			_strip(a[0].lerp(a[1], 1.08), a1, b[0].lerp(b[1], 1.08), b1, _tint(IVORY), fade * 0.35, fade)
+
 func _land() -> void:
 	if age == 0.0:
-		var disc := h.visual.shield_disc()
+		var disc := [] if twin else h.visual.shield_disc()
 		rim = disc[0] if not disc.is_empty() else origin
 		rim.y = origin.y + 0.035
 	var t := clampf(age/0.37,0.0,1.0)
-	var r := 0.22 + (radius - 0.22) * (1.0 - pow(1.0-t,2.8))
+	var from := radius * 0.45 if twin else 0.22  # the hit-stop holds the leap's ring where it starts
+	var r := from + (radius - from) * (1.0 - pow(1.0-t,2.8))
 	var fade := 1.0 - smoothstep(0.28,1.0,t)
-	_ring(r,0.34,Color("ff741e"),0.83*fade)
-	_ring(r,0.086,IVORY,fade)
-	_ring(r*0.85,0.035,GOLD,fade*0.79)
+	var step := 2 if twin else 1  # the leap's ring is small enough for half the segments
+	_ring(r,0.34,_tint(Color("ff741e")),0.83*fade,step)
+	_ring(r,0.086,_tint(IVORY),fade,step)
+	_ring(r*0.85,0.035,_tint(GOLD),fade*0.79,step)
 	for i in 32:
 		var a := TAU*i/32
 		var d := _dir(a)
 		var p := origin + d*r + Vector3.UP*0.04
 		if r > 0.3 and r <= _clip(a):
-			_spark(p,-d*(0.09+0.19*absf(sin(i*17.13))),0.029,GOLD,fade)
+			_spark(p,-d*(0.09+0.19*absf(sin(i*17.13))),0.029,_tint(GOLD),fade)
 		if i % 2 == 0: continue
 		var k := 0.5 + 0.5*sin(i*137.2)
 		var v := d * (0.14 + k*0.23) + Vector3.UP*(0.08+k*0.24)
 		var particle := rim + v*(0.2 + age*4.2) - Vector3.UP*age*age*5.0
 		if particle.y >= 0.02 and CombatMath.flat(particle-origin).length() < _clip(Hero.yaw_of(particle-origin)):
-			_spark(particle,v*0.51,0.022,IVORY,fade)
+			_spark(particle,v*0.51,0.022,_tint(IVORY),fade)
 		if age < 0.105 and (rim+d*0.26-origin).length() < _clip(Hero.yaw_of(rim+d*0.26-origin)):
-			_spark(rim,d*0.26 + Vector3.UP*0.047,0.047,IVORY,1.0-age/0.105)
+			_spark(rim,d*0.26 + Vector3.UP*0.047,0.047,_tint(IVORY),1.0-age/0.105)
+
+## Shield Bash: a shock ring thrown off the shield's face, standing upright along the blow.
+const BASH_LIFE := 0.36
+func start_bash(direction: Vector3) -> void:
+	twin = false
+	mode = &"bash"
+	age = 0.0
+	hits.clear()
+	times.clear()
+	strike_axis = CombatMath.flat(direction).normalized()
+	var disc := h.visual.shield_disc()
+	origin = disc[0] if not disc.is_empty() else h.global_position + Vector3.UP * 0.5
+
+func _bash() -> void:
+	var u := age / 0.2
+	if u > 1.0: return
+	var fade := 1.0 - u
+	_rim_ring(origin + strike_axis * (0.06 + 0.16 * u), strike_axis, lerpf(0.4, 0.8, 1.0 - fade * fade), lerpf(0.15, 0.04, u), GOLD, fade)
+	_rim_ring(origin + strike_axis * (0.05 + 0.08 * u), strike_axis, lerpf(0.14, 0.46, u), 0.045, IVORY, fade)
+
+## The counter is ready: the shield's rim glints, and a ring at the feet (the shield is hidden from
+## behind) closes in as the window runs out.
+func _ready_glint() -> void:
+	var disc := h.visual.shield_disc()
+	if disc.is_empty(): return
+	var pulse := 0.8 + 0.2 * cos(age * 26.0)
+	var left := h.bash_window_frac()
+	var feet := h.global_position + Vector3.UP * 0.03
+	_rim_ring(feet, Vector3.UP, lerpf(0.42, 0.72, left), 0.06, Color("6b2f0c"), pulse * 0.8)  # dark edge, to stand out on the sand
+	_rim_ring(feet, Vector3.UP, lerpf(0.36, 0.66, left), 0.10, GOLD, pulse)
+	_rim_ring(feet, Vector3.UP, lerpf(0.36, 0.66, left), 0.03, IVORY, pulse)
+	var n: Vector3 = (disc[1] as Vector3).normalized()
+	_rim_ring((disc[0] as Vector3) + n * 0.02, n, float(disc[2]) * 1.12, 0.055, GOLD, pulse)
+	_rim_ring((disc[0] as Vector3) + n * 0.02, n, float(disc[2]) * 1.04, 0.022, IVORY, pulse)
+
+## A ring of outer radius r around `axis`.
+func _rim_ring(at: Vector3, axis: Vector3, r: float, width: float, col: Color, alpha: float) -> void:
+	var t1 := axis.cross(Vector3.UP)
+	if t1.length_squared() < 0.01: t1 = axis.cross(Vector3.RIGHT)
+	t1 = t1.normalized()
+	var t2 := axis.cross(t1).normalized()
+	for i in 24:
+		var a := TAU * i / 24.0
+		var b := TAU * (i + 1) / 24.0
+		var d0 := t1 * cos(a) + t2 * sin(a)
+		var d1 := t1 * cos(b) + t2 * sin(b)
+		_strip(at + d0 * (r - width), at + d0 * r, at + d1 * (r - width), at + d1 * r, col, alpha * 0.25, alpha)
 
 ## The Duelist's Blade Spiral & Crystal Flurry: silver-cyan (kintsugi gold when awakened).
 const FLURRY_CUT_FRAMES := [7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 42.0, 47.0, 51.0]
@@ -777,9 +857,27 @@ func _roar() -> void:
 						_strip(old - wv, old + wv, pt - wv, pt + wv, ROAR_BREATH, bfade * 0.85, bfade * 0.85)
 					old = pt
 
+## The C attacks' effects are rebuilt at 60 Hz, not on every physics tick: building the mesh is what costs.
+var _since := 0.0
+
 func _physics_process(delta: float) -> void:
 	_fit_pose(delta)
+	if mode == &"" and h.bash_ready():
+		mode = &"ready"
+		age = 0.0
+		hits.clear()
+		times.clear()
 	if mode == &"": return
+	var since := delta
+	if mode in [&"leap", &"bash", &"ready"] or (mode == &"land" and twin):
+		_since += delta
+		if age > 0.0 and _since < 1.0 / 60.0 - 0.001:
+			if mode == &"leap":  # the blades' path keeps every tick, so the sheet stays smooth
+				_wakes.append([-_since, h.visual.blade_world(), h.visual.left_blade()])
+			age += delta
+			return
+		since = _since
+	_since = 0.0
 	surface.clear_surfaces()
 	if mode == &"flurry":
 		var f := _flurry_frame()
@@ -792,16 +890,22 @@ func _physics_process(delta: float) -> void:
 		if age * 60.0 > 33.0 + ROAR_DELAY:
 			mode = &""
 			return
-	elif (mode == &"charge" and h.state != Hero.State.CRESCENT) or (mode == &"land" and age > 0.37) or (mode == &"spin" and age > 0.885):
+	elif (mode == &"charge" and h.state != Hero.State.CRESCENT) or (mode == &"land" and age > 0.37) or (mode == &"spin" and age > 0.885) \
+			or (mode == &"leap" and h.state != Hero.State.LEAP) or (mode == &"bash" and age > BASH_LIFE) or (mode == &"ready" and not h.bash_ready()):
 		mode = &""
 		return
 	if draw_effects:
 		match mode:
 			&"charge": _charge()
 			&"spin": _spin()
-			&"land": _land()
+			&"land":
+				_land()
+				if twin: _leap(since, false)
 			&"flurry": _flurry()
 			&"roar": _roar()
+			&"bash": _bash()
+			&"leap": _leap(since, true)
+			&"ready": _ready_glint()
 		_bursts()
 		if _drawing:  # a late frame can have nothing left to draw
 			surface.surface_end()

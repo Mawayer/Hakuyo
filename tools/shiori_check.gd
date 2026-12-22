@@ -24,6 +24,7 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	await _ticks(12)
 	var hero := get_tree().get_first_node_in_group("hero") as Hero
+	hero.crit_rate = 0.0  # a random crit would fail the damage checks
 	var arena := get_tree().get_first_node_in_group("arena")
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hero == null or arena == null:

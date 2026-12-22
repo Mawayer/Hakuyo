@@ -14,6 +14,7 @@ extends SceneTree
 ## without forcing anything.
 
 const WARMUP := 4.0
+## --class-skill keeps casting the class's C attack (Leaping Slash, Shield Bash) once a second.
 ## Model and attack clip for the kinds the game doesn't wire in yet.
 const KINDS := {
 	"caster": {"model": "cultist_caster", "height": 1.15, "attack": "attack", "prop": ["cultist_staff", "RightHand"]},
@@ -59,6 +60,8 @@ func _run() -> void:
 			_with_shiori = true
 		elif arg == "--tera-cam":
 			_ots = true
+		elif arg == "--class-skill":
+			physics_frame.connect(_cast_class_skill)
 	var game := root.get_node("Game")
 	game.automated = true
 	game.start_ots_camera = _ots
@@ -165,6 +168,18 @@ func _force_shiori_line() -> void:
 	var panel: Control = hud.get("_shiori_line_panel")
 	panel.visible = true
 	(panel.get_node("Line") as Label).text = "Violet is borrowed shrine craft — block it. Red is older. Step clear."
+
+
+## The C attack once a second, whatever its cooldown; as if a hit had just been blocked.
+func _cast_class_skill() -> void:
+	var hero: Node = get_first_node_in_group("hero")  # typed as Hero, this script would compile it before the autoloads
+	if hero == null or Engine.get_physics_frames() % Engine.physics_ticks_per_second != 0:
+		return
+	hero.leap_cd = 0.0
+	hero.bash_cd = 0.0
+	hero._bash_window = 0.5
+	hero._buffer = &"class_skill"
+	hero._buffer_age = 0.0
 
 
 ## The autopilot fights whichever enemy is nearest.
