@@ -1,0 +1,8 @@
+now cut1 back foot slides 0.080 m over F2-10
+now cut2 back foot slides 0.065 m over F1-9
+now cut3 back foot slides 0.092 m over F3-11
+now cut4 back foot slides 0.214 m over F6-14
+pack34 cut1 back foot slides 0.144 m over F2-10
+pack34 cut2 back foot slides 0.130 m over F1-9
+pack34 cut3 back foot slides 0.136 m over F3-11
+pack34 cut4 back foot slides 0.320 m over F6-14

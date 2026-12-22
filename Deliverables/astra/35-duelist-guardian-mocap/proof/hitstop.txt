@@ -1,0 +1,7 @@
+MODE 0 ticks off/on [[24, 0], [24, 0]]
+MODE 3 ticks off/on [[60, 0], [64, 4]]
+MODE 5 ticks off/on [[76, 0], [88, 12]]
+MODE 6 ticks off/on [[66, 0], [70, 4]]
+MODE 7 ticks off/on [[44, 0], [51, 7]]
+MODE 8 ticks off/on [[68, 0], [73, 5]]
+MODE 12 ticks off/on [[152, 0], [156, 4]]

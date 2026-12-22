@@ -1,0 +1,4 @@
+114c114
+< "attack": {"clip":"attack","start":0.0,"impact":0.33,"windup_hold":0.2,"hit_start":0.225,"hit_end":0.408,"reach":0.47,"arc_deg":149.7,"arc_center_deg":-46.7,"height":0.61,"sweep":-1.0,"reach_angle_deg":-20.7,"lunge_reach":0.92,"lunge_arc_min":-31.1,"lunge_arc_max":21.7},
+---
+> "attack": {"clip":"attack","start":0.0,"impact":0.33,"windup_hold":0.2,"hit_start":0.225,"hit_end":0.408,"reach":0.47,"arc_deg":150.6,"arc_center_deg":-46.6,"height":0.61,"sweep":-1.0,"reach_angle_deg":-20.4,"lunge_reach":0.92,"lunge_arc_min":-30.9,"lunge_arc_max":22.2},
