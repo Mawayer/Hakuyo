@@ -173,6 +173,7 @@ func _run() -> void:
 	_panel_checks()
 	await _hitstop_checks()
 	await _empty_arc_checks()
+	await _late_frame_checks()
 	await _cross_feel_checks()
 	await _cover_tests()
 	await _switch_checks()
@@ -1338,6 +1339,23 @@ func _empty_arc_checks() -> void:
 			late += 1
 	_assert(drew and late > 0 and h._special.flurry_cutoff_frame >= 0.0 and h._special.flurry_cutoff_frame < 56.0,
 			"Duelist Crystal Flurry: interrupted cast draws then ends cleanly on empty frames (late=%d, cutoff=%.1f)" % [late, h._special.flurry_cutoff_frame])
+
+## A late frame runs up to 8 ticks at once: the Spiral's mesh, the costliest one, is built once for all of them.
+func _late_frame_checks() -> void:
+	await _place(true, false, [])
+	await _tap("skill_r")
+	for i in 60:
+		if h._special.mode == &"spin" and h._special.age > 0.1: break
+		await _ticks(1)
+	await get_tree().process_frame
+	var built: int = h._special.builds
+	var swept: float = h._special.swept
+	for i in 8: h._special._physics_process(1.0 / Engine.physics_ticks_per_second)
+	var on_ticks: int = h._special.builds - built
+	h._special._process(0.0)
+	h._special._process(0.0)
+	_assert(h._special.mode == &"spin" and swept > 0.0 and on_ticks == 0 and h._special.builds - built == 1 and h._special.mesh.get_surface_count() == 1,
+			"Duelist Blade Spiral: a late frame's 8 ticks build the swirl once (on ticks %d, in all %d)" % [on_ticks, h._special.builds - built])
 
 ## Crystal Flurry feel: 11 hits total (26 net vs DEF 1), zero stop/shake on the 10 rapid hits,
 ## brief hit-stop and small shake on the F56 crystal fan only, and independent rapid crit rolls.

@@ -1,5 +1,7 @@
 extends MeshInstance3D
 ## One translucent mesh for the two specials. World space, driven by the pose clock.
+## The state moves on every physics tick (_physics_process); the mesh is built once per frame on
+## screen at most (_process), because building it is what costs.
 const N := 128
 const GOLD := Color("ffc251")
 const IVORY := Color("fffbd9")
@@ -202,22 +204,27 @@ func _gleam(blade: PackedVector3Array) -> void:
 		_spark(end,_dir(i*TAU/6)*k*0.10,0.012,_tint(IVORY),k)
 
 
+## Follows both blades on every tick: a late frame must not lose part of a turn.
+func _track_spin() -> void:
+	_right = h.visual.blade_world()
+	if _right.size() > 1 and age < 0.76:
+		var next := Hero.yaw_of(_right[1]-origin)
+		swept = minf(PI, swept + absf(angle_difference(trail_angle,next)))
+		trail_angle = next
+	if not twin: return
+	_left = h.visual.left_blade()
+	if _left.size() > 1 and age < 0.76:
+		var next := Hero.yaw_of(_left[1]-origin)
+		left_swept = minf(PI, left_swept + absf(angle_difference(left_angle,next)))
+		left_angle = next
+
+
 func _spin() -> void:
 	var fade := 1.0 - smoothstep(0.70,0.885,age) # two turns
 	_ring(radius,0.027,_tint(GOLD),fade * 0.26)
-	var right := h.visual.blade_world()
-	if right.size() > 1 and age < 0.76:
-		var next := Hero.yaw_of(right[1]-origin)
-		swept = minf(PI, swept + absf(angle_difference(trail_angle,next)))
-		trail_angle = next
-	_wake(right, trail_angle, swept, fade)
-	if not twin: return
-	var left := h.visual.left_blade()
-	if left.size() > 1 and age < 0.76:
-		var next := Hero.yaw_of(left[1]-origin)
-		left_swept = minf(PI, left_swept + absf(angle_difference(left_angle,next)))
-		left_angle = next
-	_wake(left, left_angle, left_swept, fade)
+	_wake(_right, trail_angle, swept, fade)
+	if twin:
+		_wake(_left, left_angle, left_swept, fade)
 
 
 func _wake(blade: PackedVector3Array, lead: float, turned: float, fade: float) -> void:
@@ -294,10 +301,13 @@ func start_leap() -> void:
 	times.clear()
 	_wakes.clear()
 
-func _leap(delta: float, cutting: bool) -> void:
+## The blades' path keeps every tick, so the sheet stays smooth.
+func _track_leap(delta: float, cutting: bool) -> void:
 	for w: Array in _wakes: w[0] += delta
 	while not _wakes.is_empty() and float(_wakes[0][0]) > LEAP_WAKE: _wakes.pop_front()
 	if cutting: _wakes.append([0.0, h.visual.blade_world(), h.visual.left_blade()])
+
+func _leap() -> void:
 	for i in range(1, _wakes.size()):
 		for side in [1, 2]:
 			var a: PackedVector3Array = _wakes[i-1][side]
@@ -312,10 +322,6 @@ func _leap(delta: float, cutting: bool) -> void:
 			_strip(a[0].lerp(a[1], 1.08), a1, b[0].lerp(b[1], 1.08), b1, _tint(IVORY), fade * 0.35, fade)
 
 func _land() -> void:
-	if age == 0.0:
-		var disc := [] if twin else h.visual.shield_disc()
-		rim = disc[0] if not disc.is_empty() else origin
-		rim.y = origin.y + 0.035
 	var t := clampf(age/0.37,0.0,1.0)
 	var from := radius * 0.45 if twin else 0.22  # the hit-stop holds the leap's ring where it starts
 	var r := from + (radius - from) * (1.0 - pow(1.0-t,2.8))
@@ -857,8 +863,15 @@ func _roar() -> void:
 						_strip(old - wv, old + wv, pt - wv, pt + wv, ROAR_BREATH, bfade * 0.85, bfade * 0.85)
 					old = pt
 
-## The C attacks' effects are rebuilt at 60 Hz, not on every physics tick: building the mesh is what costs.
+## Game time since the mesh was last built, and the age of the state it has to show.
+const BUILD_EVERY := 1.0 / 60.0 - 0.001
 var _since := 0.0
+var _shown_age := 0.0
+var _stale := false
+var _right := PackedVector3Array()
+var _left := PackedVector3Array()
+## Meshes built so far, for the checks.
+var builds := 0
 
 func _physics_process(delta: float) -> void:
 	_fit_pose(delta)
@@ -868,46 +881,67 @@ func _physics_process(delta: float) -> void:
 		hits.clear()
 		times.clear()
 	if mode == &"": return
-	var since := delta
-	if mode in [&"leap", &"bash", &"ready"] or (mode == &"land" and twin):
-		_since += delta
-		if age > 0.0 and _since < 1.0 / 60.0 - 0.001:
-			if mode == &"leap":  # the blades' path keeps every tick, so the sheet stays smooth
-				_wakes.append([-_since, h.visual.blade_world(), h.visual.left_blade()])
-			age += delta
-			return
-		since = _since
-	_since = 0.0
-	surface.clear_surfaces()
-	if mode == &"flurry":
-		var f := _flurry_frame()
-		if flurry_cutoff_frame < 0.0 and h.state != Hero.State.CROSS:
-			flurry_cutoff_frame = f
-		if f > 74.0 or (flurry_cutoff_frame >= 0.0 and f > flurry_cutoff_frame + 18.0):
-			mode = &""
-			return
-	elif mode == &"roar":
-		if age * 60.0 > 33.0 + ROAR_DELAY:
-			mode = &""
-			return
-	elif (mode == &"charge" and h.state != Hero.State.CRESCENT) or (mode == &"land" and age > 0.37) or (mode == &"spin" and age > 0.885) \
-			or (mode == &"leap" and h.state != Hero.State.LEAP) or (mode == &"bash" and age > BASH_LIFE) or (mode == &"ready" and not h.bash_ready()):
+	if _over():
 		mode = &""
+		surface.clear_surfaces()
 		return
-	if draw_effects:
-		match mode:
-			&"charge": _charge()
-			&"spin": _spin()
-			&"land":
-				_land()
-				if twin: _leap(since, false)
-			&"flurry": _flurry()
-			&"roar": _roar()
-			&"bash": _bash()
-			&"leap": _leap(since, true)
-			&"ready": _ready_glint()
-		_bursts()
-		if _drawing:  # a late frame can have nothing left to draw
-			surface.surface_end()
-			_drawing = false
+	match mode:
+		&"spin": _track_spin()
+		&"leap": _track_leap(delta, true)
+		&"land":
+			if age == 0.0:
+				var disc := [] if twin else h.visual.shield_disc()
+				rim = disc[0] if not disc.is_empty() else origin
+				rim.y = origin.y + 0.035
+			if twin: _track_leap(delta, false)
+	_since = BUILD_EVERY if age == 0.0 else _since + delta  # a new effect shows at once
+	_shown_age = age
+	_stale = true
 	age += delta
+
+func _over() -> bool:
+	match mode:
+		&"flurry":
+			var f := _flurry_frame()
+			if flurry_cutoff_frame < 0.0 and h.state != Hero.State.CROSS:
+				flurry_cutoff_frame = f
+			return f > 74.0 or (flurry_cutoff_frame >= 0.0 and f > flurry_cutoff_frame + 18.0)
+		&"roar": return age * 60.0 > 33.0 + ROAR_DELAY
+		&"charge": return h.state != Hero.State.CRESCENT
+		&"land": return age > 0.37
+		&"spin": return age > 0.885
+		&"leap": return h.state != Hero.State.LEAP
+		&"bash": return age > BASH_LIFE
+		&"ready": return not h.bash_ready()
+	return false
+
+## Runs once after all of a late frame's ticks. Building on the ticks themselves (up to 8 in one frame,
+## all but the last never seen) made a late frame later still.
+func _process(_delta: float) -> void:
+	if not _stale or mode == &"" or _since < BUILD_EVERY: return
+	_build()
+
+func _build() -> void:
+	_since = 0.0
+	_stale = false
+	builds += 1
+	surface.clear_surfaces()
+	if not draw_effects: return
+	var next_age := age
+	age = _shown_age  # the tick on screen, not the coming one
+	match mode:
+		&"charge": _charge()
+		&"spin": _spin()
+		&"land":
+			_land()
+			if twin: _leap()
+		&"flurry": _flurry()
+		&"roar": _roar()
+		&"bash": _bash()
+		&"leap": _leap()
+		&"ready": _ready_glint()
+	_bursts()
+	if _drawing:  # a late frame can have nothing left to draw
+		surface.surface_end()
+		_drawing = false
+	age = next_age
