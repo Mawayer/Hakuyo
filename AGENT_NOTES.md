@@ -1246,3 +1246,6 @@ Merged 84, 85, 86 (main f0dbaef). PR 87 not merged: CI red, the class pass excee
 
 ### [CLOSED] status | 2026-12-22 20:55 | master | task master | id 20261222-205508-master
 PR 87 merged after raising the class check limit to 72000 frames (main 651d1e8). ChibiValley fast-forwarded and imported. 101 duplicate untracked files are in Hakuyo-wt\_moved-aside-pr87; PENDING.md kept in place.
+
+### [CLOSED] status | 2026-12-22 22:17 | master | task master | id 20261222-221727-master
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/88 (docs/armor-decisions): D146 to D152 (armor, gear, cosmetics) and D156 to D168 (world systems plan, with gathering and light crafting) in DECISIONS and the game bible; HUD, skill window and Quickening relabelled Built. Documents only. Autotest PASS 1167/1167. Next free number: D169. Needs a review by a different session. Not merged. Godot is free.
