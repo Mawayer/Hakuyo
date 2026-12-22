@@ -1098,3 +1098,6 @@ PR 69 squash-merged at Lior's request as 6767b2d on main, after the four review 
 
 ### [CLOSED] status | 2026-12-22 08:43 | claude/pack35-integration | task pack35-integration | id 20261222-084335-claude-pack35-integration
 Started pack35-integration (Lior: put Astra pack 35 in): config/hero_moves/{duelist,guardian}.cfg, moves.res, hero.gd dash, pose_baker.gd, class_check.gd.
+
+### [CLOSED] status | 2026-12-22 08:57 | claude/tera-camera | task tera-camera | id 20261222-085743-claude-tera-camera
+Started tera-camera (Lior: build the TERA over-shoulder camera toggle, V): camera_rig.gd, game.gd, controls.gd, combat_tuning.gd, hud/panels, fx.gd, small hooks in hero.gd. pack35 also touches hero.gd; whoever merges second rebases.
