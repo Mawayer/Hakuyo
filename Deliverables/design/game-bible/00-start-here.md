@@ -36,7 +36,7 @@ Every feature carries one of these labels.
 | Label | Meaning |
 | --- | --- |
 | **Built** | In the game on `main`. You can play it, unless the text says only tests reach it |
-| **Merging** | Decided and coded, on a branch that isn't merged yet. Today that means decisions D141 to D144: the skill bar and the combo prompts |
+| **Merging** | Decided and coded, on a branch that isn't merged yet. Today that means D153: the new HUD |
 | **Decided** | Settled, not built. D14 to D80 are Claude's recommendations, which Lior may overrule |
 | **Proposal** | Suggested by an agent. Not approved |
 | **Open** | Needs a decision |

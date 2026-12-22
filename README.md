@@ -34,6 +34,7 @@ Extra command-line options (after `--`), for example `run_game.bat -- --screensh
 | `--measure-hits --pose-shots=<dir>` | Close-ups of the calm pose (sword on the back), the combat stance and the held block (`--pose-block=<clip>` to compare another block, `--pose-weapon=prop_pike` to pose with the Guardian's Pike). |
 | `--bake-clips` | Rebuilds the actor clips (`config/clip_bakes/*.cfg` → each model's `moves.res`): retargeted legs, planted feet, key poses on top. Prints each gait's ground speed, which is its `ref_speed` in `assets.cfg`. `--check-only` writes nothing and exits 1 if a library is stale (part of `run_autotest.ps1`). |
 | `--visual-film=<take,take>` | Plays set scenes and measures how the actors move: foot slide, pops, lowest toe, time standing dead still (`tools/visual_film.gd` lists the takes). `--film-dir=<dir>` saves the frames, `--film-cam=iso,tera,close` picks cameras, `--film-metrics-only` skips the pictures. `--clip-sheet=<model>:<clip>` saves 16 moments of a clip as one picture. |
+| `--hud-film` | Saves a still of the HUD in each of its states (`tools/hud_film.gd` lists them). `--film-dir=<dir>`, `--film-size=1280x720,3840x2160`, `--film-cam=iso,tera`, `--film-shot=boss,crowd`. |
 | `--shiori-check` | Headless check of Shiori, Guardian's Roar and the Tide Cave tuning (`tools/shiori_check.gd`, part of `run_autotest.ps1`). |
 | `--gait-check` | Prints how well walk and run stay in step when mixed into a jog (see Movement Lab). |
 | `--measure-hits --gait-cal` | Measures the ground speed each walk / run clip's feet match at 1x. Those are the `ref_speed` values in `assets.cfg`; run it after changing a gait clip. |
@@ -62,7 +63,7 @@ The display names (Wanderer, Guardian, Duelist and their skills) differ from the
 
 ## Skill bar and combo prompts
 
-The Guardian and the Duelist have a **skill bar** at the bottom of the screen (D144, Astra pack 37): each skill's icon with its key, and a sweep with the seconds while it cools down. Quickening's slot says *soon* (the skill is not built). The Wanderer has no bar.
+Every class has a **skill bar** at the bottom of the screen (D144, D153): each skill's icon with its key, and a grey icon under a sweep with the seconds while it cools down. A tile that can't be used says why (*Block*, *Low MP*, *Broken*); the chain's next skill has a gold edge. Quickening's slot says *Soon* (the skill is not built).
 
 **Combo prompts** (D141): when a chain opens, the next skill's icon pops up with its key and a draining bar; greyed with the time left if it is still cooling down. The chains: last combo hit or `E` → `Q`; a blocked hit → Shield Bash; Shield Bash → `Q`; and `R` beside `Q` while `Q` cools and `R` is ready. **F3 → "Combo prompts"** puts it beside the hero (default), over the skill bar, or off; the choice is remembered.
 
@@ -82,7 +83,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F3, "Combo prompts" button | Where the combo prompt shows: beside the hero / over the skill bar / off (D141) |
 | Shift | Quickening: on the skill bar, not built yet (D122) |
 | Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
-| Right mouse | **Duelist:** the Roll (two charges, 4.5 s CD). **Guardian (hold):** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side) and stops **every** boss attack including the red Bell Slam (D113): a blocked hit costs no HP, its damage comes off the **guard meter** (the thin bar under the HP bar, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
+| Right mouse | **Duelist:** the Roll (two charges, 4.5 s CD). **Guardian (hold):** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side) and stops **every** boss attack including the red Bell Slam (D113): a blocked hit costs no HP, its damage comes off the **guard meter** (the grey bar under MP, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
 | V | Camera: isometric (default) / over the shoulder, TERA-style (`--tera-cam` starts there; the last one used is remembered). Over the shoulder the mouse turns the view, WASD is relative to it, attacks, guard and skills go to the crosshair, and the wheel changes the distance. Running, the hero faces the run; standing or acting, the camera's way |
 | Alt (hold) | Over the shoulder: free the cursor (F1, F3, T and Esc free it too) |
 | C (hold), or the mouse's side button | Over the shoulder with F1, F3 or T open: turn the view |
@@ -101,7 +102,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
 | F2 | Hitbox view: body capsules (white hero, violet monster; cyan = invulnerable), the live blade (yellow), the blade's swept path for the last swing (red), the monster's hand (pink), yellow crosses where hits landed; green arrow = facing, pink ring = aim point |
 | F3 | Stats panel: live combat numbers and editable stats, with FPS, frame time, draw calls and triangles. In the combat arena (elsewhere: the performance lines only) |
-| H | Controls panel: every key, grouped (movement, combat, game, stats / debug). Toggles on and off; it shows the keys of the mode you are in. The line at the bottom of the screen keeps only the basics |
+| H | Controls panel: every key, grouped (movement, combat, game, stats / debug). Toggles on and off; it shows the keys of the mode you are in. The keycaps in the bottom corners keep only the basics |
 | T | Monster spawner (combat arena only): 1-4 pick a type, `,` and `.` change the count (1-12), G spawns, X clears the spawned ones. **Mix**: a count of each of the four types, spawned together with B / "Spawn mix" ("One of each" spawns one of every type). The mouse works on the panel too. At most 12 enemies at once, the arena's own included (`docs/PERF_BUDGET.md`). Caster, Summoner and Boss are their own models on the cultist melee AI, with placeholder stats |
 | F4 | Quality: Medium (outline, MSAA 2x) / Low (no outline, no MSAA, 0.75 render scale) |
 | F6 | Reload `config/tuning.tres` without restarting |
@@ -115,7 +116,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases (monsters push apart and ring the hero, D113), then **winds up for 0.8 s** (D113; was 0.7 s) while a violet sector fills on the floor: he crouches and raises his left fist, and a violet light grows in it (D138). It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window), bent over from the swing. In a fight he stands in a low, swaying stance; before one, a standing monster looks left and right about every 7 s, and breathes and sways a little in between. When it dies (with no pause or slow motion): dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
-**HUD**: portrait, class name, HP bar (top left) with the dodge pip under it (empties when you roll, refills over the cooldown, flashes when ready), monster bar (top centre); both bars have a pale "ghost" bar that shows the damage just taken before draining. Combo counter on the right. When the hero dies: "Enter / F5 restart".
+**HUD** (Astra pack 38, D153; `scripts/ui/hud.gd`, drawn with `hud_kit.gd`): top left the hero's panel with portrait, class, HP, MP and, with a shield, the guard bar; under it Shiori's strap and the burn tag. A boss gets the panel at the top centre; every other enemy has its name and bar over its head. HP bars keep what was just lost in amber for a moment before it drains. The combo counter is on the left, the skill bar at the bottom, key hints in the bottom corners. When the hero dies: "You fell", `Enter` to rise again. `--hud-film` (below) takes stills of every state.
 
 ### What cancels what
 

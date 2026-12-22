@@ -317,7 +317,7 @@ func mouse_on_panels() -> bool:
 
 # ================================================================ layout
 func _build() -> void:
-	var left := _column(Vector2(16, 174), 854.0, "HERO")
+	var left := _column(Vector2(16, 198), 830.0, "HERO")
 	_left = left[0]
 	var box: VBoxContainer = left[1]
 	var voices := CheckBox.new()

@@ -531,6 +531,56 @@ func _roll_checks() -> void:
 	await _sec(0.3)
 	_assert(h.rolls == 1, "backstep ready at 5 s")
 
+## Pack 38's frames (D153): the hero's panel follows the class, the bars say what the hero has, and
+## an ordinary enemy carries its own bar while the top panel waits for a boss.
+func _hud_frame_tests(h: Hero, hud: Node) -> void:
+	var frame: Control = hud._hero_frame
+	var hp_was := h.hp
+	var mp_was: float = h.reserve.mp
+	h.hp = h.max_hp * 0.2
+	h.reserve.mp = 12.6
+	hud._process(0.016)
+	_assert(is_equal_approx(hud._hp_bar.value, 0.2) and hud._hp_bar.urgent, "HP bar at a fifth, its rim beating")
+	_assert(hud._hp_bar._readout == "%d / %d" % [ceili(h.hp), ceili(h.max_hp)], "HP in numbers (%s)" % hud._hp_bar._readout)
+	_assert(is_equal_approx(hud._mp_bar.value, 12.6 / Hero.MP_MAX) and hud._mp_bar._readout == "12 / 30",
+			"MP bar and numbers, rounded down so it never promises a cast (%s)" % hud._mp_bar._readout)
+	h.hp = hp_was
+	h.reserve.mp = mp_was
+	hud._process(0.016)
+	_assert(not hud._hp_bar.urgent, "the rim stops above a quarter")
+	_assert(not hud._guard_bar.visible and frame.size.y == frame.SHORT, "no guard bar for the Wanderer, and a shorter panel")
+	h.switch_class(Hero.Role.LANCER)
+	hud._process(0.016)
+	_assert(hud._guard_bar.visible and frame.size.y == frame.TALL and frame.get_global_rect().encloses(hud._guard_bar.get_global_rect()),
+			"the Guardian's panel grows to hold the guard bar")
+	_assert(hud._shiori_frame.position.y > frame.get_global_rect().end.y, "what hangs under it moves down with it")
+	h.guard_broken = true
+	hud._process(0.016)
+	_assert(hud._guard_bar.broken and hud._skill_bar.slot(&"guard").note == "Broken", "a broken guard shows on its bar and its tile")
+	h.guard_broken = false
+	_assert(hud._skill_bar.slot(&"shield_bash").note == "Block", "Shield Bash says what it waits for")
+	h.switch_class(Hero.Role.SWORDSMAN)
+	h.reserve.mp = 1.0
+	hud._process(0.016)
+	_assert(hud._skill_bar.slot(&"blade_spiral").note == "Low MP", "Blade Spiral says it lacks MP")
+	h.reserve.mp = mp_was
+	_assert(not hud._mon_panel.visible, "the boss panel waits for a boss")
+	hud._combo.set_count(1)
+	_assert(hud._combo.count != 1, "one hit is no combo")
+	hud._combo.set_count(7)
+	hud._combo.tick(0.016)
+	_assert(hud._combo.visible and hud._combo.count == 7, "seven hits are")
+	hud._combo.set_count(0)
+	for i in 20:
+		hud._combo.tick(0.05)
+	_assert(not hud._combo.visible, "and the count fades when the combo ends")
+	for layout: Array in [SkillBar.WANDERER, SkillBar.GUARDIAN, SkillBar.DUELIST]:
+		for entry: Array in layout:
+			_assert(entry.is_empty() or entry[0] in HudKit.ICON_ORDER, "every tile has an icon on the sheet " + str(entry))
+	h.switch_class(Hero.Role.FISTS)
+	hud._process(0.016)
+
+
 func _slot_keys(bar: SkillBar) -> Array:
 	return bar.slots.map(func(x: SkillBar.Slot) -> String: return "%s %s" % [x.id, x.key_text])
 
@@ -556,7 +606,7 @@ func _prompt_checks() -> void:
 	_assert(h.chain_skill() == &"shieldquake" and is_equal_approx(h.chain_window_max(), 0.8), "Thrust 3 offers Shieldquake for 0.8 s")
 	await get_tree().process_frame
 	_assert(prompt.visible and prompt.skill == &"shieldquake" and prompt.cd_left == 0.0, "the prompt pops up with it")
-	_assert(SkillBar.ICONS.has(prompt.skill), "with its icon")
+	_assert(prompt.skill in HudKit.ICON_ORDER, "with its icon")
 	await _sec(h.attack_times(2)[3] + 0.9)
 	await get_tree().process_frame
 	_assert(h.chain_skill() == &"" and (prompt.skill == &"" or prompt.leaving != ChainPrompt.Leave.NONE), "and goes when the window runs out %s %s %s %.2f" % [h.chain_skill(), prompt.skill, prompt.leaving, h._q_window])
@@ -1710,10 +1760,10 @@ func _panel_checks() -> void:
 	hud._process(0.016)
 	_assert(_slot_keys(bar) == ["thrust LMB", "guard RMB", "step_back MMB", "shieldquake Q", "breakthrough E", "guardians_roar R", "shield_bash SPACE", "quickening SHIFT"],
 			"the Guardian's skill bar: icons and keys " + str(_slot_keys(bar)))
-	_assert(hud._skills.text == "", "no text readout under the bar for a class")
 	h.switch_class(Hero.Role.FISTS)
 	hud._process(0.016)
-	_assert(bar.slots.is_empty() and hud._skills.text.contains("Fist Combo"), "the Wanderer has a line and no bar")
+	_assert(_slot_keys(bar) == ["fist_combo LMB", "wanderer_roll SPACE"], "the Wanderer's skill bar has his two " + str(_slot_keys(bar)))
+	_hud_frame_tests(h, hud)
 	var f3_labels := ""
 	for row: Array in panel.HERO_ROWS:
 		f3_labels += String(row[1]) + "\n"

@@ -1,53 +1,43 @@
 extends CanvasLayer
-## Combat HUD, built in code (no art needed): portrait placeholder, HP bar with a
-## ghost bar, dash cooldown pip, combo counter, monster bar with ghost bar, death
-## prompt. Animates in REAL time (ignores hit stop).
+## Combat HUD in Astra pack 38's leather and bronze (D153), built in code from HudKit: the hero's
+## frame (HP, MP, guard), Shiori's strap, the boss panel, names and bars over enemies, the skill
+## bar, the combo prompt and count, key hints and the death card. Every piece redraws only when
+## what it shows changes, and moves in REAL time (ignores hit stop).
 
-const HP_COLOR := Color(0.9, 0.22, 0.3)
-const MON_COLOR := Color(0.62, 0.26, 0.95)
-const BOSS_COLOR := Color(0.76, 0.16, 0.34)
-const GUARD_COLOR := Color(0.55, 0.75, 0.98)
-const GUARD_BROKEN_COLOR := Color(0.85, 0.6, 0.3)
-const SHIORI_JADE := Color(0.37, 0.91, 0.61)
-const BURN_CRIMSON := Color("ff3b1f")  # ember crimson: distinct from crit gold, Guardian white, Duelist ice, Shiori jade
 const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
 const ShioriScript := preload("res://scripts/actors/shiori_companion.gd")
 const BarkScene := preload("res://polish/Bark.tscn")  ## Astra 33: Shiori's line off screen
+const ROLES := ["", "Wanderer", "Guardian", "Duelist"]
+const LOW_HP := 0.25  ## the HP bar's rim beats from here down
 
-var _charges: ChargePips
+var hero: Hero
+var monster: Monster  ## the boss, while there is one
+var shiori: CharacterBody3D
 var _reticle: Reticle
-var _role_name: Label
-var _skills: Label  ## the Wanderer's line; the other two have the skill bar
+var _enemy_bars: EnemyBars
+var _hero_frame: HeroFrame
+var _hp_bar: Bar
+var _mp_bar: Bar
+var _guard_bar: Bar
+var _burn_badge: BurnBadge
+var _shiori_frame: ShioriStrap
+var _shiori_line_panel: Panel
+var _shiori_line: Label
+var _mon_panel: BossPanel
+var _mon_bar: Bar
+var _mon_name: Label
 var _skill_bar: SkillBar
 var _chain_prompt: ChainPrompt
+var _combo: ComboCount
+var _hints: KeyHints
+var _death_card: DeathCard
+var _death_t := 0.0
 var _note: Label
 var _note_t := 0.0
 var _awaken_banner: Label
 var _awaken_t := 0.0
-var hero: Hero
-var monster: Monster
-var shiori: CharacterBody3D
-var _shiori_frame: Control
-var _shiori_portrait: ShioriPortrait
-var _shiori_label: Label
-var _shiori_cast_bar: ShioriCastBar
-var _shiori_emerg_pip: EmergencyPip
-var _shiori_line_panel: Panel
-var _shiori_line: Label
-var _hp_bar: Bar
-var _burn_badge: BurnBadge
-var _guard_bar: GuardBar
-## The scene's controls line, which lists the block only while there is a shield.
-@onready var _hint: Label = get_node("../UI/Hint")
-var _mon_bar: Bar
-var _mon_name: Label
-var _mon_panel: Control
-var _dash_pip: DashPip
-var _combo_label: Label
-var _combo_pop := 0.0
-var _death_panel: Control
-var _death_t := 0.0
 var _last_us := 0
+var _left_bottom := 0.0  ## where the stack under the hero's panel ends
 
 
 func _ready() -> void:
@@ -56,191 +46,83 @@ func _ready() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(root)
 
-	# --- over-the-shoulder crosshair (screen centre)
+	_enemy_bars = EnemyBars.new()  # first: under every other piece
+	_enemy_bars.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_enemy_bars)
 	_reticle = Reticle.new()
 	_reticle.set_anchors_preset(Control.PRESET_CENTER)
 	_reticle.visible = false
 	root.add_child(_reticle)
 
-	# --- skill bar (bottom centre) and the combo prompt
+	# --- bottom: skill bar, combo prompt, key hints
 	_skill_bar = SkillBar.new()
 	_skill_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_skill_bar)
 	_chain_prompt = ChainPrompt.new()
 	root.add_child(_chain_prompt)
+	_hints = KeyHints.new()
+	_hints.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_hints)
 
-	# --- hero frame (top-left)
-	var portrait := Portrait.new()
-	portrait.position = Vector2(28, 22)
-	portrait.size = Vector2(108, 108)
-	root.add_child(portrait)
-	_hp_bar = Bar.new()
-	_hp_bar.position = Vector2(146, 40)
-	_hp_bar.size = Vector2(360, 26)
-	_hp_bar.fill = HP_COLOR
-	root.add_child(_hp_bar)
-	# burn debuff badge beside the hero HP bar (visible only while status_burn is active)
+	# --- top left: the hero's frame, what is on the hero, Shiori
+	_hero_frame = HeroFrame.new()
+	root.add_child(_hero_frame)
+	_hp_bar = _bar(_hero_frame, Rect2(100, 49, 330, 24), HudKit.HP, "HP")
+	_mp_bar = _bar(_hero_frame, Rect2(100, 82, 330, 21), HudKit.MP, "MP")
+	_mp_bar.lingers = false
+	_guard_bar = _bar(_hero_frame, Rect2(100, 114, 330, 18), HudKit.GUARD, "Guard")
+	_guard_bar.lingers = false
 	_burn_badge = BurnBadge.new()
-	_burn_badge.position = Vector2(514, 39)
-	_burn_badge.size = Vector2(78, 28)
+	_burn_badge.size = Vector2(142, 28)
 	_burn_badge.visible = false
 	root.add_child(_burn_badge)
-	# guard meter: a thin bar right under the HP bar
-	_guard_bar = GuardBar.new()
-	_guard_bar.position = Vector2(146, 72)
-	_guard_bar.size = Vector2(360, 7)
-	root.add_child(_guard_bar)
-	# dash pip under the bars: fills back up as the dash recharges
-	_dash_pip = DashPip.new()
-	_dash_pip.position = Vector2(146, 84)
-	_dash_pip.size = Vector2(150, 34)
-	root.add_child(_dash_pip)
-	_charges = ChargePips.new()
-	_charges.position = Vector2(146, 84)
-	_charges.size = Vector2(60, 34)
-	_charges.visible = false
-	root.add_child(_charges)
-	_role_name = Label.new()
-	_skills = Label.new()
-	for badge in [_role_name,_skills]:
-		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.add_theme_font_size_override("font_size",19)
-		badge.add_theme_color_override("font_outline_color",Color("241c31"))
-		badge.add_theme_constant_override("outline_size",6)
-		root.add_child(badge)
-	_role_name.position = Vector2(147,10)
-	_skills.position = Vector2(147,114)
-
-	# --- Shiori companion frame (docked below hero frame; hidden when inactive or F3 open)
-	_shiori_frame = Control.new()
-	_shiori_frame.position = Vector2(28, 166)
-	_shiori_frame.size = Vector2(248, 46)
-	_shiori_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shiori_frame = ShioriStrap.new()
+	_shiori_frame.size = Vector2(240, 66)
 	_shiori_frame.visible = false
 	root.add_child(_shiori_frame)
-	_shiori_portrait = ShioriPortrait.new()
-	_shiori_portrait.position = Vector2(0, 4)
-	_shiori_portrait.size = Vector2(38, 38)
-	_shiori_frame.add_child(_shiori_portrait)
-	_shiori_label = Label.new()
-	_shiori_label.position = Vector2(46, 0)
-	_shiori_label.size = Vector2(202, 18)
-	_shiori_label.text = "SHIORI"
-	_shiori_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shiori_label.add_theme_font_size_override("font_size", 14)
-	_shiori_label.add_theme_color_override("font_color", SHIORI_JADE)
-	_shiori_label.add_theme_color_override("font_outline_color", Color("0f2d22"))
-	_shiori_label.add_theme_constant_override("outline_size", 5)
-	_shiori_frame.add_child(_shiori_label)
-	_shiori_cast_bar = ShioriCastBar.new()
-	_shiori_cast_bar.position = Vector2(46, 26)
-	_shiori_cast_bar.size = Vector2(130, 4)
-	_shiori_cast_bar.visible = false
-	_shiori_frame.add_child(_shiori_cast_bar)
-	_shiori_emerg_pip = EmergencyPip.new()
-	_shiori_emerg_pip.position = Vector2(112, 3)
-	_shiori_emerg_pip.size = Vector2(56, 12)
-	_shiori_frame.add_child(_shiori_emerg_pip)
-	# her speech, under the frame, only while her overhead line is off screen
+	# her speech, under the strap, only while her overhead line is off screen
 	_shiori_line_panel = BarkScene.instantiate()
 	_shiori_line_panel.visible = false
 	root.add_child(_shiori_line_panel)
 	_shiori_line = _shiori_line_panel.get_node("Line")
+	_shiori_line.add_theme_font_override("font", HudKit.body)
+	var speaker: Label = _shiori_line_panel.get_node("Speaker")
+	speaker.text = "Shiori"
+	speaker.add_theme_font_override("font", HudKit.bold)
+	speaker.add_theme_color_override("font_color", HudKit.JADE)
+	_lay_left()
 
-	# --- combo (right)
-	_combo_label = Label.new()
-	_combo_label.position = Vector2(1560, 360)
-	_combo_label.size = Vector2(320, 120)
-	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_combo_label.pivot_offset = Vector2(320, 60)
-	var ls := LabelSettings.new()
-	ls.font_size = 64
-	ls.font_color = Color(1.0, 0.92, 0.95)
-	ls.outline_size = 14
-	ls.outline_color = Color(0.45, 0.08, 0.2)
-	_combo_label.label_settings = ls
-	_combo_label.visible = false
-	root.add_child(_combo_label)
+	_combo = ComboCount.new()
+	_combo.position = Vector2(152, 527)
+	root.add_child(_combo)
 
-	# --- monster bar (top-centre)
-	_mon_panel = Control.new()
-	_mon_panel.position = Vector2(960 - 260, 26)
-	_mon_panel.size = Vector2(520, 60)
-	_mon_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# --- top centre: the boss
+	_mon_panel = BossPanel.new()
+	_mon_panel.position = Vector2(581, 26)
+	_mon_panel.size = Vector2(758, 97)
+	_mon_panel.visible = false
 	root.add_child(_mon_panel)
-	_mon_name = Label.new()
-	_mon_name.text = "Hooded Cultist"
-	_mon_name.size = Vector2(520, 28)
+	_mon_name = HudKit.label(28)
+	_mon_name.position = Vector2(84, 10)
+	_mon_name.size = Vector2(590, 38)
 	_mon_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var mls := LabelSettings.new()
-	mls.font_size = 24
-	mls.font_color = Color(0.97, 0.93, 1.0)
-	mls.outline_size = 8
-	mls.outline_color = Color(0.2, 0.08, 0.25)
-	_mon_name.label_settings = mls
+	_mon_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mon_panel.add_child(_mon_name)
-	_mon_bar = Bar.new()
-	_mon_bar.position = Vector2(0, 32)
-	_mon_bar.size = Vector2(520, 18)
-	_mon_bar.fill = MON_COLOR
-	_mon_panel.add_child(_mon_bar)
+	_mon_bar = _bar(_mon_panel, Rect2(28, 56, 702, 21), HudKit.BOSS)
 
-	# --- death prompt
-	_death_panel = Control.new()
-	_death_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_death_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_death_panel.visible = false
-	root.add_child(_death_panel)
-	var dim := ColorRect.new()
-	dim.color = Color(0.12, 0.05, 0.16, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_death_panel.add_child(dim)
-	var dl := Label.new()
-	dl.text = "You fell\n[ Enter / F5 ] restart"
-	dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	dl.position = Vector2(0, 420)
-	dl.size = Vector2(1920, 200)
-	var dls := LabelSettings.new()
-	dls.font_size = 56
-	dls.font_color = Color(1, 0.93, 0.97)
-	dls.outline_size = 14
-	dls.outline_color = Color(0.3, 0.05, 0.18)
-	dl.label_settings = dls
-	_death_panel.add_child(dl)
-
-	# --- short notes (quick-tune keys), under the monster bar
-	_note = Label.new()
-	_note.position = Vector2(0, 104)
-	_note.size = Vector2(1920, 40)
-	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var nls := LabelSettings.new()
-	nls.font_size = 26
-	nls.font_color = Color(1.0, 0.96, 0.88)
-	nls.outline_size = 8
-	nls.outline_color = Color(0.25, 0.1, 0.2)
-	_note.label_settings = nls
-	_note.modulate.a = 0.0
-	root.add_child(_note)
+	_note = _banner(root, 160.0, 26, HudKit.PAPER)
+	_awaken_banner = _banner(root, 198.0, 36, HudKit.GOLD)
 	Game.note_posted.connect(func(text: String) -> void:
 		_note.text = text
 		_note_t = 2.0)
 
-	# --- weapon awakening banner (Boss 1 Phase 2)
-	_awaken_banner = Label.new()
-	_awaken_banner.position = Vector2(0, 152)
-	_awaken_banner.size = Vector2(1920, 56)
-	_awaken_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_awaken_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var als := LabelSettings.new()
-	als.font_size = 34
-	als.font_color = Color(1.0, 0.88, 0.45)
-	als.outline_size = 10
-	als.outline_color = Color(0.26, 0.12, 0.06)
-	_awaken_banner.label_settings = als
-	_awaken_banner.modulate.a = 0.0
-	root.add_child(_awaken_banner)
+	_death_card = DeathCard.new()
+	_death_card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_death_card.visible = false
+	root.add_child(_death_card)
 
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
 	add_sibling.call_deferred(preload("res://scripts/ui/controls_panel.gd").new())  # H
@@ -248,9 +130,30 @@ func _ready() -> void:
 	_add_stats_panel.call_deferred()
 
 
+func _bar(parent: Control, r: Rect2, fill: Color, caption := "") -> Bar:
+	var b := Bar.new()
+	b.position = r.position
+	b.size = r.size
+	b.fill = fill
+	b.caption = caption
+	parent.add_child(b)
+	return b
+
+
+func _banner(root: Control, y: float, font_size: int, color: Color) -> Label:
+	var l := HudKit.label(font_size, color, 9)
+	l.position = Vector2(0, y)
+	l.size = Vector2(1920, font_size + 14)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.modulate.a = 0.0
+	root.add_child(l)
+	return l
+
+
 ## Deferred: by then the arena has joined its group, whatever the node order.
 func _add_stats_panel() -> void:
 	if get_tree().get_first_node_in_group("combat_arena"):
+		_hints.set_arena(true)
 		add_sibling(preload("res://scripts/ui/arena_stats_panel.gd").new())
 		add_sibling(preload("res://scripts/ui/monster_spawner.gd").new())  # T
 
@@ -258,37 +161,27 @@ func _add_stats_panel() -> void:
 func _bind() -> void:
 	hero = get_tree().get_first_node_in_group("hero") as Hero
 	if hero:
-		hero.combo_changed.connect(_on_combo)
-		hero.dashed.connect(func() -> void: _dash_pip.used())
+		hero.combo_changed.connect(_combo.set_count)
 		hero.weapon_awakened_changed.connect(_on_weapon_awakened)
 		hero.status_changed.connect(_update_burn_badge)
 		hero.chain_taken.connect(_chain_prompt.taken)
 		_hp_bar.snap(hero.hp / hero.max_hp)
 		_update_burn_badge()
-	var boss := get_tree().get_first_node_in_group("boss") as Monster
-	set_target(boss if boss else get_tree().get_first_node_in_group("enemy") as Monster)
+	set_target(get_tree().get_first_node_in_group("boss") as Monster)
 
 
+## The panel at the top is the boss's; an ordinary enemy carries its own bar, so it clears the panel.
 func set_target(m: Monster) -> void:
 	if monster and is_instance_valid(monster) and monster.respawned.is_connected(_on_target_respawned):
 		monster.respawned.disconnect(_on_target_respawned)
-	monster = m
-	if monster == null or not is_instance_valid(monster):
-		_mon_panel.visible = false
+	monster = m if m is BossScript else null
+	_mon_panel.visible = monster != null
+	if monster == null:
 		return
-	_mon_panel.visible = true
-	if monster is BossScript:
-		var b: Variant = monster
-		_mon_name.text = String(b.boss_display_name())
-		_mon_bar.fill = BOSS_COLOR
-		_mon_bar.notch = float(b.phase2_hp_frac())
-	else:
-		_mon_name.text = str(monster.get_meta("kind_label", "Hooded Cultist"))
-		_mon_bar.fill = MON_COLOR
-		_mon_bar.notch = -1.0
+	_mon_bar.notch = float(monster.call("phase2_hp_frac"))
 	_mon_bar.snap(monster.hp / maxf(monster.max_hp, 1.0))
-	if not monster.respawned.is_connected(_on_target_respawned):
-		monster.respawned.connect(_on_target_respawned)
+	_update_boss()
+	monster.respawned.connect(_on_target_respawned)
 
 
 func _on_target_respawned() -> void:
@@ -297,89 +190,93 @@ func _on_target_respawned() -> void:
 
 func _on_weapon_awakened(awakened: bool) -> void:
 	if awakened:
-		_awaken_banner.text = "WEAPON AWAKENED   (+15% ATK)"
+		_awaken_banner.text = "Weapon awakened   +15% ATK"
 		_awaken_t = 2.6
 	else:
 		_awaken_t = 0.0
 		_awaken_banner.modulate.a = 0.0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _note_t > 0.0:
-		_note_t = maxf(_note_t - _delta, 0.0)
+		_note_t = maxf(_note_t - delta, 0.0)
 		_note.modulate.a = clampf(_note_t / 0.4, 0.0, 1.0)
 	if _awaken_t > 0.0:
-		_awaken_t = maxf(_awaken_t - _delta, 0.0)
+		_awaken_t = maxf(_awaken_t - delta, 0.0)
 		_awaken_banner.modulate.a = clampf(_awaken_t / 0.5, 0.0, 1.0)
 	var now := Time.get_ticks_usec()
 	var dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
 	_last_us = now
 	_reticle.visible = Game.mouse_look_wanted()
-	if _reticle.visible and hero:
-		_reticle.set_busy(hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK, dt)
 	if hero:
-		_hp_bar.set_value(hero.hp / hero.max_hp)
-		_update_burn_badge()
-		var shield := hero.has_shield_equipped()  # no shield, no block (D103)
-		_guard_bar.visible = shield
-		var color := [Color.WHITE,Color("f6dfc5"),Color("ffda88"),Hero.ICE][hero.role] as Color
-		if _role_name.get_theme_color("font_color") != color:
-			_role_name.add_theme_color_override("font_color",color)
-			_skills.add_theme_color_override("font_color",color)
-		var base_name: String = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
-		_role_name.text = base_name + ("   ★ AWAKENED" if hero.weapon_awakened and hero.role != Hero.Role.FISTS else "")
-		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   V camera   ·   LMB attack   ·   %s evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss   ·   N shiori" % ["", "Space", "Wheel click", "RMB"][hero.role]
-		_skills.text = "LMB   Fist Combo: right, left, rising finish" if hero.role == Hero.Role.FISTS else ""
-		_skill_bar.tick(hero)
-		_chain_prompt.tick(hero, dt, _debug_panel_open())
-		if _hint.text != hint:
-			_hint.text = hint
-		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
-				Game.tuning.guard_reblock_frac)
-		var caption: String = ["","SPACE  roll","WHEEL CLICK  step back","RMB  roll"][hero.role]
-		var cooling := hero.dash_cooldown_frac()
-		var pips := hero.role == Hero.Role.SWORDSMAN
-		if pips:
-			_charges.set_state(hero.rolls, hero.max_rolls(), 1.0 - hero.roll_wait() / hero.roll_period())
-			caption = "RMB  roll  %d/%d" % [hero.rolls, hero.max_rolls()]
-			if hero.roll_wait() > 0.0:
-				caption += "   %.1fs" % (ceilf(hero.roll_wait() * 10.0) * 0.1)
-		elif hero.roll_wait() > 0.0:
-			caption += "   %.1fs" % (ceilf(hero.roll_wait() * 10.0) * 0.1)
-		_charges.visible = pips
-		if _dash_pip.bar_hidden != pips:
-			_dash_pip.bar_hidden = pips
-			_dash_pip.queue_redraw()
-		if _dash_pip.caption != caption:
-			_dash_pip.caption = caption
-			_dash_pip.queue_redraw()
-		_dash_pip.cooldown = cooling
-		var dead := hero.state == Hero.State.DEAD
-		if dead:
-			_death_t += dt
-		else:
-			_death_t = 0.0
-		_death_panel.visible = dead and _death_t > 0.9
-		_death_panel.modulate.a = clampf((_death_t - 0.9) / 0.5, 0.0, 1.0)
+		if _reticle.visible:
+			_reticle.set_busy(hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK, dt)
+		_update_hero(dt)
 	if monster == null or not is_instance_valid(monster):
 		var boss := get_tree().get_first_node_in_group("boss") as Monster
-		var next := boss if boss else get_tree().get_first_node_in_group("enemy") as Monster
-		if next != monster:
-			set_target(next)
-	if monster and is_instance_valid(monster):
-		if monster is BossScript:
-			var bn := String(monster.call("boss_display_name"))
-			if _mon_name.text != bn:
-				_mon_name.text = bn
-		_mon_bar.set_value(monster.hp / maxf(monster.max_hp, 1.0))
-		_mon_panel.modulate.a = 0.35 if monster.state == Monster.State.DEAD else 1.0
-	_hp_bar.tick(dt)
-	_mon_bar.tick(dt)
-	_dash_pip.tick(dt)
+		if boss or _mon_panel.visible:
+			set_target(boss)
+	if is_instance_valid(monster):
+		_update_boss()
+	for bar: Bar in [_hp_bar, _mp_bar, _guard_bar, _mon_bar]:
+		bar.tick(dt)
 	_update_shiori_hud()
-	if _combo_pop > 0.0:
-		_combo_pop = maxf(_combo_pop - dt * 5.0, 0.0)
-		_combo_label.scale = Vector2.ONE * (1.0 + 0.35 * _combo_pop)
+	_combo.tick(dt)
+	var blocked: Array[Rect2] = [Rect2(0, 0, _hero_frame.size.x + 40.0, _left_bottom)]
+	if _mon_panel.visible:
+		blocked.append(_mon_panel.get_global_rect().grow(20.0))
+	_enemy_bars.tick(dt, blocked)
+
+
+func _update_hero(dt: float) -> void:
+	var dead := hero.state == Hero.State.DEAD
+	_hp_bar.set_value(hero.hp / hero.max_hp)
+	_hp_bar.set_readout("%d / %d" % [ceili(hero.hp), ceili(hero.max_hp)])
+	_hp_bar.urgent = not dead and hero.hp / hero.max_hp <= LOW_HP
+	var mp: float = hero.reserve.mp if hero.reserve else Hero.MP_MAX
+	_mp_bar.set_value(mp / Hero.MP_MAX)
+	_mp_bar.set_readout("%d / %d" % [floori(mp), roundi(Hero.MP_MAX)])
+	var shield := hero.has_shield_equipped()  # no shield, no block (D103)
+	if _guard_bar.visible != shield:
+		_guard_bar.visible = shield
+		_hero_frame.queue_redraw()
+	if _hero_frame.set_state(ROLES[hero.role], hero.weapon_awakened and hero.role != Hero.Role.FISTS, shield):
+		_lay_left()
+	if shield:
+		var guard := hero.guard_meter / maxf(hero.guard_max, 0.01)
+		_guard_bar.set_value(guard)
+		_guard_bar.set_readout("%d%%" % roundi(guard * 100.0))
+		_guard_bar.set_broken(hero.guard_broken, Game.tuning.guard_reblock_frac)
+	_update_burn_badge()
+	_skill_bar.tick(hero, dt)
+	_skill_bar.visible = not dead
+	_chain_prompt.tick(hero, dt, _debug_panel_open())
+	_hints.visible = not dead
+	if dead:
+		_combo.set_count(0)
+	_hints.refresh()
+	_death_t = _death_t + dt if dead else 0.0
+	_death_card.visible = _death_t > 0.9
+	_death_card.modulate.a = clampf((_death_t - 0.9) / 0.5, 0.0, 1.0)
+
+
+func _update_boss() -> void:
+	var title := String(monster.call("boss_display_name"))
+	if _mon_name.text != title:
+		_mon_name.text = title
+	var frac := monster.hp / maxf(monster.max_hp, 1.0)
+	_mon_bar.set_value(frac)
+	_mon_panel.set_percent(ceili(clampf(frac, 0.0, 1.0) * 100.0))
+	_mon_panel.modulate.a = 0.35 if monster.state == Monster.State.DEAD else 1.0
+
+
+## Stacks what hangs under the hero's frame, whose height depends on the guard bar.
+func _lay_left() -> void:
+	var y := _hero_frame.position.y + _hero_frame.size.y + 12.0
+	_burn_badge.position = Vector2(300, y)
+	_shiori_frame.position = Vector2(48, y)
+	_shiori_line_panel.position = Vector2(48, y + _shiori_frame.size.y + 8.0)
+	_left_bottom = y + _shiori_frame.size.y
 
 
 ## F1, F3 or T: the prompt stays out of their way.
@@ -391,20 +288,9 @@ func _debug_panel_open() -> bool:
 	return false
 
 
-func _on_combo(count: int) -> void:
-	_combo_label.visible = count >= 2
-	if count >= 2:
-		_combo_label.text = "%d HITS" % count
-		_combo_pop = 1.0
-
-
 func _update_burn_badge() -> void:
-	if _burn_badge == null:
-		return
-	if hero == null or not is_instance_valid(hero) or not hero.has_burn():
-		_burn_badge.set_burn(0.0)
-	else:
-		_burn_badge.set_burn(hero.burn_time)
+	var burning := hero != null and is_instance_valid(hero) and hero.has_burn()
+	_burn_badge.set_burn(hero.burn_time if burning else 0.0)
 
 
 func _update_shiori_hud() -> void:
@@ -414,13 +300,10 @@ func _update_shiori_hud() -> void:
 	var f3_open := f3 != null and bool(f3.visible)
 	_shiori_frame.visible = shiori != null and not f3_open
 	_update_shiori_line(f3_open)
-	if not _shiori_frame.visible:
-		return
-	var s: Variant = shiori
-	_shiori_cast_bar.visible = bool(s.is_casting())
-	if _shiori_cast_bar.visible:
-		_shiori_cast_bar.set_progress(float(s.cast_progress()), s.cast_kind == &"emergency")
-	_shiori_emerg_pip.set_ready(float(s.emergency_ready_frac()))
+	if _shiori_frame.visible:
+		var s: Variant = shiori
+		_shiori_frame.set_state(float(s.cast_progress()) if bool(s.is_casting()) else -1.0,
+				float(s.emergency_ready_frac()))
 
 
 ## One speech line: over her head while that is on screen, else here. Her own timer runs
@@ -441,7 +324,7 @@ func _update_shiori_line(f3_open: bool) -> void:
 	if not off:
 		return
 	var line := String(s.last_bark)
-	var width := minf(346.0, get_viewport().get_visible_rect().size.x - 56.0)
+	var width := minf(346.0, get_viewport().get_visible_rect().size.x - 96.0)
 	if _shiori_line.text != line or _shiori_line_panel.size.x != width:
 		_shiori_line.text = line
 		_shiori_line.size.x = width - 26.0
@@ -465,263 +348,196 @@ class Reticle extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
-		draw_circle(Vector2.ZERO, 4.0, Color(0.1, 0.05, 0.15, 0.55))
-		draw_circle(Vector2.ZERO, 2.5, Color(1, 1, 1, 0.9))
-		draw_arc(Vector2.ZERO, 11.0 + 4.0 * _spread, 0.0, TAU, 40, Color(1, 1, 1, 0.45), 1.5, true)
+		draw_circle(Vector2.ZERO, 4.0, Color(HudKit.DARK, 0.6))
+		draw_circle(Vector2.ZERO, 2.5, HudKit.PAPER)
+		var r := 11.0 + 4.0 * _spread
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, Color(HudKit.DARK, 0.35), 3.5, true)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, Color(HudKit.PAPER, 0.6), 1.5, true)
 
 
-## Bar with a ghost: the ghost holds the old value briefly, then drains toward the real one.
+## A framed bar: caption, readout, and what was just lost trailing behind in amber. The panel it
+## sits on (its parent) draws it, in passes with the panel's other bars.
 class Bar extends Control:
 	var fill := Color.RED
+	var caption := ""
 	var value := 1.0
 	var ghost := 1.0
-	var notch := -1.0
+	var notch := -1.0  ## the boss's phase line, with a gem and its percent under it
+	var lingers := true  ## false: a meter that is spent, not wounded, has no trail
+	var urgent := false
+	var broken := false
+	var mark := 0.3  ## where a broken guard comes back
+	var _readout := ""
 	var _hold := 0.0
-	var _sb := {}  # colour key -> StyleBoxFlat, built once (no per-draw allocation)
+	var _beat := 0.0
+	var _rim := 0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	func _changed() -> void:
+		(get_parent() as Control).queue_redraw()
+
 	func snap(v: float) -> void:
-		value = v
-		ghost = v
-		queue_redraw()
+		value = clampf(v, 0.0, 1.0)
+		ghost = value
+		_changed()
 
 	func set_value(v: float) -> void:
 		v = clampf(v, 0.0, 1.0)
-		if v < value:
+		if v == value:
+			return
+		if v < value and lingers:
 			_hold = 0.45
-		if v > ghost:
-			ghost = v
-		if v != value:
-			value = v
-			queue_redraw()
+		value = v
+		ghost = maxf(ghost, v) if lingers else v
+		_changed()
+
+	func set_readout(line: String) -> void:
+		if line != _readout:
+			_readout = line
+			_changed()
+
+	func set_broken(now: bool, reblock_at: float) -> void:
+		if now != broken or reblock_at != mark:
+			broken = now
+			mark = reblock_at
+			_changed()
 
 	func tick(dt: float) -> void:
 		if _hold > 0.0:
 			_hold -= dt
 		elif ghost > value:
-			ghost = move_toward(ghost, value, dt * 0.9)
-			queue_redraw()
+			ghost = move_toward(ghost, value, dt * 0.7)
+			_changed()
+		_beat = fmod(_beat + dt * 1.4, 1.0) if urgent else 0.0
+		var rim := roundi((0.35 + 0.65 * absf(cos(_beat * PI))) * 12.0) if urgent else 0
+		if rim != _rim:
+			_rim = rim
+			_changed()
 
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		var rad := size.y * 0.5
-		_rounded(r.grow(3), Color(0.12, 0.07, 0.14, 0.85), rad + 3)
-		_rounded(r, Color(0.24, 0.17, 0.27, 1.0), rad)
-		if ghost > 0.001:
-			_rounded(Rect2(Vector2.ZERO, Vector2(size.x * ghost, size.y)), Color(1.0, 0.95, 0.85, 0.9), rad)
-		if value > 0.001:
-			_rounded(Rect2(Vector2.ZERO, Vector2(size.x * value, size.y)), fill, rad)
-			_rounded(Rect2(Vector2(4, 3), Vector2(maxf(size.x * value - 8, 0), size.y * 0.3)), Color(1, 1, 1, 0.22), rad * 0.4)
-		if notch > 0.0 and notch < 1.0:
-			draw_rect(Rect2(Vector2(size.x * notch - 1.5, -2.0), Vector2(3.0, size.y + 4.0)), Color(1.0, 0.88, 0.45, 0.95))
+	func paint_well(on: CanvasItem) -> void:
+		HudKit.frame(on, &"well", Rect2(position, size).grow(4), 6.0)
 
-	func _rounded(r: Rect2, c: Color, rad: float) -> void:
-		var key := c.to_rgba32() ^ (int(rad) << 1)
-		var sb: StyleBoxFlat = _sb.get(key)
-		if sb == null:
-			sb = StyleBoxFlat.new()
-			sb.bg_color = c
-			sb.set_corner_radius_all(int(rad))
-			_sb[key] = sb
-		draw_style_box(sb, r)
-
-
-## Guard meter: how much the shield can still take. After a break it turns amber, with a
-## notch where blocking comes back.
-class GuardBar extends Control:
-	var value := 1.0
-	var broken := false
-	var mark := 0.3
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func set_state(v: float, is_broken: bool, reblock_at: float) -> void:
-		v = clampf(v, 0.0, 1.0)
-		if v != value or is_broken != broken or reblock_at != mark:
-			value = v
-			broken = is_broken
-			mark = reblock_at
-			queue_redraw()
-
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r.grow(2), Color(0.12, 0.07, 0.14, 0.85))
-		draw_rect(r, Color(0.24, 0.17, 0.27))
-		if value > 0.001:
-			draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * value, size.y)), GUARD_BROKEN_COLOR if broken else GUARD_COLOR)
+	func paint(on: CanvasItem, words: HudKit.Words) -> void:
+		var r := Rect2(position, size)
+		HudKit.bar(on, r, value, HudKit.GUARD_BROKEN if broken else fill, ghost, false)
+		if _rim > 0:
+			on.draw_rect(r.grow(1.5), Color(HudKit.ROSE, _rim / 12.0), false, 3.0)
 		if broken:
-			draw_rect(Rect2(Vector2(size.x * clampf(mark, 0.0, 1.0) - 1.0, -1), Vector2(2, size.y + 2)), Color(1, 0.95, 0.85))
+			on.draw_rect(Rect2(r.position.x + size.x * clampf(mark, 0.0, 1.0) - 1.0, r.position.y - 4, 3, size.y + 8), HudKit.PAPER)
+		var y := r.get_center().y
+		var font_size := 19 if size.y > 22.0 else 17
+		if caption != "":
+			words.add("Broken" if broken else caption, Vector2(r.position.x + 8, y), font_size, HudKit.PAPER, 0, true, 5)
+		if _readout != "":
+			words.add(_readout, Vector2(r.end.x - 10, y), font_size, HudKit.PAPER, 2, true, 5)
+		if notch > 0.0 and notch < 1.0:
+			var x := roundf(r.position.x + size.x * notch)
+			on.draw_rect(Rect2(x - 3, r.position.y - 5, 6, size.y + 10), HudKit.DARK)
+			on.draw_rect(Rect2(x - 1, r.position.y - 5, 2, size.y + 10), HudKit.GOLD)
+			HudKit.tag(on, Vector2(x, r.end.y + 24), 65.0, "%d%%" % roundi(notch * 100.0), HudKit.GOLD, 18, words)
+			HudKit.picture(on, HudKit.GEM, Vector2(x, r.position.y - 2), 24.0)
 
 
-## Dash readiness: a capsule pip that empties when used and refills over the cooldown,
-## with a "SPACE  roll" caption. Flashes when it becomes ready again.
-class DashPip extends Control:
-	var caption := "SPACE  roll"
-	var bar_hidden := false  ## the Swordsman shows charge pips in the bar's place
-	var cooldown := 0.0  # 1 = just used, 0 = ready
-	var _flash := 0.0
-	var _was_ready := true
-	var _drawn := Vector2(-1, -1)
-	var _sb_bg: StyleBoxFlat
-	var _sb_fill: StyleBoxFlat
-	var _sb_wait: StyleBoxFlat
+## The hero's leather panel: portrait, class and an awakened weapon. The bars sit on it.
+class HeroFrame extends Control:
+	const SHORT := 121.0
+	const TALL := 150.0  ## with the guard bar
+	var _role := "Wanderer"
+	var _awakened := false
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_sb_bg = _box(Color(0.12, 0.07, 0.14, 0.85))
-		_sb_fill = _box(Color(0.98, 0.9, 0.62))
-		_sb_wait = _box(Color(0.5, 0.45, 0.55))
+		position = Vector2(76, 33)
+		size = Vector2(455, SHORT)
 
-	func _box(c: Color) -> StyleBoxFlat:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = c
-		sb.set_corner_radius_all(8)
-		return sb
-
-	func used() -> void:
-		_was_ready = false
-
-	func tick(dt: float) -> void:
-		var ready := cooldown <= 0.001
-		if ready and not _was_ready:
-			_flash = 1.0
-		_was_ready = ready
-		_flash = maxf(_flash - dt * 4.0, 0.0)
-		var st := Vector2(snappedf(cooldown, 0.01), snappedf(_flash, 0.05))
-		if st != _drawn:
-			_drawn = st
-			queue_redraw()
-
-	func _draw() -> void:
-		if not bar_hidden:
-			var bar := Rect2(Vector2(0, 4), Vector2(56, 16))
-			draw_style_box(_sb_bg, bar.grow(3))
-			var u := 1.0 - cooldown
-			if u > 0.001:
-				draw_style_box(_sb_fill if cooldown <= 0.001 else _sb_wait, Rect2(bar.position, Vector2(bar.size.x * u, bar.size.y)))
-			if _flash > 0.0:
-				draw_rect(bar.grow(2), Color(1, 1, 1, 0.6 * _flash), false, 2.0)
-		var font := ThemeDB.fallback_font
-		draw_string_outline(font, Vector2(66, 19), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.2, 0.1, 0.22))
-		draw_string(font, Vector2(66, 19), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1, 0.95, 1))
-
-
-## One pip per roll charge; the next one to return fills as it recharges.
-class ChargePips extends Control:
-	var _have := 0
-	var _most := 0
-	var _next := 0.0
-
-	func set_state(have: int, most: int, progress: float) -> void:
-		var next := clampf(progress, 0.0, 1.0) if have < most else 0.0
-		if have == _have and most == _most and is_equal_approx(next, _next):
-			return
-		_have = have
-		_most = most
-		_next = next
+	## True when the height or the text changed.
+	func set_state(role: String, awakened: bool, guard: bool) -> bool:
+		var tall := TALL if guard else SHORT
+		if role == _role and awakened == _awakened and size.y == tall:
+			return false
+		_role = role
+		_awakened = awakened
+		size.y = tall
 		queue_redraw()
+		return true
 
 	func _draw() -> void:
-		var w := 58.0 / maxi(_most, 1)
-		for i in _most:
-			var r := Rect2(i * w, 8, w - 5.0, 12)
-			draw_rect(r.grow(2), Color(0.2, 0.1, 0.22))
-			if i < _have:
-				draw_rect(r, Color("74e9ff"))
-			elif i == _have:
-				draw_rect(Rect2(r.position, Vector2(r.size.x * _next, r.size.y)), Color("3a7f99"))
+		HudKit.frame(self, &"panel", Rect2(Vector2.ZERO, size), 22.0)
+		HudKit.picture(self, HudKit.PORTRAIT, Vector2(21, 63), 138.0)
+		var words := HudKit.Words.new()
+		words.add(_role, Vector2(100, 26), 27, HudKit.PAPER, 0, true)
+		if _awakened:
+			var x := 431.0 - HudKit.width("Awakened", 19, true)
+			HudKit.picture(self, HudKit.GEM, Vector2(x - 14, 26), 20.0)
+			words.add("Awakened", Vector2(431, 26), 19, HudKit.GOLD, 2, true)
+		paint_bars(self, words)
+		words.draw(self)
+
+	## The bars sitting on a panel: every well, then every fill.
+	static func paint_bars(on: Control, words: HudKit.Words) -> void:
+		var bars := on.get_children().filter(func(c: Node) -> bool: return c is Bar and (c as Bar).visible)
+		for b: Bar in bars:
+			b.paint_well(on)
+		for b: Bar in bars:
+			b.paint(on, words)
 
 
-## Portrait placeholder: a tiny drawn chibi face (silver hair, red scarf).
-class Portrait extends Control:
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c := size * 0.5
-		var r := size.x * 0.5
-		draw_circle(c, r + 4, Color(0.12, 0.07, 0.14, 0.9))
-		draw_circle(c, r, Color(0.36, 0.3, 0.5))
-		draw_circle(c + Vector2(0, 30), r * 0.55, Color(0.78, 0.2, 0.17))  # scarf
-		draw_circle(c + Vector2(0, 2), r * 0.52, Color(0.98, 0.86, 0.78))  # face
-		draw_circle(c + Vector2(0, -14), r * 0.56, Color(0.9, 0.9, 0.94))  # hair
-		draw_rect(Rect2(c + Vector2(-r * 0.4, -6), Vector2(r * 0.8, 22)), Color(0.98, 0.86, 0.78))
-		draw_circle(c + Vector2(-11, 8), 4.5, Color(0.55, 0.32, 0.1))
-		draw_circle(c + Vector2(11, 8), 4.5, Color(0.55, 0.32, 0.1))
-
-
-## Compact 38x38 Shiori companion portrait badge (pale shrine hood & jade rim).
-class ShioriPortrait extends Control:
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c := size * 0.5
-		var r := size.x * 0.5
-		draw_circle(c, r + 2.0, Color(0.06, 0.16, 0.12, 0.92))
-		draw_circle(c, r, Color(0.37, 0.91, 0.61, 0.95))
-		draw_circle(c, r - 2.0, Color(0.14, 0.28, 0.25))
-		draw_circle(c + Vector2(0, 1), r * 0.58, Color(0.92, 0.98, 0.95, 1.0))
-		draw_circle(c + Vector2(0, 3), r * 0.40, Color(0.95, 0.88, 0.84, 1.0))
-
-
-## Thin 130x4 jade cast progress bar shown while Shiori is channeling.
-class ShioriCastBar extends Control:
-	var _p := 0.0
-	var _emerg := false
+## The boss's panel; its name and bar are children.
+class BossPanel extends Control:
+	var _percent := 100
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func set_progress(p: float, emergency: bool) -> void:
-		p = clampf(p, 0.0, 1.0)
-		if not is_equal_approx(p, _p) or emergency != _emerg:
-			_p = p
-			_emerg = emergency
+	func set_percent(p: int) -> void:
+		if p != _percent:
+			_percent = p
 			queue_redraw()
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.18, 0.14, 0.85))
-		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * _p, size.y)),
-				Color(0.55, 1.0, 0.75) if _emerg else Color(0.37, 0.91, 0.61))
+		HudKit.frame(self, &"panel", Rect2(Vector2.ZERO, size), 20.0)
+		HudKit.picture(self, HudKit.BELL, Vector2(48, 30), 48.0)
+		var words := HudKit.Words.new()
+		words.add("%d%%" % _percent, Vector2(size.x - 32, 29), 22, HudKit.GOLD, 2, true)
+		HeroFrame.paint_bars(self, words)
+		words.draw(self)
 
 
-## Micro indicator for Shiori's 40% Emergency Mend readiness (20 s CD).
-class EmergencyPip extends Control:
-	var _ready_frac := 1.0
+## Shiori: her cast while she casts, and how close her emergency mend is.
+class ShioriStrap extends Control:
+	var _cast := -1.0
+	var _mend := 1.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	func set_ready(frac: float) -> void:
-		frac = clampf(frac, 0.0, 1.0)
-		if absf(frac - _ready_frac) > 0.01:
-			_ready_frac = frac
+	## cast: 0 to 1, or -1 when she isn't casting.
+	func set_state(cast: float, mend: float) -> void:
+		cast = snappedf(cast, 0.01)
+		mend = floorf(clampf(mend, 0.0, 1.0) * 100.0) * 0.01
+		if cast != _cast or mend != _mend:
+			_cast = cast
+			_mend = mend
 			queue_redraw()
 
 	func _draw() -> void:
-		var c := Vector2(6, 6)
-		var ready := _ready_frac >= 0.999
-		draw_circle(c, 5.0, Color(0.08, 0.18, 0.14, 0.9))
-		draw_circle(c, 3.6, Color(0.55, 1.0, 0.75) if ready else Color(0.28, 0.48, 0.40))
-		if not ready:
-			draw_arc(c, 4.4, -PI * 0.5, -PI * 0.5 + TAU * _ready_frac, 16, Color(0.55, 1.0, 0.75, 0.85), 1.5)
-		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(14, 10), "40%", HORIZONTAL_ALIGNMENT_LEFT, -1, 11,
-				Color(0.75, 1.0, 0.86) if ready else Color(0.55, 0.68, 0.62))
+		HudKit.frame(self, &"strap", Rect2(Vector2.ZERO, size), 11.0)
+		var words := HudKit.Words.new()
+		words.add("Shiori", Vector2(16, 20), 19, HudKit.JADE, 0, true)
+		var ready := _mend >= 1.0
+		words.add("Mend ready" if ready else "Mend %d%%" % roundi(_mend * 100.0), Vector2(size.x - 18, 20), 17,
+				HudKit.JADE if ready else HudKit.MUTED, 2, true)
+		if _cast >= 0.0:
+			HudKit.bar(self, Rect2(17, 42, size.x - 35, 8), _cast, HudKit.HEAL)
+		else:
+			words.add("Companion", Vector2(16, 46), 17, HudKit.MUTED, 0, true)
+		words.draw(self)
 
 
-## Compact hero status_burn badge (ember crimson — distinct from crit gold, Guardian white,
-## Duelist ice, and Shiori jade). Shows remaining burn seconds and hides when cleansed/expired.
+## status_burn: the seconds left; gone when it is cleansed or runs out.
 class BurnBadge extends Control:
-	const BG := Color(0.20, 0.04, 0.04, 0.92)
-	const BORDER := Color("ff3b1f")
-	const FLAME_OUTER := Color("ff4426")
-	const FLAME_INNER := Color("ff7a5c")
-	const TEXT_COLOR := Color("ff9b85")
 	var remaining := 0.0
 	var badge_text := ""
 	var _shown_tenths := -1
@@ -730,36 +546,155 @@ class BurnBadge extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func set_burn(secs: float) -> void:
-		if secs <= 0.0:
-			remaining = 0.0
-			badge_text = ""
-			_shown_tenths = -1
-			if visible:
-				visible = false
+		remaining = maxf(secs, 0.0)
+		var tenths := ceili(remaining * 10.0)
+		visible = tenths > 0
+		if tenths == _shown_tenths:
 			return
-		remaining = secs
-		var tenths := maxi(1, int(ceil(secs * 10.0)))
-		if not visible or tenths != _shown_tenths:
-			_shown_tenths = tenths
-			badge_text = "%.1fs" % (float(tenths) * 0.1)
-			visible = true
-			queue_redraw()
+		_shown_tenths = tenths
+		badge_text = "%.1fs" % (tenths * 0.1) if tenths > 0 else ""
+		queue_redraw()
 
 	func _draw() -> void:
-		if not visible:
+		HudKit.tag(self, size * 0.5, size.x, "", HudKit.ROSE)
+		draw_colored_polygon(PackedVector2Array([Vector2(16, 4), Vector2(23, 14), Vector2(21, 22), Vector2(16, 24),
+				Vector2(11, 22), Vector2(9, 14)]), Color("ff4426"))
+		draw_colored_polygon(PackedVector2Array([Vector2(16, 12), Vector2(19, 18), Vector2(16, 22), Vector2(13, 18)]), HudKit.ROSE)
+		var words := HudKit.Words.new()
+		words.add("Burn", Vector2(32, 14), 18, HudKit.ROSE, 0, true)
+		words.add(badge_text, Vector2(size.x - 10, 14), 18, HudKit.PAPER, 2, true)
+		words.draw(self)
+
+
+## The hits of the running combo, at the left: pops with each one, fades when the combo ends.
+class ComboCount extends Control:
+	var count := 0
+	var _pop := 0.0
+	var _fade := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func set_count(n: int) -> void:
+		if n >= 2:
+			count = n
+			_pop = 1.0
+			_fade = 1.0
+			queue_redraw()
+		elif _fade > 0.0:
+			_fade = minf(_fade, 0.999)  # let go: tick() takes it out
+
+	func tick(dt: float) -> void:
+		if _fade <= 0.0:
 			return
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, BG)
-		draw_rect(r, BORDER, false, 2.0)
-		# Crisp crimson flame silhouette on the left (zero yellow/gold)
-		var outer := PackedVector2Array([
-			Vector2(14, 5), Vector2(20, 14), Vector2(18, 22),
-			Vector2(14, 24), Vector2(10, 22), Vector2(8, 14),
-		])
-		var inner := PackedVector2Array([
-			Vector2(14, 11), Vector2(17, 17), Vector2(14, 21), Vector2(11, 17),
-		])
-		draw_colored_polygon(outer, FLAME_OUTER)
-		draw_colored_polygon(inner, FLAME_INNER)
-		var font := ThemeDB.fallback_font
-		draw_string(font, Vector2(26, 19), badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, TEXT_COLOR)
+		if _fade < 1.0:
+			_fade = maxf(_fade - dt * 4.0, 0.0)
+		_pop = maxf(_pop - dt * 5.0, 0.0)
+		visible = _fade > 0.0
+		modulate.a = _fade
+		scale = Vector2.ONE * (1.0 + 0.3 * _pop * _pop)
+
+	func _draw() -> void:
+		HudKit.text(self, str(count), Vector2.ZERO, 64, HudKit.GOLD, 2, true, 12)
+		HudKit.text(self, "HITS", Vector2(13, 16), 25, HudKit.PAPER, 0, true, 8)
+
+
+## The keys worth knowing, in the bottom corners; H lists the rest.
+class KeyHints extends Control:
+	const LEFT := [["H", "Controls"], [&"camera_toggle", "Camera"]]
+	const ARENA := [[["1", ""], ["2", ""], ["3", "Class"], ["F3", "Stats"]], [["T", "Spawn"], ["B", "Boss"], ["N", "Shiori"]]]
+	const Y := 1026.0
+	const RIGHT := 1868.0
+	var _arena := false
+	var _keys := []
+	var _words: HudKit.Words
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_arena(on: bool) -> void:
+		_arena = on
+		queue_redraw()
+
+	## A rebound key shows at once.
+	func refresh() -> void:
+		var now := LEFT.map(func(row: Array) -> String: return _key(row[0]))
+		if now != _keys:
+			_keys = now
+			queue_redraw()
+
+	## Where the two groups are, for the tests.
+	func left_rect() -> Rect2:
+		var wide := 0.0
+		for row: Array in LEFT:
+			wide += _wide([_key(row[0]), row[1]], 21) + 26.0
+		return Rect2(52, Y - 16, wide - 26.0, 32)
+
+	func arena_rect() -> Rect2:
+		var wide := 0.0
+		for line: Array in ARENA:
+			wide = maxf(wide, _line_width(line))
+		var tall := 36.0 * (ARENA.size() - 1) + 28.0
+		return Rect2(RIGHT - wide, Y + 14.0 - tall, wide, tall)
+
+	static func _key(what: Variant) -> String:
+		return Controls.key_label(what) if what is StringName else String(what)
+
+	func _draw() -> void:
+		_words = HudKit.Words.new()
+		_draw_groups()
+		_words.draw(self)
+
+	func _draw_groups() -> void:
+		var x := 52.0
+		for row: Array in LEFT:
+			x = _hint(x, Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER) + 26.0
+		if not _arena:
+			return
+		for i in ARENA.size():
+			x = RIGHT - _line_width(ARENA[i])
+			for row: Array in ARENA[i]:
+				x = _hint(x, Y - 36.0 * (ARENA.size() - 1 - i), row[0], row[1], 17, HudKit.MUTED, HudKit.PAPER) + _gap(row)
+
+	func _gap(row: Array) -> float:
+		return 18.0 if row[1] != "" else 4.0
+
+	func _line_width(line: Array) -> float:
+		var wide := -18.0
+		for row: Array in line:
+			wide += _wide(row, 17) + _gap(row)
+		return wide
+
+	func _wide(row: Array, font_size: int) -> float:
+		return HudKit.keycap_width(row[0], font_size) + (HudKit.width(row[1], font_size, true) + 9.0 if row[1] != "" else 0.0)
+
+	func _hint(x: float, y: float, key: String, line: String, font_size: int, key_color: Color, color: Color) -> float:
+		var cap := HudKit.keycap_width(key, font_size)
+		HudKit.keycap(self, Vector2(x + cap * 0.5, y), key, key_color, font_size, INF, _words)
+		x += cap
+		if line != "":
+			_words.add(line, Vector2(x + 9, y), font_size, color, 0, true, 6)
+			x += 9.0 + HudKit.width(line, font_size, true)
+		return x
+
+
+## "You fell", over a dimmed field.
+class DeathCard extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("0c0d1a8c"))
+		var c := Vector2(960, 500)
+		draw_rect(Rect2(0, c.y - 130, size.x, 260), Color(HudKit.DARK, 0.72))
+		for y: float in [c.y - 130, c.y + 130]:
+			draw_rect(Rect2(0, y - 1, size.x, 2), HudKit.STITCH)
+			HudKit.picture(self, HudKit.GEM, Vector2(c.x, y), 34.0)
+		HudKit.text(self, "You fell", c - Vector2(0, 32), 84, HudKit.PAPER, 1, true, 12)
+		var key := Controls.key_label(&"restart")
+		var cap := HudKit.keycap_width(key, 26)
+		var line := "Rise again"
+		var x := c.x - (cap + 14.0 + HudKit.width(line, 28)) * 0.5
+		HudKit.keycap(self, Vector2(x + cap * 0.5, c.y + 62), key, HudKit.GOLD, 26)
+		HudKit.text(self, line, Vector2(x + cap + 14, c.y + 62), 28, HudKit.PAPER)

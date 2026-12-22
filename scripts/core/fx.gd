@@ -174,6 +174,7 @@ func _ready() -> void:
 		l.no_depth_test = true
 		l.fixed_size = false
 		l.pixel_size = NUMBER_PIXEL
+		l.font = HudKit.bold
 		l.font_size = 64
 		l.outline_size = 14
 		l.outline_modulate = Color(0.16, 0.06, 0.14, 1)

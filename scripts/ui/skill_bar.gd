@@ -1,28 +1,13 @@
 class_name SkillBar
 extends Control
-## The skill bar at the bottom of the screen: one icon tile per skill of the Guardian or the
-## Duelist, its key under it, a sweep and the seconds while it cools down. The Wanderer has no
-## icons, so no bar. A tile redraws only when what it shows changes.
+## The skill bar at the bottom of the screen: a leather belt (Astra pack 38) with one icon tile per
+## skill of the class and its key. While a skill cools down its icon is grey under a sweep with the
+## seconds; one that can't be used says why; the next skill of a chain stands on gold. The belt
+## redraws only when what a tile shows changes, and draws all its tiles together (HudKit.Words).
 
 ## Astra pack 37, by the ids Hero.skill_cd_left takes.
-const ICONS := {
-	&"thrust": preload("res://assets/ui/skills/thrust.png"),
-	&"guard": preload("res://assets/ui/skills/guard.png"),
-	&"step_back": preload("res://assets/ui/skills/step_back.png"),
-	&"shield_bash": preload("res://assets/ui/skills/shield_bash.png"),
-	&"shieldquake": preload("res://assets/ui/skills/shieldquake.png"),
-	&"breakthrough": preload("res://assets/ui/skills/breakthrough.png"),
-	&"guardians_roar": preload("res://assets/ui/skills/guardians_roar.png"),
-	&"blade_combo": preload("res://assets/ui/skills/blade_combo.png"),
-	&"dash": preload("res://assets/ui/skills/dash.png"),
-	&"leaping_slash": preload("res://assets/ui/skills/leaping_slash.png"),
-	&"crystal_flurry": preload("res://assets/ui/skills/crystal_flurry.png"),
-	&"passing_cut": preload("res://assets/ui/skills/passing_cut.png"),
-	&"blade_spiral": preload("res://assets/ui/skills/blade_spiral.png"),
-	&"quickening": preload("res://assets/ui/skills/quickening.png"),
-}
-
 ## [skill, input action] in bar order; an empty entry is a wider gap between groups.
+const WANDERER := [[&"fist_combo", &"attack"], [&"wanderer_roll", &"dash"]]
 const GUARDIAN := [[&"thrust", &"attack"], [&"guard", &"block"], [&"step_back", &"step_back"], [],
 		[&"shieldquake", &"crescent"], [&"breakthrough", &"counter"], [&"guardians_roar", &"skill_r"],
 		[&"shield_bash", &"class_skill"], [], [&"quickening", &"speed_burst"]]
@@ -30,31 +15,21 @@ const DUELIST := [[&"blade_combo", &"attack"], [&"dash", &"roll"], [],
 		[&"crystal_flurry", &"crescent"], [&"passing_cut", &"counter"], [&"blade_spiral", &"skill_r"],
 		[&"leaping_slash", &"class_skill"], [], [&"quickening", &"speed_burst"]]
 
-const TILE := 72.0
-const GAP := 10.0
-const GROUP_GAP := 18.0
-const TOP := 944.0  ## the tiles' top edge on the 1080p canvas; keycaps hang under them
+const TILE := 80.0
+const GAP := 14.0
+const GROUP_GAP := 30.0
+const PAD := 23.0  ## from the belt's end to the first tile
+const BELT := Vector2(904, 124)  ## the belt's top edge and height on the 1080p canvas
+const TOP := 922.0  ## the tiles' top edge; the keycaps hang over their lower edge
 
 var slots: Array[Slot] = []
 var _role := -1
-var _mp: Label
+var _belt := Rect2()
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-
-
-func _ready() -> void:
-	_mp = Label.new()
-	_mp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_mp.add_theme_font_size_override("font_size", 19)
-	_mp.add_theme_color_override("font_color", Hero.ICE)
-	_mp.add_theme_color_override("font_outline_color", Color("241c31"))
-	_mp.add_theme_constant_override("outline_size", 6)
-	_mp.size = Vector2(120, 26)
-	_mp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(_mp)
 
 
 func slot(id: StringName) -> Slot:
@@ -64,18 +39,15 @@ func slot(id: StringName) -> Slot:
 	return null
 
 
-func tick(hero: Hero) -> void:
+func tick(hero: Hero, dt := 0.0) -> void:
 	if hero.role != _role:
 		_rebuild(hero.role)
+	var next: Array[StringName] = [hero.chain_skill(), hero.chain_secondary()]
+	var changed := false
 	for s in slots:
-		s.refresh(hero)
-	var spiral := slot(&"blade_spiral")
-	_mp.visible = spiral != null
-	if spiral:
-		_mp.position = spiral.position + Vector2(TILE * 0.5 - _mp.size.x * 0.5, -28)
-		var text := "MP %d" % roundi(hero.reserve.mp)
-		if _mp.text != text:
-			_mp.text = text
+		changed = s.refresh(hero, s.id in next, dt) or changed
+	if changed:
+		queue_redraw()
 
 
 func _rebuild(role: int) -> void:
@@ -84,12 +56,12 @@ func _rebuild(role: int) -> void:
 		remove_child(s)
 		s.queue_free()
 	slots.clear()
-	var layout: Array = GUARDIAN if role == Hero.Role.LANCER else (DUELIST if role == Hero.Role.SWORDSMAN else [])
-	var width := 0.0
+	var layout: Array = [[], WANDERER, GUARDIAN, DUELIST][role]
+	var width := -GAP
 	for entry: Array in layout:
 		width += GROUP_GAP - GAP if entry.is_empty() else TILE + GAP
-	var x := roundf(960.0 - (width - GAP) * 0.5)
-	var accent := Color("ffd65a") if role == Hero.Role.LANCER else Color("9fe8ff")
+	var x := roundf(960.0 - width * 0.5)
+	_belt = Rect2(x - PAD, BELT.x, width + PAD * 2.0, BELT.y)
 	for entry: Array in layout:
 		if entry.is_empty():
 			x += GROUP_GAP - GAP
@@ -97,18 +69,33 @@ func _rebuild(role: int) -> void:
 		var s := Slot.new()
 		s.id = entry[0]
 		s.action = entry[1]
-		s.icon = ICONS[s.id]
-		s.accent = accent
 		s.position = Vector2(x, TOP)
 		s.size = Vector2(TILE, TILE)
 		add_child(s)
 		slots.append(s)
 		x += TILE + GAP
+	queue_redraw()
+
+
+func _draw() -> void:
+	if slots.is_empty():
+		return
+	HudKit.frame(self, &"strap", _belt, 23.0)
+	for x: float in [_belt.position.x + 1.0, _belt.end.x - 1.0]:
+		HudKit.picture(self, HudKit.GEM, Vector2(x, _belt.get_center().y), 26.0)
+	var words := HudKit.Words.new()
+	for s in slots:
+		s.paint_edge(self)
+	for s in slots:
+		s.paint_icon(self)
+	for s in slots:
+		s.paint_state(self, words)
+	words.draw(self)
 
 
 ## The darkness over the part of a square tile still to wait: clockwise from the top, the part
-## already served is clear.
-static func draw_sweep(on: CanvasItem, r: Rect2, left: float, color: Color) -> void:
+## already served is clear, with a bright hand between the two.
+static func draw_sweep(on: CanvasItem, r: Rect2, left: float, color := Color("0b0c17b8")) -> void:
 	if left <= 0.005:
 		return
 	if left >= 0.995:
@@ -123,6 +110,7 @@ static func draw_sweep(on: CanvasItem, r: Rect2, left: float, color: Color) -> v
 			points.append(c + _edge(corner, half))
 	points.append(c + Vector2(0, -half.y))
 	on.draw_colored_polygon(points, color)
+	on.draw_line(c, points[1], Color(HudKit.PAPER, 0.57), 1.6, true)
 
 
 ## Where a ray at `angle` (0 = up, clockwise) leaves a square of half size `half`.
@@ -135,90 +123,98 @@ static func seconds_text(left: float) -> String:
 	return "%.1f" % (ceilf(left * 10.0) * 0.1) if left < 9.95 else str(ceili(left))
 
 
-static func draw_keycap(on: CanvasItem, centre: Vector2, text: String, alpha: float, box: StyleBoxFlat) -> void:
-	var font := ThemeDB.fallback_font
-	var w := maxf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 12.0, 24.0)
-	var r := Rect2(centre - Vector2(w * 0.5, 10.0), Vector2(w, 20.0))
-	box.draw(on.get_canvas_item(), r)
-	on.draw_string(font, Vector2(r.position.x, r.position.y + 15.0), text, HORIZONTAL_ALIGNMENT_CENTER, w, 15,
-			Color(1, 0.96, 0.9, alpha))
-
-
-static func box(fill: Color, radius: int, border := Color.TRANSPARENT, width := 0) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.set_corner_radius_all(radius)
-	sb.border_color = border
-	sb.set_border_width_all(width)
-	return sb
-
-
 ## One tile.
 class Slot extends Control:
+	const FLASH_TIME := 0.35  ## the light when a skill comes back
+
 	var id: StringName
 	var action: StringName
-	var icon: Texture2D
-	var accent := Color.WHITE
 	## What is drawn now; the tests read these.
 	var cd_left := 0.0
 	var usable := true
 	var built := true  ## Quickening has its icon but no skill yet
-	var ready_now := false  ## Shield Bash: a block can be answered this moment
+	var ready_now := false  ## the next skill of an open chain, ready to press
 	var charges := -1  ## the Duelist's rolls, else -1
 	var key_text := ""
+	var note := ""  ## why it can't be used
+	var pressed := false
+	var _max_charges := 1
+	var _recharge := 0.0
 	var _cd_total := 0.0
 	var _frac := 0.0
+	var _flash := 0.0
+	var _clock := 0.0
 	var _drawn := []
-	var _frame := SkillBar.box(Color(0.12, 0.07, 0.14, 0.92), 8)
-	var _cap := SkillBar.box(Color(0.12, 0.07, 0.14, 0.95), 5, Color(0.65, 0.58, 0.75), 1)
-	var _glow := SkillBar.box(Color.TRANSPARENT, 8, Color.WHITE, 3)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
 
-	func refresh(hero: Hero) -> void:
+	## True when it has to be drawn again.
+	func refresh(hero: Hero, chained: bool, dt: float) -> bool:
 		built = id != &"quickening"
 		var left := hero.skill_cd_left(id)
 		# the sweep is measured against what the cooldown was when it started
 		if left > cd_left + 0.001 or _cd_total <= 0.0:
 			_cd_total = left
+		_flash = 1.0 if cd_left > 0.0 and left <= 0.0 else maxf(_flash - dt / FLASH_TIME, 0.0)
 		cd_left = left
 		_frac = clampf(left / _cd_total, 0.0, 1.0) if _cd_total > 0.0 else 0.0
 		usable = built and hero.skill_usable(id)
-		ready_now = id == &"shield_bash" and hero.bash_ready()
+		note = _why(hero)
+		ready_now = chained and usable and cd_left <= 0.0
 		charges = hero.rolls if id == &"dash" else -1
+		_max_charges = hero.max_rolls()
+		_recharge = 1.0 - hero.roll_wait() / hero.roll_period() if charges >= 0 and charges < _max_charges else 0.0
+		pressed = built and Input.is_action_pressed(action)
 		key_text = Controls.key_label(action)
-		var state := [roundi(_frac * 90.0), ceili(cd_left * 10.0), usable, ready_now, charges, key_text]
-		if state != _drawn:
-			_drawn = state
-			queue_redraw()
+		_clock = fmod(_clock + dt, 1.0) if ready_now else 0.0
+		var state := [roundi(_frac * 90.0), ceili(cd_left * 10.0), usable, note, charges, _max_charges, roundi(_recharge * 40.0),
+				key_text, pressed, roundi(_flash * 12.0), roundi(_pulse() * 12.0) if ready_now else -1]
+		var changed := state != _drawn
+		_drawn = state
+		return changed
 
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		_frame.draw(get_canvas_item(), r.grow(3))
-		var tint := Color.WHITE
+	func _why(hero: Hero) -> String:
 		if not built:
-			tint = Color(0.35, 0.34, 0.4)
-		elif cd_left > 0.0:
-			tint = Color(0.85, 0.83, 0.9)
-		elif not usable:
-			tint = Color(0.45, 0.43, 0.52)
-		draw_texture_rect(icon, r, false, tint)
-		var font := ThemeDB.fallback_font
-		if cd_left > 0.0:
-			SkillBar.draw_sweep(self, r, _frac, Color(0.05, 0.03, 0.08, 0.56))
-			var text := SkillBar.seconds_text(cd_left)
-			var at := Vector2(0, size.y * 0.5 + 9.0)
-			draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, 8, Color(0.05, 0.02, 0.08))
-			draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color.WHITE)
-		if not built:
-			draw_string_outline(font, Vector2(0, size.y * 0.5 + 6.0), "SOON", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, 6, Color(0.05, 0.02, 0.08))
-			draw_string(font, Vector2(0, size.y * 0.5 + 6.0), "SOON", HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color(0.82, 0.8, 0.88))
+			return "Soon"
+		if usable:
+			return ""
+		match id:
+			&"shield_bash": return "Block"
+			&"blade_spiral": return "Low MP"
+			&"guard": return "Broken" if hero.guard_broken else ""
+		return ""
+
+	func _pulse() -> float:
+		return 0.5 + 0.5 * cos(_clock * TAU * 2.0)
+
+	# The belt draws its tiles through these, in passes.
+	func paint_edge(on: CanvasItem) -> void:
 		if ready_now:
-			_glow.border_color = accent
-			_glow.draw(get_canvas_item(), r.grow(3))
+			var r := Rect2(position, size)
+			on.draw_rect(r.grow(5.0 + 2.0 * _pulse()), Color(HudKit.GOLD, 0.3))
+			on.draw_rect(r.grow(3.0), HudKit.GOLD.lerp(HudKit.PAPER, 0.5 * _pulse()))
+
+	func paint_icon(on: CanvasItem) -> void:
+		# the tile gives under the key
+		HudKit.icon(on, id, Rect2(position, size).grow(-3.0 if pressed else 0.0), cd_left > 0.0 or not usable)
+
+	func paint_state(on: CanvasItem, words: HudKit.Words) -> void:
+		var r := Rect2(position, size)
+		if _flash > 0.0:
+			on.draw_rect(r.grow(-2.0), Color(HudKit.PAPER, 0.6 * _flash))
+		var mid := position + Vector2(size.x * 0.5, size.y * 0.46)
+		if cd_left > 0.0:
+			SkillBar.draw_sweep(on, r.grow(-3.0), _frac)
+			words.add(SkillBar.seconds_text(cd_left), mid, 29, HudKit.PAPER, 1, true, 8)
+		elif note != "":
+			HudKit.tag(on, mid, size.x - 4.0, note, HudKit.AQUA if id == &"blade_spiral" else HudKit.MUTED, 18, words)
 		if charges >= 0:
-			draw_string_outline(font, Vector2(0, 19), str(charges), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6.0, 20, 7, Color(0.05, 0.02, 0.08))
-			draw_string(font, Vector2(0, 19), str(charges), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6.0, 20, Color("74e9ff"))
-		SkillBar.draw_keycap(self, Vector2(size.x * 0.5, size.y + 12.0), key_text, 1.0 if built else 0.5, _cap)
+			var w := (size.x - 10.0 - (_max_charges - 1) * 7.0) / _max_charges
+			for i in _max_charges:
+				var full := 1.0 if i < charges else (_recharge if i == charges else 0.0)
+				var pip := Rect2(position.x + 5.0 + i * (w + 7.0), position.y - 13.0, w, 7.0)
+				on.draw_rect(pip.grow(2.0), HudKit.DARK)
+				HudKit.bar(on, pip, full, HudKit.AQUA, 0.0, false)
+		HudKit.keycap(on, position + Vector2(size.x * 0.5, size.y + 4.0), key_text, HudKit.PAPER if built else HudKit.DIM, 18,
+				size.x, words)

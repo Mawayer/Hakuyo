@@ -1137,7 +1137,7 @@ func _speech_line_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node) -> 
 			"Off screen the same line moves to the HUD, one slot, no timer restart")
 	var rect := panel.get_global_rect()
 	var view := get_viewport().get_visible_rect()
-	var others: Array[Control] = [hud._shiori_frame, hud._hp_bar, hud._dash_pip, hud._skills, hud._mon_panel]
+	var others: Array[Control] = [hud._hero_frame, hud._shiori_frame, hud._hp_bar, hud._mp_bar, hud._burn_badge, hud._mon_panel]
 	var hits: Array[String] = []
 	for c in others:
 		if c.visible and rect.intersects(c.get_global_rect()):

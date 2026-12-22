@@ -714,6 +714,7 @@ func _build_bark_label() -> void:
 	_bark_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bark_label.no_depth_test = true
 	_bark_label.pixel_size = 0.0032
+	_bark_label.font = HudKit.body
 	_bark_label.font_size = 42
 	_bark_label.outline_size = 10
 	_bark_label.modulate = Color(0.84, 1.0, 0.92, 1.0)

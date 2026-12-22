@@ -5,13 +5,15 @@ extends Control
 ## beside the hero or over the skill bar (Game.chain_prompt_mode). It reads the hero's own
 ## windows, so it cannot drift from them, and runs on real time, so hit-stop never freezes it.
 
-const SIZE := Vector2(64, 64)
-const SECOND := 48.0
-const GAP := 8.0
-const BAR_AT := Vector2(960, 845)
+const SIZE := Vector2(72, 72)
+const SECOND := 54.0
+const GAP := 20.0
+const BAR_AT := Vector2(960, 838)
+const BAR_SIZE := Vector2(344, 102)  ## over the skill bar it is a wide plate with the skill's name
 const OTS_OFFSET := Vector2(116, 42)  ## from the screen's middle, right of the crosshair
 const ISO_OFFSET := Vector2(86, -18)  ## from the hero's chest on screen
-const SAFE := Rect2(160, 220, 1600, 660)  ## clear of the bars at the top and bottom
+const SAFE := Rect2(160, 220, 1600, 590)  ## clear of the bars at the top and bottom
+const NAMES := {&"shield_bash": "Shield Bash", &"shieldquake": "Shieldquake", &"crystal_flurry": "Crystal Flurry"}
 const POP_TIME := 0.09
 const BUMP_TIME := 0.10
 
@@ -30,23 +32,18 @@ var _cd_total := 0.0
 var _window_max := 1.0
 var _key := ""
 var _key2 := ""
-var _accent := Color.WHITE
 var _anim := 0.0
 var _bump := 1.0
 var _clock := 0.0
 var _taken := false
 var _at := Vector2.ZERO
 var _drawn := []
-var _panel := SkillBar.box(Color(0.12, 0.07, 0.14, 0.92), 8)
-var _rim := SkillBar.box(Color.TRANSPARENT, 8, Color.WHITE, 3)
-var _cap := SkillBar.box(Color(0.12, 0.07, 0.14, 0.97), 5, Color(0.65, 0.58, 0.75), 1)
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	size = SIZE
-	pivot_offset = SIZE * 0.5
 	visible = false
 
 
@@ -57,7 +54,7 @@ func taken(_id: StringName) -> void:
 
 ## The tile's middle on screen.
 func centre() -> Vector2:
-	return position + SIZE * 0.5
+	return position + size * 0.5
 
 
 func tick(hero: Hero, dt: float, suppressed: bool) -> void:
@@ -118,7 +115,6 @@ func _open(hero: Hero, next: StringName) -> void:
 	_bump = 1.0
 	cd_left = hero.skill_cd_left(next)
 	_cd_total = cd_left
-	_accent = Color("ffd65a") if hero.role == Hero.Role.LANCER else Color("dcf8ff")
 	_drawn = []
 	if fresh:
 		_at = Vector2.ZERO  # no gliding in from where the last one was
@@ -167,47 +163,70 @@ func _place(hero: Hero, dt: float) -> void:
 			if _at != Vector2.ZERO:
 				want = _at.lerp(want, 1.0 - exp(-18.0 * dt))
 	_at = want
-	position = (want - SIZE * 0.5).round()
+	var shape := BAR_SIZE if _wide() else SIZE
+	if size != shape:
+		size = shape
+		queue_redraw()
+	pivot_offset = shape * 0.5
+	position = (want - shape * 0.5).round()
+
+
+func _wide() -> bool:
+	return Game.chain_prompt_mode == "bar"
 
 
 func _draw() -> void:
 	if skill == &"":
 		return
 	var cooling := cd_left > 0.0
-	var font := ThemeDB.fallback_font
-	var r := Rect2(Vector2.ZERO, SIZE)
-	_panel.draw(get_canvas_item(), r.grow(4))
-	draw_texture_rect(SkillBar.ICONS[skill], r, false, Color(0.75, 0.75, 0.82) if cooling else Color.WHITE)
-	if cooling:
-		SkillBar.draw_sweep(self, r, clampf(cd_left / maxf(_cd_total, 0.001), 0.0, 1.0), Color(0.06, 0.04, 0.09, 0.56))
-		var text := SkillBar.seconds_text(cd_left)
-		draw_string_outline(font, Vector2(0, 40), text, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 24, 8, Color(0.05, 0.02, 0.08))
-		draw_string(font, Vector2(0, 40), text, HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 24, Color.WHITE)
-	var alpha := 0.94 + 0.06 * sin(_clock * TAU * 4.5)
-	_rim.border_color = Color(0.4, 0.42, 0.47) if cooling else Color(_accent, alpha)
-	_rim.draw(get_canvas_item(), r.grow(4))
-	# the window, draining
 	var u := clampf(window_left / _window_max, 0.0, 1.0)
-	draw_rect(Rect2(0, SIZE.y + 7, SIZE.x, 5), Color(0.12, 0.07, 0.14, 0.92))
-	var urgent := window_left < 0.25
-	draw_rect(Rect2(0, SIZE.y + 7, SIZE.x * u, 5), Color(1.0, 0.86, 0.55) if urgent else _accent)
-	SkillBar.draw_keycap(self, Vector2(SIZE.x * 0.5, SIZE.y + 24), _key, 0.5 if cooling else 1.0, _cap)
+	var color := HudKit.MUTED if cooling else (HudKit.PAPER if window_left < 0.25 else HudKit.GOLD)
+	if _wide():
+		_draw_plate(cooling, u, color)
+	else:
+		_draw_tile(cooling, u, color)
+
+
+## Beside the hero: the icon on a gold plate, what it is above, its key and the draining window below.
+func _draw_tile(cooling: bool, u: float, color: Color) -> void:
+	_icon(skill, Rect2(Vector2.ZERO, SIZE), cooling)
+	HudKit.bar(self, Rect2(2, SIZE.y + 12, SIZE.x - 4, 6), u, color)
+	HudKit.keycap(self, Vector2(SIZE.x * 0.5, SIZE.y + 41), _key, HudKit.DIM if cooling else HudKit.PAPER, 20)
 	if not cooling:
-		_tag("COUNTER" if skill == &"shield_bash" else "FAST", SIZE.x * 0.5)
+		_tag("Counter" if skill == &"shield_bash" else "Fast", SIZE.x * 0.5, -21.0)
 	if secondary != &"":
-		var s := Rect2(SIZE.x + GAP + 4, SIZE.y - SECOND, SECOND, SECOND)
-		_panel.draw(get_canvas_item(), s.grow(3))
-		draw_texture_rect(SkillBar.ICONS[secondary], s, false)
-		_rim.border_color = Color(_accent, 0.85)
-		_rim.draw(get_canvas_item(), s.grow(3))
-		SkillBar.draw_keycap(self, Vector2(s.get_center().x, SIZE.y + 24), _key2, 1.0, _cap)
-		_tag("½ CD", s.get_center().x, s.position.y)
+		_draw_second(Vector2(SIZE.x + GAP, SIZE.y - SECOND), SIZE.y + 41)
 
 
-func _tag(text: String, x: float, top := 0.0) -> void:
-	var font := ThemeDB.fallback_font
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 10.0
-	var r := Rect2(x - w * 0.5, top - 17.0, w, 16.0)
-	draw_rect(r, Color(0.12, 0.07, 0.14, 0.95))
-	draw_string(font, Vector2(r.position.x, r.position.y + 12.5), text, HORIZONTAL_ALIGNMENT_CENTER, w, 13,
-			Color(1.0, 0.92, 0.7))
+## Over the skill bar: the same in one line, with the skill's name.
+func _draw_plate(cooling: bool, u: float, color: Color) -> void:
+	HudKit.frame(self, &"panel", Rect2(Vector2.ZERO, BAR_SIZE), 18.0)
+	_icon(skill, Rect2(18, 12, 78, 78), cooling)
+	var cap := HudKit.keycap_width(_key)
+	HudKit.keycap(self, Vector2(116 + cap * 0.5, 27), _key, HudKit.DIM if cooling else HudKit.PAPER)
+	HudKit.text(self, "Cooldown" if cooling else ("Counter" if skill == &"shield_bash" else "Fast"), Vector2(326, 27), 19,
+			HudKit.MUTED if cooling else HudKit.GOLD, 2)
+	HudKit.text(self, NAMES.get(skill, ""), Vector2(116, 57), 24, HudKit.PAPER, 0, true, 0, 208)
+	HudKit.bar(self, Rect2(118, 78, 204, 6), u, color)
+	HudKit.picture(self, HudKit.GEM, Vector2(BAR_SIZE.x * 0.5, BAR_SIZE.y - 1), 20)
+	if secondary != &"":
+		_draw_second(Vector2(BAR_SIZE.x + GAP + 4, 12), 12 + SECOND + 20)
+
+
+func _draw_second(at: Vector2, key_y: float) -> void:
+	_icon(secondary, Rect2(at, Vector2.ONE * SECOND), false)
+	HudKit.keycap(self, Vector2(at.x + SECOND * 0.5, key_y), _key2, HudKit.PAPER, 18)
+	_tag("½ CD", at.x + SECOND * 0.5, at.y - 19.0)
+
+
+func _icon(id: StringName, r: Rect2, cooling: bool) -> void:
+	draw_rect(r.grow(5), HudKit.DARK)
+	draw_rect(r.grow(3), Color(0.4, 0.42, 0.47) if cooling else Color(HudKit.GOLD, 0.9 + 0.1 * sin(_clock * TAU * 4.5)))
+	HudKit.icon(self, id, r, cooling)
+	if cooling:
+		SkillBar.draw_sweep(self, r.grow(-3), clampf(cd_left / maxf(_cd_total, 0.001), 0.0, 1.0))
+		HudKit.text(self, SkillBar.seconds_text(cd_left), r.get_center(), 28, HudKit.PAPER, 1, true, 8)
+
+
+func _tag(line: String, x: float, y: float) -> void:
+	HudKit.tag(self, Vector2(x, y), HudKit.width(line, 17, true) + 14.0, line, HudKit.GOLD, 17)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/camera_rig.gd" id="1_cam"]
 [ext_resource type="Shader" path="res://shaders/floor_grid.gdshader" id="2_floor"]
@@ -32,10 +32,6 @@ shader = ExtResource("3_bg")
 [sub_resource type="QuadMesh" id="BgMesh_1"]
 material = SubResource("BgMat_1")
 size = Vector2(80, 50)
-
-[sub_resource type="LabelSettings" id="LabelSettings_2"]
-font_size = 18
-font_color = Color(0.3, 0.26, 0.36, 0.85)
 
 [node name="Main" type="Node3D"]
 
@@ -77,16 +73,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -150)
 cast_shadow = 0
 mesh = SubResource("BgMesh_1")
 script = ExtResource("7_bg")
-
-[node name="UI" type="CanvasLayer" parent="."]
-
-[node name="Hint" type="Label" parent="UI"]
-offset_left = 28.0
-offset_top = 1046.0
-offset_right = 1900.0
-offset_bottom = 1074.0
-text = ""
-label_settings = SubResource("LabelSettings_2")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("9_hud")

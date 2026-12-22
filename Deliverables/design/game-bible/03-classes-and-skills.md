@@ -42,7 +42,7 @@ This is the heart of both classes: **finish the combo, then press Q.**
 | Detail | Rule |
 | --- | --- |
 | What opens the window | The third basic hit from the moment it would land, even if it misses, or the last strike of E |
-| Also, for the Guardian | Shield Bash's pike hit opens it for Q (D141, Merging) |
+| Also, for the Guardian | Shield Bash's pike hit opens it for Q (D141) |
 | What doesn't | Blocking, the first two hits, any other skill |
 | What uses it up | Casting Q or R |
 | What cancels it | A new swing, raising the guard, evading, the class attack, or being hurt |
@@ -51,7 +51,7 @@ This is the heart of both classes: **finish the combo, then press Q.**
 
 The combo itself is also forgiving. For 0.8 s after a swing ends, the next click continues the chain instead of restarting it (both classes, not the Wanderer). Clicks are remembered for 0.25 s. An evade can cut a swing's wind-up or recovery, never the hit itself.
 
-An on-screen prompt shows these chains (D141, Merging); see [chapter 9](09-art-and-design-system.md).
+An on-screen prompt shows these chains (D141); see [chapter 9](09-art-and-design-system.md).
 
 ## Basic attacks
 
