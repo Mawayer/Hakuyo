@@ -1,0 +1,9 @@
+join0 5 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -9.81
+join1 5 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -9.81
+join2 5 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -9.81
+join3 5 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -9.79
+twin_cross 21 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -3.69
+twin_cut1 40 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -3.69
+twin_cut2 37 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -3.69
+twin_cut3 42 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -3.69
+twin_cut4 57 poses, max blade AABB candidates 0 None outside grip hand 0 max lowest sole height (mm) -3.69
