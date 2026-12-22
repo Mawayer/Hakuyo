@@ -1230,3 +1230,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/84 (chore/housekeepi
 
 ### [CLOSED] status | 2026-12-22 19:39 | claude/hud-pack38 | task hud-pack38 | id 20261222-193950-claude-hud-pack38
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/85 (claude/hud-pack38, D153): the HUD in Astra pack 38 look. Autotest PASS 1038/1038. PR 2 (skill window) and PR 3 (Quickening) will be stacked on it, so please merge this one first. Not merged.
+
+### [CLOSED] status | 2026-12-22 19:53 | claude/skill-window | task skill-window | id 20261222-195314-claude-skill-window
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/86 (claude/skill-window, D154): skill window on K, SkillCatalog, unlock check. Stacked on https://github.com/Mawayer/Hakuyo/pull/85, please merge that first. Autotest PASS 1103/1103. PR 3 (Quickening) will be stacked on it. Not merged.
