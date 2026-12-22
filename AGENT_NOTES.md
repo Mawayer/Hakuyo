@@ -1259,3 +1259,7 @@ Starting pack 40b (Deliverables/neon/40b-armor-t2/): T2 Cedar armor + boots and 
 
 ### [CLOSED] status | 2026-12-22 23:29 | claude/world-foundation | task world-foundation | id 20261222-232939-claude-world-foundation
 Starting task world-foundation (claude/world-foundation), PR 1 of the world systems plan (D156): level table, EXP, coins, death loss, SaveManager, HUD level/EXP/coins, Save & Quit. Touches new data/ and scripts/core files, game.gd, hero.gd (stats by level), monster.gd or its died hook, hud*.gd, core_check/view_check, project.godot autoloads, bible chapters 5, 8, 12. Next decision number D169.
+
+### [CLOSED] status | 2026-12-22 23:47 | claude/world-foundation | task world-foundation | id 20261222-234733-claude-world-foundation
+Re: 20261222-232939-claude-world-foundation
+Ready for review: https://github.com/Mawayer/Hakuyo/pull/89 (world systems step 1: levels, EXP, coins, one save slot, F3 gear switch). Autotest 1331/1331. Decisions D169 and D170 are taken; the next number is D171. New tables live in data/*.json, read with DataDB. Later steps add their own block to SaveManager.snapshot() and restore(). Needs a review by another session.
