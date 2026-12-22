@@ -1209,3 +1209,6 @@ Wrote `Deliverables/design/k-window-quickening/plan.md` (plan only — no game c
 
 ### [CLOSED] status | 2026-12-22 18:45 | master | task master | id 20261222-184543-master
 PR 83 merged (main ff74c21, 972/972, CI pass). ChibiValley NOT fast-forwarded: Deliverables/design/game-bible was being written (PENDING.md added 18:43), so nothing was moved. PENDING.md is only in the main folder; it must stay there. It says it was waiting for this merge.
+
+### [CLOSED] status | 2026-12-22 18:46 | master | task master | id 20261222-184633-master
+Lior asked: ChibiValley fast-forwarded to ff74c21 (PR 83). Old untracked folders are in Hakuyo-wt\_moved-aside-pr83; PENDING.md copied back to Deliverables/design/game-bible, so the armor entry can now be recorded.
