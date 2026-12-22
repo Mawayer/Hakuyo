@@ -966,6 +966,26 @@ func _move_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(String(vis.tree.get("parameters/mode/current_state")) == "loco", "locomotion goes through the walk/run blend")
 	var idle_node := (vis._loco.get_blend_point_node(0) as AnimationNodeBlendTree).get_node(&"calm") as AnimationNodeAnimation
 	_check(String(idle_node.animation) == "idle_calm", "the calm idle is 'idle_calm'")
+	# turning back on himself he keeps his stride; an attack never starts with the momentum lean
+	await _seconds(0.4)
+	Input.action_press(&"move_right")
+	await _seconds(0.5)
+	Input.action_release(&"move_right")
+	Input.action_press(&"move_left")
+	var least := INF
+	for k in int(0.3 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		least = minf(least, vis._loco_pos)
+	Input.action_release(&"move_left")
+	_check(least > 0.6, "turning back, the hero keeps his stride (blend stays above %.2f)" % least)
+	for k in 6:
+		await get_tree().physics_frame
+	var tipped := vis._lean_time > 0.0
+	hero._start_attack(0)
+	for k in 3:
+		await get_tree().physics_frame
+	_check(tipped and hero.state == Hero.State.ATTACK and vis._lean_time <= 0.0, "stopping, his chest tips onward; an attack drops that lean at once")
+	await _seconds(1.2)
 	await _seconds(0.5)
 
 

@@ -1951,6 +1951,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 	if not resists:
 		_knock = hit.knock_dir * hit.knockback
 		# his hurt clip bows forward: more against it for a blow from the front, less from behind
+		_tipping = false
 		visual.hit_lean(hit.knock_dir, 44.0 - 14.0 * forward().dot(CombatMath.flat(hit.knock_dir).normalized()))
 	_flash = 1.0
 	Fx.hit_feel(hit)
@@ -2100,8 +2101,29 @@ func _update_pose() -> void:
 
 ## Locomotion blend: idle -> walk -> run by speed. At top speed the blend sits at
 ## 1 + jog_blend (0.6 = 40% walk + 60% run = a jog); legs are timed to the ground speed.
+##
+## Letting go of the keys, he settles from the stride into the stance (STOP_BLEND) while the body
+## stops; turning back on himself, his speed passes through 0 but the stride goes on
+## (GAIT_FALL), instead of standing up and setting off again. His chest tips with the momentum
+## each time and settles. Never in an action: attacks are measured with the clips' own poses.
+const STOP_BLEND := 0.2  ## seconds
+const GAIT_FALL := 1.5  ## how fast the blend position may fall while a direction is held, per second
+const GAIT_RISE := 20.0  ## and rise to the walk; the run's knees bend far more, so it comes in slower
+const GAIT_RISE_RUN := 9.0
+const GAIT_RATE_MAX := 1.8  ## fastest the legs may spin while the stride catches up
+const TIP_START := 10.0  ## degrees into the run when he sets off
+const TIP_STOP := 15.0  ## degrees onward when he stops or turns back
+var _gait_pos := 0.0
+var _tipping := false  # the running lean is this one, not a blow's
+var _turned_back := false
+
+
 func _update_anim() -> void:
 	if state != State.MOVE:
+		_gait_pos = 0.0
+		if _tipping:
+			_tipping = false
+			visual.end_lean()
 		return
 	var t := Game.tuning
 	var sp := _move_vel.length()
@@ -2120,17 +2142,35 @@ func _update_anim() -> void:
 	elif role == Role.LANCER: visual.gait_arms(sp > move_speed()*0.66)
 	var top := maxf(move_speed(), 0.1)
 	var pos := (1.0 + t.jog_blend) * clampf(sp / top, 0.0, 1.0)
-	visual.locomote(pos, loco_rate(sp), 0.15)
+	var back := _move_vel.dot(move_input) < -0.3
+	if back and not _turned_back or (move_input == Vector3.ZERO and _gait_pos > 0.8 and sp > 0.2):
+		_tip(_move_vel, TIP_STOP)
+	elif _gait_pos == 0.0 and move_input != Vector3.ZERO and sp < move_speed() * 0.5:
+		_tip(move_input, TIP_START)
+	_turned_back = back
+	if move_input == Vector3.ZERO:
+		_gait_pos = 0.0
+		visual.locomote(0.0, 1.0, STOP_BLEND)
+		return
+	var dt := get_physics_process_delta_time()
+	_gait_pos = clampf(pos, _gait_pos - GAIT_FALL * dt, _gait_pos + (GAIT_RISE if _gait_pos < 1.0 else GAIT_RISE_RUN) * dt)
+	visual.locomote(_gait_pos, minf(loco_rate(sp, _gait_pos), GAIT_RATE_MAX), 0.15)
+
+
+func _tip(dir: Vector3, deg: float) -> void:
+	_tipping = true
+	visual.hit_lean(dir, deg, 0.5)
 
 
 ## Leg animation playback rate at ground speed `sp`: the feet are timed to the ground, so a slower
 ## hero steps slower. At top speed this is the jog's step rate (1.0 = the clips' own pace).
-func loco_rate(sp: float) -> float:
+## `shown` is the blend position on screen when it isn't the one of that speed.
+func loco_rate(sp: float, shown := -1.0) -> float:
 	var t := Game.tuning
 	if sp <= 0.2:
 		return 1.0
 	var top := maxf(move_speed(), 0.1)
-	var pos := (1.0 + t.jog_blend) * clampf(sp / top, 0.0, 1.0)
+	var pos := shown if shown >= 0.0 else (1.0 + t.jog_blend) * clampf(sp / top, 0.0, 1.0)
 	var ref := walk_ref_speed() if pos <= 1.0 else lerpf(walk_ref_speed(), run_ref_speed(), pos - 1.0)
 	return clampf(t.loco_anim_rate * sp / ref, 0.4, 3.0)
 

@@ -84,3 +84,16 @@ Still visible: the hero's flash is close to white in the normal camera, because 
 | Pose unchanged in the claw / slam take | 47-50% / 32-33% | 21-23% / 10-11% |
 
 Still visible: his feet slide under the robe as much as before (about 1.6 m/s, hidden by the hem), and after the claw he hangs close over the hero.
+
+**5. Hero start, stop and turning back** ([close](after/hero_walk_close.gif), [iso](after/hero_walk_iso.gif); before: [close](before/hero_walk_close.gif), [iso](before/hero_walk_iso.gif)).
+
+Largest turn of one bone in one tick (1/120 s), from a deterministic probe that has since been removed; steady running is 11-12 degrees.
+
+| | Before | After |
+|---|---|---|
+| Setting off | 26 | 13 |
+| Turning back on himself (12 stride phases, 0-12 ticks between the keys) | 32 | 14 |
+
+Also new: his chest tips with the momentum on a start, a stop and a turn-back, and he settles into the stance over 0.2 s. Speed, acceleration and every attack are unchanged.
+
+Still visible: his feet slip while he sets off and stops, as before (about 1.1 m/s on average). He reaches full speed in 0.07 s, faster than any step; only slower acceleration would cure it, and that would change how the controls feel.
