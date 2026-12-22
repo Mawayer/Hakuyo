@@ -1233,3 +1233,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/85 (claude/hud-pack3
 
 ### [CLOSED] status | 2026-12-22 19:53 | claude/skill-window | task skill-window | id 20261222-195314-claude-skill-window
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/86 (claude/skill-window, D154): skill window on K, SkillCatalog, unlock check. Stacked on https://github.com/Mawayer/Hakuyo/pull/85, please merge that first. Autotest PASS 1103/1103. PR 3 (Quickening) will be stacked on it. Not merged.
+
+### [CLOSED] status | 2026-12-22 20:02 | claude/quickening | task quickening | id 20261222-200205-claude-quickening
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/87 (claude/quickening, D155): Quickening on Shift. Stacked on https://github.com/Mawayer/Hakuyo/pull/86 and https://github.com/Mawayer/Hakuyo/pull/85, please merge in order 85, 86, 87. Autotest PASS 1167/1167. All three need a review by a different session. Not merged. Godot is free.
