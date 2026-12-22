@@ -173,6 +173,7 @@ func _run() -> void:
 	_panel_checks()
 	await _hitstop_checks()
 	await _empty_arc_checks()
+	await _late_frame_checks()
 	await _cross_feel_checks()
 	await _cover_tests()
 	await _switch_checks()
@@ -1338,6 +1339,49 @@ func _empty_arc_checks() -> void:
 			late += 1
 	_assert(drew and late > 0 and h._special.flurry_cutoff_frame >= 0.0 and h._special.flurry_cutoff_frame < 56.0,
 			"Duelist Crystal Flurry: interrupted cast draws then ends cleanly on empty frames (late=%d, cutoff=%.1f)" % [late, h._special.flurry_cutoff_frame])
+
+## A late frame runs up to 8 ticks at once: the Spiral's mesh, the costliest one, is built once for all of them.
+func _late_frame_checks() -> void:
+	await _place(true, false, [])
+	await _tap("skill_r")
+	for i in 60:
+		if h._special.mode == &"spin" and h._special.age > 0.1: break
+		await _ticks(1)
+	await get_tree().process_frame
+	var fx: Node3D = h._special
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	var built: int = fx.builds
+	for i in 8: fx._physics_process(tick)
+	var on_ticks: int = fx.builds - built
+	fx._process(0.0)
+	_assert(fx.mode == &"spin" and fx.swept > 0.0 and on_ticks == 0 and fx.builds - built == 1 and fx.mesh.get_surface_count() == 1,
+			"Duelist Blade Spiral: a late frame's 8 ticks build the swirl once (on ticks %d, in all %d)" % [on_ticks, fx.builds - built])
+	# a fast display: one tick per frame, 60 builds a second
+	built = fx.builds
+	for i in 24:
+		fx._physics_process(tick)
+		fx._process(0.0)
+	var fast: int = fx.builds - built
+	_assert(absi(fast - 12) <= 1, "Duelist Blade Spiral: a 120 Hz display builds the swirl 60 times a second (%d in 24 ticks)" % fast)
+	# a hit's burst shows at once, although hit-stop all but stops the ticks' time
+	_assert(_burst_builds(fx.burst) == [1, 1], "Duelist Blade Spiral: a hit's burst shows in its own frame, before the hit-stop ends")
+	await _place(true, false, [])
+	await _tap("crescent")
+	for i in 60:
+		if fx.mode == &"flurry" and fx.age > 0.1: break
+		await _ticks(1)
+	_assert(_burst_builds(fx.flurry_hit) == [1, 1], "Duelist Crystal Flurry: a hit's flecks show in its own frame, before the hit-stop ends")
+
+## Meshes built for two hits in a row, each followed by one tick of hit-stop time.
+func _burst_builds(hit: Callable) -> Array[int]:
+	var out: Array[int] = []
+	for i in 2:
+		var built: int = h._special.builds
+		hit.call(h.global_position + Vector3.UP * 0.5)
+		h._special._physics_process(0.03 / Engine.physics_ticks_per_second)
+		h._special._process(0.0)
+		out.append(h._special.builds - built)
+	return out
 
 ## Crystal Flurry feel: 11 hits total (26 net vs DEF 1), zero stop/shake on the 10 rapid hits,
 ## brief hit-stop and small shake on the F56 crystal fan only, and independent rapid crit rolls.

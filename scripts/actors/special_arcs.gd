@@ -1,10 +1,12 @@
 extends MeshInstance3D
 ## One translucent mesh for the two specials. World space, driven by the pose clock.
+## The state moves on every physics tick (_physics_process); the mesh is built once per frame on
+## screen at most (_process), because building it is what costs.
 const N := 128
 const GOLD := Color("ffc251")
 const IVORY := Color("fffbd9")
 const FIRE := Color("ff811c")
-var surface := ImmediateMesh.new()
+var surface := ArrayMesh.new()
 var ink := StandardMaterial3D.new()
 var bounds := PackedFloat32Array()
 var mode := &""
@@ -29,6 +31,7 @@ func _ready() -> void:
 	global_transform = Transform3D.IDENTITY
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	mesh = surface
+	material_override = ink
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ink.vertex_color_use_as_albedo = true
@@ -79,6 +82,7 @@ func _fit_pose(delta: float) -> void:
 func burst(p: Vector3) -> void:
 	hits.append(p)
 	times.append(age)
+	_since = BUILD_EVERY  # shown at once: game time all but stops in the hit-stop that follows
 
 func _bursts() -> void:
 	for j in hits.size():
@@ -152,23 +156,43 @@ func _clip(a: float) -> float:
 	var j := floori(a * N / TAU)
 	return minf(bounds[posmod(j, N)], bounds[posmod(j + 1, N)])
 
-var _drawing := false
+## The triangles of the mesh being built, uploaded in one call: a call into the engine for each vertex
+## took most of the build. The buffers only grow; the first _n entries are this build's.
+var _points := PackedVector3Array()
+var _colors := PackedColorArray()
+var _n := 0
 
-## The surface opens on its first vertex: ending an empty one is an engine error.
+func _room(more: int) -> void:
+	if _n + more <= _points.size(): return
+	var size := maxi(6144, _points.size() * 2)
+	_points.resize(size)
+	_colors.resize(size)
+
 func _v(p: Vector3, c: Color, alpha: float) -> void:
-	if not _drawing:
-		surface.surface_begin(Mesh.PRIMITIVE_TRIANGLES,ink)
-		_drawing = true
-	surface.surface_set_color(Color(c, clampf(alpha, 0.0, 1.0)))
-	surface.surface_add_vertex(p)
+	_room(1)
+	c.a = clampf(alpha, 0.0, 1.0)
+	_points[_n] = p
+	_colors[_n] = c
+	_n += 1
 
 func _strip(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color, fade: float, edge: float) -> void:
-	_v(a,col,fade)
-	_v(b,col,edge)
-	_v(c,col,fade)
-	_v(c,col,fade)
-	_v(b,col,edge)
-	_v(d,col,edge)
+	_room(6)
+	var n := _n
+	_points[n] = a
+	_points[n + 1] = b
+	_points[n + 2] = c
+	_points[n + 3] = c
+	_points[n + 4] = b
+	_points[n + 5] = d
+	col.a = clampf(fade, 0.0, 1.0)
+	_colors[n] = col
+	_colors[n + 2] = col
+	_colors[n + 3] = col
+	col.a = clampf(edge, 0.0, 1.0)
+	_colors[n + 1] = col
+	_colors[n + 4] = col
+	_colors[n + 5] = col
+	_n = n + 6
 
 func _spark(p: Vector3, velocity: Vector3, size: float, col: Color, alpha: float) -> void:
 	var tip := p + velocity
@@ -202,23 +226,45 @@ func _gleam(blade: PackedVector3Array) -> void:
 		_spark(end,_dir(i*TAU/6)*k*0.10,0.012,_tint(IVORY),k)
 
 
+## Follows both blades on every tick: a late frame must not lose part of a turn.
+func _track_spin() -> void:
+	_right = h.visual.blade_world()
+	if _right.size() > 1 and age < 0.76:
+		var next := Hero.yaw_of(_right[1]-origin)
+		swept = minf(PI, swept + absf(angle_difference(trail_angle,next)))
+		trail_angle = next
+	if not twin: return
+	_left = h.visual.left_blade()
+	if _left.size() > 1 and age < 0.76:
+		var next := Hero.yaw_of(_left[1]-origin)
+		left_swept = minf(PI, left_swept + absf(angle_difference(left_angle,next)))
+		left_angle = next
+
+
 func _spin() -> void:
 	var fade := 1.0 - smoothstep(0.70,0.885,age) # two turns
 	_ring(radius,0.027,_tint(GOLD),fade * 0.26)
-	var right := h.visual.blade_world()
-	if right.size() > 1 and age < 0.76:
-		var next := Hero.yaw_of(right[1]-origin)
-		swept = minf(PI, swept + absf(angle_difference(trail_angle,next)))
-		trail_angle = next
-	_wake(right, trail_angle, swept, fade)
-	if not twin: return
-	var left := h.visual.left_blade()
-	if left.size() > 1 and age < 0.76:
-		var next := Hero.yaw_of(left[1]-origin)
-		left_swept = minf(PI, left_swept + absf(angle_difference(left_angle,next)))
-		left_angle = next
-	_wake(left, left_angle, left_swept, fade)
+	_wake(_right, trail_angle, swept, fade)
+	if twin:
+		_wake(_left, left_angle, left_swept, fade)
 
+
+## The wake's shape along its length, the same for every build: [taper, its root, the rise from the
+## blade's root to the rim, the width, the bulge] at each of the WAKE_STEPS + 1 points.
+const WAKE_STEPS := 64
+static var _wake_shape: Array[PackedFloat64Array] = _shape_wake()
+
+static func _shape_wake() -> Array[PackedFloat64Array]:
+	var out: Array[PackedFloat64Array] = [[], [], [], [], []]
+	for i in WAKE_STEPS + 1:
+		var u := i / float(WAKE_STEPS)
+		var taper := pow(1.0-u,0.72)
+		out[0].append(taper)
+		out[1].append(sqrt(taper))
+		out[2].append(1.0-pow(1.0-minf(u*3.7,1.0),3.0))
+		out[3].append(0.026 + 0.36 * taper * (0.34 + 0.66*smoothstep(0.0,0.18,u)))
+		out[4].append(sin(u*PI))
+	return out
 
 func _wake(blade: PackedVector3Array, lead: float, turned: float, fade: float) -> void:
 	var y := 0.48
@@ -226,48 +272,65 @@ func _wake(blade: PackedVector3Array, lead: float, turned: float, fade: float) -
 		y = clampf(blade[1].y - origin.y,0.28,0.69)
 	var span := maxf(0.024, turned * fade)
 	var root := 0.75 if blade.size() < 2 else clampf(CombatMath.flat(blade[1] - origin).length(),0.43,0.86)
+	var tapers := _wake_shape[0]
+	var roots := _wake_shape[1]
+	var rises := _wake_shape[2]
+	var widths := _wake_shape[3]
+	var bulges := _wake_shape[4]
+	var tail := _tint(Color("f13e1f"))
+	var head := _tint(Color("ff871f"))
+	var gold := _tint(GOLD)
+	var ivory := _tint(IVORY)
+	var ember := _tint(Color("ff581b"))
+	var dirs := PackedVector3Array()
+	var limits := PackedFloat64Array()
+	dirs.resize(WAKE_STEPS + 1)
+	limits.resize(WAKE_STEPS + 1)
 	# Feather both sides of a white core. Two fine detached wind lines peel off the wake.
 	for band in 5:
+		if band == 0 or band == 3:  # the wind lines trail the rest
+			for i in WAKE_STEPS + 1:
+				var a := lead - span * (i / float(WAKE_STEPS)) - (0.22 if band == 3 else 0.0)
+				dirs[i] = _dir(a)
+				limits[i] = _clip(a)
 		var old_a := Vector3.ZERO
 		var old_b := Vector3.ZERO
 		var old_bound := 0.0
-		for i in 65:
-			var u := i / 64.0
-			var a := lead - span * u - (0.22 if band > 2 else 0.0)
-			var limit := _clip(a)
-			var d := _dir(a)
-			var taper := pow(1.0-u,0.72)
-			var r := lerpf(root, radius * (0.952 - 0.10*u*u), 1.0-pow(1.0-minf(u*3.7,1.0),3.0))
-			var w := 0.026 + 0.36 * taper * (0.34 + 0.66*smoothstep(0.0,0.18,u))
-			var v := y - 0.15 * u + sin(u*PI)*0.062
+		for i in WAKE_STEPS + 1:
+			var u := i / float(WAKE_STEPS)
+			var limit := limits[i]
+			var taper := tapers[i]
+			var r := lerpf(root, radius * (0.952 - 0.10*u*u), rises[i])
+			var w := widths[i]
+			var v := y - 0.15 * u + bulges[i]*0.062
 			var lo := r - 1.71*w
 			var hi := r
-			var col := _tint(Color("f13e1f")).lerp(_tint(Color("ff871f")),taper)
+			var col: Color
 			var power := 1.0
 			var inside := 0.0
 			match band:
+				0: col = tail.lerp(head,taper)
 				1:
 					lo = r - 0.28*w
 					hi = r + 0.024*w
-					col = _tint(GOLD).lerp(_tint(IVORY),minf(1.0,taper*1.6))
-					power = 1.0
+					col = gold.lerp(ivory,minf(1.0,taper*1.6))
 					inside = 0.92
 				2:
 					lo = minf(radius,r + 0.41*w)
 					hi = r
-					col = _tint(Color("ff581b"))
+					col = ember
 					power = 0.95
-				3,4:
+				_:
 					hi = r * (1.06 if band == 3 else 0.73)
 					lo = hi - 0.034*taper
-					v += (0.074 if band == 3 else -0.093) * sin(u*PI)
-					col = _tint(IVORY)
-					power = 0.83*sin(PI*u)
+					v += (0.074 if band == 3 else -0.093) * bulges[i]
+					col = ivory
+					power = 0.83*bulges[i]
 			var base := origin + Vector3.UP*v
-			var inner := base + d * minf(lo,limit)
-			var outer := base + d * minf(hi,limit)
+			var inner := base + dirs[i] * minf(lo,limit)
+			var outer := base + dirs[i] * minf(hi,limit)
 			if i > 0 and absf(old_bound-limit) < 0.14 and limit > 0.18:
-				_strip(old_a,old_b,inner,outer,col,inside*fade*taper,power*fade*sqrt(taper))
+				_strip(old_a,old_b,inner,outer,col,inside*fade*taper,power*fade*roots[i])
 			old_a = inner
 			old_b = outer
 			old_bound = limit
@@ -294,10 +357,13 @@ func start_leap() -> void:
 	times.clear()
 	_wakes.clear()
 
-func _leap(delta: float, cutting: bool) -> void:
+## The blades' path keeps every tick, so the sheet stays smooth.
+func _track_leap(delta: float, cutting: bool) -> void:
 	for w: Array in _wakes: w[0] += delta
 	while not _wakes.is_empty() and float(_wakes[0][0]) > LEAP_WAKE: _wakes.pop_front()
 	if cutting: _wakes.append([0.0, h.visual.blade_world(), h.visual.left_blade()])
+
+func _leap() -> void:
 	for i in range(1, _wakes.size()):
 		for side in [1, 2]:
 			var a: PackedVector3Array = _wakes[i-1][side]
@@ -312,10 +378,6 @@ func _leap(delta: float, cutting: bool) -> void:
 			_strip(a[0].lerp(a[1], 1.08), a1, b[0].lerp(b[1], 1.08), b1, _tint(IVORY), fade * 0.35, fade)
 
 func _land() -> void:
-	if age == 0.0:
-		var disc := [] if twin else h.visual.shield_disc()
-		rim = disc[0] if not disc.is_empty() else origin
-		rim.y = origin.y + 0.035
 	var t := clampf(age/0.37,0.0,1.0)
 	var from := radius * 0.45 if twin else 0.22  # the hit-stop holds the leap's ring where it starts
 	var r := from + (radius - from) * (1.0 - pow(1.0-t,2.8))
@@ -424,6 +486,7 @@ func flurry_hit(p: Vector3, is_crit := false) -> void:
 	flurry_hit_pos.append(p)
 	flurry_hit_frame.append(_flurry_frame())
 	flurry_hit_crit.append(is_crit)
+	_since = BUILD_EVERY
 
 ## Faceted crystal shard diamond along `dir` with a bright silver centre seam.
 func _shard(base: Vector3, dir: Vector3, side: Vector3, length: float, half_w: float,
@@ -857,8 +920,15 @@ func _roar() -> void:
 						_strip(old - wv, old + wv, pt - wv, pt + wv, ROAR_BREATH, bfade * 0.85, bfade * 0.85)
 					old = pt
 
-## The C attacks' effects are rebuilt at 60 Hz, not on every physics tick: building the mesh is what costs.
+## Game time since the mesh was last built, and the age of the state it has to show.
+const BUILD_EVERY := 1.0 / 60.0 - 0.001
 var _since := 0.0
+var _shown_age := 0.0
+var _stale := false
+var _right := PackedVector3Array()
+var _left := PackedVector3Array()
+## Meshes built so far, for the checks.
+var builds := 0
 
 func _physics_process(delta: float) -> void:
 	_fit_pose(delta)
@@ -868,46 +938,71 @@ func _physics_process(delta: float) -> void:
 		hits.clear()
 		times.clear()
 	if mode == &"": return
-	var since := delta
-	if mode in [&"leap", &"bash", &"ready"] or (mode == &"land" and twin):
-		_since += delta
-		if age > 0.0 and _since < 1.0 / 60.0 - 0.001:
-			if mode == &"leap":  # the blades' path keeps every tick, so the sheet stays smooth
-				_wakes.append([-_since, h.visual.blade_world(), h.visual.left_blade()])
-			age += delta
-			return
-		since = _since
-	_since = 0.0
-	surface.clear_surfaces()
-	if mode == &"flurry":
-		var f := _flurry_frame()
-		if flurry_cutoff_frame < 0.0 and h.state != Hero.State.CROSS:
-			flurry_cutoff_frame = f
-		if f > 74.0 or (flurry_cutoff_frame >= 0.0 and f > flurry_cutoff_frame + 18.0):
-			mode = &""
-			return
-	elif mode == &"roar":
-		if age * 60.0 > 33.0 + ROAR_DELAY:
-			mode = &""
-			return
-	elif (mode == &"charge" and h.state != Hero.State.CRESCENT) or (mode == &"land" and age > 0.37) or (mode == &"spin" and age > 0.885) \
-			or (mode == &"leap" and h.state != Hero.State.LEAP) or (mode == &"bash" and age > BASH_LIFE) or (mode == &"ready" and not h.bash_ready()):
+	if _over():
 		mode = &""
+		surface.clear_surfaces()
 		return
-	if draw_effects:
-		match mode:
-			&"charge": _charge()
-			&"spin": _spin()
-			&"land":
-				_land()
-				if twin: _leap(since, false)
-			&"flurry": _flurry()
-			&"roar": _roar()
-			&"bash": _bash()
-			&"leap": _leap(since, true)
-			&"ready": _ready_glint()
-		_bursts()
-		if _drawing:  # a late frame can have nothing left to draw
-			surface.surface_end()
-			_drawing = false
+	match mode:
+		&"spin": _track_spin()
+		&"leap": _track_leap(delta, true)
+		&"land":
+			if age == 0.0:
+				var disc := [] if twin else h.visual.shield_disc()
+				rim = disc[0] if not disc.is_empty() else origin
+				rim.y = origin.y + 0.035
+			if twin: _track_leap(delta, false)
+	_since = BUILD_EVERY if age == 0.0 else _since + delta  # a new effect shows at once
+	_shown_age = age
+	_stale = true
 	age += delta
+
+func _over() -> bool:
+	match mode:
+		&"flurry":
+			var f := _flurry_frame()
+			if flurry_cutoff_frame < 0.0 and h.state != Hero.State.CROSS:
+				flurry_cutoff_frame = f
+			return f > 74.0 or (flurry_cutoff_frame >= 0.0 and f > flurry_cutoff_frame + 18.0)
+		&"roar": return age * 60.0 > 33.0 + ROAR_DELAY
+		&"charge": return h.state != Hero.State.CRESCENT
+		&"land": return age > 0.37
+		&"spin": return age > 0.885
+		&"leap": return h.state != Hero.State.LEAP
+		&"bash": return age > BASH_LIFE
+		&"ready": return not h.bash_ready()
+	return false
+
+## Runs once after all of a late frame's ticks. Building on the ticks themselves (up to 8 in one frame,
+## all but the last never seen) made a late frame later still.
+func _process(_delta: float) -> void:
+	if not _stale or mode == &"" or _since < BUILD_EVERY: return
+	_build()
+
+func _build() -> void:
+	_since = clampf(_since - 1.0 / 60.0, 0.0, 1.0 / 120.0)  # the rest counts: an even 60 a second on any display
+	_stale = false
+	builds += 1
+	surface.clear_surfaces()
+	_n = 0
+	if not draw_effects: return
+	var next_age := age
+	age = _shown_age  # the tick on screen, not the coming one
+	match mode:
+		&"charge": _charge()
+		&"spin": _spin()
+		&"land":
+			_land()
+			if twin: _leap()
+		&"flurry": _flurry()
+		&"roar": _roar()
+		&"bash": _bash()
+		&"leap": _leap()
+		&"ready": _ready_glint()
+	_bursts()
+	if _n > 0:  # a late frame can have nothing left to draw, and an empty surface is an engine error
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = _points.slice(0, _n)
+		arrays[Mesh.ARRAY_COLOR] = _colors.slice(0, _n)
+		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	age = next_age
