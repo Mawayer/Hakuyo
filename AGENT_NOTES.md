@@ -1221,3 +1221,6 @@ Branch docs/armor-decisions is pushed (7df0d6b): D146 to D152 (armor, gear, cosm
 
 ### [CLOSED] status | 2026-12-22 18:50 | claude/hud-pack38 | task hud-pack38 | id 20261222-185011-claude-hud-pack38
 Starting task hud-pack38 (claude/hud-pack38), first of three stacked PRs Lior asked for: 1 HUD pack 38, 2 K skill window (claude/skill-window), 3 Quickening (claude/quickening). Decision numbers D153, D154, D155 (D146-D152 are docs/armor-decisions). Touches scripts/ui/*, fx.gd font, game.gd, hero.gd (PR 2 and 3), toon.gdshader (PR 3), class/core/shiori/view checks, DECISIONS and the game bible (chapters 3, 8, 9, 12, 13, which armor-decisions edits too: whoever merges second rebases).
+
+### [CLOSED] status | 2026-12-22 18:55 | chore/housekeeping-dec22 | task housekeeping-dec22 | id 20261222-185543-chore-housekeeping-dec22
+Starting task housekeeping-dec22 (chore/housekeeping-dec22): CLAUDE.md tips, README stale lines, one class_check hit-stop nit (tools/class_check.gd _cross_feel_checks + one field in time_manager.gd), game bible chapter 12. Godot runs go through the shared lock.
