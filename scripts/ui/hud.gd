@@ -17,7 +17,9 @@ const BarkScene := preload("res://polish/Bark.tscn")  ## Astra 33: Shiori's line
 var _charges: ChargePips
 var _reticle: Reticle
 var _role_name: Label
-var _skills: Label
+var _skills: Label  ## the Wanderer's line; the other two have the skill bar
+var _skill_bar: SkillBar
+var _chain_prompt: ChainPrompt
 var _note: Label
 var _note_t := 0.0
 var _awaken_banner: Label
@@ -61,6 +63,13 @@ func _ready() -> void:
 	_reticle.set_anchors_preset(Control.PRESET_CENTER)
 	_reticle.visible = false
 	root.add_child(_reticle)
+
+	# --- skill bar (bottom centre) and the combo prompt
+	_skill_bar = SkillBar.new()
+	_skill_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_skill_bar)
+	_chain_prompt = ChainPrompt.new()
+	root.add_child(_chain_prompt)
 
 	# --- hero frame (top-left)
 	var portrait := Portrait.new()
@@ -253,6 +262,7 @@ func _bind() -> void:
 		hero.dashed.connect(func() -> void: _dash_pip.used())
 		hero.weapon_awakened_changed.connect(_on_weapon_awakened)
 		hero.status_changed.connect(_update_burn_badge)
+		hero.chain_taken.connect(_chain_prompt.taken)
 		_hp_bar.snap(hero.hp / hero.max_hp)
 		_update_burn_badge()
 	var boss := get_tree().get_first_node_in_group("boss") as Monster
@@ -319,22 +329,9 @@ func _process(_delta: float) -> void:
 		var base_name: String = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
 		_role_name.text = base_name + ("   ★ AWAKENED" if hero.weapon_awakened and hero.role != Hero.Role.FISTS else "")
 		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   V camera   ·   LMB attack   ·   %s evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss   ·   N shiori" % ["", "Space", "Wheel click", "RMB"][hero.role]
-		var rush := "Ready" if hero.rush_cd <= 0 else "%.1fs" % hero.rush_cd
-		match hero.role:
-			Hero.Role.FISTS:
-				_skills.text = "LMB   Fist Combo: right, left, rising finish"
-			Hero.Role.LANCER:
-				var aegis := "Ready FAST" if hero.combo_q_ready() else "Ready"
-				if hero.counter_cd > 0.0: aegis = "%.1fs" % hero.counter_cd
-				var roar := "Ready" if hero.r_cd <= 0.0 else "%.1fs" % hero.r_cd
-				var bash := "%.1fs" % hero.bash_cd if hero.bash_cd > 0.0 else ("NOW!" if hero.bash_ready() else "after a block")
-				_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nR  Guardian's Roar   %s    Space  Shield Bash   %s" % [aegis, rush, roar, bash]
-			Hero.Role.SWORDSMAN:
-				var q := ("Ready FAST" if hero.combo_q_ready() else "Ready") if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
-				var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
-				if hero.r_cd <= 0.0 and hero.reserve.mp < hero.flow.spin_cost: sweep = "Low MP"
-				var leap := "Ready" if hero.leap_cd <= 0.0 else "%.1fs" % hero.leap_cd
-				_skills.text = "Q  Crystal Flurry   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    Space  Leaping Slash   %s    MP  %d" % [q, rush, sweep, leap, roundi(hero.reserve.mp)]
+		_skills.text = "LMB   Fist Combo: right, left, rising finish" if hero.role == Hero.Role.FISTS else ""
+		_skill_bar.tick(hero)
+		_chain_prompt.tick(hero, dt, _debug_panel_open())
 		if _hint.text != hint:
 			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
@@ -383,6 +380,15 @@ func _process(_delta: float) -> void:
 	if _combo_pop > 0.0:
 		_combo_pop = maxf(_combo_pop - dt * 5.0, 0.0)
 		_combo_label.scale = Vector2.ONE * (1.0 + 0.35 * _combo_pop)
+
+
+## F1, F3 or T: the prompt stays out of their way.
+func _debug_panel_open() -> bool:
+	for group: String in ["movement_lab", "arena_stats_panel", "monster_spawner"]:
+		var panel := get_tree().get_first_node_in_group(group)
+		if panel and bool(panel.visible):
+			return true
+	return false
 
 
 func _on_combo(count: int) -> void:

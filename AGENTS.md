@@ -123,6 +123,7 @@ Never create an `AGENT_NOTES.md` anywhere else (a relative path like `AGENT_NOTE
 ## Commits
 
 - Small and focused: one logical change per commit, and the game still runs after each one.
+- **Every PR updates the game bible chapter it touches** (`Deliverables/design/game-bible/`; edit the Markdown, run `python build.py` there, and commit `bible.html` with it; see its README).
 - Message: a short imperative subject line (about 70 characters at most), a blank line, then what changed and why.
 - Stage files by name. Never use `git add -A` or `git add .` blindly; check `git status` first.
 - Never commit:

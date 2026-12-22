@@ -1,0 +1,96 @@
+# 8. Camera and controls
+
+## Two cameras
+
+`V` switches between them and the game remembers the last one used. **Built.** Isometric is the default (D133). Whether the second view ever replaces it is **Open**.
+
+| | Isometric (default) | Over the shoulder |
+| --- | --- | --- |
+| Idea | A painted diorama | TERA-style action view |
+| Projection | Orthographic | Perspective, 58° |
+| Angle | Pitch −30°, yaw 45°, fixed | Mouse turns it; pitch −52° to +18°, starts at −18° |
+| Distance | View height 9.4 m at the widest, 8.27 at the start, 4.0 at the closest | 4.6 m, from 2.6 to 6.8, plus 1.2 at the boss |
+| Boss arena | Opens to 14.8 m | – |
+| Zoom step | 12% | 0.5 m |
+| Move | Relative to the screen | Relative to the view |
+| Skills go to | The cursor | The crosshair |
+| Shake | Full, at most 0.32 m | 38% of it |
+
+- Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
+- Scenery pushes the camera in. The arena's invisible walls no longer do.
+- Levels are authored for the isometric view first, so anything new must read there.
+
+## Aim modes
+
+`F10` cycles them in the isometric view.
+
+| Mode | Basic attacks | Skills |
+| --- | --- | --- |
+| **Hybrid** (default) | The way the hero faces | To the cursor |
+| WASD only | The way the hero faces | The way the hero faces |
+| Full mouse | To the cursor | To the cursor |
+
+The Guardian's shield follows the mouse in every mode.
+
+## Player keys
+
+Keys are bound by physical position, so they work on any layout, Hebrew included.
+
+| Key | Action | Status |
+| --- | --- | --- |
+| W A S D or arrows | Move | Built |
+| Left mouse | Basic attack | Built |
+| Right mouse | Guardian: Guard. Duelist: Dash | Built |
+| Wheel click | Guardian: Step Back | Built |
+| Space | Wanderer: Roll. Guardian: Shield Bash. Duelist: Leaping Slash | Built |
+| Q, E, R | Class skills | Built |
+| V | Change camera | Built |
+| Alt (hold) | Over the shoulder: free the cursor | Built |
+| Wheel scroll, `=` / `-` | Zoom | Built |
+| C or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built |
+| Esc | Pause | Built |
+| Enter or F5 | Restart after dying | Built |
+| H | Show all controls | Built |
+| **K** | **Skill window** | Decided, not built |
+| Shift | Quickening (its slot is on the skill bar) | Decided, not built |
+| M | Island map | Decided, not built |
+| F | Interact, pick up | Decided, not built |
+| G | Drink a potion | Decided, not built |
+| I | Equipment | Decided, not built |
+
+`K` isn't used by anything today. `G` is, by the arena's spawner, but only while that panel is open.
+
+Full remapping in a settings menu is Decided, not built.
+
+## Arena and test keys
+
+| Key | Action |
+| --- | --- |
+| 1 / 2 / 3 | Wanderer / Guardian / Duelist |
+| T | Monster spawner. While it's open: 1 to 4 pick a type, `,` and `.` set the count, G spawns, B spawns the mix, X clears |
+| B | Bell Warden |
+| N | Shiori |
+| F1 | Movement Lab: tune movement and combat live |
+| F2 | Show hitboxes |
+| F3 | Stats panel with live sliders, and where the combo prompts show |
+| F4 | Low or Medium quality |
+| F6 | Reload tuning |
+| F7 | Passive monster |
+| F8 | God mode |
+| F9 | Respawn the monster |
+| F11 / F12 | Fullscreen / screenshot |
+| `[` / `]` | Move speed down / up |
+
+## Starting the game
+
+Run `run_game.bat`. Options go after `--`, for example `run_game.bat -- --boss --shiori`.
+
+| Option | Effect |
+| --- | --- |
+| `--boss`, `--boss-hp=N` | Start at the Bell Warden |
+| `--shiori` | Start with Shiori |
+| `--pike` | Start as the Guardian |
+| `--tera-cam` | Start over the shoulder |
+| `--low` | Low quality |
+| `--mouse-aim` | Full mouse aim |
+| `--debug` | Hitboxes on |
