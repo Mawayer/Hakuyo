@@ -92,7 +92,7 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 
 ### On screen during play
 
-**Merging** (D153, Astra pack 38). Dark leather panels with bronze edges, stitched straps and small gems, and one font, **Bitter** (SIL OFL). Everything is laid out on a 1920 × 1080 canvas that scales whole, so it looks the same from 720p to 4K and in both cameras.
+**Built** (D153, Astra pack 38). Dark leather panels with bronze edges, stitched straps and small gems, and one font, **Bitter** (SIL OFL). Everything is laid out on a 1920 × 1080 canvas that scales whole, so it looks the same from 720p to 4K and in both cameras.
 
 | Element | Colour or size |
 | --- | --- |
@@ -115,7 +115,7 @@ Not on screen because the game doesn't have them yet: level, EXP and the minimap
 
 ### Skill icons
 
-**Built** (D144), on pack 38's belt (**Merging**, D153). Astra pack 37: 14 icons at 256 px, shown in [chapter 3](03-classes-and-skills.md). Every class has a belt at the bottom of the screen with each skill's icon and key; the Wanderer's has two tiles, Fist Combo and Roll.
+**Built** (D144), on pack 38's belt (D153). Astra pack 37: 14 icons at 256 px, shown in [chapter 3](03-classes-and-skills.md). Every class has a belt at the bottom of the screen with each skill's icon and key; the Wanderer's has two tiles, Fist Combo and Roll.
 
 | Tile | Means |
 | --- | --- |
@@ -136,11 +136,11 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 ### Quickening's glow
 
-**Merging** (D155). A `#3B8BFF` light from the edges in, on the hero and everything he holds, breathing slowly while it runs. From Medium quality up the outline turns the same blue. It costs no light and no draw call (`quickening_glow` in `toon.gdshader` and `outline.gdshader`), and a hit still flashes white over it. It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
+**Built** (D155). A `#3B8BFF` light from the edges in, on the hero and everything he holds, breathing slowly while it runs. From Medium quality up the outline turns the same blue. It costs no light and no draw call (`quickening_glow` in `toon.gdshader` and `outline.gdshader`), and a hit still flashes white over it. It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
 
 ### Combo prompts
 
-**Built** (D141), in pack 38's look (**Merging**, D153). Neon's plan (`Deliverables/design/combo-prompts/plan.md`). When a chain opens, a tile pops up near the hero with the skill's icon, its key and a draining bar.
+**Built** (D141), in pack 38's look (D153). Neon's plan (`Deliverables/design/combo-prompts/plan.md`). When a chain opens, a tile pops up near the hero with the skill's icon, its key and a draining bar.
 
 | Chain | Window |
 | --- | --- |
@@ -161,7 +161,7 @@ Leaping Slash → E is left out for now.
 
 ### Skill window (K)
 
-**Merging** (D154), in pack 38's look and its mockup. TERA-style: a plain list, no tree.
+**Built** (D154), in pack 38's look and its mockup. TERA-style: a plain list, no tree.
 
 | Part | Rule |
 | --- | --- |
@@ -177,7 +177,18 @@ To see the locked look in the arena: **F3 → Skill locks: Preview**.
 
 ### Other screens, all Decided and not built
 
-Quest log and Leaf archive (both styled like Haru's ledger), dialogue box, equipment with compare, merchant, painted island map, and settings with remapping, text at 100 / 125 / 150% and high-contrast telegraphs.
+All in pack 38's look.
+
+| Screen | What it shows |
+| --- | --- |
+| Inventory, `I` (D166) | Bag, Materials and Quest Items tabs; six gear slots; four cosmetic slots; sort and compare |
+| Quest log, `J` (D167) | Styled like Haru's ledger: story quest first, goals, rewards, and the Leaf archive as a second tab |
+| Quest tracker (D167) | Under the minimap, up to three quests |
+| Minimap and map, `M` (D164) | Painted island, hero arrow, lanterns, quest marks: `!` new, `?` ready to hand in |
+| Shop (D162) | Supplies, Bags, Gear, Reforge, Keepsakes |
+| Potion slot (D159) | Beside the skill bar |
+
+Also a dialogue box with portraits, and settings with remapping, text at 100 / 125 / 150% and high-contrast telegraphs.
 
 ## Armor on the hero
 
