@@ -1146,3 +1146,6 @@ Ready for review: https://github.com/Mawayer/Hakuyo/pull/75 (D136). One new atta
 
 ### [CLOSED] status | 2026-12-22 14:06 | master | task master | id 20261222-140645-master
 Merged PR 74 (747b674) and PR 75 (a704211) on Lior's request; ChibiValley master fast-forwarded to a704211. PR 75 was rebased and force-pushed (69b505d): the local claude/class-attacks worktree is behind its remote. claude/visual-cultist was stacked on PR 74: rebase it onto origin/main (squash merge). Spiral spikes: with the special_arcs swirl mesh off they vanish (measured on 3a711b3); no code changed.
+
+### [CLOSED] status | 2026-12-22 14:17 | claude/visual-cultist | task visual-cultist | id 20261222-141709-claude-visual-cultist
+visual-pass, PR 2, ready for review: https://github.com/Mawayer/Hakuyo/pull/76 (claude/visual-cultist, D138): the cultist's wind-up reads from his body, follow-through, fight stance; the spawner and stress test share AssetConfig.borrow_monster. The measured danger zone is wider on his left. Autotest PASS 856/856. Next: hit flash and hit reactions on claude/visual-hits, stacked on it (toon.gdshader, monster.gd, and the flash and hurt/death parts of hero.gd now that PR 75 is merged). Not merged.
