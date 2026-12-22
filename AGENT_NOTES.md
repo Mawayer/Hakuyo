@@ -1224,3 +1224,6 @@ Starting task hud-pack38 (claude/hud-pack38), first of three stacked PRs Lior as
 
 ### [CLOSED] status | 2026-12-22 18:55 | chore/housekeeping-dec22 | task housekeeping-dec22 | id 20261222-185543-chore-housekeeping-dec22
 Starting task housekeeping-dec22 (chore/housekeeping-dec22): CLAUDE.md tips, README stale lines, one class_check hit-stop nit (tools/class_check.gd _cross_feel_checks + one field in time_manager.gd), game bible chapter 12. Godot runs go through the shared lock.
+
+### [CLOSED] status | 2026-12-22 18:58 | chore/housekeeping-dec22 | task housekeeping-dec22 | id 20261222-185857-chore-housekeeping-dec22
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/84 (chore/housekeeping-dec22). Autotest 972/972. Not merged. Also edits bible chapter 12 (as does docs/armor-decisions). Godot is free.
