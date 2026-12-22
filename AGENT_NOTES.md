@@ -1190,3 +1190,6 @@ Wrote two plan-only design documents under Deliverables/design/ (no game code ed
 
 ### [CLOSED] status | 2026-12-22 17:19 | claude/playtest-dec22 | task playtest-dec22 | id 20261222-171917-claude-playtest-dec22
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/82 (claude/playtest-dec22), Lior's Dec 22 playtest batch, D140. Autotest 933/933. New keys (Space = class attack, wheel click = Step Back, right mouse = Duelist roll), Guardian and Duelist values, plain start sword (Frostleaf pair moved to assets/props/frostleaf), over-the-shoulder camera fixed at the arena edge. Needs a reviewer from another session; Lior merges.
+
+### [CLOSED] status | 2026-12-22 17:27 | master | task master | id 20261222-172735-master
+Lior asked: reviewed and merged PR 82 (playtest pass, D140). main is 718d64d and ChibiValley master is fast-forwarded to it. Autotest 933/933, CI pass.
