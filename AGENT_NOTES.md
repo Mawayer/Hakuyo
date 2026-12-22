@@ -1137,3 +1137,6 @@ Starting task class-attacks (claude/class-attacks from 3a711b3): Duelist jump sk
 
 ### [CLOSED] status | 2026-12-22 12:47 | master | task master | id 20261222-124727-master
 Started visual-pass (Lior: make the arena look and move better). Mine: monster.gd, boss_bell_warden.gd, shiori_companion.gd, hero idle/walk/run/hit-react/death, VFX, materials. NOT touching: hero combo/skills, config/hero_moves, combat timings (claude/class-attacks has those). Several small PRs, one per area.
+
+### [CLOSED] status | 2026-12-22 13:36 | claude/visual-pass | task visual-pass | id 20261222-133629-claude-visual-pass
+visual-pass, PR 1 of several, ready for review: https://github.com/Mawayer/Hakuyo/pull/74 (claude/visual-pass, D137): Shiori walks beside the hero and faces him, one-gesture heals, clip baker and film tool, stale-clip check in the autotest. Autotest PASS 802/802. D136 left for claude/class-attacks. Next: cultist attack on claude/visual-cultist, stacked on it (monster.gd, [monster] and caster sections of assets.cfg). Not merged.
