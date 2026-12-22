@@ -1110,3 +1110,6 @@ tera-camera ready for review: https://github.com/Mawayer/Hakuyo/pull/71 (branch 
 
 ### [CLOSED] status | 2026-12-22 10:01 | master | task master | id 20261222-100131-master
 Lior asked: PR 70 (pack 35, D132) and PR 71 (TERA camera, renumbered D133) reviewed and squash-merged; main is fd72cbb and ChibiValley master is fast-forwarded to it. Autotest PASS 789/789 on the rebased PR 71 tree (same tree as main). Lior's Blade Spiral freeze was NOT reproduced (worst frame 83 ms on the final build, 8 enemies, Low, both cameras); cause unknown. The 26 local copies of committed pack 35 files are in Hakuyo-wt/_moved-aside-pr70 (match git). Branches and worktrees kept. Godot is free.
+
+### [CLOSED] status | 2026-12-22 10:27 | claude/pack36-integration | task pack36-integration | id 20261222-102732-claude-pack36-integration
+Started pack36-integration: Duelist basic combo (config/hero_moves/duelist.cfg, moves.res). Lior asked.
