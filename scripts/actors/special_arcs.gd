@@ -313,16 +313,19 @@ var left_angle := 0.0
 var left_swept := 0.0
 var strike_axis := Vector3.FORWARD
 var flurry_start_frame := 0.0
+## Clip speed of this cast: the slow Flurry's effects keep pace with its cuts.
+var flurry_rate := 1.0
 var flurry_cutoff_frame := -1.0
 var flurry_hit_pos: Array[Vector3] = []
 var flurry_hit_frame: Array[float] = []
 var flurry_hit_crit: Array[bool] = []
 
-func start_flurry(at: Vector3, direction: Vector3, entry_frame: float) -> void:
+func start_flurry(at: Vector3, direction: Vector3, entry_frame: float, rate := 1.0) -> void:
 	twin = true
 	mode = &"flurry"
 	age = 0.0
 	flurry_start_frame = entry_frame
+	flurry_rate = rate
 	flurry_cutoff_frame = -1.0
 	strike_axis = CombatMath.flat(direction).normalized()
 	if strike_axis == Vector3.ZERO:
@@ -332,10 +335,14 @@ func start_flurry(at: Vector3, direction: Vector3, entry_frame: float) -> void:
 	flurry_hit_crit.clear()
 	_limit(at, 1.85, 0.50)
 
+## The clip frame the effects are on.
+func _flurry_frame() -> float:
+	return flurry_start_frame + age * 60.0 * flurry_rate
+
 func flurry_hit(p: Vector3, is_crit := false) -> void:
 	if mode != &"flurry": return
 	flurry_hit_pos.append(p)
-	flurry_hit_frame.append(flurry_start_frame + age * 60.0)
+	flurry_hit_frame.append(_flurry_frame())
 	flurry_hit_crit.append(is_crit)
 
 ## Faceted crystal shard diamond along `dir` with a bright silver centre seam.
@@ -361,7 +368,7 @@ func _shard(base: Vector3, dir: Vector3, side: Vector3, length: float, half_w: f
 	_v(ridge - sw * 0.8, seam, alpha); _v(ridge + sw * 0.8, seam, alpha); _v(tip, seam, alpha)
 
 func _flurry() -> void:
-	var f := flurry_start_frame + age * 60.0
+	var f := _flurry_frame()
 	var lim := flurry_cutoff_frame if flurry_cutoff_frame >= 0.0 else 999.0
 	var low := Game.quality == Game.Quality.LOW
 	var base_yaw := Hero.yaw_of(strike_axis)
@@ -775,7 +782,7 @@ func _physics_process(delta: float) -> void:
 	if mode == &"": return
 	surface.clear_surfaces()
 	if mode == &"flurry":
-		var f := flurry_start_frame + age * 60.0
+		var f := _flurry_frame()
 		if flurry_cutoff_frame < 0.0 and h.state != Hero.State.CROSS:
 			flurry_cutoff_frame = f
 		if f > 74.0 or (flurry_cutoff_frame >= 0.0 and f > flurry_cutoff_frame + 18.0):

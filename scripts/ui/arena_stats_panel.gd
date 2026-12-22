@@ -38,6 +38,7 @@ const HERO_ROWS := [
 	["roar_taunt", "Guardian's Roar taunt", 1.0, 12.0, 0.5, 1.0, "%.1f s"],
 	["fist_reach", "Fist extra reach", 0, 0.6, 0.05, 1.0, "%.2f m"],
 	["cross_combo_cd", "Crystal Flurry CD after combo", 0.1, 1.0, 0.05, 1.0, "%.2f ×"],
+	["cross_slow", "Crystal Flurry speed, no combo", 0.3, 1.0, 0.05, 1.0, "%.2f ×"],
 	["block_turn", "Guard turn speed", 90, 1440, 30, 1.0, "%.0f °/s"],
 	["fists_arc", "Fist Combo arc", 20, 180, 5, 1.0, "%.0f °"],
 	["lancer_arc", "Thrust arc", 20, 180, 5, 1.0, "%.0f °"],

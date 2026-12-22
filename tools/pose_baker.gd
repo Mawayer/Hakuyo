@@ -1226,7 +1226,7 @@ func _bake(raw_keys: Array, raw_feet: Array = [], loop := false, check_rim := fa
 				while j < keys.size()-2 and time > float(keys[j+1].t): j += 1
 				var u := inverse_lerp(float(keys[j].t),float(keys[j+1].t),time)
 				rotations.append(arm_keys[idx][j].slerp(arm_keys[idx][j+1],u))
-			for pass_id in (12 if _baking in ["twin_rush","twin_impact"] else 6 if _baking in ["twin_cut2","twin_cut3","twin_riposte","twin_dodge"] else 3):
+			for pass_id in (12 if _baking in ["twin_rush","twin_impact"] else 6 if _baking in ["twin_cut2","twin_riposte","twin_dodge"] else 3):
 				var prior := rotations.duplicate()
 				for f in range(1,frames):
 					if not pinned.has(f): # keep the authored peak

@@ -102,6 +102,7 @@ func _run() -> void:
 			hold)
 	_results[["monster", &"attack"]] = r
 	_lancer_reach(hero)
+	_duelist_cuts_measure(hero)
 	_duelist_flurry_measure(hero)
 	_guardian_roar_measure(hero)
 	if _arg("--measure-shots=") != "":
@@ -144,6 +145,53 @@ func _lancer_reach(hero: Hero) -> void:
 	ap.stop()
 	ap.active = false
 	vis.tree.active = true
+	vis.set_weapon(&"prop_sword")
+
+
+## The Duelist's basic cuts: where each cutting blade's tip is at the contact frame of Hero.CLASS_CLIPS,
+## and the frame on which it reaches farthest forward. The two frames should agree to about 1.
+func _duelist_cuts_measure(hero: Hero) -> void:
+	hero.switch_class(Hero.Role.SWORDSMAN)
+	var vis := hero.visual
+	var ap := vis.anim_player
+	vis.tree.active = false
+	ap.active = true
+	hero.global_position = Vector3.ZERO
+	hero.facing_yaw = 0.0
+	hero.rotation.y = 0.0
+	var inv := hero.global_transform.affine_inverse()
+	var entries := hero.combo_entries()
+	for i in entries.size():
+		var n := entries[i]
+		if not ap.has_animation(n):
+			push_warning("[measure] %s missing from hero AnimationPlayer" % n)
+			continue
+		var imp := float(Hero.CLASS_CLIPS[n][0])
+		var hands := ["R"] if i == 0 else (["L"] if i == 1 else ["R", "L"])
+		ap.play(n, 0.0)
+		ap.speed_scale = 0.0
+		for hand: String in hands:
+			var best := -99.0
+			var best_f := 0.0
+			var at := Vector3.ZERO
+			var f := 0.0
+			while f <= float(Hero.CLASS_CLIPS[n][1]):
+				ap.seek(f / 60.0, true)
+				var seg := vis.blade_world() if hand == "R" else vis.left_blade()
+				var tip := inv * seg[1]
+				if -tip.z > best:
+					best = -tip.z
+					best_f = f
+				if is_equal_approx(f, imp):
+					at = tip
+				f += 0.5
+			print("[measure] Duelist cut %d (%s, %s blade): contact F%.0f, tip %.2f m out, %.2f m forward, y %.2f; farthest forward F%.1f (%.2f m)" % [
+				i + 1, n, hand, imp, Vector2(at.x, at.z).length(), -at.z, at.y, best_f, best])
+	ap.speed_scale = 1.0
+	ap.stop()
+	ap.active = false
+	vis.tree.active = true
+	hero.switch_class(Hero.Role.LANCER)
 	vis.set_weapon(&"prop_sword")
 
 

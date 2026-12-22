@@ -41,7 +41,7 @@ static func groups() -> Array:
 			["Guardian  R", "Guardian's Roar: 6 m AoE + 6 s taunt (8 s CD, 4 s right after E or a full combo)"],
 			["Duelist", "Twin Blades"],
 			["Duelist  Space", "Dash: two charges, one back every %.2f s" % Hero.FLOW_DEFAULTS.sword_roll_cd],
-			["Duelist  Q / E / R", "Crystal Flurry (fast entry after Hit 4 or E; half CD after combo) / Passing Cut / Blade Spiral (MP)"]]
+			["Duelist  Q / E / R", "Crystal Flurry (fast right after Hit 3 or E, slow otherwise; half CD after combo) / Passing Cut / Blade Spiral (MP)"]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],

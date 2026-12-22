@@ -85,6 +85,7 @@ const FLOW_DEFAULTS := {
 	"roar_taunt": 6.0,
 	"fist_reach": 0.15,
 	"cross_combo_cd": 0.50,
+	"cross_slow": 0.60,
 	"block_turn": 720.0,
 	"fists_arc": 90.0,
 	"lancer_arc": 70.0,
@@ -303,7 +304,7 @@ func reset_weapon_awakening() -> void:
 func attack_damages() -> PackedFloat32Array:
 	var mult := effective_attack_mult()
 	if role == Role.SWORDSMAN:
-		return PackedFloat32Array([11*mult,11*mult,13*mult,23*mult])
+		return PackedFloat32Array([11*mult,11*mult,23*mult])
 	return PackedFloat32Array([_arr(&"damage", 0) * mult, _arr(&"damage", 1) * mult,
 			_arr(&"damage", 2) * mult])
 
@@ -1432,7 +1433,8 @@ func effective_defense() -> float:
 ## attack_sets "unarmed": right, left, rising right).
 func combo_entries() -> PackedStringArray:
 	if role == Role.LANCER: return PackedStringArray(["knight_jab1","knight_jab2","knight_jab3"])
-	if role == Role.SWORDSMAN: return PackedStringArray(["twin_cut1","twin_cut2","twin_cut3","twin_cut4"])
+	# right, left, then both blades (D135); the last clip keeps Astra's name for it
+	if role == Role.SWORDSMAN: return PackedStringArray(["twin_cut1","twin_cut2","twin_cut4"])
 	var sets: Dictionary = AssetConfig.get_value("hero", "attack_sets", {})
 	var u: Array = sets.get("unarmed", [])
 	if u.size() == 3 and flow.fist_hits < 2.5:
@@ -1448,13 +1450,13 @@ func _slash_clip(i: int) -> StringName:
 func _arr(name: StringName, i: int) -> float:
 	if role == Role.SWORDSMAN:
 		match name:
-			&"damage": return [11.0,11.0,13.0,23.0][i]
-			&"lunge_distance": return [0.16,0.13,0.18,0.32][i]
-			&"lunge_time": return 0.085
-			&"knockback": return 2.7 if i == 3 else 0.5
-			&"stagger": return 0.52 if i == 3 else 0.21
-			&"hitstop": return 0.06 if i == 3 else 0.029
-			&"shake": return 0.24 if i == 3 else 0.1
+			&"damage": return [11.0,11.0,23.0][i]
+			&"lunge_distance": return [0.16,0.13,0.32][i]
+			&"lunge_time": return 0.135 # the time the clips' stepping foot is off the floor
+			&"knockback": return 2.7 if i == 2 else 0.5
+			&"stagger": return 0.52 if i == 2 else 0.21
+			&"hitstop": return 0.06 if i == 2 else 0.029
+			&"shake": return 0.24 if i == 2 else 0.1
 	var a: PackedFloat32Array = Game.tuning.get(("sword_" if is_sword() else "combo_") + String(name))
 	return a[i]
 
@@ -1553,7 +1555,7 @@ func _sweep_blade(i: int, active: bool) -> void:
 		return
 	var blade := PackedVector3Array([shape[0], shape[1]])
 	if active and role == Role.SWORDSMAN:
-		_draw_twin_trails(i != 1, i in [1,3])
+		_draw_twin_trails(i != 1, i != 0) # right, left, both
 	elif active and is_sword() and _blade_trail and Game.tuning.blade_trail:
 		_blade_trail.color = KINTSUGI_GOLD if weapon_awakened else (Fx.COLOR_GOLD if role == Role.LANCER else (Fx.COLOR_FINISHER if i == 2 else Fx.COLOR_RED))
 		_blade_trail.add(blade[0], blade[1])
@@ -1637,7 +1639,7 @@ func _reward_combo() -> void:
 func _spawn_slash(i: int) -> void:
 	if role == Role.LANCER:
 		_pike_streak(forward())
-	var finisher := i == (3 if role == Role.SWORDSMAN else 2)
+	var finisher := i == combo_entries().size() - 1
 	Sfx.play(&"swing_heavy" if finisher and role != Role.FISTS else &"swing")
 
 
@@ -1948,7 +1950,8 @@ const FLURRY_RAPID_ARC := 96.0
 const FLURRY_FAN_REACH := 1.85
 const FLURRY_FAN_ARC := 120.0
 ## Whether the current combo chain already granted the Crystal Flurry cooldown reward,
-## how long Q fast-entry remains armed (s), and which source frame the current Q started on.
+## how long Q fast-entry remains armed (s), which source frame the current Q started on, and how fast
+## it plays: 1.0, or flow.cross_slow for a Crystal Flurry cast outside the fast-entry window (D135).
 var _combo_rewarded := false
 var _q_window := 0.0
 var _q_rate := 1.0
@@ -1971,8 +1974,7 @@ const RUSH_RAMP := 0.12
 const ICE := Color("74e9ff")
 const SILVER := Color("dcfcff")
 const CLASS_CLIPS := {
-	"twin_cut1":[9,16,18,19.2],"twin_cut2":[8,15,17,18],
-	"twin_cut3":[10,17,19,20.4],"twin_cut4":[13,24,26,27.6],
+	"twin_cut1":[14,24,27,29],"twin_cut2":[13,23,26,28],"twin_cut4":[20,34,38,41],
 	"knight_jab1":[12,20,24,26],"knight_jab2":[11,19,23,25],"knight_jab3":[18,33,35,38]
 }
 
@@ -2157,13 +2159,13 @@ func _start_skill(rush: bool) -> bool:
 		_cd_reward = false
 		_travel_left = 0.0
 		q_entry_frame = _take_q_entry()
-		_q_rate = 1.0
+		_q_rate = 1.0 if q_entry_frame > 0.0 else maxf(float(flow.cross_slow), 0.1)
 		_flurry_right_trail = false
 		_flurry_left_trail = false
 		var start_s := q_entry_frame / 60.0
 		var blend_s := Q_FAST_ENTRY_BLEND if q_entry_frame > 0.0 else 0.048
-		visual.play(&"twin_cross", 1.0, start_s + dt, blend_s)
-		_special.start_flurry(global_position, _cast_direction, q_entry_frame)
+		visual.play(&"twin_cross", _q_rate, start_s + dt * _q_rate, blend_s / _q_rate)
+		_special.start_flurry(global_position, _cast_direction, q_entry_frame, _q_rate)
 	return true
 
 
@@ -2232,7 +2234,7 @@ func _start_rush_impact(heavy: bool) -> void:
 
 
 func _cross_tick(_delta: float) -> Vector3:
-	var frame := q_entry_frame + state_time * 60.0 + 0.0001
+	var frame := q_entry_frame + state_time * 60.0 * _q_rate + 0.0001
 	var right_on := (frame >= 55.0 and frame <= 59.0) or _flurry_hand_ribbon(frame, true)
 	var left_on := (frame >= 55.0 and frame <= 59.0) or _flurry_hand_ribbon(frame, false)
 	if right_on and not _flurry_right_trail and _blade_trail:
