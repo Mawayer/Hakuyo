@@ -1215,3 +1215,6 @@ Lior asked: ChibiValley fast-forwarded to ff74c21 (PR 83). Old untracked folders
 
 ### [CLOSED] status | 2026-12-22 18:47 | master | task master | id 20261222-184716-master
 Starting task armor-decisions (docs/armor-decisions): record the armor and gear decisions Lior approved in chat on Dec 22 in docs/DECISIONS.md and the game bible, and relabel PR 83's work as Built. Documents only, no game code.
+
+### [CLOSED] status | 2026-12-22 18:48 | master | task master | id 20261222-184845-master
+Branch docs/armor-decisions is pushed (7df0d6b): D146 to D152 (armor, gear, cosmetics) in docs/DECISIONS.md and the game bible, plus Built labels for PR 83's work. D146 to D152 are taken: number on from D153. Documents only. No PR yet: waiting for Lior's OK to run the autotests and open it.
