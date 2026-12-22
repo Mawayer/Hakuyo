@@ -1,6 +1,6 @@
 # 5. Progression
 
-**Almost nothing here is built.** The arena has no levels, loot or coins. The one Built piece is the weapon awakening in the boss fight. Numbers are Decided first-model values unless marked.
+**Levels, EXP, coins and saving are Merging** (D169), and the weapon awakening in the boss fight is Built. The rest is not built. Numbers are Decided first-model values unless marked.
 
 ## Levels
 
@@ -31,6 +31,16 @@ Skills are shown in the skill window (`K`), which greys out what you haven't unl
 | Monster kills | 3,020 | 17% |
 | **All** | **17,765** | Levels need 15,260 |
 
+**Area 1 step by step, with every side request** (D168). The automatic tests walk this same path.
+
+| After | EXP gained | Total | Level |
+| --- | --- | --- | --- |
+| Quest 1, S1, S2, 40 kills | 720 | 720 | 1 |
+| Quest 2, S3, S4, 45 kills | 755 | 1,475 | 2 |
+| Quest 3, S5, S6, 54 kills, 1 elite | 804 | 2,279 | 3 |
+| Quest 4, S7, S8, 54 kills, 1 elite | 834 | 3,113 | 4 |
+| Tide Cave on Easy, Quest 5, 30 kills, 1 elite | 1,426 | **4,539** | **5** |
+
 The rest is margin for deaths and skipped content. The Area 1 quest plan trims a little from these totals; see [chapter 13](13-open-questions.md).
 
 | Monster tier | EXP | Coins (60% chance) |
@@ -38,8 +48,33 @@ The rest is margin for deaths and skipped content. The Area 1 quest plan trims a
 | A / B / C | 2 / 4 / 6 | 2 / 4 / 7 |
 
 - Full EXP up to 2 levels above a monster, half at 3 to 4 above, a tenth from 5 above.
-- Dying costs 5% of the bar: 40 at level 1, 66 at level 4, 151 at level 9.
+- An elite pays three times the EXP and always 4 coins (tier A). A Bound Shade pays nothing.
+- Dying costs 5% of the bar, a half rounded up: 40 at level 1, 66 at level 4, 151 at level 9. It never takes a level.
 - Skipping every side request still reaches level 9.
+
+### What works today
+
+**Merging** (D169).
+
+- **The arena has its own level and coins.** You level up there, but nothing you earn reaches the story (D81). Its stats stay at 100 HP and 30 MP at every level, so fights stay comparable.
+- **In the story** a level raises HP and MP, and fills the added part. *Pick.*
+- The weapon hit column is in the data, but combat doesn't use it yet: attacks still use the arena's damage.
+- Until drops are built (step 3), a kill puts its coins straight into your purse.
+- All numbers are in `data/*.json`: `levels`, `monsters`, `quests`, `dungeons`.
+
+### Saving
+
+**Merging** (D169). One slot, `save_slot_1.json`, with the story hero and, apart from it, the arena's level and coins.
+
+| | |
+| --- | --- |
+| Saves by itself | Level-up, quest, dungeon clear, death, closing the window |
+| By hand | **Save & Quit** on the pause card |
+| Safe writing | Into a second file first, checked, then swapped in. The save before it stays as a backup |
+| A damaged save | The backup loads and the game says so. The damaged file is kept beside it |
+| A save from a newer version | Left alone, and nothing is saved over it |
+
+Still to come with their own steps: saving at shrines, travel, chests and the shop, and where you stood.
 
 ## The weapon ladder
 

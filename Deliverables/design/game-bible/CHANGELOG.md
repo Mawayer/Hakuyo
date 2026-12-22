@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 22, 2026
 
+- World systems step 1, labelled Merging: levels, EXP, coins and saving (D169) and the F3 gear switch (D170): chapters 0, 2, 5, 8, 9, 12 and 13.
 - World systems plan approved by Lior (D156 to D168), with gathering and light crafting: chapters 2, 5, 8, 9, 12 and 13.
 - PRs 85 to 87 merged: the HUD, the skill window and Quickening are now Built.
 - Armor and gear decided by Lior (D146 to D152): six slots with gloves, shield defence 3 plus armor 1, rare boss armor, cosmetics, how armor is made, the F3 gear switch and leaf effects for rarities.

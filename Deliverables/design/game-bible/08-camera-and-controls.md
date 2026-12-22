@@ -48,7 +48,7 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Alt (hold) | Over the shoulder: free the cursor | Built |
 | Wheel scroll, `=` / `-` | Zoom | Built |
 | C or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built |
-| Esc | Pause | Built |
+| Esc | Pause. **Save & Quit** is a button on the pause card (Merging, D169) | Built |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |
@@ -73,7 +73,7 @@ Full remapping in a settings menu is Decided, not built.
 | N | Shiori |
 | F1 | Movement Lab: tune movement and combat live |
 | F2 | Show hitboxes |
-| F3 | Stats panel with live sliders, and where the combo prompts show |
+| F3 | Stats panel with live sliders, and where the combo prompts show. Also the arena level and a Tier 0 to 3 gear switch (Merging, D170) |
 | F4 | Low or Medium quality |
 | F6 | Reload tuning |
 | F7 | Passive monster |

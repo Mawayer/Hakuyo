@@ -86,6 +86,7 @@ The last column is what this bible uses.
 | Repeat clears | D123 pays only kill EXP and boss coins; Lior's Dec 22 chest rule adds the rare weapon roll. The quest plan also repeats the full boss drops on Hard | The chest rule |
 | Gathering | Older documents, and this bible until now, keep it out of Chapter 1 | In, small and without tools (D160) |
 | Crafting | Older text calls Kintsugi the only crafting | Six light recipes as well (D161) |
+| Area 1's EXP | The quest table said about 4,535; the approved plan and D168 say 4,539 | 4,539, checked by the tests |
 | Armor stats | An example row in the world systems plan gives Guardian gloves +1 defence; the armor plan gives them none | Neither. Armor stats are still a Proposal |
 | Gear slots | D5 has a ring and no gloves; D146 swaps them and renames the offhand | D146 |
 | Shield defence | D90 and the game give +4; D147 makes it +3, with +1 on the Tier 1 Armor | +4 today, D147 once armor is built |

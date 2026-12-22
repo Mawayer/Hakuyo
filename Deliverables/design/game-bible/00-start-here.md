@@ -16,7 +16,7 @@ This is the reference for the whole game. Read this page, then the chapter you n
 | Tone | Eerie and grieving, with dry humour. Never grim-dark |
 | Engine | Godot 4.8, GL Compatibility renderer, GDScript, mouse and keyboard only |
 | What you can play today | The combat arena: both classes, the melee cultist, melee stand-ins for the caster and summoner, the first boss and the healer |
-| What doesn't exist yet | The island, dungeon scenes, quests, levels, loot, shops, saves, music |
+| What doesn't exist yet | The island, dungeon scenes, quests, loot, shops, music. Levels, coins and saving are on their way in (D169) |
 
 ## The six pillars
 
@@ -36,7 +36,7 @@ Every feature carries one of these labels.
 | Label | Meaning |
 | --- | --- |
 | **Built** | In the game on `main`. You can play it, unless the text says only tests reach it |
-| **Merging** | Decided and coded, on a branch that isn't merged yet. Nothing carries it today |
+| **Merging** | Decided and coded, on a branch that isn't merged yet. Levels, coins and saving carry it today (D169, D170) |
 | **Decided** | Settled, not built. D14 to D80 are Claude's recommendations, which Lior may overrule |
 | **Proposal** | Suggested by an agent. Not approved |
 | **Open** | Needs a decision |

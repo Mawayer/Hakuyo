@@ -81,11 +81,11 @@ Each gives 1 or 2. What they make is in [chapter 5](05-progression.md).
 Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern is a free warp point, not an eighth shrine.
 
 - No enemies inside the safe radius: 12 m at the hub, 10 m in areas, 8 m in dungeons.
-- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165).
+- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165). The save slot itself, and saving at level-ups, quests, dungeon clears, deaths and on quitting, are **Merging** (D169); see [chapter 5](05-progression.md).
 - Kintsugi mending and Checkpoint Scrolls (15 coins, returns you to a shrine).
 - Restoring one is free.
 
-**Dying** costs 5% of the current level's EXP bar, never a level, and returns you to the last shrine with everything else.
+**Dying** costs 5% of the current level's EXP bar, never a level (**Merging**, D169), and returns you to the last shrine with everything else (Decided).
 
 ## Story quests, Area 1
 
@@ -125,7 +125,7 @@ Times are design estimates. Old Haru gives the first four; Shiori gives the fift
 | S7 | Spent Censer Shard | The summoner at 4B |
 | S8 | Braided Warden Cord | The elite at 4D only |
 
-**Area 1 totals:** about 4,535 EXP, about 710 coins, 142 to 150 minutes. That lands just inside level 5.
+**Area 1 totals:** 4,539 EXP (D168), about 710 coins, 142 to 150 minutes. That lands just inside level 5.
 
 Only two armour pieces are free in Area 1, the boots and the gloves, so the shop matters. The gloves were a ring until D146.
 
