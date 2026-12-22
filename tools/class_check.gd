@@ -761,6 +761,8 @@ func _rush_checks() -> void:
 
 ## The Duelist's pace as played: attack clicked all the time on one foe in reach, and Crystal Flurry on
 ## its own and right after the last cut. Game time (hit-stop left out), damage after the foe's 1 DEF.
+## Hit-stop is cleared every tick: it lasts real time, so on a fast headless machine it would eat the
+## loops' tick limits.
 func _pace_checks() -> void:
 	var tps := float(Engine.physics_ticks_per_second)
 	var prev_crit := h.crit_rate
@@ -778,6 +780,7 @@ func _pace_checks() -> void:
 		if k % 8 == 0: Input.action_press("attack")
 		if k % 8 == 4: Input.action_release("attack")
 		await get_tree().physics_frame
+		TimeManager.clear(&"hitstop")
 		clock += Engine.time_scale / tps
 		if h.state == Hero.State.ATTACK and (h.combo_index != was or h.state_time < was_t):
 			starts.append(clock)
@@ -789,6 +792,10 @@ func _pace_checks() -> void:
 			hp = foes[0].hp
 		if starts.size() == n + 1: break
 	Input.action_release("attack")
+	if starts.size() <= n or hits.size() < n:
+		_assert(false, "Duelist combo: saw %d cut starts and %d hits, wanted %d and %d" % [starts.size(), hits.size(), n + 1, n])
+		h.crit_rate = prev_crit
+		return
 	var cycle: float = starts[n] - starts[0]
 	var dealt := 0.0
 	for i in n: dealt += lost[i]
@@ -812,6 +819,7 @@ func _pace_checks() -> void:
 		clock = 0.0
 		for k in roundi(4.0 * tps):
 			await get_tree().physics_frame
+			TimeManager.clear(&"hitstop")
 			if k == 3: Input.action_release("crescent")
 			clock += Engine.time_scale / tps
 			if began < 0.0:
