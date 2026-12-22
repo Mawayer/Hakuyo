@@ -24,6 +24,7 @@ const GUARD := Color("849ca5")
 const GUARD_BROKEN := Color("d47739")
 const BOSS := Color("ac3540")
 const ENEMY := Color("cd5042")
+const QUICK := Color("7cc2ff")  ## Quickening, a step lighter than the hero's glow so text reads
 const HEAL := Color("6fc6aa")
 const TRAIL := Color("e5b681")  ## what a bar just lost
 
@@ -31,6 +32,7 @@ const FONT := preload("res://assets/ui/hud38/Bitter.ttf")
 const PORTRAIT := preload("res://assets/ui/hud38/portrait.png")
 const BELL := preload("res://assets/ui/hud38/bell.png")
 const GEM := preload("res://assets/ui/hud38/gem.png")
+const LOCK := preload("res://assets/ui/hud38/lock.png")
 ## Every skill icon (packs 37 and 38) on one sheet of 256 px cells, eight to a row, in this order;
 ## the same again in grey two rows down.
 const ICONS := preload("res://assets/ui/hud38/icons.png")

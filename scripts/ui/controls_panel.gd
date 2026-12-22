@@ -3,6 +3,7 @@ extends CanvasLayer
 ## closed; the key hints in the bottom corners only have the basics and point here.
 
 var _panel: PanelContainer
+var _live_keys := {}  ## Label -> the rebindable action it names
 
 
 func _ready() -> void:
@@ -14,6 +15,12 @@ func _ready() -> void:
 
 func toggle() -> void:
 	visible = not visible
+	var skills := get_tree().get_first_node_in_group("skill_window") as SkillWindow
+	if visible and skills:
+		skills.close()
+	if visible:
+		for l: Label in _live_keys:
+			l.text = HudKit.key_caption(Controls.key_label(_live_keys[l]))
 
 
 func _input(event: InputEvent) -> void:
@@ -23,7 +30,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## [title, [[keys, what], ...]]
+## [title, [[keys, what], ...]]; a StringName is an action, shown as the key it is on.
 static func groups() -> Array:
 	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Faces too: basic attacks go where you face"],
 			["Mouse", "Skills turn you to the cursor as you cast"], ["F10", "Aim: hybrid / WASD only / mouse"],
@@ -50,7 +57,7 @@ static func groups() -> Array:
 			["Duelist  Q", "Crystal Flurry: last hit always crits; fast right after Hit 3 or E (%.0f s CD, half after a combo)" % Hero.FLOW_DEFAULTS.cross_cd],
 			["Duelist  E", "Passing Cut"],
 			["Duelist  R", "Blade Spiral: 4 hits all round (MP)"]]
-	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
+	var game: Array = [[&"skill_window", "Skills: every skill of your class and its key"], ["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],
 			["B", "Boss 1: The Bell Warden (2,700 HP preset, close T first)"],
@@ -94,6 +101,8 @@ func _build() -> void:
 			var h := HBoxContainer.new()
 			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var k := _label(row[0], 16, HudKit.PAPER, true)
+			if row[0] is StringName:
+				_live_keys[k] = row[0]
 			k.custom_minimum_size = Vector2(140, 0)
 			k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			h.add_child(k)

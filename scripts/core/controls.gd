@@ -17,6 +17,7 @@ const KEYS := {
 	"skill_r": [KEY_R],  # Swordsman Spin Sweep (class arena only)
 	"class_skill": [KEY_SPACE],  # Duelist Leaping Slash, Guardian Shield Bash
 	"speed_burst": [KEY_SHIFT],  # Quickening (D122): its slot is on the skill bar, the skill isn't built
+	"skill_window": [KEY_K],
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 	"camera_toggle": [KEY_V],  # isometric / over the shoulder

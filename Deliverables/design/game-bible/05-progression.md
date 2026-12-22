@@ -6,7 +6,7 @@
 
 Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points and no rested EXP. Growth is automatic.
 
-Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. A later layer of small glyph-style tweaks per skill is planned. Both are Decided, not built; see [chapter 3](03-classes-and-skills.md).
+Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Merging (D154). A later layer of small glyph-style tweaks per skill is Decided, not built; see [chapter 3](03-classes-and-skills.md).
 
 | Level | EXP to next | HP | MP | Weapon hit |
 | --- | --- | --- | --- | --- |

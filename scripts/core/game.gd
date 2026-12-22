@@ -53,6 +53,11 @@ var arena_stats_open := false
 var story_gear := Equipment.new()
 ## The combat arena's own gear (D81): both equipped, and nothing done here reaches the story.
 var arena_gear := Equipment.new()
+## What the story has reached; nothing sets these until quests and levels exist.
+var quest2_done := false
+var campaign_level := 1
+## Skill id -> bool, over the rules below: the tests, and F3's preview of locked skills.
+var skill_unlock_overrides := {}
 var _mouse_blockers := {}
 
 var outline_material: ShaderMaterial
@@ -242,6 +247,25 @@ func reset_story_gear() -> void:
 	story_gear = Equipment.new()
 
 
+# ---------------------------------------------------------------- skills
+## The combat arena keeps every skill of the class open (D81); elsewhere SkillCatalog says when
+## each opens. Bare fists never have Quickening.
+func is_skill_unlocked(id: StringName, role: int) -> bool:
+	if not SkillCatalog.has(id):
+		return true
+	if id == &"quickening" and role == Hero.Role.FISTS:
+		return false
+	if skill_unlock_overrides.has(id):
+		return skill_unlock_overrides[id]
+	if get_tree().get_first_node_in_group("combat_arena"):
+		return true
+	var skill: Dictionary = SkillCatalog.SKILLS[id]
+	match skill.unlock:
+		&"quest": return quest2_done and int(skill.req) <= 2
+		&"level": return campaign_level >= int(skill.req)
+	return true
+
+
 # ---------------------------------------------------------------- input
 ## A UI panel under the mouse claims the mouse buttons, so clicking it doesn't attack.
 func register_mouse_blocker(id: StringName, blocked: bool) -> void:
@@ -357,6 +381,9 @@ func toggle_camera() -> void:
 func mouse_look_wanted() -> bool:
 	if not is_ots() or get_tree().paused or Input.is_action_pressed("free_cursor"):
 		return false
+	var skills := get_tree().get_first_node_in_group("skill_window")
+	if skills and skills.visible:
+		return false  # it covers the view: nothing to turn
 	if Input.is_action_pressed("camera_turn"):
 		return true
 	for group in [&"movement_lab", &"arena_stats_panel", &"monster_spawner"]:

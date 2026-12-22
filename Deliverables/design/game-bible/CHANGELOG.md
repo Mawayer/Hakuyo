@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 22, 2026
 
+- The skill window on `K` (D154), labelled Merging: chapters 3, 5, 8, 9, 12 and 13.
 - The HUD in Astra pack 38's look (D153), labelled Merging: chapter 9 has the new elements, colours and sizes. The skill bar and combo prompts (D141, D144) are merged, so they are now Built.
 - Chapter 12: added the re-bake, stale cache and bible update rules (also in `CLAUDE.md`).
 - Skill bar with pack 37 icons and combo prompts, labelled Merging (D141, D144). Progression plan and boss chest given their decision numbers (D142, D143).

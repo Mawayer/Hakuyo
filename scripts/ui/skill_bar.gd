@@ -5,15 +5,12 @@ extends Control
 ## seconds; one that can't be used says why; the next skill of a chain stands on gold. The belt
 ## redraws only when what a tile shows changes, and draws all its tiles together (HudKit.Words).
 
-## Astra pack 37, by the ids Hero.skill_cd_left takes.
-## [skill, input action] in bar order; an empty entry is a wider gap between groups.
-const WANDERER := [[&"fist_combo", &"attack"], [&"wanderer_roll", &"dash"]]
-const GUARDIAN := [[&"thrust", &"attack"], [&"guard", &"block"], [&"step_back", &"step_back"], [],
-		[&"shieldquake", &"crescent"], [&"breakthrough", &"counter"], [&"guardians_roar", &"skill_r"],
-		[&"shield_bash", &"class_skill"], [], [&"quickening", &"speed_burst"]]
-const DUELIST := [[&"blade_combo", &"attack"], [&"dash", &"roll"], [],
-		[&"crystal_flurry", &"crescent"], [&"passing_cut", &"counter"], [&"blade_spiral", &"skill_r"],
-		[&"leaping_slash", &"class_skill"], [], [&"quickening", &"speed_burst"]]
+## SkillCatalog ids in bar order; an empty one is a wider gap between groups.
+const WANDERER: Array[StringName] = [&"fist_combo", &"wanderer_roll"]
+const GUARDIAN: Array[StringName] = [&"thrust", &"guard", &"step_back", &"", &"shieldquake", &"breakthrough",
+		&"guardians_roar", &"shield_bash", &"", &"quickening"]
+const DUELIST: Array[StringName] = [&"blade_combo", &"dash", &"", &"crystal_flurry", &"passing_cut", &"blade_spiral",
+		&"leaping_slash", &"", &"quickening"]
 
 const TILE := 80.0
 const GAP := 14.0
@@ -56,19 +53,19 @@ func _rebuild(role: int) -> void:
 		remove_child(s)
 		s.queue_free()
 	slots.clear()
-	var layout: Array = [[], WANDERER, GUARDIAN, DUELIST][role]
+	var layout: Array[StringName] = [WANDERER, WANDERER, GUARDIAN, DUELIST][role]
 	var width := -GAP
-	for entry: Array in layout:
-		width += GROUP_GAP - GAP if entry.is_empty() else TILE + GAP
+	for id in layout:
+		width += GROUP_GAP - GAP if id == &"" else TILE + GAP
 	var x := roundf(960.0 - width * 0.5)
 	_belt = Rect2(x - PAD, BELT.x, width + PAD * 2.0, BELT.y)
-	for entry: Array in layout:
-		if entry.is_empty():
+	for id in layout:
+		if id == &"":
 			x += GROUP_GAP - GAP
 			continue
 		var s := Slot.new()
-		s.id = entry[0]
-		s.action = entry[1]
+		s.id = id
+		s.action = SkillCatalog.action(id)
 		s.position = Vector2(x, TOP)
 		s.size = Vector2(TILE, TILE)
 		add_child(s)
@@ -88,6 +85,9 @@ func _draw() -> void:
 		s.paint_edge(self)
 	for s in slots:
 		s.paint_icon(self)
+	for s in slots:
+		if s.locked:
+			HudKit.picture(self, HudKit.LOCK, s.position + Vector2(s.size.x * 0.5, s.size.y * 0.44), 44.0)
 	for s in slots:
 		s.paint_state(self, words)
 	words.draw(self)
@@ -132,6 +132,7 @@ class Slot extends Control:
 	## What is drawn now; the tests read these.
 	var cd_left := 0.0
 	var usable := true
+	var locked := false  ## not learned yet: a padlock; the skill window (K) says what opens it
 	var built := true  ## Quickening has its icon but no skill yet
 	var ready_now := false  ## the next skill of an open chain, ready to press
 	var charges := -1  ## the Duelist's rolls, else -1
@@ -152,6 +153,7 @@ class Slot extends Control:
 	## True when it has to be drawn again.
 	func refresh(hero: Hero, chained: bool, dt: float) -> bool:
 		built = id != &"quickening"
+		locked = not Game.is_skill_unlocked(id, hero.role)
 		var left := hero.skill_cd_left(id)
 		# the sweep is measured against what the cooldown was when it started
 		if left > cd_left + 0.001 or _cd_total <= 0.0:
@@ -165,16 +167,18 @@ class Slot extends Control:
 		charges = hero.rolls if id == &"dash" else -1
 		_max_charges = hero.max_rolls()
 		_recharge = 1.0 - hero.roll_wait() / hero.roll_period() if charges >= 0 and charges < _max_charges else 0.0
-		pressed = built and Input.is_action_pressed(action)
+		pressed = built and not locked and Input.is_action_pressed(action)
 		key_text = Controls.key_label(action)
 		_clock = fmod(_clock + dt, 1.0) if ready_now else 0.0
-		var state := [roundi(_frac * 90.0), ceili(cd_left * 10.0), usable, note, charges, _max_charges, roundi(_recharge * 40.0),
+		var state := [roundi(_frac * 90.0), ceili(cd_left * 10.0), usable, locked, note, charges, _max_charges, roundi(_recharge * 40.0),
 				key_text, pressed, roundi(_flash * 12.0), roundi(_pulse() * 12.0) if ready_now else -1]
 		var changed := state != _drawn
 		_drawn = state
 		return changed
 
 	func _why(hero: Hero) -> String:
+		if locked:
+			return ""
 		if not built:
 			return "Soon"
 		if usable:
@@ -216,5 +220,5 @@ class Slot extends Control:
 				var pip := Rect2(position.x + 5.0 + i * (w + 7.0), position.y - 13.0, w, 7.0)
 				on.draw_rect(pip.grow(2.0), HudKit.DARK)
 				HudKit.bar(on, pip, full, HudKit.AQUA, 0.0, false)
-		HudKit.keycap(on, position + Vector2(size.x * 0.5, size.y + 4.0), key_text, HudKit.PAPER if built else HudKit.DIM, 18,
+		HudKit.keycap(on, position + Vector2(size.x * 0.5, size.y + 4.0), key_text, HudKit.PAPER if built and not locked else HudKit.DIM, 18,
 				size.x, words)

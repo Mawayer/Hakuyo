@@ -27,7 +27,7 @@ The key plan is D140. **Built**, except where marked.
 | E | – | Breakthrough | Passing Cut |
 | R | – | Guardian's Roar | Blade Spiral |
 | Shift | – | Quickening (Decided, not built) | Quickening (Decided, not built) |
-| K | – | Skill window (Decided, not built) | Skill window (Decided, not built) |
+| K | Skill window | Skill window | Skill window |
 
 The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash.
 
@@ -105,11 +105,11 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 
 ## Learning skills: the skill window
 
-**Decided, not built** (Lior, Dec 22). `K` opens a window with every skill of your class. Skills you haven't earned are greyed out and say what unlocks them: a level or a quest. They light up as you progress. It is a list, not a tree. Its look is in [chapter 9](09-art-and-design-system.md).
+**Merging** (D154). `K` opens a window with every skill of your class: its key, cooldown, cost and one plain sentence. Skills you haven't earned are greyed out under a padlock, say what unlocks them (a level or a quest), and can't be cast. It is a list, not a tree. The arena has everything unlocked (D81), except Quickening on bare fists. Its look is in [chapter 9](09-art-and-design-system.md).
 
 **Later:** a light glyph-style layer of small tweaks per skill, such as a shorter cooldown or an extra hit.
 
-Which skill unlocks when is **Open**. Today's rule gives the whole kit at Quest 2; see [chapter 13](13-open-questions.md).
+Which skill unlocks when is **Open**. Today's rule gives the whole kit at Quest 2, and changing it is one table (`scripts/core/skill_catalog.gd`); see [chapter 13](13-open-questions.md).
 
 ## Shared rules
 

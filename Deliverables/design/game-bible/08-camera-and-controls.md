@@ -51,14 +51,14 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Esc | Pause | Built |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
-| **K** | **Skill window** | Decided, not built |
+| **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Merging (D154) |
 | Shift | Quickening (its slot is on the skill bar) | Decided, not built |
 | M | Island map | Decided, not built |
 | F | Interact, pick up | Decided, not built |
 | G | Drink a potion | Decided, not built |
 | I | Equipment | Decided, not built |
 
-`K` isn't used by anything today. `G` is, by the arena's spawner, but only while that panel is open.
+`G` is used by the arena's spawner, but only while that panel is open.
 
 Full remapping in a settings menu is Decided, not built.
 

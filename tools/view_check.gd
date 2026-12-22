@@ -66,6 +66,7 @@ func _run() -> void:
 	await _ots_tests(hero, rig, cam)
 	await _prompt_tests(hero, rig)
 	await _hud_tests(hero, rig, cam)
+	await _skill_window_tests(rig)
 	_finish()
 
 
@@ -119,6 +120,30 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 			if a < b:
 				_check(not (pieces[a] as Rect2).intersects(pieces[b]), "%s and %s stay apart" % [a, b])
 	hero.switch_class(Hero.Role.FISTS)
+
+
+## The skill window (D154) frees the cursor in both cameras, hides the crosshair, and gives the
+## view back when it closes.
+func _skill_window_tests(rig: Node) -> void:
+	var win := get_tree().get_first_node_in_group("skill_window") as SkillWindow
+	var hud := get_tree().get_first_node_in_group("hud")
+	var was: int = rig.mode
+	for mode: int in [0, 1]:
+		rig.set_mode(mode, false)
+		await _seconds(0.1)
+		var looked := Game.mouse_look_wanted()
+		win.open()
+		await _seconds(0.3)
+		var where := "over the shoulder" if mode == 1 else "isometric"
+		_check(win.visible and win._scrim.modulate.a > 0.99, "%s: the skill window opens" % where)
+		_check(not Game.mouse_look_wanted() and not hud._reticle.visible, "%s: the cursor is free and the crosshair gone" % where)
+		Input.action_press("camera_turn")
+		_check(not Game.mouse_look_wanted(), "%s: holding the turn key doesn't take it" % where)
+		Input.action_release("camera_turn")
+		win.close()
+		await _seconds(0.1)
+		_check(Game.mouse_look_wanted() == looked and hud._reticle.visible == (mode == 1), "%s: and back" % where)
+	rig.set_mode(was, false)
 
 
 ## Where the combo prompt lands (D141): inside its safe rect by the hero in the isometric view,

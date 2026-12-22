@@ -120,6 +120,7 @@ Not on screen because the game doesn't have them yet: level, EXP and the minimap
 | --- | --- |
 | Grey, sweep and seconds | Cooling down; it flashes when it comes back |
 | Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken*, *Soon* (Quickening, until it exists) |
+| Grey with a padlock | Not learned yet |
 | Gold edge | The next skill of an open chain |
 | Two small bars above | The Duelist's roll charges |
 
@@ -154,19 +155,19 @@ Leaping Slash → E is left out for now.
 
 ### Skill window (K)
 
-**Decided, not built** (Lior, Dec 22). TERA-style.
+**Merging** (D154), in pack 38's look and its mockup. TERA-style: a plain list, no tree.
 
 | Part | Rule |
 | --- | --- |
-| Opens with | `K` |
-| Shows | Every skill of your class, always, so you see what's coming |
-| Unlocked skill | Full-colour icon |
-| Locked skill | Greyed out, with what unlocks it: a level or a quest |
-| When you earn it | It lights up |
-| Layout | A plain list or grid. **No complex tree** |
-| Later | A light glyph-style layer: small tweaks per skill, such as a shorter cooldown or an extra hit |
+| Opens and closes with | `K`; Esc or its button closes it, without pausing |
+| Behind it | The game runs on. The hero can walk and evade; clicks and skill keys wait |
+| Panel | 1130 px wide on a `#0C0D1AC9` scrim, one 91 px row per skill |
+| Each row | 70 px icon, name, one sentence, cooldown or cost, and the key it is on now |
+| Locked skill | Grey icon under a bronze padlock, *Locked* and what unlocks it in gold. Its skill-bar tile has the padlock too |
+| Quickening | The last row, its name in `#7CC2FF` |
+| Free space | 120 px between text and numbers, for the later glyph-style tweaks |
 
-**Proposal** for the details: reuse the skill-bar icons; let each entry show its key, cooldown, cost and one plain sentence; leave room beside each skill for the later tweaks.
+To see the locked look in the arena: **F3 → Skill locks: Preview**.
 
 ### Other screens, all Decided and not built
 
