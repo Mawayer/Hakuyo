@@ -22,6 +22,7 @@ var anim_player: AnimationPlayer
 var tree: AnimationTree
 var is_placeholder := true
 var _geoms: Array[GeometryInstance3D] = []
+var quickening_glow := 0.0
 var _clips := {}  # logical name -> {clip, loop, start, end, impact, loco, ...}
 var _current := &""
 var _loco: AnimationNodeBlendSpace1D
@@ -94,6 +95,10 @@ func fit_twins(enabled: bool) -> void:
 		twin_holder.position.x = 0.0342 / absf(skeleton.global_basis.get_scale().x)
 		twin_prop = prop.duplicate()
 		twin_holder.add_child(twin_prop)
+		# the copy flashes, fades and glows with the rest of him, on his back too
+		for n in _all_children(twin_prop):
+			if n is GeometryInstance3D:
+				_geoms.append(n)
 		# Both slots follow the animated spine. Stagger their depth at the crossing.
 		var mount := sheath.get_parent() as Node3D
 		var scale_inv := 1.0 / maxf(absf(mount.global_basis.get_scale().x),0.00001)
@@ -266,6 +271,15 @@ func _sync_tree_active() -> void:
 func set_flash(v: float) -> void:
 	for g in _geoms:
 		g.set_instance_shader_parameter("flash", v)
+
+
+## The blue light of Quickening on the body and what it holds (0 none, 1 full).
+func set_quickening_glow(v: float) -> void:
+	if v == quickening_glow:
+		return
+	quickening_glow = v
+	for g in _geoms:
+		g.set_instance_shader_parameter("quickening_glow", v)
 
 
 ## Dithers the model away (0 solid): the OTS camera does it when pushed into the hero.

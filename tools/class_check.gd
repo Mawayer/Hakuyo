@@ -183,6 +183,7 @@ func _run() -> void:
 	_panel_checks()
 	await _binding_checks()
 	await _skill_window_tests()
+	await _quickening_checks()
 	await _hitstop_checks()
 	await _empty_arc_checks()
 	await _late_frame_checks()
@@ -715,6 +716,206 @@ func _skill_window_tests() -> void:
 	await get_tree().process_frame
 	_assert(not win.visible and not Game.is_mouse_locked(), "it closes when he dies")
 	h.state = state
+
+
+## Seconds from the key to the end of a cast, the seconds at which it hit, and the damage of each.
+func _timed_cast(role: int, id: StringName, quick: bool, primed: bool) -> Dictionary:
+	await _place(true, role == 2, [Vector3(0, 0, -0.9)])
+	h.crit_rate = 0.0
+	h.reserve.mp = Hero.MP_MAX
+	h.reset_quickening()
+	for cd in ["counter_cd", "rush_cd", "r_cd", "leap_cd", "bash_cd", "crescent_cd"]: h.set(cd, 0.0)
+	if quick: h.try_quickening()
+	if primed: h._arm_q_fast_entry()
+	if id == &"shield_bash": h._bash_window = 3.0
+	var foe := foes[0] as Monster
+	foe.max_hp = 9999.0
+	foe.hp = 9999.0
+	var out := {"time": 0.0, "hits": [], "damage": []}
+	var combo := id in [&"thrust", &"blade_combo"]
+	h._buffer = SkillCatalog.action(id)
+	h._buffer_age = 0.0
+	var left := foe.hp
+	var started := false
+	# hit-stop is real time and never sped up, so count game time; a fast headless run can spend
+	# hundreds of ticks inside one, hence the long limit
+	for i in 6000:
+		await get_tree().physics_frame
+		if h.state != Hero.State.MOVE: started = true
+		if started: out.time += get_physics_process_delta_time()
+		if foe.hp < left - 0.01:
+			out.hits.append(out.time)
+			out.damage.append(snappedf(left - foe.hp, 0.1))
+			left = foe.hp
+		if combo and h.state == Hero.State.ATTACK and h.combo_index < 2:
+			h._buffer = &"attack"
+			h._buffer_age = 0.0
+		if started and h.state == Hero.State.MOVE: break
+	h._consume()
+	return out
+
+
+## D155: 1.3x for combos, lunges and skills, the same hits and damage; nothing else changes.
+func _quickening_checks() -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	var tick := get_physics_process_delta_time()
+	await _place(false, false, [])
+	await _press(KEY_SHIFT)
+	_assert(not h.quickening_active() and h.quickening_cd == 0.0, "bare fists have no Quickening")
+	var prev_crit := h.crit_rate
+	var prev_max := (foes[0] as Monster).max_hp
+	for row: Array in [[2, &"thrust", 3], [2, &"shieldquake", 1], [2, &"breakthrough", 3], [2, &"guardians_roar", 1], [2, &"shield_bash", 2],
+			[3, &"blade_combo", 3], [3, &"crystal_flurry", 11], [3, &"passing_cut", 2], [3, &"blade_spiral", 4], [3, &"leaping_slash", 2]]:
+		var primes := [false, true] if row[1] in [&"shieldquake", &"crystal_flurry"] else [false]
+		for primed: bool in primes:
+			var slow := await _timed_cast(row[0], row[1], false, primed)
+			var fast := await _timed_cast(row[0], row[1], true, primed)
+			var ratio: float = slow.time / maxf(fast.time, 0.001)
+			var name := "%s%s" % [row[1], " (fast entry)" if primed else ""]
+			# each step of a move rounds up to a tick, so allow one per swing
+			var slack: float = 1.3 * tick * (3.0 if row[2] == 3 and row[1] in [&"thrust", &"blade_combo"] else 1.5) / maxf(fast.time, 0.001)
+			_assert(absf(ratio - 1.3) <= slack + 0.02, "%s: %.3f s -> %.3f s (%.2fx)" % [name, slow.time, fast.time, ratio])
+			var late := 0.0  # each blow lands 1.3x sooner too, give or take the same ticks
+			for i in mini(slow.hits.size(), fast.hits.size()): late = maxf(late, absf(slow.hits[i] - 1.3 * fast.hits[i]))
+			_assert(late <= 1.3 * tick * (3.0 if row[2] == 3 and row[1] in [&"thrust", &"blade_combo"] else 1.5) + 0.02 * fast.time, "%s: every blow keeps its place in the move (off by %.3f s)" % [name, late])
+			_assert(slow.hits.size() == row[2] and fast.damage == slow.damage, "%s: the same %d hits and damage (%s / %s)" % [name, row[2], slow.damage, fast.damage])
+	h.crit_rate = prev_crit
+	foes[0].max_hp = prev_max
+	# with nobody in the way: the same ground covered, sooner
+	for role: int in [2, 3]:
+		var runs := []
+		for quick: bool in [false, true]:
+			await _place(true, role == 2, [])
+			h.reset_quickening()
+			h.rush_cd = 0.0
+			if quick: h.try_quickening()
+			var from := h.global_position
+			h._buffer = SkillCatalog.action(&"breakthrough" if role == 2 else &"passing_cut")
+			h._buffer_age = 0.0
+			var n := 0
+			for i in 200:
+				await get_tree().physics_frame
+				if h.state != Hero.State.MOVE: n += 1
+				elif n > 0: break
+			runs.append([h.global_position.distance_to(from), n * tick])
+		_assert(absf(runs[0][0] - runs[1][0]) < 0.12 and runs[0][0] > 1.0, "class %d: E covers the same ground (%.2f / %.2f m)" % [role, runs[0][0], runs[1][0]])
+		_assert(absf(runs[0][1] / runs[1][1] - 1.3) < 0.06, "class %d: E at full range: %.3f s -> %.3f s" % [role, runs[0][1], runs[1][1]])
+	# pressed mid-swing: that swing goes on as it was, the next one is faster
+	await _place(true, false, [])
+	h.reset_quickening()
+	h._buffer = &"attack"
+	h._buffer_age = 0.0
+	await _ticks(4)
+	var before := h.attack_times(0)
+	var at := h.state_time
+	await _press(KEY_SHIFT)
+	_assert(h.quickening_active() and h.state == Hero.State.ATTACK and h.state_time > at and h.attack_times(0) == before, "Shift in a swing interrupts nothing and leaves it at its pace")
+	_assert(is_equal_approx(h.quickening_cd - h.quickening_left, 30.0) and h.quickening_left > 29.0, "30 s of it, 60 s to the next, both from the key")
+	await _place_quick(3)
+	_assert(is_equal_approx(before[3] / h.attack_times(0)[3], 1.3), "the next one is 1.3x")
+	await _ticks(2)
+	_assert(not h.try_quickening() and h.quickening_left < 30.0, "it can't be pressed again on cooldown")
+	# what stays at 1.0x: every clock and the walk, over the same 30 ticks
+	var went := []
+	for quick: bool in [false, true]:
+		await _place(true, true, [])
+		h.reset_quickening()
+		if quick: h.try_quickening()
+		for cd in ["counter_cd", "rush_cd", "r_cd", "bash_cd", "crescent_cd", "leap_cd", "_bash_window"]: h.set(cd, 3.0)
+		h.guard_meter = 40.0
+		h._guard_rest = 99.0
+		h.reserve.mp = 5.0
+		h.rolls = 0
+		h._roll_t = 0.0
+		var from := h.global_position
+		Input.action_press("move_up")
+		await _ticks(30)
+		Input.action_release("move_up")
+		went.append([h.counter_cd, h.rush_cd, h.r_cd, h.bash_cd, h.crescent_cd, h.leap_cd, h._bash_window, h.guard_meter, h.reserve.mp, h.roll_wait(),
+				h.global_position.distance_to(from)].map(func(v: float) -> float: return snappedf(v, 0.001)))
+	_assert(went[0] == went[1] and went[0][0] < 2.9 and went[0][7] > 40.0 and went[0][10] > 0.3,
+			"cooldowns, Shield Bash's window, guard, MP and the walk run at 1.0x (%s / %s)" % went)
+	for role: int in [2, 3]:
+		var times := []
+		for quick: bool in [false, true]:
+			await _place(true, role == 2, [])
+			h.reset_quickening()
+			if quick: h.try_quickening()
+			h._buffer = &"dash"
+			h._buffer_age = 0.0
+			await _ticks(2)
+			var n := 0
+			while h.state == Hero.State.DASH and n < 200:
+				n += 1
+				await get_tree().physics_frame
+			h._arm_q_fast_entry()
+			var w := 0
+			while h.combo_q_ready() and w < 200:
+				w += 1
+				await get_tree().physics_frame
+			times.append([n, w])
+		_assert(times[0] == times[1] and times[0][0] > 5, "class %d: the evade and the 0.8 s window last as long (%s ticks)" % [role, times])
+	# its end, and what resets it
+	h.try_quickening()
+	h.quickening_left = tick * 1.5
+	h.quickening_cd = 30.0
+	await _ticks(4)
+	_assert(not h.quickening_active() and h.quickening_cd > 29.0 and h.quickening_factor() == 1.0, "it runs out with half its cooldown left")
+	for way: Array in [["a dungeon", func() -> void: Game.on_dungeon_entered(h)], ["a shrine", func() -> void: Game.on_shrine_respawn(h)],
+			["a class change", func() -> void: h.switch_class(2)]]:
+		h.reset_quickening()
+		h.try_quickening()
+		(way[1] as Callable).call()
+		_assert(not h.quickening_active() and h.can_use_quickening(), "%s ends it and makes it ready" % way[0])
+	Game.skill_unlock_overrides[&"quickening"] = false
+	await _press(KEY_SHIFT)
+	_assert(not h.quickening_active(), "locked: Shift does nothing")
+	Game.skill_unlock_overrides.clear()
+	# the HUD
+	await _place_quick(2)
+	hud._process(0.016)
+	var tile: SkillBar.Slot = hud._skill_bar.slot(&"quickening")
+	_assert(hud._quick_pill.visible and hud._quick_pill.line == "30s" and tile.active > 0.95 and tile.cd_left > 59.0 and tile.note == "", "the pill counts it down, its tile the cooldown")
+	_assert(hud._shiori_frame.position.y > hud._quick_pill.get_global_rect().end.y, "Shiori's strap moves under it")
+	for i in 30: await get_tree().process_frame
+	_assert(_least_glow() > 0.5, "the Guardian glows, pike and shield too (%.2f)" % _least_glow())
+	h.state = Hero.State.GUARD_BREAK
+	_assert(not h.skill_usable(&"quickening"), "a broken guard greys its tile")
+	h.state = Hero.State.MOVE
+	await _place_quick(3)
+	for drawn: bool in [true, false]:
+		h.visual.set_weapon_drawn(drawn)
+		h._update_quick_glow(0.3)
+		_assert(_least_glow() > 0.5, "the Duelist glows with both swords %s (%.2f)" % ["in hand" if drawn else "on his back", _least_glow()])
+	h.reset_quickening()
+	hud._process(0.016)
+	h._update_quick_glow(1.0)
+	tile = hud._skill_bar.slot(&"quickening")  # the Duelist's own
+	_assert(not hud._quick_pill.visible and _most_glow() == 0.0 and tile.id == &"quickening", "and both go with it")
+
+
+## The glow each visible mesh of the hero really has.
+func _glows() -> Array:
+	return h.visual.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		return m.is_visible_in_tree() and m.mesh != null and m.get_surface_override_material(0) is ShaderMaterial).map(func(m: MeshInstance3D) -> float:
+		var v: Variant = m.get_instance_shader_parameter("quickening_glow")
+		return 0.0 if v == null else float(v))
+
+
+func _least_glow() -> float:
+	var all := _glows()
+	return 0.0 if all.is_empty() else float(all.min())
+
+
+func _most_glow() -> float:
+	var all := _glows()
+	return 1.0 if all.is_empty() else float(all.max())
+
+
+func _place_quick(role: int) -> void:
+	await _place(true, role == 2, [])
+	h.reset_quickening()
+	h.try_quickening()
 
 
 func _window_row(win: SkillWindow, id: StringName) -> Dictionary:

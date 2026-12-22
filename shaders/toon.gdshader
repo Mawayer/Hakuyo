@@ -27,6 +27,7 @@ uniform float noise_scale = 16.0;
 instance uniform float flash : instance_index(0) = 0.0;
 instance uniform float screen_door : instance_index(2) = 0.0;
 instance uniform float dissolve : instance_index(1) = 0.0;
+instance uniform float quickening_glow : instance_index(3) = 0.0; // Quickening: #3B8BFF from the edges in
 
 varying vec3 world_normal;
 
@@ -67,6 +68,11 @@ void fragment() {
 	float side = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float rim = pow(side, rim_power) * rim_strength;
 	col += rim_color.rgb * rim * (0.35 + 0.65 * lit);
+	if (quickening_glow > 0.0) {
+		// before the flash, so a hit still reads white on top
+		float q_rim = pow(side, 1.7) * 1.1 + 0.13;
+		col = mix(col, col * vec3(0.84, 0.95, 1.15) + vec3(0.231, 0.545, 1.0) * q_rim, clamp(quickening_glow, 0.0, 1.0));
+	}
 	if (flash > 0.0) {
 		// lit up, not painted over: white from the edges in, so the face and the pose still read
 		// (light clothes stay under white, or they would lose their folds)

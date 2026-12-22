@@ -63,7 +63,7 @@ The display names (Wanderer, Guardian, Duelist and their skills) differ from the
 
 ## Skill bar and combo prompts
 
-Every class has a **skill bar** at the bottom of the screen (D144, D153): each skill's icon with its key, and a grey icon under a sweep with the seconds while it cools down. A tile that can't be used says why (*Block*, *Low MP*, *Broken*); the chain's next skill has a gold edge. Quickening's slot says *Soon* (the skill is not built).
+Every class has a **skill bar** at the bottom of the screen (D144, D153): each skill's icon with its key, and a grey icon under a sweep with the seconds while it cools down. A tile that can't be used says why (*Block*, *Low MP*, *Broken*); the chain's next skill has a gold edge. A locked skill has a padlock. While Quickening runs its tile has a blue edge and a bar with what is left; a pill under the hero's panel counts the seconds.
 
 **Combo prompts** (D141): when a chain opens, the next skill's icon pops up with its key and a draining bar; greyed with the time left if it is still cooling down. The chains: last combo hit or `E` → `Q`; a blocked hit → Shield Bash; Shield Bash → `Q`; and `R` beside `Q` while `Q` cools and `R` is ready. **F3 → "Combo prompts"** puts it beside the hero (default), over the skill bar, or off; the choice is remembered.
 
@@ -81,7 +81,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F10 | Cycles the aim: hybrid (default), WASD only, full mouse aim (`--mouse-aim` starts there) |
 | F3, "Voices" box | Hero and monster cries (hurt, death, wind-up growl). On at every start (D139) |
 | F3, "Combo prompts" button | Where the combo prompt shows: beside the hero / over the skill bar / off (D141) |
-| Shift | Quickening: on the skill bar, not built yet (D122) |
+| Shift | Quickening (Guardian, Duelist; D155): attacks and skills 30% faster for 30 s, 60 s cooldown |
 | Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
 | Right mouse | **Duelist:** the Roll (two charges, 4.5 s CD). **Guardian (hold):** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side) and stops **every** boss attack including the red Bell Slam (D113): a blocked hit costs no HP, its damage comes off the **guard meter** (the grey bar under MP, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
 | V | Camera: isometric (default) / over the shoulder, TERA-style (`--tera-cam` starts there; the last one used is remembered). Over the shoulder the mouse turns the view, WASD is relative to it, attacks, guard and skills go to the crosshair, and the wheel changes the distance. Running, the hero faces the run; standing or acting, the camera's way |

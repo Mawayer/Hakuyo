@@ -44,8 +44,8 @@ const SKILLS := {
 	&"leaping_slash": {"role": 3, "name": "Leaping Slash", "action": &"class_skill", "hint": "Cut all round in the air, then strike on landing.",
 			"cd": "leap_cd", "unlock": &"quest", "req": 2},
 
-	&"quickening": {"role": EVERY_CLASS, "name": "Quickening", "action": &"speed_burst", "hint": "+30% attack speed for 30 s.",
-			"unlock": &"quest", "req": 2},
+	&"quickening": {"role": EVERY_CLASS, "name": "Quickening", "action": &"speed_burst", "hint": "Attacks and skills go 30% faster.",
+			"cd": "quickening_cd", "lasts": "quickening_time", "unlock": &"quest", "req": 2},
 }
 
 
@@ -102,6 +102,8 @@ static func format_meta(id: StringName, flow: Dictionary) -> Array[String]:
 		note = "%s after a combo" % seconds(float(flow[s.combo_cd]))
 	if s.has("combo_share"):
 		note = "Fast, %s after a combo" % seconds(float(flow[s.cd]) * float(flow[s.combo_share]))
+	if s.has("lasts"):
+		note = "Lasts %s" % seconds(float(flow[s.lasts]))
 	if s.has("charges"):
 		note = "%d charges" % roundi(float(flow[s.charges]))
 	return [main, note]

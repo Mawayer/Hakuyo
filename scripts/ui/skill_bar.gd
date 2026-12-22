@@ -133,8 +133,8 @@ class Slot extends Control:
 	var cd_left := 0.0
 	var usable := true
 	var locked := false  ## not learned yet: a padlock; the skill window (K) says what opens it
-	var built := true  ## Quickening has its icon but no skill yet
 	var ready_now := false  ## the next skill of an open chain, ready to press
+	var active := 0.0  ## Quickening: the share of its time still running
 	var charges := -1  ## the Duelist's rolls, else -1
 	var key_text := ""
 	var note := ""  ## why it can't be used
@@ -152,26 +152,26 @@ class Slot extends Control:
 
 	## True when it has to be drawn again.
 	func refresh(hero: Hero, chained: bool, dt: float) -> bool:
-		built = id != &"quickening"
 		locked = not Game.is_skill_unlocked(id, hero.role)
 		var left := hero.skill_cd_left(id)
+		active = hero.quickening_frac() if id == &"quickening" else 0.0
 		# the sweep is measured against what the cooldown was when it started
 		if left > cd_left + 0.001 or _cd_total <= 0.0:
 			_cd_total = left
 		_flash = 1.0 if cd_left > 0.0 and left <= 0.0 else maxf(_flash - dt / FLASH_TIME, 0.0)
 		cd_left = left
 		_frac = clampf(left / _cd_total, 0.0, 1.0) if _cd_total > 0.0 else 0.0
-		usable = built and hero.skill_usable(id)
+		usable = hero.skill_usable(id)
 		note = _why(hero)
 		ready_now = chained and usable and cd_left <= 0.0
 		charges = hero.rolls if id == &"dash" else -1
 		_max_charges = hero.max_rolls()
 		_recharge = 1.0 - hero.roll_wait() / hero.roll_period() if charges >= 0 and charges < _max_charges else 0.0
-		pressed = built and not locked and Input.is_action_pressed(action)
+		pressed = not locked and Input.is_action_pressed(action)
 		key_text = Controls.key_label(action)
 		_clock = fmod(_clock + dt, 1.0) if ready_now else 0.0
 		var state := [roundi(_frac * 90.0), ceili(cd_left * 10.0), usable, locked, note, charges, _max_charges, roundi(_recharge * 40.0),
-				key_text, pressed, roundi(_flash * 12.0), roundi(_pulse() * 12.0) if ready_now else -1]
+				key_text, pressed, roundi(_flash * 12.0), roundi(active * 76.0), roundi(_pulse() * 12.0) if ready_now else -1]
 		var changed := state != _drawn
 		_drawn = state
 		return changed
@@ -179,14 +179,13 @@ class Slot extends Control:
 	func _why(hero: Hero) -> String:
 		if locked:
 			return ""
-		if not built:
-			return "Soon"
 		if usable:
 			return ""
 		match id:
 			&"shield_bash": return "Block"
 			&"blade_spiral": return "Low MP"
 			&"guard": return "Broken" if hero.guard_broken else ""
+			&"quickening": return "Broken"
 		return ""
 
 	func _pulse() -> float:
@@ -198,10 +197,14 @@ class Slot extends Control:
 			var r := Rect2(position, size)
 			on.draw_rect(r.grow(5.0 + 2.0 * _pulse()), Color(HudKit.GOLD, 0.3))
 			on.draw_rect(r.grow(3.0), HudKit.GOLD.lerp(HudKit.PAPER, 0.5 * _pulse()))
+		elif active > 0.0:
+			var r := Rect2(position, size)
+			on.draw_rect(r.grow(6.0), Color(Hero.QUICK_BLUE, 0.35))
+			on.draw_rect(r.grow(3.0), Hero.QUICK_BLUE)
 
 	func paint_icon(on: CanvasItem) -> void:
 		# the tile gives under the key
-		HudKit.icon(on, id, Rect2(position, size).grow(-3.0 if pressed else 0.0), cd_left > 0.0 or not usable)
+		HudKit.icon(on, id, Rect2(position, size).grow(-3.0 if pressed else 0.0), (cd_left > 0.0 and active <= 0.0) or not usable)
 
 	func paint_state(on: CanvasItem, words: HudKit.Words) -> void:
 		var r := Rect2(position, size)
@@ -213,6 +216,10 @@ class Slot extends Control:
 			words.add(SkillBar.seconds_text(cd_left), mid, 29, HudKit.PAPER, 1, true, 8)
 		elif note != "":
 			HudKit.tag(on, mid, size.x - 4.0, note, HudKit.AQUA if id == &"blade_spiral" else HudKit.MUTED, 18, words)
+		if active > 0.0:  # what is left of it, over the tile; the sweep is its cooldown
+			var left := Rect2(position.x + 2.0, position.y - 13.0, size.x - 4.0, 6.0)
+			on.draw_rect(left.grow(2.0), HudKit.DARK)
+			HudKit.bar(on, left, active, Hero.QUICK_BLUE, 0.0, false)
 		if charges >= 0:
 			var w := (size.x - 10.0 - (_max_charges - 1) * 7.0) / _max_charges
 			for i in _max_charges:
@@ -220,5 +227,5 @@ class Slot extends Control:
 				var pip := Rect2(position.x + 5.0 + i * (w + 7.0), position.y - 13.0, w, 7.0)
 				on.draw_rect(pip.grow(2.0), HudKit.DARK)
 				HudKit.bar(on, pip, full, HudKit.AQUA, 0.0, false)
-		HudKit.keycap(on, position + Vector2(size.x * 0.5, size.y + 4.0), key_text, HudKit.PAPER if built and not locked else HudKit.DIM, 18,
+		HudKit.keycap(on, position + Vector2(size.x * 0.5, size.y + 4.0), key_text, HudKit.PAPER if not locked else HudKit.DIM, 18,
 				size.x, words)

@@ -22,6 +22,9 @@ const HERO_ROWS := [
 	["cross_cd", "Crystal Flurry CD", 0.5, 16, 0.25, 1.0, "%.2f s"],
 	["twin_rush_cd", "Passing Cut CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["rush_cd", "Breakthrough CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
+	["quickening_speed", "Quickening attack speed", 1.0, 2.0, 0.05, 1.0, "%.2f ×"],
+	["quickening_time", "Quickening lasts", 1, 60, 1, 1.0, "%.0f s"],
+	["quickening_cd", "Quickening CD", 1, 120, 1, 1.0, "%.0f s"],
 	["rush_range", "E skill range", 1, 6, 0.1, 1.0, "%.1f m"],
 	["spin_radius", "Blade Spiral radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
 	["spin_cd", "Blade Spiral cooldown", 0, 10, 0.25, 1.0, "%.2f s"],
@@ -247,6 +250,8 @@ func _hero_text() -> String:
 		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:
 		lines.append("Shieldquake CD %.1fs%s | Breakthrough CD %.1fs | Guardian's Roar CD %.1fs | Shield Bash CD %.1fs" % [hero.counter_cd, " (fast entry)" if hero.combo_q_ready() else "", hero.rush_cd, hero.r_cd, hero.bash_cd])
+	if hero.role != Hero.Role.FISTS:
+		lines.append("Quickening %s | CD %.1fs" % ["%.1fs left" % hero.quickening_left if hero.quickening_active() else "off", hero.quickening_cd])
 	lines.append("Taken: " + hit_text(hero.last_hit_taken))
 	lines.append("Dealt: " + hit_text(hero.last_hit_dealt))
 	return "\n".join(lines)

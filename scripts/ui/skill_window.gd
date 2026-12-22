@@ -154,8 +154,6 @@ class Page extends Control:
 			var locked := not Game.is_skill_unlocked(id, hero.role)
 			var foot := id == &"quickening"
 			var meta := SkillCatalog.format_meta(id, hero.flow)
-			if foot:
-				meta = ["Soon", ""]
 			if locked:
 				meta = ["Locked", SkillCatalog.unlock_text(id)]
 			rows.append({"id": id, "locked": locked, "key": Controls.key_label(SkillCatalog.action(id)), "meta": meta[0], "note": meta[1],

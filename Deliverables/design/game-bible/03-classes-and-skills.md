@@ -26,7 +26,7 @@ The key plan is D140. **Built**, except where marked.
 | Q | – | Shieldquake | Crystal Flurry |
 | E | – | Breakthrough | Passing Cut |
 | R | – | Guardian's Roar | Blade Spiral |
-| Shift | – | Quickening (Decided, not built) | Quickening (Decided, not built) |
+| Shift | – | Quickening | Quickening |
 | K | Skill window | Skill window | Skill window |
 
 The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash.
@@ -101,7 +101,28 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 
 ## Quickening
 
-**Decided, not built** (D122). Both classes, on Shift, from Quest 2: +30% attack speed for 30 s. The 60 s cooldown starts when you press it. Entering a dungeon or respawning at a shrine resets it.
+**Merging** (D122, D155). Both classes, on Shift, from Quest 2: +30% attack speed for 30 s. The 60 s cooldown starts when you press it, so it runs half the time at most. Entering a dungeon or respawning at a shrine resets it. So do dying and changing class.
+
+| Faster (1.3×, so 23% shorter) | Unchanged |
+| --- | --- |
+| Basic combos, their lunges and the pause after hit 3 | Walking and running |
+| Q, E and R of both classes | Step Back and Dash |
+| Shield Bash and Leaping Slash | Every cooldown, MP, guard refill |
+| | The 0.8 s chain windows and Shield Bash's 3 s |
+
+- Hits and damage per hit stay the same.
+- Pressing it interrupts nothing. The swing under way keeps its speed; the next one is faster. When it runs out, the same.
+- Leaping Slash's safe time shrinks with it (0.85 → 0.65 s), so it still ends just after the landing.
+
+| Move, start to end | Normal | Quickened |
+| --- | --- | --- |
+| Thrust combo, with its pause | 1.76 s | 1.35 s |
+| Blade Combo, with its pause | 1.72 s | 1.32 s |
+| Shieldquake, slow / fast | 1.26 / 0.80 s | 0.97 / 0.62 s |
+| Crystal Flurry, slow / fast | 2.09 / 1.17 s | 1.61 / 0.90 s |
+| Breakthrough / Passing Cut, full range | 1.22 / 0.73 s | 0.94 / 0.56 s |
+| Guardian's Roar / Blade Spiral | 1.18 / 1.13 s | 0.90 / 0.87 s |
+| Shield Bash / Leaping Slash | 0.97 / 1.20 s | 0.75 / 0.92 s |
 
 ## Learning skills: the skill window
 
