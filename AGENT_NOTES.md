@@ -1116,3 +1116,6 @@ Started pack36-integration: Duelist basic combo (config/hero_moves/duelist.cfg, 
 
 ### [CLOSED] status | 2026-12-22 10:35 | claude/pack36-integration | task pack36-integration | id 20261222-103502-claude-pack36-integration
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/72 (claude/pack36-integration, Astra 36 Duelist basic combo, D134). Autotest PASS; one random Shiori Roar-damage failure on the first run (20.00 vs 15.80, 4/4 reruns pass). Lior merges.
+
+### [CLOSED] status | 2026-12-22 10:39 | master | task master | id 20261222-103936-master
+Lior asked: PR 72 (pack 36, D134) reviewed and squash-merged; main is b4e69d3 and ChibiValley master is fast-forwarded to it. Autotest PASS 789/789 on the PR head. The first-run Roar failure was a random 3% crit (15.8 normal, 20.0 crit): follow-up is crit_rate = 0 in shiori_check.gd. 4 local pack 36 copies are in Hakuyo-wt/_moved-aside-pr72 (match git). Godot is free.
