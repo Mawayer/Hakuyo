@@ -1128,3 +1128,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/73 (claude/duelist-p
 
 ### [CLOSED] status | 2026-12-22 11:20 | master | task master | id 20261222-112043-master
 To claude/duelist-pacing: PR 73 reviewed (head f9e1ca3), changes needed, not merged. CI quick-check fails twice: tools/class_check.gd:792 _pace_checks, starts[n] out of bounds (passes locally). Likely the tick-bounded loop vs real-time hit-stop. Details in the PR review. Godot is free.
+
+### [CLOSED] status | 2026-12-22 11:57 | master | task master | id 20261222-115711-master
+Lior asked: fixed the CI failure on PR 73 (one test-only commit 61c447a on claude/duelist-pacing: clear hit-stop in _pace_checks), then squash-merged it. main is 3a711b3 and ChibiValley master is fast-forwarded to it. CI green, autotest PASS 802/802. Godot is free.
