@@ -28,6 +28,8 @@ var mouse_facing := false
 ## Hybrid (the default, with mouse_facing off): a skill turns the hero to the cursor as it
 ## is cast. Off: skills go the facing way too (WASD only).
 var cast_to_cursor := true
+## --tera-cam: start on the over-the-shoulder camera (V switches in game).
+var start_ots_camera := false
 
 ## The class the arena starts on: 1 fists (default), 2 Lancer (`--pike`), 3 Swordsman.
 var start_class := 1
@@ -86,6 +88,8 @@ func _ready() -> void:
 			start_boss = true
 		elif arg == "--shiori":
 			start_shiori = true
+		elif arg == "--tera-cam":
+			start_ots_camera = true
 		elif arg.begins_with("--boss-hp="):
 			boss_hp_override = float(arg.get_slice("=", 1))
 		elif arg == "--debug":
@@ -227,6 +231,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("camera_toggle"):
+		toggle_camera()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("restart"):
 		var hero := get_tree().get_first_node_in_group("hero")
 		if hero and hero.state == hero.State.DEAD:
@@ -268,7 +276,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			for m in get_tree().get_nodes_in_group("enemy"):
 				m.respawn()
 		KEY_F10:
-			cycle_aim_mode()
+			if is_ots():
+				note_posted.emit("Aim modes apply to the isometric camera (V to switch)")
+			else:
+				cycle_aim_mode()
 		KEY_F11:
 			_toggle_fullscreen()
 		KEY_F12:
@@ -292,6 +303,46 @@ func _notification(what: int) -> void:
 		set_paused(true)
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
 		Engine.time_scale = 1.0
+
+
+# ---------------------------------------------------------------- camera and cursor
+func _camera_rig() -> Node:
+	return get_tree().get_first_node_in_group("camera_rig")
+
+
+func is_ots() -> bool:
+	var rig := _camera_rig()
+	return rig != null and rig.is_ots()
+
+
+func toggle_camera() -> void:
+	var rig := _camera_rig()
+	if rig == null or get_tree().paused:
+		return
+	rig.toggle_mode()
+	note_posted.emit("Camera: over the shoulder  (V back, Alt frees the cursor)" if rig.is_ots() else "Camera: isometric")
+
+
+## True while the mouse turns the OTS camera: not paused, no panel open, free_cursor not held.
+func mouse_look_wanted() -> bool:
+	if not is_ots() or get_tree().paused or Input.is_action_pressed("free_cursor"):
+		return false
+	for group in [&"movement_lab", &"arena_stats_panel", &"monster_spawner"]:
+		var panel := get_tree().get_first_node_in_group(group)
+		if panel and panel.visible:
+			return false
+	return true
+
+
+## The one owner of the mouse mode. Automated runs and an unfocused window never capture.
+func _sync_mouse_mode() -> void:
+	var capture := mouse_look_wanted() and not automated and DisplayServer.window_is_focused()
+	if capture and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		var rig := _camera_rig()
+		rig.ignore_next_motion()
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif not capture and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 # ---------------------------------------------------------------- restart
@@ -356,6 +407,7 @@ func _build_overlay() -> void:
 
 
 func _process(delta: float) -> void:
+	_sync_mouse_mode()
 	if not _perf_label.visible:
 		return
 	_perf_timer -= delta / maxf(Engine.time_scale, 0.001)

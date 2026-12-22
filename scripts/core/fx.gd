@@ -18,6 +18,7 @@ const NUMBER_POOL := 32
 const LEAVES_SCENE := preload("res://polish/Leaves.tscn")  ## Astra 33: Shiori's leaf motes
 const LEAF_POOL := 4
 const LEAF_RISE_TIME := 0.78
+const NUMBER_PIXEL := 0.0045  ## world size of a number's pixel in the isometric view
 
 const COLOR_RED := Color(0.96, 0.16, 0.26, 1.0)
 const COLOR_VIOLET := Color(0.62, 0.26, 1.0, 1.0)
@@ -165,7 +166,7 @@ func _ready() -> void:
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.no_depth_test = true
 		l.fixed_size = false
-		l.pixel_size = 0.0045
+		l.pixel_size = NUMBER_PIXEL
 		l.font_size = 64
 		l.outline_size = 14
 		l.outline_modulate = Color(0.16, 0.06, 0.14, 1)
@@ -306,6 +307,10 @@ func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0) -> void:
 	p.spread = 50.0 if strength < 1.5 else 85.0
 	p.initial_velocity_min = 2.5 * strength
 	p.initial_velocity_max = 6.0 * strength
+	var rig := _camera_rig()
+	var k := 0.6 if rig and rig.is_ots() else 1.0  # closer to the lens: smaller flecks
+	p.scale_amount_min = 0.6 * k
+	p.scale_amount_max = 1.4 * k
 	p.color = color
 	p.restart()
 
@@ -466,6 +471,17 @@ func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8,
 	var l := _numbers[i]
 	l.text = txt
 	l.modulate = color
+	# over the shoulder, numbers keep the isometric view's on-screen size at any depth, and the
+	# hero's own step aside from the crosshair
+	var rig := _camera_rig()
+	var ots: bool = rig != null and rig.is_ots()
+	l.fixed_size = ots
+	l.pixel_size = NUMBER_PIXEL
+	if ots:
+		l.pixel_size = NUMBER_PIXEL * 2.0 * tan(deg_to_rad(Game.tuning.ots_fov_deg) * 0.5) / Game.tuning.camera_start_size
+		var hero := get_tree().get_first_node_in_group("hero") as Node3D
+		if hero and CombatMath.flat(pos - hero.global_position).length() < 0.3:
+			pos += rig.ground_right() * 0.45
 	l.outline_modulate = outline
 	l.outline_modulate.a = 1.0
 	_num_base[i] = pos + Vector3(randf_range(-jitter, jitter), 0.0, randf_range(-jitter, jitter))

@@ -14,6 +14,10 @@ const KEYS := {
 	"skill_r": [KEY_R],  # Swordsman Spin Sweep (class arena only)
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
+	"camera_toggle": [KEY_V],  # isometric / over the shoulder
+	"free_cursor": [KEY_ALT],  # over the shoulder: hold to use the cursor
+	"zoom_in": [KEY_EQUAL, KEY_KP_ADD],
+	"zoom_out": [KEY_MINUS, KEY_KP_SUBTRACT],
 }
 
 const MOUSE := {

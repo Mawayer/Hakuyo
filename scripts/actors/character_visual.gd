@@ -264,6 +264,12 @@ func set_flash(v: float) -> void:
 		g.set_instance_shader_parameter("flash", v)
 
 
+## Dithers the model away (0 solid): the OTS camera does it when pushed into the hero.
+func set_screen_door(v: float) -> void:
+	for g in _geoms:
+		g.set_instance_shader_parameter("screen_door", v)
+
+
 func set_dissolve(v: float) -> void:
 	for g in _geoms:
 		g.set_instance_shader_parameter("dissolve", v)

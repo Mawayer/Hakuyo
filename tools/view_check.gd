@@ -63,7 +63,138 @@ func _run() -> void:
 		_check(err < 0.15, "mouse aim at %s -> %s (error %.3f m)" % [p, hero.aim_point.snapped(Vector3.ONE * 0.01), err])
 	await _zoom_tests(hero, rig, cam)
 	await _panel_mouse_tests(hero, cam)
+	await _ots_tests(hero, rig, cam)
 	_finish()
+
+
+## The over-the-shoulder camera (V): projection, camera-relative keys, aim, walls, cursor rules.
+func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
+	var t := Game.tuning
+	var half := t.arena_half_extent
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var mouse_was := Game.mouse_facing
+	Game.mouse_facing = false
+	monster.global_position = Vector3(-3.5, 0, -3.5)
+	monster.reset_physics_interpolation()
+	hero.global_position = Vector3.ZERO
+	hero.velocity = Vector3.ZERO
+	hero.reset_physics_interpolation()
+	await _seconds(0.8)
+	_press_action(&"camera_toggle")
+	await _seconds(0.5)
+	_check(rig.is_ots() and cam.projection == Camera3D.PROJECTION_PERSPECTIVE, "V switches to the perspective camera")
+	_check(Game.mouse_look_wanted() and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE,
+			"over the shoulder wants mouse look; an automated run never captures the cursor")
+	var yaw0: float = rig.ots_yaw
+	rig.look(Vector2(100, 0))
+	_check(is_equal_approx(wrapf(yaw0 - rig.ots_yaw, -PI, PI), deg_to_rad(100.0 * t.ots_mouse_sensitivity)),
+			"mouse right turns the view right")
+	rig.look(Vector2(0, 100000))
+	_check(rig.ots_pitch >= deg_to_rad(t.ots_pitch_min_deg) - 0.0001 and rig.ots_pitch < deg_to_rad(t.ots_pitch_default_deg),
+			"mouse down looks down, clamped")
+	rig.ots_pitch = deg_to_rad(t.ots_pitch_default_deg)
+
+	for m in get_tree().get_nodes_in_group("enemy"):
+		print("[view] enemy at %s" % m.global_position)
+	for yaw in [0.0, PI * 0.5, PI, -PI * 0.5]:
+		rig.ots_yaw = yaw
+		hero.global_position = Vector3.ZERO
+		hero.velocity = Vector3.ZERO
+		hero.reset_physics_interpolation()
+		await _seconds(0.4)
+		var look := Vector3(-sin(yaw), 0, -cos(yaw))
+		var right := Vector3(cos(yaw), 0, -sin(yaw))
+		for pair in [[&"move_up", look], [&"move_right", right], [&"move_down", -look]]:
+			hero.global_position = Vector3.ZERO
+			hero.velocity = Vector3.ZERO
+			hero.reset_physics_interpolation()
+			# the monster walks over even when passive: keep it out of the way
+			monster.global_position = Vector3(-3.5, 0, -3.5)
+			monster.reset_physics_interpolation()
+			await _ticks(3)
+			var p0 := hero.global_position
+			Input.action_press(pair[0])
+			await _seconds(0.25)
+			var run_face := hero.forward().dot(pair[1])
+			Input.action_release(pair[0])
+			var moved := (hero.global_position - p0).normalized().dot(pair[1])
+			_check(moved > 0.95 and run_face > 0.9, "view yaw %d deg: %s runs that way, facing the run (moved %.2f faced %.2f, %s from %s, state %d)" % [roundi(rad_to_deg(yaw)), pair[0], moved, run_face, hero.global_position - p0, p0, hero.state])
+			await _seconds(0.25)
+		await _seconds(0.3)
+		_check(hero.forward().dot(look) > 0.95, "view yaw %d deg: standing, the hero faces the view" % roundi(rad_to_deg(yaw)))
+
+	# --- aim: an enemy under the crosshair is what attacks converge on
+	rig.ots_yaw = 0.0
+	hero.global_position = Vector3(0, 0, 1.5)
+	hero.velocity = Vector3.ZERO
+	hero.reset_physics_interpolation()
+	monster.global_position = Vector3(0.32, 0, -0.8)  # on the right-shoulder centre line
+	monster.reset_physics_interpolation()
+	await _seconds(0.8)
+	var to := CombatMath.flat(monster.global_position - hero.global_position).normalized()
+	_check(hero.aim_dir.dot(to) > cos(deg_to_rad(5.0)), "aim converges on the enemy under the crosshair (%.1f deg off)" % rad_to_deg(hero.aim_dir.angle_to(to)))
+	monster.global_position = Vector3(-3.5, 0, -3.5)
+	monster.reset_physics_interpolation()
+	rig.ots_yaw = PI * 0.5
+	Game.equip_item(&"pike")
+	hero.switch_class(Hero.Role.LANCER)
+	await _seconds(0.3)
+	Input.action_press("block")
+	await _seconds(0.8)
+	_check(hero.state == Hero.State.BLOCK and hero.forward().dot(Vector3(-1, 0, 0)) > 0.95, "the Guardian's guard turns with the view")
+	Input.action_release("block")
+	await _seconds(0.5)
+
+	# --- walls pull the camera in and dither the hero
+	rig.ots_yaw = 0.0
+	hero.global_position = Vector3(0, 0, half - 0.4)
+	hero.velocity = Vector3.ZERO
+	hero.reset_physics_interpolation()
+	await _seconds(1.0)
+	var at := cam.global_position
+	_check(absf(at.x) <= half and at.z <= half and at.y >= 0.35, "with a wall behind, the camera stays inside it (%s)" % at.snapped(Vector3.ONE * 0.01))
+	_check(cam.unproject_position(monster.global_position) != Vector2.ZERO and at.distance_to(hero.global_position) < 2.0, "the camera is pulled in close to the hero")
+	hero.global_position = Vector3.ZERO
+	hero.velocity = Vector3.ZERO
+	hero.reset_physics_interpolation()
+
+	# --- cursor rules, zoom and the boss distance
+	_press_key(KEY_F3)
+	await _frames(3)
+	_check(not Game.mouse_look_wanted(), "the F3 panel frees the cursor")
+	_press_key(KEY_F3)
+	Input.action_press("free_cursor")
+	await _frames(3)
+	_check(not Game.mouse_look_wanted(), "holding Alt frees the cursor")
+	Input.action_release("free_cursor")
+	Game.set_paused(true)
+	_check(not Game.mouse_look_wanted(), "pause frees the cursor")
+	Game.set_paused(false)
+	var saved: float = rig.ots_distance
+	rig.ots_zoom_by(30.0)
+	_check(is_equal_approx(rig.ots_distance, t.ots_distance_min), "zoom in stops at the closest distance")
+	rig.ots_zoom_by(-30.0)
+	_check(is_equal_approx(rig.ots_distance, t.ots_distance_max), "zoom out stops at the farthest distance")
+	rig.ots_distance = saved
+	var near: float = rig._ots_zoom_distance()
+	rig.set_arena_view(8.0)
+	_check(is_equal_approx(rig._ots_zoom_distance(), near + t.ots_boss_distance_bonus), "the boss arena pulls the camera back")
+	rig.set_arena_view(0.0)
+
+	# --- and back: the isometric camera is exactly as before
+	_press_action(&"camera_toggle")
+	await _seconds(0.8)
+	_check(not rig.is_ots() and cam.projection == Camera3D.PROJECTION_ORTHOGONAL and is_equal_approx(cam.size, rig.zoom_target),
+			"V switches back to the isometric camera at its own zoom")
+	hero.switch_class(Hero.Role.FISTS)
+	Game.mouse_facing = mouse_was
+
+
+func _press_action(action: StringName) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	Game._unhandled_input(ev)
 
 
 ## The mouse belongs to the F3 panel only while over it.

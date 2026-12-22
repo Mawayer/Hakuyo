@@ -551,12 +551,32 @@ func _read_move_input() -> Vector3:
 	var mag := minf(v.length(), 1.0)
 	var dir := (right * v.x + up * -v.y).normalized() * mag
 	# Optional compensation for the foreshortened screen-vertical axis.
-	return right * dir.dot(right) + up * dir.dot(up) * Game.tuning.vertical_speed_scale
+	var up_scale := 1.0 if _ots() else Game.tuning.vertical_speed_scale  # no foreshortening
+	return right * dir.dot(right) + up * dir.dot(up) * up_scale
+
+
+## The over-the-shoulder camera is on (a test's aim_override still wins over its aim).
+func _ots() -> bool:
+	return _rig != null and _rig.is_ots()
+
+
+## The world point the player aims at: under the cursor, or (over the shoulder) ahead along
+## the camera's centre.
+func _cursor_point() -> Vector3:
+	if aim_override_on:
+		return aim_override
+	if _ots():
+		return global_position + _rig.aim_direction_from(global_position) * 4.0
+	return _rig.screen_to_ground(get_viewport().get_mouse_position())
 
 
 ## Where attacks and skills go. By default the way the hero faces, steered by WASD only;
 ## with Game.mouse_facing (F10) toward the cursor, as before.
 func _update_aim() -> void:
+	if _ots() and not aim_override_on:
+		aim_point = _cursor_point()
+		aim_dir = CombatMath.flat(aim_point - global_position).normalized()
+		return
 	if not Game.mouse_facing:
 		if move_input.length_squared() > 0.01:
 			aim_dir = move_input.normalized()
@@ -569,7 +589,7 @@ func _update_aim() -> void:
 		return
 	if _rig == null:
 		return
-	aim_point = aim_override if aim_override_on else _rig.screen_to_ground(get_viewport().get_mouse_position())
+	aim_point = _cursor_point()
 	var to := CombatMath.flat(aim_point - global_position)
 	if to.length() < Game.tuning.aim_deadzone:
 		aim_dir = forward()
@@ -878,9 +898,9 @@ func combo_q_ready() -> bool:
 ## Hybrid controls: a skill turns the hero to the cursor at the moment it is cast. Walking
 ## and basic attacks never use it.
 func _turn_to_cursor() -> void:
-	if Game.mouse_facing or not Game.cast_to_cursor or _rig == null:
+	if _rig == null or (not _ots() and (Game.mouse_facing or not Game.cast_to_cursor)):
 		return
-	var point: Vector3 = aim_override if aim_override_on else _rig.screen_to_ground(get_viewport().get_mouse_position())
+	var point := _cursor_point()
 	var to := CombatMath.flat(point - global_position)
 	if to.length() < Game.tuning.aim_deadzone:
 		return
@@ -1117,8 +1137,9 @@ func _start_attack(i: int) -> void:
 	if i == 0:
 		_combo_rewarded = false
 	var dir := aim_dir
-	if Game.mouse_facing:
-		dir = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), t.aim_assist_deg, t.aim_assist_range)
+	if _ots() or Game.mouse_facing:
+		var assist := t.ots_aim_assist_deg if _ots() else t.aim_assist_deg
+		dir = CombatMath.assisted_aim(global_position, aim_dir, _enemies(), assist, t.aim_assist_range)
 	# turn so the middle of the swing's measured cut points at the target
 	var c := visual.clip(_slash_clip(i))
 	_aim_off = 0.0
@@ -1207,7 +1228,8 @@ func _tick_move(delta: float) -> void:
 	if _try_dash() or _try_counter() or _try_block() or _try_attack():
 		return
 	_accelerate(move_input * move_speed(), delta)
-	_turn_toward(move_input, delta)
+	# over the shoulder: run facing the run (no strafe clips yet), stand facing the camera
+	_turn_toward(aim_dir if _ots() and move_input == Vector3.ZERO else move_input, delta)
 
 
 func _tick_attack(delta: float) -> Vector3:
@@ -1302,7 +1324,7 @@ func _guard_toward_cursor(delta: float) -> void:
 func _aim_at_cursor() -> void:
 	if _rig == null:
 		return
-	aim_point = aim_override if aim_override_on else _rig.screen_to_ground(get_viewport().get_mouse_position())
+	aim_point = _cursor_point()
 	var to := CombatMath.flat(aim_point - global_position)
 	aim_dir = to.normalized() if to.length() >= Game.tuning.aim_deadzone else forward()
 

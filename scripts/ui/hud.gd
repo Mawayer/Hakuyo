@@ -15,6 +15,7 @@ const ShioriScript := preload("res://scripts/actors/shiori_companion.gd")
 const BarkScene := preload("res://polish/Bark.tscn")  ## Astra 33: Shiori's line off screen
 
 var _charges: ChargePips
+var _reticle: Reticle
 var _role_name: Label
 var _skills: Label
 var _note: Label
@@ -54,6 +55,12 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
+
+	# --- over-the-shoulder crosshair (screen centre)
+	_reticle = Reticle.new()
+	_reticle.set_anchors_preset(Control.PRESET_CENTER)
+	_reticle.visible = false
+	root.add_child(_reticle)
 
 	# --- hero frame (top-left)
 	var portrait := Portrait.new()
@@ -297,6 +304,9 @@ func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
 	_last_us = now
+	_reticle.visible = Game.mouse_look_wanted()
+	if _reticle.visible and hero:
+		_reticle.set_busy(hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK, dt)
 	if hero:
 		_hp_bar.set_value(hero.hp / hero.max_hp)
 		_update_burn_badge()
@@ -308,7 +318,7 @@ func _process(_delta: float) -> void:
 			_skills.add_theme_color_override("font_color",color)
 		var base_name: String = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
 		_role_name.text = base_name + ("   ★ AWAKENED" if hero.weapon_awakened and hero.role != Hero.Role.FISTS else "")
-		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss   ·   N shiori"
+		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   V camera   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss   ·   N shiori"
 		var rush := "Ready" if hero.rush_cd <= 0 else "%.1fs" % hero.rush_cd
 		match hero.role:
 			Hero.Role.FISTS:
@@ -433,6 +443,25 @@ func _update_shiori_line(f3_open: bool) -> void:
 
 
 # ================================================================ widgets
+## The over-the-shoulder crosshair: a dot and a faint ring that opens while attacking or blocking.
+class Reticle extends Control:
+	var _spread := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_busy(busy: bool, dt: float) -> void:
+		var next := move_toward(_spread, 1.0 if busy else 0.0, dt * 8.0)
+		if next != _spread:
+			_spread = next
+			queue_redraw()
+
+	func _draw() -> void:
+		draw_circle(Vector2.ZERO, 4.0, Color(0.1, 0.05, 0.15, 0.55))
+		draw_circle(Vector2.ZERO, 2.5, Color(1, 1, 1, 0.9))
+		draw_arc(Vector2.ZERO, 11.0 + 4.0 * _spread, 0.0, TAU, 40, Color(1, 1, 1, 0.45), 1.5, true)
+
+
 ## Bar with a ghost: the ghost holds the old value briefly, then drains toward the real one.
 class Bar extends Control:
 	var fill := Color.RED
