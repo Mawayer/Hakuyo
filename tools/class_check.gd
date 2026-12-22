@@ -1643,7 +1643,7 @@ func _cross_feel_checks() -> void:
 		var r: Dictionary = TimeManager._requests.get(&"hitstop", {})
 		if not r.is_empty() and r.until_us != last:
 			last = r.until_us
-			stops.append((r.until_us - Time.get_ticks_usec()) / 1000000.0)
+			stops.append(r.duration) # as asked: the time left depends on how slow the frame was
 			shakes.append(rig.trauma / Game.tuning.shake_scale)
 	var lost := hp0 - foes[0].hp
 	foes[0].damaged.disconnect(log_hit)
