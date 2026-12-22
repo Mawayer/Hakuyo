@@ -1,7 +1,7 @@
 # ChibiValley — combat-feel proof of concept
 
 A 2.5D chibi action RPG prototype in **Godot 4.8** (Compatibility renderer).
-Toon-shaded low-poly 3D characters with painted textures, one fixed orthographic camera,
+Toon-shaded low-poly 3D characters with painted textures, an isometric or over-the-shoulder camera (`V`),
 one small arena. The only goal of this build is how **combat plays and feels**.
 
 ## How to run
@@ -229,7 +229,7 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the Guardian, `co
 | `crit_chance` / `crit_multiplier` | 0.03 / 1.25 | The hero's Crit Rate and Crit Damage. Crits show as bigger gold numbers with "!". |
 | `monster_crit_chance` / `monster_crit_multiplier` | 0.03 / 1.25 | The same for monsters; their crits on the hero show in amber. |
 | `hero_base_defense` / `monster_base_defense` | 1 / 1 | Physical Defense, taken off every hit after the crit (a hit deals at least 1). |
-| `hero_shield_defense_bonus` | 4 | Added while the shield is equipped (the sword set), raised or not. |
+| `hero_shield_defense_bonus` | 4 | Added while the shield is equipped (the Guardian), raised or not. |
 | `shake_scale` / `flash_scale` | 1.0 / 1.0 | Global multipliers for shake and white flash. |
 | `shake_max_offset` / `shake_decay` | 0.32 / 2.6 | Strongest shake (m) and how fast it settles. |
 
@@ -341,7 +341,7 @@ The proof-of-concept checklist. It was checked by the old `--autotest` suite (re
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
 - [x] Plain block: a hit from the front is blocked (it comes off the guard meter, not HP) with no slow motion; a hit from outside the arc still hurts; holding block stops the monster's real swipe
 - [x] Arc blocking with the real swipe: facing it or turned 45° = blocked; turned 100° = hit; back to it = hit
-- [x] The arena is the full QA room (Dec 15 playtest): Spin Sweep on Q and Jump Counter on E work there, with MP; gear changes only on the I screen; no stunned state
+- [x] The arena is the full QA room (Dec 15 playtest): every class and skill is there, with MP, and `T` spawns every monster type; no stunned state
 - [x] Top speed 2.1 m/s, the walk/run blend animates the legs, the chosen idle is used; Movement Lab opens, pauses the monster, copies values
 - [x] Hitboxes: every sword cut and punch hits a body just inside the blade's real reach and misses one just past it, behind, or on the side it never covers; the monster's swipe hits just inside its reach, misses 0.3 m past it, misses a rolling hero; its floor warning matches the real reach
 - [x] Hurt i-frames prevent stun-lock
