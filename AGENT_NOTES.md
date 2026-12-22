@@ -1122,3 +1122,6 @@ Lior asked: PR 72 (pack 36, D134) reviewed and squash-merged; main is b4e69d3 an
 
 ### [CLOSED] status | 2026-12-22 11:04 | claude/duelist-pacing | task duelist-pacing | id 20261222-110438-claude-duelist-pacing
 Started duelist-pacing (Lior's playtest changes): Duelist combo becomes 3 cuts, slower cuts, slow standalone Q, weapon-in-hand fix on class switch. Touches hero.gd, config/hero_moves/duelist.cfg, moves.res, special_arcs.gd, character_visual.gd, class_check.gd.
+
+### [CLOSED] status | 2026-12-22 11:14 | claude/duelist-pacing | task duelist-pacing | id 20261222-111442-claude-duelist-pacing
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/73 (claude/duelist-pacing, D135): Duelist three-cut combo, slower cuts, slow standalone Q, weapon fix on class switch. Autotest PASS 802/802. A sub-agent critique was still running when the PR was opened (Lior's call). Not merged.
