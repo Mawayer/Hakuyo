@@ -1152,3 +1152,6 @@ visual-pass, PR 2, ready for review: https://github.com/Mawayer/Hakuyo/pull/76 (
 
 ### [CLOSED] status | 2026-12-22 14:46 | claude/visual-hits | task visual-hits | id 20261222-144644-claude-visual-hits
 visual-pass, PR 3, ready for review: https://github.com/Mawayer/Hakuyo/pull/77 (claude/visual-hits, stacked on PR 76, merge that one first): victims bend away from the blow (CharacterVisual.hit_lean), the hit flash in toon.gdshader keeps the pose readable. No damage or timing changed. Autotest PASS 858/858. Next: the Bell Warden's walk, claw and slam follow-through on claude/visual-warden (boss_bell_warden.gd, [boss_bell_warden] in assets.cfg, a new config/clip_bakes file). Not merged.
+
+### [CLOSED] status | 2026-12-22 14:57 | claude/visual-warden | task visual-warden | id 20261222-145750-claude-visual-warden
+visual-pass, PR 4, ready for review: https://github.com/Mawayer/Hakuyo/pull/78 (claude/visual-warden, stacked on PR 77, then PR 76): the Bell Warden's walk, claw and slam have weight and follow through. No damage, timing or reach changed. Autotest PASS 870/870. Next and last: the hero's start, stop and hurt on claude/visual-hero (hero.gd locomotion, character_visual.gd). Not merged.
