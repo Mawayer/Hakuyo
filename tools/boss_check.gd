@@ -40,6 +40,7 @@ func _run() -> void:
 		boss.crit_rate = 0.0
 		await _timing_and_reach_tests(boss, hero)
 		await _clip_alignment_tests(boss, hero)
+		await _footfall_tests(boss, hero)
 		await _violet_block_contract_tests(boss, hero)
 		await _red_slam_contract_tests(boss, hero)
 		await _unblockable_flag_tests(boss, hero)
@@ -150,21 +151,48 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 	boss._echo_pending = false
 
 
+# ================================================================ 2a. his walk has weight
+## Chasing, he walks (never the run clip) and each foot lands with a step; standing still, none do.
+func _footfall_tests(boss: Variant, hero: Hero) -> void:
+	var was_passive: bool = boss.passive
+	boss.passive = true
+	boss.current_move = &""
+	boss.global_position = Vector3(0.0, 0.0, -6.0)
+	boss.reset_physics_interpolation()
+	hero.global_position = Vector3(0.0, 0.0, 7.0)
+	hero.reset_physics_interpolation()
+	hero.hp = hero.max_hp
+	boss._set_state(Monster.State.CHASE)
+	await _seconds(0.8)
+	var n0: int = boss.steps_landed
+	await _seconds(2.0)
+	var n: int = boss.steps_landed - n0
+	_check(n >= 3 and n <= 5 and absf(boss.visual._loco_pos - 1.0) < 0.01, "the Warden walks: %d steps land in 2 s, walk clip only (%.2f)" % [n, boss.visual._loco_pos])
+	hero.global_position = boss.global_position + Vector3(0.0, 0.0, 1.2)
+	hero.reset_physics_interpolation()
+	await _seconds(1.2)
+	n0 = boss.steps_landed
+	await _seconds(1.0)
+	_check(boss.steps_landed == n0, "standing in front of the hero, he takes no steps (%d)" % (boss.steps_landed - n0))
+	boss.passive = was_passive
+	boss._set_state(Monster.State.IDLE)
+
+
 # ================================================================ 2b. Astra's attack clips line up with the config
-## Twin Toll Reap, Sea-Gate Lunge and Echoing Toll play their own clips (Astra 29). The clip's impact frame
+## Every move plays one full clip (three from Astra 29, the claw from tools/clip_baker.gd). Its impact frame
 ## must be the move's wind-up, the clip must be running at that frame when ATTACK starts, and it must keep
 ## running (not be cut to idle) when RECOVERY starts.
 func _clip_alignment_tests(boss: Variant, hero: Hero) -> void:
 	var tol := 0.06  # 3-4 physics ticks of clip time
 	boss.phase = 2
-	for move_id: StringName in [&"twin_reap", &"sea_gate_lunge", &"echoing_toll"]:
+	for move_id: StringName in [&"claw_sweep", &"twin_reap", &"sea_gate_lunge", &"crimson_bell_slam", &"echoing_toll"]:
 		var m: Dictionary = boss.move_config(move_id)
 		var clip_id := StringName(String(m.get("clip", "")))
 		var c: Dictionary = boss.visual.clip(clip_id)
 		var anim_name := String(c.get("clip", ""))
 		var has_anim: bool = boss.visual.anim_player != null and boss.visual.anim_player.has_animation(anim_name)
 		var len_s: float = boss.visual.anim_player.get_animation(anim_name).length if has_anim else -1.0
-		_check(anim_name == String(clip_id) and has_anim and absf(len_s - float(c.get("end", -9.0))) <= 0.01,
+		_check(anim_name == ("bell_slam" if clip_id == &"red_slam" else String(clip_id)) and has_anim and absf(len_s - float(c.get("end", -9.0))) <= 0.01,
 				"%s plays its own clip '%s' (%.3f s, config end %.3f s)" % [move_id, anim_name, len_s, float(c.get("end", -1.0))])
 		_check(absf(float(c.get("impact", -1.0)) + 0.1 - float(m.get("windup", -2.0))) <= 0.001,
 				"%s clip impact %.3f s plays out over the move's wind-up %.3f s (+0.1 s, D113)" % [move_id, float(c.get("impact", -1.0)), float(m.get("windup", -2.0))])

@@ -29,9 +29,12 @@ const MOVE_IDS: Array[StringName] = [
 	&"claw_sweep", &"twin_reap", &"sea_gate_lunge", &"crimson_bell_slam", &"echoing_toll"
 ]
 
-## Moves whose clip is Astra's own full animation (wind-up, strike and recovery in one clip, timed 1:1 with
+## Moves whose clip is one full animation (wind-up, strike and recovery, timed 1:1 with
 ## config/boss_bell_warden.cfg): it keeps running through the whole move and is not cut to idle in RECOVERY.
-const FULL_CLIP_MOVES: Array[StringName] = [&"twin_reap", &"sea_gate_lunge", &"echoing_toll"]
+const FULL_CLIP_MOVES: Array[StringName] = [&"claw_sweep", &"twin_reap", &"sea_gate_lunge", &"crimson_bell_slam", &"echoing_toll"]
+## When his feet land in the walk (0-1 through the stride): left, right (config/clip_bakes, clip_tread).
+const FOOTFALLS := {0.25: "LeftToeBase", 0.75: "RightToeBase"}
+const DUST := Color(0.86, 0.74, 0.62, 0.5)
 
 const VIOLET_FILL := Color(0.62, 0.22, 0.95, 0.42)
 const VIOLET_EDGE := Color(0.85, 0.35, 1.0, 0.92)
@@ -392,6 +395,55 @@ func _physics_process(delta: float) -> void:
 			_tick_breath(delta, false)
 		else:
 			_tick_look(delta)
+	_tick_footfalls(delta)
+
+
+## He is too heavy to run: his chase is the walk, at the speed he moves. Turning on the spot he steps too.
+func _locomote() -> void:
+	var v := _move_vel.length()
+	if v < 0.2:
+		if _turn_t > 0.0:
+			visual.locomote(1.0, 0.85, 0.3)
+		elif not _standing:
+			visual.locomote(0.0, 1.0, 0.4)
+		return
+	var ref := float(visual.clip(&"walk").get("ref_speed", 1.6)) * visual.gait_scale(1)
+	visual.locomote(1.0, clampf(v / ref, 0.5, 2.0), 0.25)
+
+
+var _stride := -1.0  # where in the stride he was last tick, -1 = not walking
+var _turn_t := 0.0  # seconds he keeps stepping after his last real turn
+var _yaw_was := 0.0
+var steps_landed := 0  # for the checks
+
+
+func _tick_look(delta: float) -> void:
+	if state == State.CHASE and _turn_t > 0.0:
+		_standing = false
+		_tick_breath(delta, false)
+		return
+	super(delta)
+
+
+## Each step lands: dust under the foot and a tremor that fades with the distance to the hero.
+func _tick_footfalls(delta: float) -> void:
+	_turn_t = 0.35 if absf(angle_difference(_yaw_was, facing_yaw)) > 0.7 * delta else maxf(_turn_t - delta, 0.0)
+	_yaw_was = facing_yaw
+	var walking := state == State.CHASE and not in_transition and (_turn_t > 0.0 or _move_vel.length_squared() > 0.04)
+	visual.turns_hips = walking  # keeps the stride's phase counted
+	if not walking:
+		_stride = -1.0
+		return
+	var now: float = visual._gait_phase
+	for at: float in FOOTFALLS:
+		if _stride >= 0.0 and fposmod(at - _stride, 1.0) <= fposmod(now - _stride, 1.0) and now != _stride:
+			var b := visual.skeleton.find_bone(FOOTFALLS[at])
+			steps_landed += 1
+			Fx.ring((visual.skeleton.global_transform * visual.skeleton.get_bone_global_pose(b)).origin, 1.1, DUST, 0.35)
+			var h := _hero_ref()
+			if h != null:
+				Fx.shake(0.12 * clampf(1.0 - (h.global_position - global_position).length() / 7.0, 0.0, 1.0))
+	_stride = now
 
 
 func _process(delta: float) -> void:
@@ -429,12 +481,9 @@ func _on_enter(s: State) -> void:
 				# the clip was started in WINDUP at impact/windup and reaches its impact frame right
 				# now: keep it running at its own speed (no re-seek)
 				visual.play(clip_id, 1.0, -1.0, 0.0, false)
-			elif current_move == &"crimson_bell_slam":
-				var c := visual.clip(clip_id)
-				visual.play(clip_id, 1.25, float(c.get("impact", 0.9)), 0.04)
 			else:
 				var c := visual.clip(clip_id)
-				visual.play(clip_id, 1.35, float(c.get("impact", 0.6)) * 0.75, 0.04)
+				visual.play(clip_id, 1.0, float(c.get("impact", 0.6)), 0.04)
 		State.DEAD:
 			current_move = &""
 			_echo_pending = false
