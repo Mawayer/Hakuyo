@@ -1161,3 +1161,6 @@ visual-pass, PR 5 (last), ready for review: https://github.com/Mawayer/Hakuyo/pu
 
 ### [CLOSED] status | 2026-12-22 15:29 | master | task master | id 20261222-152916-master
 Lior asked: reviewed and merged PR 76, 77, 78, 79 (visual pass). main is f2cd9e8 and ChibiValley master is fast-forwarded to it. 77-79 were rebased and force-pushed, so the local visual-hits/warden/hero worktrees are behind their remotes. Each passed run_autotest (856/858/870/872) and CI.
+
+### [CLOSED] status | 2026-12-22 15:29 | master | task master | id 20261222-152931-master
+Starting task spiral-spikes (claude/spiral-spikes from main after PR 79): Blade Spiral frame spikes. Touches special_arcs.gd and class_check.gd only. Godot runs go through the shared lock.
