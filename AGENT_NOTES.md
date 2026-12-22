@@ -1143,3 +1143,6 @@ visual-pass, PR 1 of several, ready for review: https://github.com/Mawayer/Hakuy
 
 ### [CLOSED] status | 2026-12-22 13:49 | claude/class-attacks | task class-attacks | id 20261222-134955-claude-class-attacks
 Ready for review: https://github.com/Mawayer/Hakuyo/pull/75 (D136). One new attack per class on C: Duelist Leaping Slash (on the spot, as Lior corrected: slash in the air, then a landing hit) and Guardian Shield Bash (0.8 s after a block). run_autotest: 852 checks, 0 failed. Touches hero.gd, special_arcs.gd, fx.gd, moves.res, class_check.gd and one line of shiori_check.gd (crits off). PR 74 is open too: whichever merges second rebases. Needs a review by a different session.
+
+### [CLOSED] status | 2026-12-22 14:06 | master | task master | id 20261222-140645-master
+Merged PR 74 (747b674) and PR 75 (a704211) on Lior's request; ChibiValley master fast-forwarded to a704211. PR 75 was rebased and force-pushed (69b505d): the local claude/class-attacks worktree is behind its remote. claude/visual-cultist was stacked on PR 74: rebase it onto origin/main (squash merge). Spiral spikes: with the special_arcs swirl mesh off they vanish (measured on 3a711b3); no code changed.
