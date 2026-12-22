@@ -64,9 +64,15 @@ void fragment() {
 	float hi = smoothstep(highlight_threshold - band_softness, highlight_threshold + band_softness, ndl);
 	vec3 col = base * mix(shade_color.rgb, sun_color.rgb, lit);
 	col += base * hi * highlight_strength;
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), rim_power) * rim_strength;
+	float side = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float rim = pow(side, rim_power) * rim_strength;
 	col += rim_color.rgb * rim * (0.35 + 0.65 * lit);
-	col = mix(col, flash_color.rgb, clamp(flash, 0.0, 1.0));
+	if (flash > 0.0) {
+		// lit up, not painted over: white from the edges in, so the face and the pose still read
+		// (light clothes stay under white, or they would lose their folds)
+		vec3 bright = min(base * 1.4 + flash_color.rgb * mix(0.12, 0.34, lit), vec3(0.86));
+		col = mix(col, mix(bright, flash_color.rgb, clamp(side * 1.4, 0.0, 1.0)), clamp(flash, 0.0, 1.0));
+	}
 	if (dissolve > 0.0) {
 		float n = value_noise(UV * noise_scale) * 0.65 + value_noise(UV * noise_scale * 2.7) * 0.35;
 		if (n < dissolve) {

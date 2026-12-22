@@ -857,9 +857,34 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	one.global_position = hero.global_position + Vector3(1.0, 0, 0)
 	await _seconds(1.2)
 	_check(one.state != Monster.State.IDLE and one.is_inside_tree(), "a spawned monster wakes up and chases (%s)" % Monster.State.keys()[one.state])
+	one._set_state(Monster.State.RECOVERY)  # not mid-strike, when a blow doesn't bend him
 	var hp1 := one.hp
 	hero._land_hit(one, 0, one.global_position)
 	_check(one.hp < hp1, "a spawned monster takes damage")
+	# a blow bends the body away from it, and never while the hand strikes
+	await _seconds(0.06)
+	var away := CombatMath.flat(one.global_position - hero.global_position).normalized()
+	var osk := one.visual.skeleton
+	var ohead := osk.find_bone("Head")
+	var bent := osk.global_transform * osk.get_bone_global_pose(ohead).origin
+	for b: int in one.visual._untwisted:
+		osk.set_bone_pose_rotation(b, one.visual._untwisted[b])
+	var gave := (bent - osk.global_transform * osk.get_bone_global_pose(ohead).origin).dot(away)
+	_check(gave > 0.1, "a blow bends a monster away from it (head %.2f m)" % gave)
+	one.hp = one.max_hp
+	one._set_state(Monster.State.WINDUP)
+	await _seconds(Game.tuning.monster_windup - 0.25)
+	var tap := HitInfo.new()
+	tap.raw_damage = 1.0
+	tap.knock_dir = away
+	one.take_hit(tap)
+	var leaned := one.visual._lean_time > 0.0
+	for i in 60:
+		if one.state != Monster.State.WINDUP:
+			break
+		await get_tree().physics_frame
+	_check(leaned and one.state == Monster.State.ATTACK and one.visual._lean_time <= 0.0,
+			"hit late in his wind-up he bends, and is straight again when the strike starts")
 	hero.god_mode = false
 	await _send_key(KEY_X)
 	await _ticks(3)
