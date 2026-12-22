@@ -4,7 +4,7 @@ extends CanvasLayer
 ## combat stance).
 ## Sliders and pickers write straight into Game.tuning, so every change is felt at
 ## once. While the lab is open the monster is passive; clicks on the panel belong to it,
-## clicks elsewhere attack / block as usual. WASD and Space still move and dash the hero.
+## clicks elsewhere attack / block as usual. WASD and the class's evade still work.
 ##   Save         writes the values into config/tuning.tres (the new defaults)
 ##   Copy values  puts a short text block on the clipboard, to paste in chat
 ##   Reset        back to the values the game started with
@@ -89,7 +89,7 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 6)
 	_panel.add_child(box)
 	box.add_child(_label("Movement Lab", 26, Color(1, 0.9, 0.95)))
-	box.add_child(_label("WASD to try it, Space to dash, click outside this panel to attack / block. The monster waits while it is open.  F1 closes.", 14,
+	box.add_child(_label("WASD to try it, evade as usual (Space / wheel click / RMB), click outside this panel to attack / block. The monster waits while it is open.  F1 closes.", 14,
 			Color(0.85, 0.8, 0.9), true))
 	var tabs := TabContainer.new()
 	tabs.focus_mode = Control.FOCUS_NONE

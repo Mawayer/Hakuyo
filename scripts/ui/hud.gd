@@ -318,7 +318,7 @@ func _process(_delta: float) -> void:
 			_skills.add_theme_color_override("font_color",color)
 		var base_name: String = ["","01   WANDERER","02   GUARDIAN","03   DUELIST"][hero.role]
 		_role_name.text = base_name + ("   ★ AWAKENED" if hero.weapon_awakened and hero.role != Hero.Role.FISTS else "")
-		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   V camera   ·   LMB attack   ·   Space evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss   ·   N shiori"
+		var hint := "1 Wanderer   ·   2 Guardian   ·   3 Duelist     |     WASD move   ·   V camera   ·   LMB attack   ·   %s evade   ·   H controls   ·   F3 stats   ·   T spawn   ·   B boss   ·   N shiori" % ["", "Space", "Wheel click", "RMB"][hero.role]
 		var rush := "Ready" if hero.rush_cd <= 0 else "%.1fs" % hero.rush_cd
 		match hero.role:
 			Hero.Role.FISTS:
@@ -328,23 +328,23 @@ func _process(_delta: float) -> void:
 				if hero.counter_cd > 0.0: aegis = "%.1fs" % hero.counter_cd
 				var roar := "Ready" if hero.r_cd <= 0.0 else "%.1fs" % hero.r_cd
 				var bash := "%.1fs" % hero.bash_cd if hero.bash_cd > 0.0 else ("NOW!" if hero.bash_ready() else "after a block")
-				_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nR  Guardian's Roar   %s    C  Shield Bash   %s" % [aegis, rush, roar, bash]
+				_skills.text = "Q  Shieldquake   %s    E  Breakthrough   %s\nR  Guardian's Roar   %s    Space  Shield Bash   %s" % [aegis, rush, roar, bash]
 			Hero.Role.SWORDSMAN:
 				var q := ("Ready FAST" if hero.combo_q_ready() else "Ready") if hero.crescent_cd <= 0 else "%.1fs" % hero.crescent_cd
 				var sweep := "Ready" if hero.r_cd <= 0 else "%.1fs" % hero.r_cd
 				if hero.r_cd <= 0.0 and hero.reserve.mp < hero.flow.spin_cost: sweep = "Low MP"
 				var leap := "Ready" if hero.leap_cd <= 0.0 else "%.1fs" % hero.leap_cd
-				_skills.text = "Q  Crystal Flurry   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    C  Leaping Slash   %s    MP  %d" % [q, rush, sweep, leap, roundi(hero.reserve.mp)]
+				_skills.text = "Q  Crystal Flurry   %s    E  Passing Cut   %s\nR  Blade Spiral   %s    Space  Leaping Slash   %s    MP  %d" % [q, rush, sweep, leap, roundi(hero.reserve.mp)]
 		if _hint.text != hint:
 			_hint.text = hint
 		_guard_bar.set_state(hero.guard_meter / maxf(hero.guard_max, 0.01), hero.guard_broken,
 				Game.tuning.guard_reblock_frac)
-		var caption: String = ["","SPACE  roll","SPACE  step back","SPACE  dash"][hero.role]
+		var caption: String = ["","SPACE  roll","WHEEL CLICK  step back","RMB  roll"][hero.role]
 		var cooling := hero.dash_cooldown_frac()
 		var pips := hero.role == Hero.Role.SWORDSMAN
 		if pips:
 			_charges.set_state(hero.rolls, hero.max_rolls(), 1.0 - hero.roll_wait() / hero.roll_period())
-			caption = "SPACE  dash  %d/%d" % [hero.rolls, hero.max_rolls()]
+			caption = "RMB  roll  %d/%d" % [hero.rolls, hero.max_rolls()]
 			if hero.roll_wait() > 0.0:
 				caption += "   %.1fs" % (ceilf(hero.roll_wait() * 10.0) * 0.1)
 		elif hero.roll_wait() > 0.0:

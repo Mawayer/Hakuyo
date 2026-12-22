@@ -100,7 +100,7 @@ func _drive(delta: float) -> void:
 			_defend_choice = (_defend_choice + 1) % 2
 			if _defend_choice == 1:
 				_steer(dir)  # dash through the swipe
-				_tap(&"dash")
+				_tap(_hero.evade_action())
 			else:
 				_hold(&"block", true)
 		if _defend_choice == 0 or not _defended:
@@ -123,7 +123,7 @@ func _drive(delta: float) -> void:
 		_steer(dir)
 		if _dash_timer <= 0.0 and dist > 3.0:
 			_dash_timer = 2.5
-			_tap(&"dash")  # dash in to close the gap
+			_tap(_hero.evade_action())  # dash in to close the gap
 		return
 	_steer(Vector3.ZERO)
 	if _think <= 0.0:

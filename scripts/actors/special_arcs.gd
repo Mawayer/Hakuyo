@@ -93,7 +93,7 @@ func _bursts() -> void:
 			var p := hits[j] + d*(0.055+t*(0.21+0.14*sin(i*4.23)))
 			_spark(p, d*0.15*(1.0-t),0.021*(1.0-t),_tint(IVORY if i%3 else GOLD),1.0-t)
 
-## Space cut the cast short: the Spiral's ring (it follows the hero) goes, and so does a Roar that
+## An evade cut the cast short: the Spiral's ring (it follows the hero) goes, and so does a Roar that
 ## never shouted. A landed Shieldquake, a shouted Roar and the Flurry fade out by themselves.
 func interrupt(from: int, released: bool) -> void:
 	if from == Hero.State.CRESCENT or (from == Hero.State.ROAR and not released):
@@ -479,7 +479,7 @@ func start_flurry(at: Vector3, direction: Vector3, entry_frame: float, rate := 1
 
 ## The clip frame the effects are on.
 func _flurry_frame() -> float:
-	return flurry_start_frame + age * 60.0 * flurry_rate
+	return Hero.flurry_frame(flurry_start_frame, age, flurry_rate)
 
 func flurry_hit(p: Vector3, is_crit := false) -> void:
 	if mode != &"flurry": return
@@ -717,8 +717,10 @@ const ROAR_BREATH := Color("e0efff")
 var roar_radius := 6.0
 ## The effect below is timed around a shout on frame 13; the shout is now on Hero.ROAR_SHOUT_FRAME.
 const ROAR_DELAY := Hero.ROAR_SHOUT_FRAME - 13.0
+var roar_rate := 1.0
 
-func start_roar(at: Vector3, direction: Vector3, reach := 6.0) -> void:
+func start_roar(at: Vector3, direction: Vector3, reach := 6.0, rate := 1.0) -> void:
+	roar_rate = rate
 	twin = false
 	mode = &"roar"
 	age = 0.0
@@ -759,8 +761,13 @@ func _roar_wall(r: float, height: float, fade: float, segs: int) -> void:
 		var b := origin + _dir(TAU * float(i + 1) / float(segs)) * r
 		_strip(a, a + up, b, b + up, ROAR_CORE, fade * 0.6, 0.0)
 
+## Up to the shout it keeps pace with the clip; from there the shockwave runs at its own speed.
+func _roar_frame() -> float:
+	var shout := Hero.ROAR_SHOUT_FRAME / (60.0 * roar_rate)
+	return age * 60.0 * roar_rate - ROAR_DELAY if age < shout else 13.0 + (age - shout) * 60.0
+
 func _roar() -> void:
-	var f := age * 60.0 - ROAR_DELAY
+	var f := _roar_frame()
 	var low := Game.quality == Game.Quality.LOW
 	var right := strike_axis.cross(Vector3.UP).normalized()
 	# 1. Fallen Knight spirit echo behind Guardian (F7..F28, 21f)
@@ -963,7 +970,7 @@ func _over() -> bool:
 			if flurry_cutoff_frame < 0.0 and h.state != Hero.State.CROSS:
 				flurry_cutoff_frame = f
 			return f > 74.0 or (flurry_cutoff_frame >= 0.0 and f > flurry_cutoff_frame + 18.0)
-		&"roar": return age * 60.0 > 33.0 + ROAR_DELAY
+		&"roar": return _roar_frame() > 33.0
 		&"charge": return h.state != Hero.State.CRESCENT
 		&"land": return age > 0.37
 		&"spin": return age > 0.885

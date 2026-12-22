@@ -62,8 +62,8 @@ var mouse_locked := false
 
 const MP_MAX := 30.0
 const FLOW_DEFAULTS := {
-	"cross_cd": 4.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
-	"backstep_cd": 4.0, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
+	"cross_cd": 8.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
+	"backstep_cd": 5.0, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
 	"sword_pause": 0.25,
 	"fist_pause": 0.25,
 	"fist_hits": 3.00,
@@ -72,24 +72,30 @@ const FLOW_DEFAULTS := {
 	"spin_cd": 8.00,
 	"spin_combo_cd": 4.00,
 	"spin_cost": 9.00,
-	"spin_power": 2.20,
+	"spin_power": 1.10,
 	"slam_radius": 1.85,
 	"slam_cd": 5.00,
 	"slam_travel": 0.68,
 	"slam_power": 2.00,
 	"slam_stop": 0.10,
+	"slam_slow": 0.70,
+	"lancer_rate": 0.85,
+	"rush_rate": 0.85,
+	"roar_rate": 0.85,
 	"roar_cd": 8.0,
 	"roar_combo_cd": 4.0,
 	"roar_radius": 6.0,
 	"roar_power": 1.2,
 	"roar_taunt": 6.0,
 	"leap_cd": 10.0,
-	"leap_iframes": 0.65,
+	"leap_rate": 0.75,
+	"leap_iframes": 0.85,
 	"leap_radius": 1.7,
 	"leap_slash_damage": 12.0,
 	"leap_damage": 18.0,
-	"bash_window": 0.8,
-	"bash_cd": 3.0,
+	"bash_window": 3.0,
+	"bash_rate": 0.60,
+	"bash_cd": 6.0,
 	"bash_damage": 12.0,
 	"bash_pike_damage": 20.0,
 	"fist_reach": 0.15,
@@ -424,7 +430,7 @@ func _physics_process(delta: float) -> void:
 		combo_changed.emit(0)
 	state_time += delta
 	var extra := Vector3.ZERO
-	# Space cuts any skill short (D113); the dodge it starts ticks from the next frame
+	# the evade cuts any skill short (D113); the dodge it starts ticks from the next frame
 	var tick: int = state
 	if state in SKILL_STATES and _try_dash():
 		tick = -1
@@ -540,9 +546,10 @@ func is_invulnerable() -> bool:
 
 
 ## A roll covers its whole length, recovery included, and so does the Guardian's backstep. The
-## Duelist's leap covers the flight and the moment after the landing (flow.leap_iframes).
+## Duelist's leap covers the whole flight at any speed, and the moment after the landing
+## (flow.leap_iframes, counted from the start).
 func _evading() -> bool:
-	return state == State.DASH or (state == State.LEAP and state_time < float(flow.leap_iframes))
+	return state == State.DASH or airborne() or (state == State.LEAP and state_time < float(flow.leap_iframes))
 
 
 ## Rolling, stepping back or in the air: monsters and the hero don't block each other.
@@ -643,7 +650,7 @@ func _poll_inputs(delta: float) -> void:
 				_buffer_age = 0.0
 	if _block_latched and not Input.is_action_pressed("block"):
 		_block_latched = false
-	if Input.is_action_just_pressed("dash"):
+	if _evade_pressed():
 		_buffer = &"dash"
 		_buffer_age = 0.0
 	# a click in the combo pause after their combo is kept: it starts the next combo the
@@ -657,8 +664,10 @@ func _poll_inputs(delta: float) -> void:
 	# attack state (roll, hurt, block, death) lets it age out as before
 	if _buffer == &"attack" and _chain_pending():
 		_buffer_age = 0.0
-	# a class roll or a leap can't be cut short: the one buffered press waits for its end
-	if _buffer != &"" and ((state == State.DASH and role in [Role.FISTS, Role.SWORDSMAN]) or airborne()):
+	# a class roll or a leap can't be cut short: the one buffered press waits for its end (a leap's,
+	# until a cut may follow the landing)
+	var leaping := state == State.LEAP and state_time * 60.0 * _cast_rate < LEAP_CHAIN_FRAME + 1.0
+	if _buffer != &"" and ((state == State.DASH and role in [Role.FISTS, Role.SWORDSMAN]) or leaping):
 		_buffer_age = 0.0
 	if _buffer_age > Game.tuning.input_buffer_time:
 		_buffer = &""
@@ -672,6 +681,25 @@ func _chain_pending() -> bool:
 	if last:
 		return false  # the combo ends in a pause instead (_combo_rest)
 	return state_time < attack_times(combo_index)[1]
+
+
+## The input action of the class's evade: Space rolls the Wanderer, the wheel's click steps the
+## Guardian back, the right button rolls the Duelist. The buffer calls all three "dash".
+func evade_action() -> StringName:
+	match role:
+		Role.LANCER: return &"step_back"
+		Role.SWORDSMAN: return &"roll"
+	return &"dash"
+
+
+## An evade on a mouse button is the panel's click while the mouse is over one; on a key it never is.
+func _evade_pressed() -> bool:
+	var action := evade_action()
+	if not Input.is_action_just_pressed(action):
+		return false
+	if not _mouse_blocked():
+		return true
+	return not InputMap.action_get_events(action).any(func(e: InputEvent) -> bool: return e is InputEventMouseButton)
 
 
 func _block_held() -> bool:
@@ -803,8 +831,8 @@ func _resists_interrupt() -> bool:
 	return state in [State.RUSH, State.COUNTER, State.ROAR, State.BASH]
 
 
-## Guardian R: Guardian's Roar (clip knight_roar, 1.0 s: plant to F17, breathe in, roar on F30 with
-## the damage and taunt; 8 s CD, 4 s right after E or the last thrust; 0 MP).
+## Guardian R: Guardian's Roar (clip knight_roar at flow.roar_rate: plant to F17, breathe in, roar on
+## F30 with the damage and taunt; 8 s CD, 4 s right after E or the last thrust; 0 MP).
 ## Never speeds up or uses fast entry.
 func _try_roar() -> bool:
 	if role != Role.LANCER or r_cd > 0.0 or not has_shield_equipped():
@@ -819,8 +847,9 @@ func _try_roar() -> bool:
 	_released = false
 	_roar_clicked = false
 	var dt := get_physics_process_delta_time()
-	visual.play(&"knight_roar", 1.0, dt, 0.048)
-	_special.start_roar(global_position, forward(), float(flow.roar_radius))
+	_cast_rate = _rate(&"roar_rate")
+	visual.play(&"knight_roar", _cast_rate, dt * _cast_rate, 0.048)
+	_special.start_roar(global_position, forward(), float(flow.roar_radius), _cast_rate)
 	return true
 
 
@@ -830,7 +859,7 @@ const ROAR_END_FRAME := 60.0
 
 
 func _tick_roar(_delta: float) -> void:
-	var frame := state_time * 60.0 + 0.0001
+	var frame := state_time * 60.0 * _cast_rate + 0.0001
 	if not _roar_clicked and frame >= ROAR_PLANT_FRAME:
 		_roar_clicked = true
 		Sfx.play(&"block", global_position, -8.0, 0.06)
@@ -879,8 +908,8 @@ func _fire_roar() -> void:
 		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
 
 
-# ---------------------------------------------------------------- Duelist C: Leaping Slash
-## Frames of twin_leap (60 Hz): off the ground, blades out, the slash all round, both blades down and
+# ---------------------------------------------------------------- Duelist Space: Leaping Slash
+## Frames of twin_leap (60 Hz at 1.0x, played at flow.leap_rate): off the ground, blades out, the slash all round, both blades down and
 ## the feet back on it.
 const LEAP_OFF_FRAME := 7.0
 const LEAP_SLASH_FRAME := 14.0
@@ -894,7 +923,7 @@ var leap_cd := 0.0
 
 
 ## An evade and an attack in one, on the spot: straight up, a full-circle slash in the air, and down
-## where it began with a second hit. Untouchable for flow.leap_iframes, the whole flight included.
+## where it began with a second hit. Untouchable for the whole flight and until flow.leap_iframes.
 func _try_leap() -> bool:
 	if leap_cd > 0.0 or not is_sword():
 		return false
@@ -913,15 +942,16 @@ func _try_leap() -> bool:
 	set_collision_mask_value(3, false)
 	_blade_trail.clear()
 	_left_trail.clear()
-	visual.play(&"twin_leap", 1.0, get_physics_process_delta_time(), 0.04)
+	_cast_rate = _rate(&"leap_rate")
+	visual.play(&"twin_leap", _cast_rate, get_physics_process_delta_time() * _cast_rate, 0.04)
 	Sfx.play(&"dash")
 	return true
 
 
 func _tick_leap(delta: float) -> Vector3:
-	var frame := state_time * 60.0 + 0.0001
+	var frame := state_time * 60.0 * _cast_rate + 0.0001
 	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1550.0) * delta)
-	if frame >= LEAP_SLASH_FRAME and frame - delta * 60.0 < LEAP_SLASH_FRAME:
+	if frame >= LEAP_SLASH_FRAME and frame - delta * 60.0 * _cast_rate < LEAP_SLASH_FRAME:
 		_special.start_leap()
 		Sfx.play(&"swing")
 	if _skill_stage == 0 and frame >= LEAP_CUT_FRAME:
@@ -981,8 +1011,8 @@ func _strike_feel(e: Monster, hit: HitInfo, sparks := 0.62) -> void:
 	_feel_cast(hit)
 
 
-# ---------------------------------------------------------------- Guardian C: Shield Bash
-## Frames of knight_bash (60 Hz): the shield's face and then the pike's point at full reach.
+# ---------------------------------------------------------------- Guardian Space: Shield Bash
+## Frames of knight_bash (60 Hz at 1.0x, played at flow.bash_rate): the shield's face and then the pike's point at full reach.
 const BASH_SHIELD_FRAME := 7.0
 const BASH_PIKE_FRAME := 19.0
 const BASH_CHAIN_FRAME := 25.0
@@ -1009,7 +1039,8 @@ func bash_ready() -> bool:
 	return role == Role.LANCER and _bash_window > 0.0 and bash_cd <= 0.0 and has_shield_equipped()
 
 
-## The counter: only within flow.bash_window of a hit stopped by the shield. It goes at whoever
+## The counter: only within flow.bash_window of a hit stopped by the shield, and only as the first
+## attack after it (_start_attack and _begin_cast close the window). It goes at whoever
 ## was blocked when they are roughly ahead, else where the skill aims.
 func _try_bash() -> bool:
 	if not bash_ready():
@@ -1017,7 +1048,6 @@ func _try_bash() -> bool:
 	_finish_pause()
 	_q_window = 0.0
 	_resume_left = 0.0
-	_bash_window = 0.0
 	_consume()
 	enter_combat()
 	bash_cd = float(flow.bash_cd)
@@ -1029,18 +1059,20 @@ func _try_bash() -> bool:
 		if to.length() > 0.01 and to.length() < 3.0 and to.angle_to(_cast_direction) <= deg_to_rad(60.0):
 			_cast_direction = to.normalized()
 	Fx.clear_blocked()  # the counter's own numbers take its place
-	visual.play(&"knight_bash", 1.0, get_physics_process_delta_time(), 0.03)
+	_cast_rate = _rate(&"bash_rate")
+	visual.play(&"knight_bash", _cast_rate, get_physics_process_delta_time() * _cast_rate, 0.03)
 	Sfx.play(&"swing")
 	return true
 
 
 func _tick_bash(delta: float) -> Vector3:
-	var frame := state_time * 60.0 + 0.0001
+	var fps := 60.0 * _cast_rate
+	var frame := state_time * fps + 0.0001
 	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1550.0) * delta)
 	var step := Vector3.ZERO
 	for s: Array in BASH_STEPS:
-		if frame > float(s[0]) and frame - delta * 60.0 < float(s[1]):
-			var speed := float(s[2]) / ((float(s[1]) - float(s[0])) / 60.0)
+		if frame > float(s[0]) and frame - delta * fps < float(s[1]):
+			var speed := float(s[2]) / ((float(s[1]) - float(s[0])) / fps)
 			if speed < 0.0:
 				step = _cast_direction * speed
 				continue
@@ -1114,7 +1146,8 @@ func _aegis_step(request: float) -> float:
 
 
 ## Guardian Q: no block needed, from idle, run, combat stance or the raised shield.
-## Fast entry after Thrust 3 or Breakthrough E skips preparation and starts at F5.
+## Fast entry after Thrust 3 or Breakthrough E skips preparation: it starts at F5 and plays at 1.0x.
+## On its own it plays at flow.slam_slow.
 func _try_aegis_impact() -> bool:
 	if counter_cd > 0 or not has_shield_equipped():
 		return false
@@ -1126,12 +1159,12 @@ func _try_aegis_impact() -> bool:
 	_begin_cast(State.COUNTER)
 	_released = false
 	q_entry_frame = _take_q_entry()
-	_q_rate = 1.0
+	_q_rate = 1.0 if q_entry_frame > 0.0 else _rate(&"slam_slow")
 	_travel_left = flow.slam_travel
 	var dt := get_physics_process_delta_time()
 	var start_s := q_entry_frame / 60.0
 	var blend_s := Q_FAST_ENTRY_BLEND if q_entry_frame > 0.0 else 0.06
-	visual.play(&"knight_aegis", 1.0, start_s + dt, blend_s)
+	visual.play(&"knight_aegis", _q_rate, start_s + dt * _q_rate, blend_s)
 	return true
 
 
@@ -1167,6 +1200,11 @@ func _turn_to_cursor() -> void:
 	facing_yaw = yaw_of(aim_dir)
 
 
+## A session-editable playback rate (F3); never slow enough to hang a skill.
+func _rate(key: StringName) -> float:
+	return clampf(float(flow[key]), 0.2, 3.0)
+
+
 func _begin_cast(next: State) -> void:
 	_turn_to_cursor()
 	_cast_direction = aim_dir.normalized() if aim_dir.length_squared() > 0.001 else forward()
@@ -1174,6 +1212,8 @@ func _begin_cast(next: State) -> void:
 	state = next
 	state_time = 0.0
 	combo_index = 0
+	_cast_rate = 1.0
+	_bash_window = 0.0
 	_move_vel = Vector3.ZERO
 	_lunge_dir = _cast_direction
 	_travelled = 0.0
@@ -1183,9 +1223,17 @@ func _begin_cast(next: State) -> void:
 	_crit_sfx = false
 
 
-## Shieldquake on one clock in source frames (60 Hz, always 1.0x; fast entry starts at F5).
+## Shieldquake on one clock in source frames (60 Hz x _q_rate; fast entry starts at F5).
+const AEGIS_LAND_FRAME := 31.0
+const AEGIS_CHAIN_FRAME := 43.8
+const AEGIS_MOVE_FRAME := 46.8
+const AEGIS_END_FRAME := 53.0
+const AEGIS_SOUND_LEAD := 0.075  # seconds the file's leap comes before its slam
+
+
 func _tick_aegis(delta: float) -> Vector3:
-	var frame := q_entry_frame + state_time * 60.0
+	var fps := 60.0 * _q_rate
+	var frame := q_entry_frame + state_time * fps
 	var velocity_step := Vector3.ZERO
 	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1200.0) * delta)
 	if frame >= 7.0 and _travel_left > 0.0:
@@ -1198,17 +1246,16 @@ func _tick_aegis(delta: float) -> Vector3:
 			velocity_step = _cast_direction * advance / maxf(delta, 0.00001)
 			_travelled += advance
 			_travel_left = 0.0 if advance < request - 0.00001 else _travel_left - advance
-	# the file's leap comes 0.075 s before its slam, so it starts that much early
-	if frame >= 26.5 and frame - delta * 60.0 < 26.5:
+	var sound_at := AEGIS_LAND_FRAME - AEGIS_SOUND_LEAD * fps
+	if frame >= sound_at and frame - delta * fps < sound_at:
 		Sfx.play(&"skill_shieldquake", global_position, 0.0, 0.04)
-	if not _released and frame >= 31.0 - 0.0001:
+	if not _released and frame >= AEGIS_LAND_FRAME - 0.0001:
 		_released = true
 		_special.land(global_position, flow.slam_radius)
 		_radial(true, TAU)
-	var t := frame / 60.0
-	if t >= 0.73 and (_try_block() or _try_attack()):
+	if frame >= AEGIS_CHAIN_FRAME and (_try_block() or _try_attack()):
 		return velocity_step
-	if frame >= 53.0 - 0.0001 or (t >= 0.78 and move_input != Vector3.ZERO):
+	if frame >= AEGIS_END_FRAME - 0.0001 or (frame >= AEGIS_MOVE_FRAME and move_input != Vector3.ZERO):
 		_enter_move()
 	return velocity_step
 
@@ -1228,8 +1275,9 @@ func _radial(slam: bool, angle: float) -> void:
 		if d.length() > radius + target.hit_radius():
 			continue
 		var out := d.normalized() if not d.is_zero_approx() else forward()
-		if not slam and angle < TAU:
-			var swept := fposmod(yaw_of(out) - yaw_of(_cast_direction) + 1.83, TAU)
+		if not slam and angle < PI:
+			# the blades stand opposite each other, so half a turn passes one of them over everybody
+			var swept := fposmod(yaw_of(out) - yaw_of(_cast_direction) + 1.83, PI)
 			if swept > angle + atan2(target.hit_radius(), maxf(0.001, d.length())):
 				continue
 		# Only scenery blocks a radial hit. A covered target can emerge mid-spin.
@@ -1248,9 +1296,10 @@ func _radial(slam: bool, angle: float) -> void:
 		hit.is_crit = randf() < crit_rate
 		hit.crit_multiplier = crit_damage
 		hit.knock_dir = out
-		# Blade Spiral: the push comes with the second turn, so a target at the edge is still in reach for it
-		hit.knockback = 3.25 if slam else (2.7 if _spin_index >= 1 else 0.0)
-		hit.hitstop = flow.slam_stop if slam else 0.043
+		# Blade Spiral: the push comes with the last hit, so a target at the edge is still in reach for it
+		var spin_last := _spin_index >= SPIN_HITS - 1
+		hit.knockback = 3.25 if slam else (2.7 if spin_last else 0.0)
+		hit.hitstop = flow.slam_stop if slam else (0.043 if spin_last else SPIN_LIGHT_STOP)
 		hit.shake = 0.45 if slam else 0.19
 		hit.stagger = 1.5 if slam else 0.38
 		target.take_hit(hit)
@@ -1330,9 +1379,18 @@ func _try_sweep() -> bool:
 
 
 ## Blade Spiral turns twice (clip twin_spin): the first turn from the clip's impact to SPIN_TURN_END,
-## the second in the SPIN_TURN after it. Everyone in the circle is struck once per turn.
+## the second in the SPIN_TURN after it. Everyone in the circle is struck twice per turn, once by each
+## blade: SPIN_HITS in all.
 const SPIN_TURN_END := 0.536
 const SPIN_TURN := 0.35
+const SPIN_HITS := 4
+const SPIN_LIGHT_STOP := 0.015  # hit-stop (s) of all but the last
+
+
+## When hit i's half turn ends (s into the state); hit -1's end is the first one's start.
+static func spin_hit_end(i: int, start: float) -> float:
+	var turns := (i + 1) * 0.5
+	return lerpf(start, SPIN_TURN_END, turns) if turns <= 1.0 else SPIN_TURN_END + SPIN_TURN * (turns - 1.0)
 
 
 func _tick_spin(_delta: float) -> void:
@@ -1345,17 +1403,17 @@ func _tick_spin(_delta: float) -> void:
 		Sfx.play(&"skill_blade_spiral", global_position, 0.0, 0.04)
 		_special.release(global_position, flow.spin_radius)
 	if _released and state_time < SPIN_TURN_END + SPIN_TURN + 0.055:
-		if _spin_index == 0 and state_time >= SPIN_TURN_END:
-			_radial(false, TAU) # whoever the first turn still owes
-			_spin_index = 1
+		while _spin_index < SPIN_HITS - 1 and state_time >= spin_hit_end(_spin_index, start):
+			_radial(false, PI) # whoever this half turn still owes
+			_spin_index += 1
 			_struck.clear()
 			_felt = false
 			_stopped = false
 			_crit_sfx = false
-			Sfx.play(&"swing_heavy")
-		var from := start if _spin_index == 0 else SPIN_TURN_END
-		var to := SPIN_TURN_END if _spin_index == 0 else SPIN_TURN_END + SPIN_TURN
-		_radial(false, clampf((state_time - from) / (to - from), 0.0, 1.0) * TAU)
+			Sfx.play(&"swing_heavy" if _spin_index == 2 else &"swing")
+		var from := spin_hit_end(_spin_index - 1, start)
+		var to := spin_hit_end(_spin_index, start)
+		_radial(false, clampf((state_time - from) / (to - from), 0.0, 1.0) * PI)
 		_draw_twin_trails(true, true)
 	if state_time >= 0.67 + SPIN_TURN and (_try_block() or _try_attack()):
 		return
@@ -1382,6 +1440,7 @@ func _start_attack(i: int) -> void:
 	state_time = 0.0
 	combo_index = i
 	_resume_left = 0.0
+	_bash_window = 0.0  # Shield Bash answers a block only as the first attack after it
 	_left_trail.clear()
 	_hit_set.clear()
 	_slash_done = false
@@ -1451,7 +1510,7 @@ func _start_dash() -> void:
 	dashed.emit()
 
 
-## Charges of the Space move: two rolls for the Swordsman, one roll or backstep otherwise.
+## Charges of the class's evade: two rolls for the Swordsman, one roll or backstep otherwise.
 func max_rolls() -> int:
 	return maxi(1, roundi(flow.sword_rolls)) if role == Role.SWORDSMAN else 1
 
@@ -1722,6 +1781,8 @@ func _arr(name: StringName, i: int) -> float:
 func _clip_speed(i: int) -> float:
 	var c := visual.clip(_slash_clip(i))
 	var base := Game.tuning.attack_speed_sword if is_sword() else Game.tuning.attack_speed_unarmed
+	if role == Role.LANCER:
+		base *= _rate(&"lancer_rate")
 	return clampf(float(c.get("speed", 1.0)) * base * attack_speed_mult, 0.05, 8.0)
 
 
@@ -1970,7 +2031,6 @@ func receive_hit(hit: HitInfo) -> StringName:
 	# hurt, which could be rolled out of early
 	if state != State.GUARD_BREAK and not resists:
 		_hurt_time = maxf(t.hero_hurt_duration, hit.stagger)
-		_bash_window = 0.0
 		_resume_left = 0.0
 		state = State.HURT
 		state_time = 0.0
@@ -2234,7 +2294,7 @@ func _update_placeholder_pose() -> void:
 ## The ids keep the older words: FISTS = Wanderer, LANCER = Guardian, SWORDSMAN = Duelist.
 enum Role { FISTS = 1, LANCER, SWORDSMAN }
 var role := Role.FISTS
-## Space charges left (class loadouts), and the time run towards the next one.
+## Evade charges left (class loadouts), and the time run towards the next one.
 var rolls := 1
 var _roll_t := 0.0
 ## Swordsman Spin Sweep (R); Crosscut (Q) uses crescent_cd.
@@ -2259,21 +2319,29 @@ const Q_FAST_ENTRY_FRAME := 5.0
 const Q_FAST_ENTRY_BLEND := 0.025
 ## Crystal Flurry (clip twin_cross): 10 rapid alternating hits + 1 wide crystal fan at F56.
 const FLURRY_FRAMES := [7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 42.0, 47.0, 51.0, 56.0]
-const FLURRY_RAPID_DAMAGE := 2.5
-const FLURRY_FAN_DAMAGE := 12.0
+const FLURRY_RAPID_DAMAGE := 2.0
+const FLURRY_FAN_DAMAGE := 17.0
+## The fan's wind-up: from the last rapid cut the blades draw back this much slower, then snap.
+const FLURRY_WIND_FROM := 51.0
+const FLURRY_WIND_TO := 55.0
+const FLURRY_WIND_RATE := 0.3
 const FLURRY_RAPID_REACH := 1.42
 const FLURRY_RAPID_ARC := 96.0
 const FLURRY_FAN_REACH := 1.85
 const FLURRY_FAN_ARC := 120.0
 ## Whether the current combo chain already granted the Crystal Flurry cooldown reward,
 ## how long Q fast-entry remains armed (s), which source frame the current Q started on, and how fast
-## it plays: 1.0, or flow.cross_slow for a Crystal Flurry cast outside the fast-entry window (D135).
+## it plays: 1.0, or slower for a Q cast outside the fast-entry window (flow.cross_slow for Crystal
+## Flurry, D135; flow.slam_slow for Shieldquake, D140).
 var _combo_rewarded := false
 var _q_window := 0.0
 var _q_rate := 1.0
+## How fast the other casts play (Roar, Breakthrough, Shield Bash, Leaping Slash).
+var _cast_rate := 1.0
 var q_entry_frame := 0.0
 var _flurry_right_trail := false
 var _flurry_left_trail := false
+var _flurry_winding := false
 ## The Duelist's combo cooldown reward waiting for the next Crystal Flurry (see _reward_combo).
 var _cd_reward := false
 ## How far the Lancer's pike reaches in its thrusts (m from the hero's centre): --measure-hits
@@ -2402,7 +2470,7 @@ func _safe_stride(direction: Vector3, wanted: float, delta: float) -> float:
 	if collision: travel = minf(travel,maxf(0.0,collision.get_travel().dot(direction)-0.005))
 	return travel
 
-## The Lancer's Space: a hop straight back from where the hero faces, shield kept forward.
+## The Lancer's evade: a hop straight back from where the hero faces, shield kept forward.
 func _backstep() -> void:
 	_finish_pause()
 	_q_window = 0.0
@@ -2471,7 +2539,9 @@ func _start_skill(rush: bool) -> bool:
 		rush_cd = flow.rush_cd if role == Role.LANCER else flow.twin_rush_cd
 		_travel_left = flow.rush_range
 		Sfx.play(&"skill_breakthrough" if role == Role.LANCER else &"dash")
-		visual.play(&"knight_rush" if role == Role.LANCER else &"twin_rush", 1.0, dt, 0.048)
+		if role == Role.LANCER:
+			_cast_rate = _rate(&"rush_rate")
+		visual.play(&"knight_rush" if role == Role.LANCER else &"twin_rush", _cast_rate, dt * _cast_rate, 0.048)
 	else:
 		crescent_cd = flow.cross_cd
 		if _cd_reward and _q_window > 0.0:
@@ -2480,6 +2550,7 @@ func _start_skill(rush: bool) -> bool:
 		_travel_left = 0.0
 		q_entry_frame = _take_q_entry()
 		_q_rate = 1.0 if q_entry_frame > 0.0 else maxf(float(flow.cross_slow), 0.1)
+		_flurry_winding = false
 		_flurry_right_trail = false
 		_flurry_left_trail = false
 		var start_s := q_entry_frame / 60.0
@@ -2510,10 +2581,10 @@ static func _rush_curve(u: float) -> float:
 	return (x - a * 0.5) / (1.0 - a)
 
 
-## Lancer: brace to F8, run to F30. Swordsman: brace to F7, run to F23.
+## Lancer: brace to F8, run to F30 (at flow.rush_rate). Swordsman: brace to F7, run to F23.
 ## A body, a wall or the end of the range starts the follow-up there.
 func _rush_travel(delta: float, heavy: bool) -> Vector3:
-	var frame := state_time * 60.0 + 0.0001
+	var frame := state_time * 60.0 * _cast_rate + 0.0001
 	var first := 8.0 if heavy else 7.0
 	var last := 30.0 if heavy else 23.0
 	if frame < first:
@@ -2550,11 +2621,25 @@ func _rush_travel(delta: float, heavy: bool) -> Vector3:
 func _start_rush_impact(heavy: bool) -> void:
 	_impact_age = 0.0
 	_travel_left = 0.0
-	visual.play(&"knight_impact" if heavy else &"twin_impact",1.0,get_physics_process_delta_time(),0.05)
+	visual.play(&"knight_impact" if heavy else &"twin_impact",_cast_rate,get_physics_process_delta_time()*_cast_rate,0.05)
+
+
+## The clip frame of a Flurry `t` seconds in: steady, but for the slow wind-up before the fan.
+static func flurry_frame(entry: float, t: float, rate: float) -> float:
+	var over := entry + t * 60.0 * rate - FLURRY_WIND_FROM
+	if over <= 0.0:
+		return FLURRY_WIND_FROM + over
+	return FLURRY_WIND_FROM + maxf(minf(over * FLURRY_WIND_RATE, FLURRY_WIND_TO - FLURRY_WIND_FROM),
+			over - (FLURRY_WIND_TO - FLURRY_WIND_FROM) * (1.0 / FLURRY_WIND_RATE - 1.0))
 
 
 func _cross_tick(_delta: float) -> Vector3:
-	var frame := q_entry_frame + state_time * 60.0 * _q_rate + 0.0001
+	var frame := flurry_frame(q_entry_frame, state_time, _q_rate) + 0.0001
+	var winding := frame > FLURRY_WIND_FROM and frame < FLURRY_WIND_TO
+	if winding != _flurry_winding:
+		_flurry_winding = winding
+		visual.seek_action(frame / 60.0)
+		visual.set_speed(_q_rate * (FLURRY_WIND_RATE if winding else 1.0))
 	var right_on := (frame >= 55.0 and frame <= 59.0) or _flurry_hand_ribbon(frame, true)
 	var left_on := (frame >= 55.0 and frame <= 59.0) or _flurry_hand_ribbon(frame, false)
 	if right_on and not _flurry_right_trail and _blade_trail:
@@ -2590,7 +2675,7 @@ static func _flurry_hand_ribbon(frame: float, right: bool) -> bool:
 ## +5 / +13, over at +21. Arms Q fast-entry after the last strike; roll or Q can cancel recovery.
 func _rush_follow_through(delta: float, heavy: bool) -> void:
 	_impact_age += delta
-	var frame := _impact_age * 60.0 + 0.0001
+	var frame := _impact_age * 60.0 * _cast_rate + 0.0001
 	if heavy:
 		while _skill_stage < 3 and frame >= float(LANCER_RUSH_HITS[_skill_stage]):
 			_skill_stage += 1
@@ -2702,7 +2787,7 @@ func _draw_twin_trails(right: bool,left: bool) -> void:
 		_left_trail.add(b[0],b[1])
 
 ## One beat of Crystal Flurry: beats 0-9 are rapid alternating cuts (no stop/shake/push,
-## independent crit rolls); beat 10 (F56) is the wide crystal fan with brief hit-stop & shake.
+## independent crit rolls); beat 10 (F56) is the wide crystal fan: the heavy one, always a crit.
 func _flurry_strike(beat: int) -> void:
 	var fan := beat == FLURRY_FRAMES.size() - 1
 	if fan:
@@ -2729,14 +2814,14 @@ func _flurry_strike(beat: int) -> void:
 		if hit.knock_dir == Vector3.ZERO:
 			hit.knock_dir = _cast_direction
 		hit.raw_damage = dmg * effective_attack_mult()
-		hit.is_crit = randf() < crit_rate
+		hit.is_crit = fan or randf() < crit_rate
 		hit.crit_multiplier = crit_damage
 		hit.is_finisher = fan
 		hit.contact = e.global_position + Vector3.UP * (0.50 if fan else 0.48) - hit.knock_dir * e.hit_radius()
-		hit.knockback = 2.6 if fan else 0.0
-		hit.stagger = 0.38 if fan else 0.0
-		hit.hitstop = 0.045 if fan else 0.0
-		hit.shake = 0.18 if fan else 0.0
+		hit.knockback = 3.6 if fan else 0.0
+		hit.stagger = 0.55 if fan else 0.0
+		hit.hitstop = 0.09 if fan else 0.0
+		hit.shake = 0.34 if fan else 0.0
 		e.take_hit(hit)
 		record_skill_hit(hit)
 		if fan:
