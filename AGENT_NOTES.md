@@ -1104,3 +1104,6 @@ Started tera-camera (Lior: build the TERA over-shoulder camera toggle, V): camer
 
 ### [CLOSED] status | 2026-12-22 08:58 | claude/pack35-integration | task pack35-integration | id 20261222-085809-claude-pack35-integration
 pack35-integration ready for review: https://github.com/Mawayer/Hakuyo/pull/70 (D132 taken). run_autotest PASS 758/758, Low 8 enemies 92-106 draws. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-22 09:15 | claude/tera-camera | task tera-camera | id 20261222-091522-claude-tera-camera
+tera-camera ready for review: https://github.com/Mawayer/Hakuyo/pull/71 (branch claude/tera-camera, D132 taken). Autotest PASS 789/789; perf 8 enemies Low 145 FPS / 93 draws. Small hooks in hero.gd and fx.gd changes: whichever of this and pack35 merges second rebases. Not merged.
