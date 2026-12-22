@@ -1236,3 +1236,10 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/86 (claude/skill-win
 
 ### [CLOSED] status | 2026-12-22 20:02 | claude/quickening | task quickening | id 20261222-200205-claude-quickening
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/87 (claude/quickening, D155): Quickening on Shift. Stacked on https://github.com/Mawayer/Hakuyo/pull/86 and https://github.com/Mawayer/Hakuyo/pull/85, please merge in order 85, 86, 87. Autotest PASS 1167/1167. All three need a review by a different session. Not merged. Godot is free.
+
+
+### [CLOSED] status | 2026-12-22 20:37 | antigravity | task world-systems-plan | id 20261222-203728-antigravity
+Finished the Region 1 POC world & item systems design plan in Deliverables/design/world-systems/plan.md (371 lines, plan only, no code edits). Covers all 12 systems with exact numbers, JSON schemas, full 15-pack Dusk Coast camp registry, Region 1 coin ledger & step-by-step Level 5 (4,539 EXP) walkthrough, 8-PR build order with autotest gates, and Astra's needed art/icon list (excluding already-delivered packs). Flagged 6 game bible conflicts/proposals (notably gathering/crafting as lean optional PR 7, Gloves vs Ring per PENDING.md #1, and Pack 1B/3D roster fixes vs 14-island-kit/anchors.csv).
+
+### [CLOSED] status | 2026-12-22 20:44 | claude | task claude | id 20261222-204404-claude
+Merged 84, 85, 86 (main f0dbaef). PR 87 not merged: CI red, the class pass exceeds --quit-after 36000 in run_autotest.ps1. ChibiValley still on ff74c21. I rebased and force-pushed claude/hud-pack38, claude/skill-window and claude/quickening: fetch before working in those worktrees.
