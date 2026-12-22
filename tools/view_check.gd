@@ -64,7 +64,55 @@ func _run() -> void:
 	await _zoom_tests(hero, rig, cam)
 	await _panel_mouse_tests(hero, cam)
 	await _ots_tests(hero, rig, cam)
+	await _prompt_tests(hero, rig)
 	_finish()
+
+
+## Where the combo prompt lands (D141): inside its safe rect by the hero in the isometric view,
+## fixed beside the crosshair over the shoulder, and over the skill bar in "bar" mode.
+func _prompt_tests(hero: Hero, rig: Node) -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	var prompt: ChainPrompt = hud._chain_prompt
+	var mode := Game.chain_prompt_mode
+	Game.chain_prompt_mode = "hero"
+	hero.switch_class(Hero.Role.LANCER)
+	var half := Game.tuning.arena_half_extent - 0.4
+	var was_ots: bool = rig.is_ots()
+	if was_ots:
+		_press_action(&"camera_toggle")
+		await _seconds(0.5)
+	for spot: Vector3 in [Vector3.ZERO, Vector3(half, 0, half), Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(-half, 0, half)]:
+		hero.global_position = spot
+		hero.velocity = Vector3.ZERO
+		hero.reset_physics_interpolation()
+		await _seconds(0.6)
+		hero._q_window = 5.0
+		await _seconds(0.3)
+		_check(prompt.visible and ChainPrompt.SAFE.grow(1.0).has_point(prompt.centre()),
+				"combo prompt stays in its safe rect with the hero at %s (%s)" % [spot, prompt.centre()])
+		hero._q_window = 0.0
+		await _seconds(0.3)
+	hero.global_position = Vector3.ZERO
+	hero.reset_physics_interpolation()
+	_press_action(&"camera_toggle")
+	await _seconds(0.6)
+	hero._q_window = 5.0
+	await _seconds(0.3)
+	var want := get_viewport().get_visible_rect().get_center() + ChainPrompt.OTS_OFFSET
+	_check(rig.is_ots() and prompt.centre().distance_to(want) < 1.5, "over the shoulder it sits beside the crosshair (%s)" % prompt.centre())
+	Game.chain_prompt_mode = "bar"
+	await _seconds(0.2)
+	_check(prompt.centre().distance_to(ChainPrompt.BAR_AT) < 1.5, "bar mode sits over the skill bar (%s)" % prompt.centre())
+	var tiles: Array = hud._skill_bar.slots
+	var view := get_viewport().get_visible_rect()
+	_check(not tiles.is_empty() and tiles.all(func(s: SkillBar.Slot) -> bool: return view.encloses(s.get_global_rect())),
+			"the skill bar fits on screen")
+	hero._q_window = 0.0
+	if not was_ots:
+		_press_action(&"camera_toggle")
+		await _seconds(0.4)
+	Game.chain_prompt_mode = mode
+	hero.switch_class(Hero.Role.FISTS)
 
 
 ## The over-the-shoulder camera (V): projection, camera-relative keys, aim, walls, cursor rules.

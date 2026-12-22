@@ -328,6 +328,16 @@ func _build() -> void:
 	voices.add_theme_font_size_override("font_size", 14)
 	voices.toggled.connect(func(on: bool) -> void: Sfx.voices_on = on)
 	box.add_child(voices)
+	var prompts := _button("", func() -> void: pass)
+	prompts.name = "ComboPrompts"
+	var caption := func() -> void:
+		prompts.text = "Combo prompts: %s" % Game.chain_prompt_mode.capitalize()
+	caption.call()
+	prompts.pressed.connect(func() -> void:
+		var modes := Game.CHAIN_PROMPT_MODES
+		Game.set_chain_prompt_mode(modes[(modes.find(Game.chain_prompt_mode) + 1) % modes.size()])
+		caption.call())
+	box.add_child(prompts)
 	hero_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
 	box.add_child(hero_readout)
 	box.add_child(HSeparator.new())

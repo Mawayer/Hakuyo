@@ -186,6 +186,7 @@ func _run() -> void:
 	await _empty_arc_checks()
 	await _late_frame_checks()
 	await _cross_feel_checks()
+	await _prompt_checks()
 	await _cover_tests()
 	await _switch_checks()
 	await _tuning_checks()
@@ -529,6 +530,165 @@ func _roll_checks() -> void:
 	_assert(h.rolls == 0, "backstep not ready before 5 s")
 	await _sec(0.3)
 	_assert(h.rolls == 1, "backstep ready at 5 s")
+
+func _slot_keys(bar: SkillBar) -> Array:
+	return bar.slots.map(func(x: SkillBar.Slot) -> String: return "%s %s" % [x.id, x.key_text])
+
+
+## The skill bar's cooldowns and the combo prompt (D141).
+func _prompt_checks() -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	var bar: SkillBar = hud._skill_bar
+	var prompt: ChainPrompt = hud._chain_prompt
+	var taken: Array[StringName] = []
+	var note := func(id: StringName) -> void: taken.append(id)
+	h.chain_taken.connect(note)
+	var mode := Game.chain_prompt_mode
+	Game.chain_prompt_mode = "hero"
+	var prev_crit := h.crit_rate
+	h.crit_rate = 0.0
+
+	# Thrust 3 -> fast Shieldquake
+	await _place(true, true, [Vector3(0,0,-1.0)])
+	_assert(h.chain_skill() == &"" and not prompt.visible, "no prompt while nothing chains")
+	h._start_attack(2)
+	await _sec(h.attack_times(2)[0] + 0.05)
+	_assert(h.chain_skill() == &"shieldquake" and is_equal_approx(h.chain_window_max(), 0.8), "Thrust 3 offers Shieldquake for 0.8 s")
+	await get_tree().process_frame
+	_assert(prompt.visible and prompt.skill == &"shieldquake" and prompt.cd_left == 0.0, "the prompt pops up with it")
+	_assert(SkillBar.ICONS.has(prompt.skill), "with its icon")
+	await _sec(h.attack_times(2)[3] + 0.9)
+	await get_tree().process_frame
+	_assert(h.chain_skill() == &"" and (prompt.skill == &"" or prompt.leaving != ChainPrompt.Leave.NONE), "and goes when the window runs out %s %s %s %.2f" % [h.chain_skill(), prompt.skill, prompt.leaving, h._q_window])
+
+	# E -> Q, both classes
+	for shield in [true, false]:
+		var q: StringName = &"shieldquake" if shield else &"crystal_flurry"
+		await _place(true, shield, [Vector3(0,0,-1.6)])
+		await _tap("counter")
+		for i in 240:
+			if h.chain_skill() == q: break
+			await _ticks(1)
+		_assert(h.chain_skill() == q, "E chains into " + str(q))
+		taken.clear()
+		for i in 120:
+			if h.state == Hero.State.MOVE: break
+			await _ticks(1)
+		h._arm_q_fast_entry()
+		await _tap("crescent")
+		_assert(taken == [q] and h.q_entry_frame > 0.0 and h.chain_skill() == &"", "Q takes it, fast " + str(taken))
+
+	# the Duelist's third cut
+	await _place(true, false, [Vector3(0,0,-0.7)])
+	h._start_attack(2)
+	await _sec(h.attack_times(2)[0] + 0.05)
+	_assert(h.chain_skill() == &"crystal_flurry", "Cut 3 offers Crystal Flurry")
+
+	# on cooldown: still shown, with the seconds, and R beside it at half cooldown
+	await _place(true, false, [])
+	h.crescent_cd = 2.0
+	h._arm_q_fast_entry()
+	await get_tree().process_frame
+	hud._process(0.016)
+	_assert(prompt.skill == &"crystal_flurry" and prompt.cd_left > 1.8, "shown while cooling, %.2f s left" % prompt.cd_left)
+	_assert(h.chain_secondary() == &"blade_spiral" and prompt.secondary == &"blade_spiral", "with Blade Spiral beside it")
+	var flurry := bar.slot(&"crystal_flurry")
+	_assert(flurry.cd_left > 1.8, "the bar counts the same cooldown")
+	h.r_cd = 4.0
+	_assert(h.chain_secondary() == &"", "no second tile while R cools too")
+	h.r_cd = 0.0
+	h.reserve.mp = 0.0
+	_assert(h.chain_secondary() == &"" and not h.skill_usable(&"blade_spiral"), "nor without the MP")
+	h.reserve.mp = 30.0
+	taken.clear()
+	await _tap("skill_r")
+	_assert(taken == [&"blade_spiral"], "R in the window counts as taken " + str(taken))
+	await _place(true, true, [])
+	h.counter_cd = 2.0
+	h._arm_q_fast_entry()
+	_assert(h.chain_secondary() == &"guardians_roar", "the Guardian's second tile is the Roar")
+
+	# the sweep runs down from the whole cooldown
+	await _place(true, true, [])
+	await get_tree().process_frame
+	h.rush_cd = 4.0
+	hud._process(0.016)
+	var rush := bar.slot(&"breakthrough")
+	_assert(is_equal_approx(rush._frac, 1.0), "a fresh cooldown covers the tile")
+	h.rush_cd = 1.0
+	hud._process(0.016)
+	_assert(absf(rush._frac - 0.25) < 0.01, "a quarter left, a quarter covered (%.2f)" % rush._frac)
+	h.rush_cd = 0.0
+	hud._process(0.016)
+	_assert(rush.cd_left == 0.0 and rush._frac == 0.0, "and clears when ready")
+
+	# a block -> Shield Bash, lighting up if it comes back inside the window
+	await _place(true, true, [Vector3(0,0,-1.0)])
+	h.bash_cd = 1.0
+	await _block()
+	await get_tree().process_frame
+	hud._process(0.016)
+	_assert(prompt.skill == &"shield_bash" and prompt.cd_left > 0.5 and prompt.window_left > 2.8, "a block offers Shield Bash, greyed while cooling")
+	await _sec(1.1)
+	await get_tree().process_frame
+	hud._process(0.016)
+	_assert(prompt.skill == &"shield_bash" and prompt.cd_left == 0.0 and h.bash_ready() and bar.slot(&"shield_bash").ready_now, "and lit once it is back")
+
+	# Shield Bash -> fast Shieldquake
+	taken.clear()
+	Input.action_release("block")
+	await _tap("class_skill")
+	_assert(h.state == Hero.State.BASH and taken == [&"shield_bash"], "Space takes it")
+	for i in 120:
+		if h.chain_skill() == &"shieldquake": break
+		await _ticks(1)
+	_assert(h.state == Hero.State.BASH and h.chain_skill() == &"shieldquake", "the pike offers Shieldquake")
+	while h.state == Hero.State.BASH and h.state_time * 60.0 * h._cast_rate < Hero.BASH_CHAIN_FRAME - 6.0: await _ticks(1)
+	await _tap("crescent")
+	for i in 30:
+		if h.state != Hero.State.BASH: break
+		await _ticks(1)
+	_assert(h.state == Hero.State.COUNTER and h.q_entry_frame > 0.0, "and it comes out fast %s %.1f %s" % [Hero.State.keys()[h.state], h.q_entry_frame, h._buffer])
+
+	# Leaping Slash leads nowhere
+	await _place(true, false, [Vector3(0,0,-1.0)])
+	await _tap("class_skill")
+	await _sec(0.9)
+	_assert(h.chain_skill() == &"", "no prompt after Leaping Slash")
+
+	# cut off by a class switch; never for the Wanderer; off by the setting
+	await _place(true, true, [])
+	h._arm_q_fast_entry()
+	await get_tree().process_frame
+	h.switch_class(Hero.Role.FISTS)
+	h._arm_q_fast_entry()
+	await _sec(0.1)
+	await get_tree().process_frame
+	hud._process(0.1)
+	_assert(h.chain_skill() == &"" and prompt.skill == &"", "nothing for the Wanderer")
+	await _place(true, true, [])
+	Game.chain_prompt_mode = "off"
+	h._arm_q_fast_entry()
+	await get_tree().process_frame
+	hud._process(0.016)
+	_assert(not prompt.visible and prompt.skill == &"", "Off hides it")
+	Game.chain_prompt_mode = "bar"
+	h._arm_q_fast_entry()
+	await get_tree().process_frame
+	hud._process(0.016)
+	_assert(prompt.visible and prompt.centre().is_equal_approx(ChainPrompt.BAR_AT), "Bar puts it over the skill bar " + str(prompt.centre()))
+	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+	var button: Button = panel.find_child("ComboPrompts", true, false)
+	button.pressed.emit()
+	_assert(Game.chain_prompt_mode == "off" and button.text.contains("Off"), "the F3 button cycles bar -> off")
+	button.pressed.emit()
+	_assert(Game.chain_prompt_mode == "hero", "and back to beside the hero")
+
+	h.chain_taken.disconnect(note)
+	h.crit_rate = prev_crit
+	Game.chain_prompt_mode = mode
+	Input.action_release("block")
+
 
 func _block(n := 1) -> void:
 	Input.action_press("block")
@@ -1543,14 +1703,17 @@ func _panel_checks() -> void:
 	var was_role := h.role
 	h.switch_class(Hero.Role.SWORDSMAN)
 	hud._process(0.016)
-	var hud_skills: String = hud._skills.text
-	_assert(hud_skills.contains("Leaping Slash"), "HUD shows Leaping Slash: " + hud_skills)
-	_assert(hud_skills.contains("Crystal Flurry") and not hud_skills.contains("Twin Cross"), "HUD shows Crystal Flurry: " + hud_skills)
+	var bar: SkillBar = hud._skill_bar
+	_assert(_slot_keys(bar) == ["blade_combo LMB", "dash RMB", "crystal_flurry Q", "passing_cut E", "blade_spiral R", "leaping_slash SPACE", "quickening SHIFT"],
+			"the Duelist's skill bar: icons and keys " + str(_slot_keys(bar)))
 	h.switch_class(Hero.Role.LANCER)
 	hud._process(0.016)
-	var g_skills: String = hud._skills.text
-	_assert(g_skills.contains("Shield Bash"), "HUD shows Shield Bash: " + g_skills)
-	_assert(g_skills.contains("Guardian's Roar"), "HUD shows Guardian's Roar: " + g_skills)
+	_assert(_slot_keys(bar) == ["thrust LMB", "guard RMB", "step_back MMB", "shieldquake Q", "breakthrough E", "guardians_roar R", "shield_bash SPACE", "quickening SHIFT"],
+			"the Guardian's skill bar: icons and keys " + str(_slot_keys(bar)))
+	_assert(hud._skills.text == "", "no text readout under the bar for a class")
+	h.switch_class(Hero.Role.FISTS)
+	hud._process(0.016)
+	_assert(bar.slots.is_empty() and hud._skills.text.contains("Fist Combo"), "the Wanderer has a line and no bar")
 	var f3_labels := ""
 	for row: Array in panel.HERO_ROWS:
 		f3_labels += String(row[1]) + "\n"

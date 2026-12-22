@@ -33,13 +33,15 @@ static func groups() -> Array:
 			["Alt (hold)", "Over the shoulder: free the cursor"],
 			["C (hold)", "Over the shoulder, F3 open: turn the view (or side button)"]]
 	var combat: Array = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
+			["Skill bar", "Guardian and Duelist: icons and cooldowns; Quickening is not built yet"],
+			["Combo prompt", "The next skill of a chain pops up · F3: by the hero / over the bar / off"],
 			["LMB", "Area hit · Fist Combo / Thrust / Blade Combo"],
 			["Wanderer  Space", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
 			["Guardian", "Guardian's Pike and Kite Shield"],
 			["Guardian  RMB", "Guard: hold; planted, the shield follows the mouse"],
 			["Guardian  Wheel", "Step Back: click the wheel (%.0f s CD)" % Hero.FLOW_DEFAULTS.backstep_cd],
 			["Guardian  Space", "Shield Bash: shield, then pike; first attack within %.0f s of a block (%.0f s CD)" % [Hero.FLOW_DEFAULTS.bash_window, Hero.FLOW_DEFAULTS.bash_cd]],
-			["Guardian  Q", "Shieldquake: jump slam; fast right after Thrust 3 or E, slow otherwise"],
+			["Guardian  Q", "Shieldquake: jump slam; fast right after Thrust 3, E or Shield Bash, else slow"],
 			["Guardian  E", "Breakthrough: charge, then 3 thrusts on the enemy"],
 			["Guardian  R", "Guardian's Roar: 6 m AoE + 6 s taunt (8 s CD, 4 s right after E or a full combo)"],
 			["Duelist", "Twin Blades"],
@@ -65,7 +67,7 @@ func _build() -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_bottom = -90.0
+	_panel.offset_bottom = -176.0  # above the skill bar and its MP
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.08, 0.05, 0.12, 0.9)
 	sb.set_corner_radius_all(10)

@@ -25,6 +25,8 @@ signal dashed
 signal died
 signal weapon_awakened_changed(awakened: bool)
 signal status_changed
+## A skill was cast that the combo prompt was offering (the HUD flashes the tile away).
+signal chain_taken(id: StringName)
 
 enum State { MOVE, ATTACK, BLOCK, DASH, HURT, DEAD, GUARD_BREAK, CRESCENT, COUNTER, CROSS, RUSH, ROAR, LEAP, BASH }
 const SKILL_STATES := [State.CRESCENT, State.COUNTER, State.CROSS, State.RUSH, State.ROAR, State.LEAP, State.BASH]
@@ -839,6 +841,8 @@ func _try_roar() -> bool:
 		return false
 	_finish_pause()
 	r_cd = float(flow.roar_combo_cd if _q_window > 0.0 else flow.roar_cd)
+	if _q_window > 0.0:
+		chain_taken.emit(&"guardians_roar")
 	_q_window = 0.0
 	_resume_left = 0.0
 	_consume()
@@ -1051,6 +1055,7 @@ func _try_bash() -> bool:
 	_consume()
 	enter_combat()
 	bash_cd = float(flow.bash_cd)
+	chain_taken.emit(&"shield_bash")
 	_begin_cast(State.BASH)
 	_skill_stage = 0
 	_knock = Vector3.ZERO
@@ -1085,6 +1090,7 @@ func _tick_bash(delta: float) -> Vector3:
 	elif _skill_stage == 1 and frame >= BASH_PIKE_FRAME:
 		_skill_stage = 2
 		_bash_strike(true)
+		_arm_q_fast_entry()  # the counter runs on into a fast Shieldquake (D141)
 	if frame >= BASH_CHAIN_FRAME and (_try_block() or _try_attack()):
 		return step
 	if frame >= BASH_END_FRAME or (frame >= BASH_MOVE_FRAME and move_input != Vector3.ZERO):
@@ -1159,6 +1165,8 @@ func _try_aegis_impact() -> bool:
 	_begin_cast(State.COUNTER)
 	_released = false
 	q_entry_frame = _take_q_entry()
+	if q_entry_frame > 0.0:
+		chain_taken.emit(&"shieldquake")
 	_q_rate = 1.0 if q_entry_frame > 0.0 else _rate(&"slam_slow")
 	_travel_left = flow.slam_travel
 	var dt := get_physics_process_delta_time()
@@ -1183,6 +1191,62 @@ func _take_q_entry() -> float:
 
 func combo_q_ready() -> bool:
 	return _q_window > 0.0
+
+
+# ---------------------------------------------------------------- skill bar and combo prompts
+## Skills are named as their icons are (assets/ui/skills). These only read; the HUD draws them.
+
+## Seconds until the skill comes back; 0 when it is off cooldown.
+func skill_cd_left(id: StringName) -> float:
+	match id:
+		&"shield_bash": return bash_cd
+		&"shieldquake": return counter_cd
+		&"breakthrough", &"passing_cut": return rush_cd
+		&"guardians_roar", &"blade_spiral": return r_cd
+		&"leaping_slash": return leap_cd
+		&"crystal_flurry": return crescent_cd
+		&"step_back", &"dash": return roll_wait() if rolls <= 0 else 0.0
+	return 0.0
+
+
+## False when something other than the cooldown stands in the way: no block to answer, too
+## little MP, a broken guard.
+func skill_usable(id: StringName) -> bool:
+	match id:
+		&"guard": return has_shield_equipped() and not guard_broken
+		&"shield_bash": return _bash_window > 0.0 and has_shield_equipped()
+		&"shieldquake", &"guardians_roar": return has_shield_equipped()
+		&"blade_spiral": return reserve != null and reserve.mp >= float(flow.spin_cost) and is_sword()
+	return true
+
+
+## The skill to chain into right now, or empty. A block to answer comes before a fast Q. It is
+## named while on cooldown too: the prompt shows how long is left.
+func chain_skill() -> StringName:
+	if role == Role.LANCER and _bash_window > 0.0 and has_shield_equipped():
+		return &"shield_bash"
+	if _q_window > 0.0:
+		match role:
+			Role.LANCER: return &"shieldquake" if has_shield_equipped() else &""
+			Role.SWORDSMAN: return &"crystal_flurry"
+	return &""
+
+
+## The second tile: the class's R at half cooldown, offered only while the chain's Q is not back.
+func chain_secondary() -> StringName:
+	var first := chain_skill()
+	if (first != &"shieldquake" and first != &"crystal_flurry") or skill_cd_left(first) <= 0.0:
+		return &""
+	var r: StringName = &"guardians_roar" if role == Role.LANCER else &"blade_spiral"
+	return r if skill_cd_left(r) <= 0.0 and skill_usable(r) else &""
+
+
+func chain_window_left() -> float:
+	return _bash_window if chain_skill() == &"shield_bash" else _q_window
+
+
+func chain_window_max() -> float:
+	return float(flow.bash_window) if chain_skill() == &"shield_bash" else Game.tuning.q_fast_entry_window
 
 
 ## Hybrid controls: a skill turns the hero to the cursor at the moment it is cast. Walking
@@ -1354,6 +1418,8 @@ func _try_sweep() -> bool:
 		return false
 	_finish_pause()
 	_spin_quick = _q_window > 0.0
+	if _spin_quick:
+		chain_taken.emit(&"blade_spiral")
 	_q_window = 0.0
 	_resume_left = 0.0
 	_spin_index = 0
@@ -2549,6 +2615,8 @@ func _start_skill(rush: bool) -> bool:
 		_cd_reward = false
 		_travel_left = 0.0
 		q_entry_frame = _take_q_entry()
+		if q_entry_frame > 0.0:
+			chain_taken.emit(&"crystal_flurry")
 		_q_rate = 1.0 if q_entry_frame > 0.0 else maxf(float(flow.cross_slow), 0.1)
 		_flurry_winding = false
 		_flurry_right_trail = false

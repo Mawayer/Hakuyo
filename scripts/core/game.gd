@@ -31,6 +31,11 @@ var cast_to_cursor := true
 ## --tera-cam: start on the over-the-shoulder camera (V switches in game).
 var start_ots_camera := false
 
+## Where the combo prompt pops up (D141): "hero" (beside the hero), "bar" (over the skill bar) or "off".
+const CHAIN_PROMPT_MODES: Array[String] = ["hero", "bar", "off"]
+const SETTINGS := "user://settings.cfg"
+var chain_prompt_mode := "hero"
+
 ## The class the arena starts on: 1 fists (default), 2 Lancer (`--pike`), 3 Swordsman.
 var start_class := 1
 ## Arena boss mode: `--boss` spawns Boss 1 (The Bell Warden, 2,700 HP preset by default).
@@ -115,10 +120,28 @@ func _ready() -> void:
 		elif arg == "--bake-clips":
 			automated = true
 			add_child.call_deferred(load("res://tools/clip_baker.gd").new())
+	if not automated:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS)
+		var saved := str(cfg.get_value("ui", "chain_prompt_mode", "hero"))
+		chain_prompt_mode = saved if saved in CHAIN_PROMPT_MODES else "hero"
 	get_tree().root.size_changed.connect(_apply_render_scale)
 	_apply_quality()
 	if _cli_screenshot_path != "":
 		_take_cli_screenshot.call_deferred()
+
+
+## Saved for the next launch, except in automated runs.
+func set_chain_prompt_mode(mode: String) -> void:
+	if mode not in CHAIN_PROMPT_MODES:
+		return
+	chain_prompt_mode = mode
+	if not automated:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS)
+		cfg.set_value("ui", "chain_prompt_mode", mode)
+		cfg.save(SETTINGS)
+	note_posted.emit("Combo prompts: %s" % ["beside the hero", "over the skill bar", "off"][CHAIN_PROMPT_MODES.find(mode)])
 
 
 # ---------------------------------------------------------------- tuning

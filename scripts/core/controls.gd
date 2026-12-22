@@ -16,6 +16,7 @@ const KEYS := {
 	"counter": [KEY_E],
 	"skill_r": [KEY_R],  # Swordsman Spin Sweep (class arena only)
 	"class_skill": [KEY_SPACE],  # Duelist Leaping Slash, Guardian Shield Bash
+	"speed_burst": [KEY_SHIFT],  # Quickening (D122): its slot is on the skill bar, the skill isn't built
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 	"camera_toggle": [KEY_V],  # isometric / over the shoulder
@@ -53,6 +54,25 @@ func _enter_tree() -> void:
 		var mb := InputEventMouseButton.new()
 		mb.button_index = MOUSE[action]
 		InputMap.action_add_event(action, mb)
+
+
+## What the keycap of an action reads, from its first binding: "Q", "SPACE", "LMB".
+static func key_label(action: StringName) -> String:
+	if not InputMap.has_action(action):
+		return ""
+	for ev in InputMap.action_get_events(action):
+		var key := ev as InputEventKey
+		if key:
+			var code := key.physical_keycode if key.physical_keycode != 0 else key.keycode
+			return OS.get_keycode_string(code).to_upper()
+		var mouse := ev as InputEventMouseButton
+		if mouse:
+			match mouse.button_index:
+				MOUSE_BUTTON_LEFT: return "LMB"
+				MOUSE_BUTTON_RIGHT: return "RMB"
+				MOUSE_BUTTON_MIDDLE: return "MMB"
+			return "MOUSE %d" % mouse.button_index
+	return ""
 
 
 ## Releases every gameplay action (used on focus loss / pause so nothing stays "held").
