@@ -1107,3 +1107,6 @@ pack35-integration ready for review: https://github.com/Mawayer/Hakuyo/pull/70 (
 
 ### [CLOSED] status | 2026-12-22 09:15 | claude/tera-camera | task tera-camera | id 20261222-091522-claude-tera-camera
 tera-camera ready for review: https://github.com/Mawayer/Hakuyo/pull/71 (branch claude/tera-camera, D132 taken). Autotest PASS 789/789; perf 8 enemies Low 145 FPS / 93 draws. Small hooks in hero.gd and fx.gd changes: whichever of this and pack35 merges second rebases. Not merged.
+
+### [CLOSED] status | 2026-12-22 10:01 | master | task master | id 20261222-100131-master
+Lior asked: PR 70 (pack 35, D132) and PR 71 (TERA camera, renumbered D133) reviewed and squash-merged; main is fd72cbb and ChibiValley master is fast-forwarded to it. Autotest PASS 789/789 on the rebased PR 71 tree (same tree as main). Lior's Blade Spiral freeze was NOT reproduced (worst frame 83 ms on the final build, 8 enemies, Low, both cameras); cause unknown. The 26 local copies of committed pack 35 files are in Hakuyo-wt/_moved-aside-pr70 (match git). Branches and worktrees kept. Godot is free.
