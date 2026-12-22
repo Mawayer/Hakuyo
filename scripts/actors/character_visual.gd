@@ -663,6 +663,7 @@ var _gait_scale := [1.0, 1.0, 1.0]
 ## planted foot stays put as the body moves off instead of the standing pose's feet
 ## sliding along (QA: 0.4-0.7 m slides on setting off). -1 = off (the cycle runs on).
 var _walk_start_phase := -1.0
+var _footfall_phase := 0.0  ## where in the cycle the left foot is furthest forward (loco_phase)
 const WALK_START_POS := 0.05  ## loco blend position under which the character is standing
 const WALK_START_BLEND := 0.1  ## seconds: standing pose -> first step (assets.cfg walk_start_blend)
 var _walk_start_blend := WALK_START_BLEND
@@ -681,6 +682,7 @@ func _sync_gait() -> void:
 	var phases: Dictionary = AssetConfig.get_value(config_section, "loco_phase", {})
 	var wp: float = phases.get(String(w.animation), 0.0)
 	var rp: float = phases.get(String(r.animation), wp)
+	_footfall_phase = wp
 	_gait_scale = [1.0, wl / gait_cycle, rl / gait_cycle]
 	for e in [[w, wl, 0.0], [r, rl, fposmod(rp - wp, 1.0)]]:
 		var an: AnimationNodeAnimation = e[0]
@@ -689,6 +691,12 @@ func _sync_gait() -> void:
 		an.stretch_time_scale = true
 		an.loop_mode = Animation.LOOP_LINEAR
 		an.start_offset = float(e[2]) * float(e[1])
+
+
+## 0 or 1: which half of the stride the feet are in. It changes as a foot comes down.
+## Counted only while turns_hips is on.
+func stride_half() -> int:
+	return int(fposmod(_gait_phase - _footfall_phase, 1.0) * 2.0)
 
 
 ## How much faster than its natural rate a locomotion point's clip plays at loco speed 1

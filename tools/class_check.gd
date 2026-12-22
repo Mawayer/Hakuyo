@@ -1498,7 +1498,8 @@ func _panel_checks() -> void:
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	var box := panel.find_child("Voices", true, false) as CheckBox
-	_assert(not Sfx.voices_on and not box.button_pressed, "voices are muted by default")
+	_assert(Sfx.voices_on and box.button_pressed, "voices are on by default")
+	box.button_pressed = false
 	var at := Sfx._next
 	Sfx.play(&"hurt")
 	Sfx.play(&"monster_windup")
@@ -1508,8 +1509,7 @@ func _voice_checks() -> void:
 	box.button_pressed = true
 	at = Sfx._next
 	Sfx.play(&"hurt")
-	_assert(Sfx.voices_on and Sfx._next != at, "F3 Voices turns them on")
-	box.button_pressed = false
+	_assert(Sfx.voices_on and Sfx._next != at, "F3 Voices turns them back on")
 
 func _kill_checks() -> void:
 	await _place(false,false,[Vector3(0,0,-0.75)])

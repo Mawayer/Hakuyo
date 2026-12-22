@@ -583,20 +583,20 @@ func _finish_cast() -> void:
 				amount = _hero.max_hp * _d("healing", "emergency_heal_frac", 0.40)
 				_hero.heal(amount, true)
 				casts_emergency += 1
-				Sfx.play(&"respawn", _hero.global_position, -4.0, 0.05)
+				Sfx.play(&"shiori_heal", _hero.global_position, 0.0, 0.05)
 				say(&"emergency")
 		&"cleanse":
 			if _hero and _hero.state != Hero.State.DEAD:
 				_hero.cleanse_burn()
 				casts_cleanse += 1
-				Sfx.play(&"respawn", _hero.global_position, -6.0, 0.08)
+				Sfx.play(&"shiori_cleanse", _hero.global_position, 0.0, 0.05)
 				say(&"cleanse")
 		&"tide":
 			if _hero and _hero.state != Hero.State.DEAD:
 				amount = _hero.max_hp * _d("healing", "tide_heal_frac", 0.12)
 				_hero.heal(amount, false)
 				casts_tide += 1
-				Sfx.play(&"respawn", _hero.global_position, -7.0, 0.06)
+				Sfx.play(&"shiori_heal", _hero.global_position, -3.0, 0.06)
 	# leaf motes around whoever was healed, once, when the heal lands (a cleanse heals nothing)
 	if amount > 0.0:
 		var at := _hero.global_position

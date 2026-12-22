@@ -33,6 +33,7 @@ func _run() -> void:
 	Game.tuning.monster_hitstop = 0.0
 	hero.load_combat_stats()
 	_asset_tests()
+	_sound_tests()
 	_start_view_tests(rig)
 	await _damage_tests(hero, rig.camera)
 	await _guard_tests(hero, rig.camera)
@@ -68,6 +69,30 @@ func _asset_tests() -> void:
 		_check(v == null or not v.is_placeholder, "enemy %s uses its real model, not a placeholder" % m.name)
 	var hv = get_tree().get_first_node_in_group("hero").get("visual")
 	_check(hv != null and not hv.is_placeholder, "the hero uses its real model, not a placeholder")
+
+
+## Sounds: every event has its file or takes, all 55 of them, and each one is played
+## somewhere (but the Breaker Crab's snap: there is no crab yet).
+func _sound_tests() -> void:
+	var takes := 0
+	var silent: Array[String] = []
+	for e: String in Sfx.EVENTS:
+		var s: AudioStream = Sfx._streams.get(e)
+		if s == null:
+			silent.append(e)
+		else:
+			takes += (s as AudioStreamRandomizer).streams_count if s is AudioStreamRandomizer else 1
+	_check(silent.is_empty() and takes == 55, "every sound event loads, 55 files in all (%d, missing %s)" % [takes, silent])
+	var code := ""
+	for folder in ["res://scripts/actors", "res://scripts/ui"]:
+		for f in DirAccess.get_files_at(folder):
+			if f.ends_with(".gd"):
+				code += FileAccess.get_file_as_string(folder + "/" + f)
+	var unplayed: Array[String] = []
+	for e: String in Sfx.EVENTS:
+		if not code.contains("&\"%s\"" % e):
+			unplayed.append(e)
+	_check(unplayed == ["crab_snap"], "every sound event is played from the game's code, but the crab's (%s)" % [unplayed])
 
 
 ## A game starts at the Balanced view, and a saved zoom is only kept against that start size.
@@ -950,6 +975,11 @@ func _move_tests(hero: Hero, cam: Camera3D) -> void:
 	var vis := hero.visual
 	var lf := vis.skeleton.find_bone("LeftFoot")
 	var foot_path := {}
+	for p: AudioStreamPlayer in Sfx._players:
+		p.stop()
+		p.stream = null
+	var step_sound: AudioStream = Sfx._streams.get("footstep")
+	var first_voice := Sfx._next
 	Input.action_press(&"move_right")
 	await _seconds(0.5)
 	var top := 0.0
@@ -958,6 +988,13 @@ func _move_tests(hero: Hero, cam: Camera3D) -> void:
 		top = maxf(top, CombatMath.flat(hero.velocity).length())
 		foot_path[snappedf(vis.skeleton.get_bone_global_pose(lf).origin.z, 0.5)] = true
 	Input.action_release(&"move_right")
+	var steps := 0
+	for k in posmod(Sfx._next - first_voice, Sfx.POOL):
+		if Sfx._players[(first_voice + k) % Sfx.POOL].stream == step_sound:
+			steps += 1
+	# one second of walking, two footfalls per stride cycle
+	var due := 2.0 * vis.loco_speed() / vis.gait_cycle
+	_check(steps >= 1 and absf(steps - due) <= 1.5, "walking sounds its footsteps (%d in 1 s, %.1f footfalls a second)" % [steps, due])
 	_check(absf(top - t.move_speed) < 0.1, "top speed = move_speed %.2f m/s (got %.2f)" % [t.move_speed, top])
 	var step_rate := hero.loco_rate(top)
 	_check(is_equal_approx(t.move_speed, 2.1) and step_rate > 0.7 and step_rate < 1.6,
