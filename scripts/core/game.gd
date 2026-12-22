@@ -8,6 +8,10 @@ signal debug_draw_changed(enabled: bool)
 signal quality_changed(quality: int)
 ## A short on-screen note (the HUD shows it for a moment), e.g. after a quick-tune key.
 signal note_posted(text: String)
+## The hero where the player is now reached a new level.
+signal hero_leveled(level: int)
+## Something worth keeping happened: SaveManager writes the slot.
+signal save_wanted
 
 enum Quality { LOW, MEDIUM }
 
@@ -53,9 +57,12 @@ var arena_stats_open := false
 var story_gear := Equipment.new()
 ## The combat arena's own gear (D81): both equipped, and nothing done here reaches the story.
 var arena_gear := Equipment.new()
-## What the story has reached; nothing sets these until quests and levels exist.
-var quests_done := 0  ## the number of the last finished quest
-var campaign_level := 1
+## Level, EXP and coins, split like the gear: the story hero's, and the arena's own (D81).
+var story_progress := PlayerProgress.new()
+var arena_progress := PlayerProgress.new()
+var last_death_loss := 0  ## EXP the last death took, in hundredths, for the death card
+var quests_done := 0  ## the number of the last finished story quest
+var arena_gear_tier := -1  ## the F3 panel's gear switch (D151): 0 to 3, or -1 for the arena's own stats
 ## Skill id -> bool, over the rules below: the tests, and F3's preview of locked skills.
 var skill_unlock_overrides := {}
 var _mouse_blockers := {}
@@ -69,6 +76,8 @@ var _cli_screenshot_delay := 1.5
 var _overlay_layer: CanvasLayer
 var _perf_label: Label
 var _pause_panel: Control
+var _quit_button: Button
+var _save_failed := false
 var _perf_timer := 0.0
 
 
@@ -81,6 +90,8 @@ func _ready() -> void:
 	arena_gear.grant(Equipment.SWORD)
 	arena_gear.grant(Equipment.PIKE, false)  # the Guardian's weapon (switch_class equips it)
 	arena_gear.grant(Equipment.BUCKLER)
+	for p: PlayerProgress in [story_progress, arena_progress]:
+		p.leveled_up.connect(_on_leveled_up.bind(p))
 	outline_material = ShaderMaterial.new()
 	outline_material.shader = OUTLINE_SHADER
 	_build_overlay()
@@ -215,7 +226,7 @@ func quality_name() -> String:
 # ---------------------------------------------------------------- gear
 ## The gear in use where the hero is now. The hero picks a change up on his next free tick.
 func gear() -> Equipment:
-	return arena_gear if get_tree().get_first_node_in_group("combat_arena") else story_gear
+	return arena_gear if in_arena() else story_gear
 
 
 ## A weapon (the sword or the pike) is equipped. The name is older than the pike.
@@ -247,6 +258,63 @@ func reset_story_gear() -> void:
 	story_gear = Equipment.new()
 
 
+# ---------------------------------------------------------------- level, EXP and coins
+func in_arena() -> bool:
+	return get_tree().get_first_node_in_group("combat_arena") != null
+
+
+## The level, EXP and coins in play where the hero is now.
+func progress() -> PlayerProgress:
+	return arena_progress if in_arena() else story_progress
+
+
+## HP and MP before gear: the level's in the story, fixed in the arena so its fights stay comparable.
+func hero_base_hp() -> float:
+	return tuning.hero_max_hp if in_arena() else float(PlayerProgress.row(story_progress.level).base_hp)
+
+
+func hero_base_mp() -> float:
+	return Hero.MP_MAX if in_arena() else float(PlayerProgress.row(story_progress.level).base_mp)
+
+
+func on_monster_killed(m: Monster) -> void:
+	var p := progress()
+	var had := Vector2i(p.exp_c, p.coins)
+	if m.clears_dungeon != &"":
+		p.clear_dungeon(m.clears_dungeon, m.hard_mode)
+		save_wanted.emit()
+	else:
+		p.reward_kill(m.reward_tier, m.reward_kind(), randf(), m.kill_exp_mult)
+	var got := p.exp_c - had.x
+	if got > 0:
+		Fx.text(m.global_position + Vector3(0, 0.75, 0), "+%s EXP" % exp_text(got), HudKit.GOLD, 0.8, 1.1)
+
+
+## Hands a quest's EXP and coins over, once. The story's quests also open skills.
+func complete_quest(id: String) -> bool:
+	if not story_progress.complete_quest(id):
+		return false
+	quests_done = maxi(quests_done, story_progress.story_quests_done())
+	save_wanted.emit()
+	return true
+
+
+func on_hero_died() -> void:
+	last_death_loss = progress().lose_on_death()
+	save_wanted.emit()
+
+
+func _on_leveled_up(level: int, p: PlayerProgress) -> void:
+	if p == progress():
+		hero_leveled.emit(level)
+	save_wanted.emit()
+
+
+## Hundredths as the player reads them: 1310, 0.2, 1.5.
+static func exp_text(exp_c: int) -> String:
+	return HudKit.number(exp_c / 100) if exp_c % 100 == 0 else str(exp_c / 100.0)
+
+
 # ---------------------------------------------------------------- skills
 ## The combat arena keeps every skill of the class open (D81); elsewhere SkillCatalog says when
 ## each opens. Bare fists never have Quickening.
@@ -257,12 +325,12 @@ func is_skill_unlocked(id: StringName, role: int) -> bool:
 		return false
 	if skill_unlock_overrides.has(id):
 		return skill_unlock_overrides[id]
-	if get_tree().get_first_node_in_group("combat_arena"):
+	if in_arena():
 		return true
 	var skill: Dictionary = SkillCatalog.SKILLS[id]
 	match skill.unlock:
 		&"quest": return quests_done >= int(skill.req)
-		&"level": return campaign_level >= int(skill.req)
+		&"level": return story_progress.level >= int(skill.req)
 	return true
 
 
@@ -441,6 +509,8 @@ func toggle_pause() -> void:
 func set_paused(p: bool) -> void:
 	get_tree().paused = p
 	_pause_panel.visible = p
+	_save_failed = false
+	_quit_button.text = "Save & Quit"
 	if p:
 		Controls.release_all()
 
@@ -471,6 +541,20 @@ func _build_overlay() -> void:
 	_pause_panel.draw.connect(_draw_pause)
 	_pause_panel.visible = false
 	_overlay_layer.add_child(_pause_panel)
+	_quit_button = HudKit.button("Save & Quit", 280.0)
+	_quit_button.position = Vector2(820, 668)
+	_quit_button.pressed.connect(_on_quit_pressed)
+	_pause_panel.add_child(_quit_button)
+
+
+## A save that fails keeps the game open; a second click leaves without it.
+func _on_quit_pressed() -> void:
+	if _save_failed:
+		get_tree().quit()
+	elif not SaveManager.save_and_quit():
+		_save_failed = true
+		_quit_button.text = "Not saved. Quit anyway?"
+		_quit_button.queue_redraw()
 
 
 func _draw_pause() -> void:

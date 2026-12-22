@@ -29,9 +29,13 @@ var _bell_marker: MeshInstance3D
 var _walls: Array[CollisionShape3D] = []
 
 
-func _ready() -> void:
+## Before anything's _ready, so the hero already knows where he is when he sets his HP.
+func _enter_tree() -> void:
 	if is_combat_arena:
 		add_to_group("combat_arena")
+
+
+func _ready() -> void:
 	var body := StaticBody3D.new()
 	body.name = "Walls"
 	body.collision_layer = 1

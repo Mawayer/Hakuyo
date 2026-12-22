@@ -50,3 +50,23 @@ func unequip(slot: StringName) -> void:
 ## The id in the slot, or &"" when it is empty.
 func item_in(slot: StringName) -> StringName:
 	return _equipped.get(slot, &"")
+
+
+func to_save() -> Dictionary:
+	return {"owned": _owned.keys(), "equipped": _equipped.duplicate()}
+
+
+## Reads what to_save() wrote; ids this game doesn't know are left out.
+func from_save(data: Dictionary) -> void:
+	_owned.clear()
+	_equipped.clear()
+	var owned: Variant = data.get("owned")
+	if owned is Array:
+		for id: Variant in owned:
+			if id is String and SLOT_OF.has(StringName(id)):
+				_owned[StringName(id)] = true
+	var equipped: Variant = data.get("equipped")
+	if equipped is Dictionary:
+		for id: Variant in equipped.values():
+			if id is String:
+				equip(StringName(id))

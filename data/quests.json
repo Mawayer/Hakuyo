@@ -1,0 +1,22 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/02-world-and-map.md (Area 1 quests), Deliverables/design/world-systems/plan.md section 12",
+		"decisions": "D32, D156, D168",
+		"notes": "Rewards only: steps, givers and items come with the quest PR. order is the story quest's number, which opens skills (scripts/core/skill_catalog.gd). Tide Cave's own clear EXP and coins are in dungeons.json."
+	},
+	"quests": {
+		"quest_story_a1_01": {"title": "Haru's Fine", "kind": "story", "order": 1, "rewards": {"exp": 345, "coins": 30}},
+		"quest_story_a1_02": {"title": "The Ruined Shrine", "kind": "story", "order": 2, "rewards": {"exp": 355, "coins": 30}},
+		"quest_story_a1_03": {"title": "Lantern Circuits", "kind": "story", "order": 3, "rewards": {"exp": 365, "coins": 30}},
+		"quest_story_a1_04": {"title": "The Sea-Gate Watch", "kind": "story", "order": 4, "rewards": {"exp": 375, "coins": 30}},
+		"quest_story_a1_05": {"title": "Tide Cave", "kind": "story", "order": 5, "rewards": {"exp": 385, "coins": 32}},
+		"quest_side_a1_01": {"title": "Driftwood Salvage", "kind": "side", "rewards": {"exp": 145, "coins": 20}},
+		"quest_side_a1_02": {"title": "West Cliff Tent Raid", "kind": "side", "rewards": {"exp": 150, "coins": 20}},
+		"quest_side_a1_03": {"title": "Fallen Offerings", "kind": "side", "rewards": {"exp": 155, "coins": 20}},
+		"quest_side_a1_04": {"title": "Haru's Torn Page", "kind": "side", "rewards": {"exp": 155, "coins": 20}},
+		"quest_side_a1_05": {"title": "The Bowed Circuit", "kind": "side", "rewards": {"exp": 160, "coins": 20}},
+		"quest_side_a1_06": {"title": "Cove-Rim Watch", "kind": "side", "rewards": {"exp": 165, "coins": 20}},
+		"quest_side_a1_07": {"title": "Cinder Circle", "kind": "side", "rewards": {"exp": 170, "coins": 21}},
+		"quest_side_a1_08": {"title": "Headland Warden", "kind": "side", "rewards": {"exp": 175, "coins": 21}}
+	}
+}

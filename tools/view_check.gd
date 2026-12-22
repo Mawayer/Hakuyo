@@ -113,6 +113,7 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var belt: Rect2 = hud._skill_bar._belt
 	var pieces := {"hero panel": hud._hero_frame.get_global_rect(), "Shiori's strap": hud._shiori_frame.get_global_rect(),
 			"boss panel": hud._mon_panel.get_global_rect(), "skill belt": belt, "arena keys": hud._hints.arena_rect(),
+			"EXP bar": ExpBelt.WELL, "coin purse": hud._exp_belt.purse_rect(), "level banner": hud._level_banner.get_rect(),
 			"key hints": hud._hints.left_rect(), "prompt over the bar": Rect2(ChainPrompt.BAR_AT - ChainPrompt.BAR_SIZE * 0.5, ChainPrompt.BAR_SIZE)}
 	for a: String in pieces:
 		_check(view.encloses(pieces[a]), "%s is on screen (%s)" % [a, pieces[a]])

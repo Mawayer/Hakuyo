@@ -1,0 +1,19 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/armor-gear/plan.md section 4, the 'Resulting Hero Totals' in the arena",
+		"decisions": "D90, D147, D151",
+		"notes": "PROPOSAL numbers, for the F3 panel's gear switch in the arena only. Whole-hero totals over the arena's 100 HP and 30 MP. defense is without the shield; a raised or carried Kite Shield adds shield_defense."
+	},
+	"guardian": [
+		{"max_hp": 100, "max_mp": 30, "defense": 1, "shield_defense": 0, "crit_rate": 0.03, "crit_damage": 1.25, "guard_mult": 1.0},
+		{"max_hp": 112, "max_mp": 30, "defense": 2, "shield_defense": 3, "crit_rate": 0.04, "crit_damage": 1.25, "guard_mult": 1.0},
+		{"max_hp": 127, "max_mp": 30, "defense": 3, "shield_defense": 3, "crit_rate": 0.05, "crit_damage": 1.25, "guard_mult": 1.1},
+		{"max_hp": 145, "max_mp": 30, "defense": 4, "shield_defense": 3, "crit_rate": 0.07, "crit_damage": 1.3, "guard_mult": 1.2}
+	],
+	"duelist": [
+		{"max_hp": 100, "max_mp": 30, "defense": 1, "shield_defense": 0, "crit_rate": 0.03, "crit_damage": 1.25, "guard_mult": 1.0},
+		{"max_hp": 107, "max_mp": 35, "defense": 2, "shield_defense": 0, "crit_rate": 0.05, "crit_damage": 1.3, "guard_mult": 1.0},
+		{"max_hp": 118, "max_mp": 40, "defense": 3, "shield_defense": 0, "crit_rate": 0.09, "crit_damage": 1.4, "guard_mult": 1.0},
+		{"max_hp": 130, "max_mp": 46, "defense": 4, "shield_defense": 0, "crit_rate": 0.13, "crit_damage": 1.5, "guard_mult": 1.0}
+	]
+}

@@ -26,12 +26,14 @@ const BOSS := Color("ac3540")
 const ENEMY := Color("cd5042")
 const QUICK := Color("7cc2ff")  ## Quickening's text: a step lighter than Hero.QUICK_BLUE, which its bars and edges use
 const HEAL := Color("6fc6aa")
+const EXP := Color("bf8841")
 const TRAIL := Color("e5b681")  ## what a bar just lost
 
 const FONT := preload("res://assets/ui/hud38/Bitter.ttf")
 const PORTRAIT := preload("res://assets/ui/hud38/portrait.png")
 const BELL := preload("res://assets/ui/hud38/bell.png")
 const GEM := preload("res://assets/ui/hud38/gem.png")
+const COIN := preload("res://assets/ui/hud38/coin.png")
 const LOCK := preload("res://assets/ui/hud38/lock.png")
 ## Every skill icon (packs 37 and 38) on one sheet of 256 px cells, eight to a row, in this order;
 ## the same again in grey two rows down.
@@ -126,6 +128,16 @@ static func text(on: CanvasItem, line: String, at: Vector2, size: int, color := 
 	words.draw(on)
 
 
+## 1310 reads as "1,310".
+static func number(n: int) -> String:
+	var digits := str(absi(n))
+	var i := digits.length() - 3
+	while i > 0:
+		digits = digits.insert(i, ",")
+		i -= 3
+	return "-" + digits if n < 0 else digits
+
+
 static func width(line: String, size: int, heavy := false) -> float:
 	return (bold if heavy else body).get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
@@ -187,6 +199,29 @@ static func label(font_size: int, color := PAPER, stroke := 6, heavy := true) ->
 	l.add_theme_color_override("font_outline_color", DARK)
 	l.add_theme_constant_override("outline_size", stroke)
 	return l
+
+
+## A leather button for the few places the mouse chooses. `line` can be changed through its text.
+static func button(line: String, wide: float) -> Button:
+	var b := Button.new()
+	b.text = line
+	b.size = Vector2(wide, 58)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, Color.TRANSPARENT)  # drawn below, over the leather
+	b.draw.connect(func() -> void:
+		var r := Rect2(Vector2.ZERO, b.size)
+		var lit := b.is_hovered()
+		frame(b, &"strap", r, 14.0)
+		if lit:
+			b.draw_rect(r.grow(-5), Color(GOLD, 0.24 if b.button_pressed else 0.13))
+			b.draw_rect(r.grow(-1), GOLD, false, 2.0)
+		text(b, b.text, r.get_center(), 24, GOLD if lit else PAPER, 1, true, 0, wide - 24.0))
+	return b
 
 
 ## A band across the screen with a big title and the key that goes on.

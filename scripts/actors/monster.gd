@@ -56,6 +56,12 @@ var applies_burn := false  ## Room 3-5 Tide Casters: 3%/s x 4 s (locked §7 Q4)
 var burn_duration := 4.0
 var burn_dps_frac := 0.03
 var is_elite := false  ## D58: only skills and finishers stagger
+## What a kill pays (data/monsters.json): the area's tier, and a dungeon's multiplier on Hard.
+var reward_tier := &"A"
+var kill_exp_mult := 1.0
+## A boss: the dungeon (data/dungeons.json) his fall clears, and on which difficulty.
+var clears_dungeon := &""
+var hard_mode := false
 var max_shades_alive := 2
 var max_shades_total := 4
 var summon_interval := 8.0
@@ -969,6 +975,14 @@ func _die() -> void:
 	_dissolve = 0.0
 	_set_state(State.DEAD)
 	died.emit()
+	Game.on_monster_killed(self)
+
+
+## His row under "kinds" in data/monsters.json.
+func reward_kind() -> StringName:
+	if _is_pooled_shade:
+		return &"shade"
+	return &"elite" if is_elite else archetype
 
 
 func _exit_tree() -> void:

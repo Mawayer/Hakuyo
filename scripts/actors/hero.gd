@@ -63,7 +63,7 @@ var aim_override := Vector3.ZERO
 ## Movement Lab open: mouse buttons belong to the panel, not to the hero.
 var mouse_locked := false
 
-const MP_MAX := 30.0
+const MP_MAX := 30.0  ## at level 1, and in the arena
 const FLOW_DEFAULTS := {
 	"cross_cd": 8.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
 	"backstep_cd": 5.0, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
@@ -136,6 +136,7 @@ var _released := false
 
 var hp := 100.0
 var max_hp := 100.0
+var max_mp := MP_MAX
 ## status_burn (Tide Cave Rooms 3-5 Casters: 3% max HP/s x 4 s; cleansed by Shiori Purify).
 var burn_time := 0.0
 var burn_dps_frac := 0.03
@@ -238,9 +239,12 @@ func _ready() -> void:
 	add_to_group("hero")
 	facing_yaw = deg_to_rad(spawn_yaw_deg)
 	rotation.y = facing_yaw
-	max_hp = Game.tuning.hero_max_hp
+	max_hp = Game.hero_base_hp()
 	hp = max_hp
+	max_mp = Game.hero_base_mp()
+	reserve.mp = max_mp
 	load_combat_stats()
+	Game.hero_leveled.connect(_on_leveled)
 	Game.tuning_reloaded.connect(load_combat_stats)
 	_rig = get_tree().get_first_node_in_group("camera_rig")
 	_arena = get_tree().get_first_node_in_group("arena")
@@ -409,6 +413,8 @@ func get_arena_stat(stat: String) -> float:
 	match stat:
 		"hp": return hp
 		"max_hp": return max_hp
+		"max_mp": return max_mp
+		"level": return Game.progress().level
 		"attack": return attack_mult
 		"attack_speed": return attack_speed_mult
 		"defense": return defense
@@ -432,6 +438,8 @@ func set_arena_stat(stat: String, value: float) -> void:
 				hp = clampf(value, 1.0, max_hp)  # the panel never kills
 				hp_changed.emit(hp, max_hp)
 		"max_hp": _set_max_hp(value)
+		"max_mp": _set_max_mp(value)
+		"level": Game.progress().set_level(roundi(value))
 		"attack": attack_mult = maxf(value, 0.0)
 		"attack_speed": attack_speed_mult = clampf(value, 0.25, 4.0)
 		"defense": defense = maxf(value, 0.0)
@@ -456,6 +464,28 @@ func _set_max_hp(value: float) -> void:
 	hp_changed.emit(hp, max_hp)
 
 
+func _set_max_mp(value: float) -> void:
+	var full := reserve.mp >= max_mp
+	max_mp = maxf(value, 1.0)
+	reserve.mp = max_mp if full else minf(reserve.mp, max_mp)
+
+
+## A new level: a flash of gold and, in the story, its HP and MP with the added part filled.
+func _on_leveled(_level: int) -> void:
+	var more_hp := 0.0 if Game.in_arena() else maxf(Game.hero_base_hp() - max_hp, 0.0)
+	var more_mp := 0.0 if Game.in_arena() else maxf(Game.hero_base_mp() - max_mp, 0.0)
+	max_hp += more_hp
+	max_mp += more_mp
+	reserve.mp += more_mp
+	if state != State.DEAD:
+		hp += more_hp
+	refresh_guard_max()
+	hp_changed.emit(hp, max_hp)
+	Fx.ring(global_position, 2.0, KINTSUGI_GOLD, 0.6)
+	Fx.sparks(global_position + Vector3(0, CHEST_HEIGHT, 0), Vector3.UP, KINTSUGI_GOLD, 1.5)
+	Sfx.play(&"weapon_awaken")
+
+
 ## Back to tuning.tres, with full HP and guard.
 func reset_arena_stats() -> void:
 	flow = FLOW_DEFAULTS.duplicate()
@@ -465,7 +495,8 @@ func reset_arena_stats() -> void:
 	block_arc_override = -1.0
 	move_speed_override = -1.0
 	load_combat_stats()
-	_set_max_hp(Game.tuning.hero_max_hp)
+	_set_max_hp(Game.hero_base_hp())
+	_set_max_mp(Game.hero_base_mp())
 	if state != State.DEAD:
 		hp = max_hp
 		guard_meter = guard_max
@@ -491,7 +522,7 @@ func _physics_process(delta: float) -> void:
 	bash_cd = maxf(0.0, bash_cd - delta)
 	_bash_window = maxf(0.0, _bash_window - delta)
 	_tick_quickening(delta)
-	reserve.mp = minf(MP_MAX, reserve.mp + delta * 2.0)
+	reserve.mp = minf(max_mp, reserve.mp + delta * 2.0)
 	crescent_cd = maxf(0.0, crescent_cd - delta)
 	_combo_rest = maxf(_combo_rest - delta, 0.0)
 	move_input = _read_move_input()
@@ -2108,7 +2139,7 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	if debug_hits.size() > 8:
 		debug_hits.remove_at(0)
 	if reserve and _hit_set.size() == 1:
-		reserve.mp = minf(MP_MAX, reserve.mp + 1.0) # per swing, not per monster
+		reserve.mp = minf(max_mp, reserve.mp + 1.0) # per swing, not per monster
 	combo_count += 1
 	_combo_timer = 1.6
 	combo_changed.emit(combo_count)
@@ -2319,6 +2350,7 @@ func _die() -> void:
 	Sfx.play(&"hero_death")
 	visual.play(&"death", 1.0, -1.0, 0.06)
 	died.emit()
+	Game.on_hero_died()
 
 
 # ================================================================ animation
@@ -2589,7 +2621,7 @@ func switch_class(next: int) -> void:
 	guard_broken = false
 	guard_meter = guard_max if role == Role.LANCER else 0.0
 	combat_time = 0.0
-	reserve.mp = MP_MAX
+	reserve.mp = max_mp
 	_rush_enemy = null
 	_impact_age = -1.0
 	rush_cd = 0.0
