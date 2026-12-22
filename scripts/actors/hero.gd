@@ -925,12 +925,15 @@ func _tick_leap(delta: float) -> Vector3:
 		var was := clampf((frame - delta * 60.0 - LEAP_OFF_FRAME) / span, 0.0, 1.0)
 		if u > was:
 			var advance := maxf(_leap_goal() - _travelled, 0.0) * (u - was) / (1.0 - was)
-			var wall := move_and_collide(_cast_direction * advance, true) if advance > 0.0 else null
-			if wall:
+			var wall := KinematicCollision3D.new()
+			# probed just off the floor, so the floor can't count as a wall
+			if advance > 0.0 and test_move(global_transform.translated(Vector3.UP * 0.08), _cast_direction * advance, wall):
 				advance = minf(advance, maxf(0.0, wall.get_travel().dot(_cast_direction) - 0.005))
 			_travelled += advance
 			step = _cast_direction * advance / maxf(delta, 0.00001)
 		if frame >= LEAP_LAND_FRAME:
+			global_position += step * delta  # all the way down before the blow
+			step = Vector3.ZERO
 			_released = true
 			_leap_strike()
 	if frame >= LEAP_SLASH_FRAME and frame - delta * 60.0 < LEAP_SLASH_FRAME:

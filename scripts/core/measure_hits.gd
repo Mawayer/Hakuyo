@@ -105,6 +105,7 @@ func _run() -> void:
 	_duelist_cuts_measure(hero)
 	_duelist_flurry_measure(hero)
 	_guardian_roar_measure(hero)
+	_class_attack_measure(hero)
 	if _arg("--measure-shots=") != "":
 		await _shots(hero, monster, _arg("--measure-shots="))
 	if _arg("--measure-dump=") == "" or _arg("--measure-write") != "":
@@ -272,6 +273,64 @@ func _guardian_roar_measure(hero: Hero) -> void:
 	ap.stop()
 	ap.active = false
 	vis.tree.active = true
+	vis.set_weapon(&"prop_sword")
+
+
+## The C attacks. twin_leap: when the feet leave the floor and are back on it, and where the blades are
+## then (Hero.LEAP_*). knight_bash: the frame each hand reaches farthest forward (Hero.BASH_*).
+func _class_attack_measure(hero: Hero) -> void:
+	var vis := hero.visual
+	var ap := vis.anim_player
+	var sk := vis.skeleton
+	for clip: String in ["twin_leap", "knight_bash"]:
+		if not ap.has_animation(clip):
+			push_warning("[measure] %s missing from hero AnimationPlayer" % clip)
+			continue
+		hero.switch_class(Hero.Role.SWORDSMAN if clip == "twin_leap" else Hero.Role.LANCER)
+		vis.set_weapon(&"prop_sword" if clip == "twin_leap" else &"prop_pike")
+		vis.tree.active = false
+		ap.active = true
+		hero.global_position = Vector3.ZERO
+		hero.facing_yaw = 0.0
+		hero.rotation.y = 0.0
+		ap.play(clip, 0.0)
+		ap.speed_scale = 0.0
+		var foot := func() -> float:
+			var y := 9.0
+			for n in ["LeftFoot", "RightFoot"]:
+				y = minf(y, (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n))).origin.y)
+			return y
+		ap.seek(0.0, true)
+		var ground: float = foot.call()
+		var off := -1.0
+		var down := -1.0
+		var apex := 0.0
+		var best := {"shield": [0.0, 0.0], "pike": [0.0, 0.0]}
+		for i in roundi(ap.get_animation(clip).length * 120.0) + 1:
+			var f := i * 0.5
+			ap.seek(f / 60.0, true)
+			var up: float = foot.call() - ground
+			apex = maxf(apex, up)
+			if up > 0.06 and off < 0.0: off = f
+			if up > 0.06: down = f + 0.5
+			if clip == "knight_bash":
+				var disc := vis.shield_disc()
+				if f <= 12.0 and -(disc[0] as Vector3).z > float(best.shield[0]) + 0.002: best.shield = [-(disc[0] as Vector3).z, f]
+				var tip := -vis.blade_world()[1].z
+				if f > 12.0 and tip > float(best.pike[0]) + 0.002: best.pike = [tip, f]
+		if clip == "twin_leap":
+			ap.seek(Hero.LEAP_LAND_FRAME / 60.0, true)
+			var r := vis.blade_world()[1]
+			var l := vis.left_blade()[1]
+			print("[measure] Duelist twin_leap: feet off the floor F%.1f, back on it F%.1f, %.2f m up at most; the hit is on F%.0f, tips then %.2f / %.2f m high, %.2f / %.2f m ahead" % [off, down, apex, Hero.LEAP_LAND_FRAME, r.y, l.y, -r.z, -l.z])
+		else:
+			ap.seek(Hero.BASH_SHIELD_FRAME / 60.0, true)
+			var at_hit := -(vis.shield_disc()[0] as Vector3).z
+			print("[measure] Guardian knight_bash: shield farthest F%.1f (%.3f m; %.3f m on its hit, F%.0f), pike's tip farthest F%.1f (%.2f m, hit F%.0f)" % [best.shield[1], best.shield[0], at_hit, Hero.BASH_SHIELD_FRAME, best.pike[1], best.pike[0], Hero.BASH_PIKE_FRAME])
+		ap.speed_scale = 1.0
+		ap.stop()
+		ap.active = false
+		vis.tree.active = true
 	vis.set_weapon(&"prop_sword")
 
 
