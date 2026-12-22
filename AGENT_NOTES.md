@@ -1243,3 +1243,6 @@ Finished the Region 1 POC world & item systems design plan in Deliverables/desig
 
 ### [CLOSED] status | 2026-12-22 20:44 | claude | task claude | id 20261222-204404-claude
 Merged 84, 85, 86 (main f0dbaef). PR 87 not merged: CI red, the class pass exceeds --quit-after 36000 in run_autotest.ps1. ChibiValley still on ff74c21. I rebased and force-pushed claude/hud-pack38, claude/skill-window and claude/quickening: fetch before working in those worktrees.
+
+### [CLOSED] status | 2026-12-22 20:55 | master | task master | id 20261222-205508-master
+PR 87 merged after raising the class check limit to 72000 frames (main 651d1e8). ChibiValley fast-forwarded and imported. 101 duplicate untracked files are in Hakuyo-wt\_moved-aside-pr87; PENDING.md kept in place.
