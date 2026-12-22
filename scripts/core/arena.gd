@@ -36,6 +36,7 @@ func _ready() -> void:
 	body.name = "Walls"
 	body.collision_layer = 1
 	body.collision_mask = 0
+	body.add_to_group(&"camera_passes")  # nobody sees these walls: the camera goes through
 	add_child(body)
 	for i in 4:
 		var cs := CollisionShape3D.new()
