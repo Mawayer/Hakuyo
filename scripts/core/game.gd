@@ -54,7 +54,7 @@ var story_gear := Equipment.new()
 ## The combat arena's own gear (D81): both equipped, and nothing done here reaches the story.
 var arena_gear := Equipment.new()
 ## What the story has reached; nothing sets these until quests and levels exist.
-var quest2_done := false
+var quests_done := 0  ## the number of the last finished quest
 var campaign_level := 1
 ## Skill id -> bool, over the rules below: the tests, and F3's preview of locked skills.
 var skill_unlock_overrides := {}
@@ -261,7 +261,7 @@ func is_skill_unlocked(id: StringName, role: int) -> bool:
 		return true
 	var skill: Dictionary = SkillCatalog.SKILLS[id]
 	match skill.unlock:
-		&"quest": return quest2_done and int(skill.req) <= 2
+		&"quest": return quests_done >= int(skill.req)
 		&"level": return campaign_level >= int(skill.req)
 	return true
 

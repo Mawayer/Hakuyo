@@ -2,7 +2,8 @@ class_name SkillWindow
 extends CanvasLayer
 ## The skill window (K): every skill of the current class with its key, cooldown and, while it is
 ## locked, a padlock and what opens it. A plain list, no tree. The game runs on behind it: the hero
-## can walk and evade, but the mouse and the skill keys wait. K, Esc or its button closes it.
+## can walk, and evade if that is on a key, but the mouse and the skill keys wait. K, Esc or its
+## button closes it.
 
 const GROUP := &"skill_window"
 const SCRIM := Color("0c0d1ac9")
@@ -12,6 +13,7 @@ var page: Page
 var _scrim: ColorRect
 var _open := 0.0
 var _hero: Hero
+var _closing := false  # the button is held down on Close
 
 
 func _ready() -> void:
@@ -20,7 +22,9 @@ func _ready() -> void:
 	_scrim = ColorRect.new()
 	_scrim.color = SCRIM
 	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	# takes clicks and the wheel, so neither reaches the game behind it
+	# takes clicks and the wheel, so neither reaches the game behind it (a wheel tick would pass
+	# through to the camera by default)
+	_scrim.mouse_force_pass_scroll_events = false
 	_scrim.gui_input.connect(_on_gui_input)
 	add_child(_scrim)
 	page = Page.new()
@@ -46,7 +50,11 @@ func open() -> void:
 	var keys := get_tree().get_first_node_in_group("controls_panel")
 	if keys:
 		keys.visible = false
+	var spawner := get_tree().get_first_node_in_group("monster_spawner")
+	if spawner and spawner.visible:
+		spawner.toggle()
 	visible = true
+	_closing = false
 	_open = 0.0
 	_scrim.modulate.a = 0.0
 	Game.register_mouse_blocker(GROUP, true)
@@ -77,7 +85,13 @@ func _input(event: InputEvent) -> void:
 
 func _on_gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and page.close_rect.has_point(click.position):
+	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var on_close := page.close_rect.has_point(click.position)
+	# on release: closing on the press would hand that same press to the hero as an attack
+	if click.pressed:
+		_closing = on_close
+	elif _closing and on_close:
 		close()
 
 
@@ -102,6 +116,7 @@ class Page extends Control:
 	const HEAD := 128.0
 	const ROW := 91.0
 	const FOOT := 88.0
+	const BOTTOM := 34.0
 	const INSET := 52.0
 	const ICON := 70.0
 	const TEXT_X := 115.0  ## from the rows' left edge
@@ -115,6 +130,7 @@ class Page extends Control:
 	var frame := Rect2()
 	var close_rect := Rect2()
 	var _role := 0
+	var _line := 1.0
 	var _close_key := ""
 	var _hot := -1  # the row under the mouse; -2 is the close button
 	var _drawn := []
@@ -126,7 +142,7 @@ class Page extends Control:
 	func refresh(hero: Hero) -> void:
 		var ids := SkillCatalog.skills_for_role(hero.role)
 		ids.append(&"quickening")
-		var tall := HEAD + ROW * (ids.size() - 1) + FOOT + 20.0
+		var tall := HEAD + ROW * (ids.size() - 1) + FOOT + BOTTOM
 		frame = Rect2((Vector2(1920, 1080) - Vector2(WIDE, tall)) * 0.5, Vector2(WIDE, tall)).abs()
 		frame.position = frame.position.round()
 		close_rect = Rect2(frame.end.x - INSET - 176.0, frame.position.y + 38.0, 176.0, 52.0)
@@ -145,7 +161,10 @@ class Page extends Control:
 			rows.append({"id": id, "locked": locked, "key": Controls.key_label(SkillCatalog.action(id)), "meta": meta[0], "note": meta[1],
 					"rect": Rect2(frame.position.x + INSET, y, WIDE - INSET * 2.0, FOOT if foot else ROW)})
 			y += ROW
-		var state := [_role, _close_key, _hot, rows.map(func(r: Dictionary) -> String: return str(r))]
+		# a line is at least one pixel of the real screen, or some would vanish below 1080p
+		var screen := Vector2(get_window().size) / Vector2(1920, 1080)
+		_line = maxf(1.0, 1.0 / maxf(minf(screen.x, screen.y), 0.1))
+		var state := [_role, _close_key, _hot, _line, rows.map(func(r: Dictionary) -> String: return str(r))]
 		if state != _drawn:
 			_drawn = state
 			queue_redraw()
@@ -176,7 +195,7 @@ class Page extends Control:
 				draw_rect(Rect2(r.position, Vector2(3, r.size.y)), HudKit.GOLD)
 			elif i % 2 == 0 and rows[i].id != &"quickening":
 				draw_rect(r, Color(1, 1, 1, 0.032))
-			draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), HudKit.STITCH)
+			draw_rect(Rect2(r.position, Vector2(r.size.x, _line)), HudKit.STITCH)
 		if _hot == -2:
 			draw_rect(close_rect.grow(-5.0), Color(HudKit.GOLD, 0.19))
 		var mid := close_rect.get_center().y

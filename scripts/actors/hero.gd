@@ -634,25 +634,26 @@ func _update_aim() -> void:
 		aim_dir = to.normalized()
 
 
+## A locked skill's key does nothing, not even to a press already waiting.
 func _poll_inputs(delta: float) -> void:
 	_buffer_age += delta
-	if Input.is_action_just_pressed("attack") and not _mouse_blocked():
+	if Input.is_action_just_pressed("attack") and not _mouse_blocked() and _unlocked(&"attack"):
 		_buffer = &"attack"
 		_buffer_age = 0.0
-	if Input.is_action_just_pressed("crescent") and not _mouse_blocked():
+	if Input.is_action_just_pressed("crescent") and not _mouse_blocked() and _unlocked(&"crescent"):
 		_buffer = &"crescent"
 		_buffer_age = 0.0
-	if Input.is_action_just_pressed("counter") and not _mouse_blocked():
+	if Input.is_action_just_pressed("counter") and not _mouse_blocked() and _unlocked(&"counter"):
 		_buffer = &"counter"
 		_buffer_age = 0.0
 	if role in [Role.SWORDSMAN, Role.LANCER]:
 		for action: StringName in [&"skill_r", &"class_skill"]:
-			if Input.is_action_just_pressed(action) and not _mouse_blocked():
+			if Input.is_action_just_pressed(action) and not _mouse_blocked() and _unlocked(action):
 				_buffer = action
 				_buffer_age = 0.0
 	if _block_latched and not Input.is_action_pressed("block"):
 		_block_latched = false
-	if _evade_pressed():
+	if _evade_pressed() and _unlocked(evade_action()):
 		_buffer = &"dash"
 		_buffer_age = 0.0
 	# a click in the combo pause after their combo is kept: it starts the next combo the
@@ -671,7 +672,7 @@ func _poll_inputs(delta: float) -> void:
 	var leaping := state == State.LEAP and state_time * 60.0 * _cast_rate < LEAP_CHAIN_FRAME + 1.0
 	if _buffer != &"" and ((state == State.DASH and role in [Role.FISTS, Role.SWORDSMAN]) or leaping):
 		_buffer_age = 0.0
-	if _buffer_age > Game.tuning.input_buffer_time or (_buffer != &"" and not _unlocked(evade_action() if _buffer == &"dash" else _buffer)):
+	if _buffer_age > Game.tuning.input_buffer_time:
 		_buffer = &""
 
 

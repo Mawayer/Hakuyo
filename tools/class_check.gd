@@ -606,6 +606,7 @@ func _skill_window_tests() -> void:
 	# numbers are the hero's own
 	await _place(true, false, [])
 	_assert(SkillCatalog.format_meta(&"blade_spiral", h.flow) == ["9 MP  ·  8 s", "4 s after a combo"], "Blade Spiral's cost and cooldowns " + str(SkillCatalog.format_meta(&"blade_spiral", h.flow)))
+	_assert(SkillCatalog.format_meta(&"crystal_flurry", h.flow) == ["8 s", "Fast, 4 s after a combo"], "Crystal Flurry's half cooldown " + str(SkillCatalog.format_meta(&"crystal_flurry", h.flow)))
 	h.flow.twin_rush_cd = 2.5
 	_assert(SkillCatalog.format_meta(&"passing_cut", h.flow)[0] == "2.5 s", "an edited cooldown shows")
 	h.flow.twin_rush_cd = Hero.FLOW_DEFAULTS.twin_rush_cd
@@ -644,6 +645,14 @@ func _skill_window_tests() -> void:
 			_assert(shown.locked == locked and (shown.note == "Complete Quest 2") == locked, "%s: its row says so (%s)" % [row[1], shown.note])
 			hud._process(0.016)
 			_assert(hud._skill_bar.slot(row[1]).locked == locked, "%s: and its tile" % row[1])
+	# a locked key leaves the press before it alone
+	Game.skill_unlock_overrides = {&"passing_cut": false}
+	await _place(true, false, [])
+	h._combo_rest = 0.3
+	h._buffer = &"attack"
+	h._buffer_age = 0.0
+	await _press(KEY_E)
+	_assert(h._buffer == &"attack" or h.state == Hero.State.ATTACK, "a locked key doesn't lose the hit already pressed")
 	Game.skill_unlock_overrides = {&"shieldquake": false}
 	await _place(true, true, [])
 	h._arm_q_fast_entry()
@@ -654,10 +663,12 @@ func _skill_window_tests() -> void:
 	var arena := get_tree().get_first_node_in_group("combat_arena")
 	arena.remove_from_group("combat_arena")
 	_assert(not Game.is_skill_unlocked(&"thrust", 2) and Game.is_skill_unlocked(&"fist_combo", 1), "a new story: only the bare fists")
-	Game.quest2_done = true
+	Game.quests_done = 1
+	_assert(not Game.is_skill_unlocked(&"thrust", 2), "Quest 1 doesn't open the class")
+	Game.quests_done = 2
 	_assert(Game.is_skill_unlocked(&"thrust", 2) and Game.is_skill_unlocked(&"quickening", 3) and not Game.is_skill_unlocked(&"quickening", 1),
 			"Quest 2 opens the class's whole kit")
-	Game.quest2_done = false
+	Game.quests_done = 0
 	arena.add_to_group("combat_arena")
 	# with it open: no skill casts, Esc closes it and doesn't pause, death closes it
 	await _place(true, false, [])
@@ -667,6 +678,34 @@ func _skill_window_tests() -> void:
 	_assert(win.visible and h.state == Hero.State.MOVE, "clicks and skill keys wait while it is open")
 	await _press(KEY_ESCAPE)
 	_assert(not win.visible and not get_tree().paused, "Esc closes it without pausing")
+	# its button: closes on release, and that click is not an attack
+	await _place(true, false, [])
+	await _press(KEY_K)
+	win.page.refresh(h)
+	var swung := [false]
+	var look := func() -> void: swung[0] = swung[0] or h.state != Hero.State.MOVE
+	get_tree().physics_frame.connect(look)
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = win.page.close_rect.get_center()
+		if down: Input.action_press("attack")
+		else: Input.action_release("attack")
+		win._on_gui_input(click)
+		_assert(win.visible == down, "Close: %s" % ("waits for the release" if down else "closes"))
+		await _ticks(3)
+	get_tree().physics_frame.disconnect(look)
+	_assert(not swung[0], "clicking Close is not an attack")
+	# T and K are one at a time
+	var spawner := get_tree().get_first_node_in_group("monster_spawner")
+	spawner.toggle()
+	await _press(KEY_K)
+	_assert(win.visible and not spawner.visible, "K closes the spawner")
+	spawner.toggle()
+	_assert(spawner.visible and not win.visible, "and the spawner closes K")
+	spawner.toggle()
+	_assert(not Game.is_mouse_locked(), "with both shut the mouse is the hero's")
 	get_tree().get_first_node_in_group("controls_panel").toggle()
 	await _press(KEY_K)
 	_assert(win.visible and not get_tree().get_first_node_in_group("controls_panel").visible, "it takes the place of the H list")

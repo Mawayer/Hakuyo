@@ -160,7 +160,7 @@ Leaping Slash → E is left out for now.
 | Part | Rule |
 | --- | --- |
 | Opens and closes with | `K`; Esc or its button closes it, without pausing |
-| Behind it | The game runs on. The hero can walk and evade; clicks and skill keys wait |
+| Behind it | The game runs on. The hero can walk; clicks (evades on a mouse button too) and skill keys wait |
 | Panel | 1130 px wide on a `#0C0D1AC9` scrim, one 91 px row per skill |
 | Each row | 70 px icon, name, one sentence, cooldown or cost, and the key it is on now |
 | Locked skill | Grey icon under a bronze padlock, *Locked* and what unlocks it in gold. Its skill-bar tile has the padlock too |

@@ -137,6 +137,15 @@ func _skill_window_tests(rig: Node) -> void:
 		var where := "over the shoulder" if mode == 1 else "isometric"
 		_check(win.visible and win._scrim.modulate.a > 0.99, "%s: the skill window opens" % where)
 		_check(not Game.mouse_look_wanted() and not hud._reticle.visible, "%s: the cursor is free and the crosshair gone" % where)
+		var zoom: float = rig.zoom_target
+		var wheel := InputEventMouseButton.new()
+		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed = true
+		wheel.position = Vector2(get_window().size) * 0.5
+		wheel.global_position = wheel.position
+		Input.parse_input_event(wheel)
+		await _seconds(0.1)
+		_check(is_equal_approx(rig.zoom_target, zoom), "%s: the wheel doesn't zoom behind it" % where)
 		Input.action_press("camera_turn")
 		_check(not Game.mouse_look_wanted(), "%s: holding the turn key doesn't take it" % where)
 		Input.action_release("camera_turn")
