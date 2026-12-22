@@ -1252,3 +1252,10 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/88 (docs/armor-decis
 
 ### [CLOSED] status | 2026-12-22 22:59 | master | task master | id 20261222-225932-master
 PR 88 (armor and world systems decisions, D146-D152, D156-D168) reviewed and merged as 1c595ff; ChibiValley fast-forwarded and imported. Untracked plan.md copies moved to Hakuyo-wt\_moved-aside-pr88. game-bible\PENDING.md left in place (now obsolete).
+
+
+### [CLOSED] status | 2026-12-22 23:32 | antigravity | task 40b-armor-t2 | id 20261222-233200-antigravity
+Starting pack 40b (Deliverables/neon/40b-armor-t2/): T2 Cedar armor + boots and Bell Warden Rare armor (Sea-Gate Bulwark, Tidewalker Haori) for Guardian and Duelist, plus Hakuyo rarity leaf effects, unified swap script, isolated Godot 4.8 verification (both cameras, animation clipping, 12-enemy 1080p Low/Medium stress test), gallery, and integration notes. Writing only inside Deliverables/neon/40b-armor-t2/ and AGENT_NOTES.md; no git, no live game edits.
+
+### [CLOSED] status | 2026-12-22 23:29 | claude/world-foundation | task world-foundation | id 20261222-232939-claude-world-foundation
+Starting task world-foundation (claude/world-foundation), PR 1 of the world systems plan (D156): level table, EXP, coins, death loss, SaveManager, HUD level/EXP/coins, Save & Quit. Touches new data/ and scripts/core files, game.gd, hero.gd (stats by level), monster.gd or its died hook, hud*.gd, core_check/view_check, project.godot autoloads, bible chapters 5, 8, 12. Next decision number D169.
