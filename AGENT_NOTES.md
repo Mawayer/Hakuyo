@@ -1119,3 +1119,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/72 (claude/pack36-in
 
 ### [CLOSED] status | 2026-12-22 10:39 | master | task master | id 20261222-103936-master
 Lior asked: PR 72 (pack 36, D134) reviewed and squash-merged; main is b4e69d3 and ChibiValley master is fast-forwarded to it. Autotest PASS 789/789 on the PR head. The first-run Roar failure was a random 3% crit (15.8 normal, 20.0 crit): follow-up is crit_rate = 0 in shiori_check.gd. 4 local pack 36 copies are in Hakuyo-wt/_moved-aside-pr72 (match git). Godot is free.
+
+### [CLOSED] status | 2026-12-22 11:04 | claude/duelist-pacing | task duelist-pacing | id 20261222-110438-claude-duelist-pacing
+Started duelist-pacing (Lior's playtest changes): Duelist combo becomes 3 cuts, slower cuts, slow standalone Q, weapon-in-hand fix on class switch. Touches hero.gd, config/hero_moves/duelist.cfg, moves.res, special_arcs.gd, character_visual.gd, class_check.gd.
