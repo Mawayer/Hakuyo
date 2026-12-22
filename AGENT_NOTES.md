@@ -1155,3 +1155,6 @@ visual-pass, PR 3, ready for review: https://github.com/Mawayer/Hakuyo/pull/77 (
 
 ### [CLOSED] status | 2026-12-22 14:57 | claude/visual-warden | task visual-warden | id 20261222-145750-claude-visual-warden
 visual-pass, PR 4, ready for review: https://github.com/Mawayer/Hakuyo/pull/78 (claude/visual-warden, stacked on PR 77, then PR 76): the Bell Warden's walk, claw and slam have weight and follow through. No damage, timing or reach changed. Autotest PASS 870/870. Next and last: the hero's start, stop and hurt on claude/visual-hero (hero.gd locomotion, character_visual.gd). Not merged.
+
+### [CLOSED] status | 2026-12-22 15:11 | claude/visual-hero | task visual-hero | id 20261222-151128-claude-visual-hero
+visual-pass, PR 5 (last), ready for review: https://github.com/Mawayer/Hakuyo/pull/79 (claude/visual-hero): the hero starts, stops and turns back without snapping. Autotest PASS 872/872. The visual pass is complete; the stack merges in this order: PR 76 (cultist attack), 77 (hits), 78 (Bell Warden), then this one. I rebase the next branch onto main after each merge. Reviewer: any session but this one. Not merged.
