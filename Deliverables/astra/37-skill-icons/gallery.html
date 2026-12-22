@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hakuyō · Dusk Coast skill icons</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#e2b480;--line:#ffffff22;--muted:#b5b9c0;--blue:#9ccbd9;--sage:#c5cd91}
+body{margin:0;background:linear-gradient(148deg,#23252d,#151820 46%,#131820);color:#f3ead9;font:15px/1.4 "Segoe UI",sans-serif;min-height:100vh}
+main{max-width:1300px;margin:auto;padding:34px clamp(18px,4vw,54px)}
+header,footer,.demo,.links,.heading,.art{display:flex;align-items:center;gap:16px}
+header,footer{justify-content:space-between;flex-wrap:wrap}
+header{align-items:end}
+.eyebrow,h2{margin:0;font:600 12px/1.4 "Segoe UI",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--tone,var(--gold))}
+h1{margin:4px 0 0;font:normal clamp(32px,4vw,45px)/1.1 Georgia,serif;letter-spacing:-.035em}
+p{margin:4px 0;color:var(--muted);font-size:14px}
+a{color:inherit;text-underline-offset:4px;text-decoration-color:#ffffff50}
+a:hover{color:white;text-decoration-color:var(--tone,var(--gold))}
+.links{font-size:14px;margin:0 0 5px;gap:22px}
+.heading{margin:30px 0 16px;gap:12px}
+.heading:before{content:"";background:var(--tone,var(--gold));width:7px;height:7px;transform:rotate(45deg);margin-left:2px}
+.heading:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--tone,var(--gold)),transparent);opacity:.55}
+.row,.split{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+.duelist{grid-column:span 6;--tone:var(--blue)}
+.duelist .row{grid-template-columns:repeat(6,minmax(0,1fr))}
+.shared{--tone:var(--sage)}
+.skill{display:block;text-align:center;text-decoration:none;padding:5px 0 8px;border-radius:6px}
+.skill:hover,.skill:focus-visible{background:#ffffff08;outline:1px solid var(--tone,var(--gold))}
+.art{gap:8px;align-items:end;justify-content:center;margin-bottom:12px}
+.art img{display:block;filter:drop-shadow(0 3px 2px #0005)}
+b{font:normal 17px/1.3 Georgia,serif}
+small{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+footer{border-top:1px solid var(--line);margin-top:28px;padding:22px 0;gap:24px}
+.demo{gap:14px;flex-wrap:wrap}
+.arrow{color:var(--muted)}
+.cool{width:48px;height:48px;position:relative}
+.cool img{filter:grayscale(1) brightness(.8)}
+.cool:after{content:"";position:absolute;inset:0;background:conic-gradient(#080c17aa var(--rest,65%),transparent 0);clip-path:polygon(10% 0,90% 0,100% 10%,100% 90%,90% 100%,10% 100%,0 90%,0 10%)}
+.cool.ready img{filter:none}
+label{display:grid;gap:5px;grid-template-columns:1fr auto;align-items:center;font-size:13px;color:var(--muted);margin-left:6px}
+input{grid-column:span 2;accent-color:var(--gold);width:160px;margin:0;cursor:pointer}
+output{color:var(--gold);font-variant-numeric:tabular-nums}
+@media(max-width:1280px){.art{flex-direction:column;align-items:center;gap:10px}}
+@media(max-width:960px){
+.split{display:block}.row,.duelist .row{grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:18px 8px}
+.art{flex-direction:row;align-items:end;gap:5px}.shared .skill{max-width:180px}
+}
+@media(max-width:365px){.art{flex-direction:column;align-items:center}.row,.duelist .row{grid-template-columns:1fr 1fr}}
+</style>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">Hakuyō &nbsp; / &nbsp; Dusk Coast &nbsp; / &nbsp; Pack 37</div>
+      <h1>Skill icons</h1>
+      <p>Compare 96 px and 48 px. Select a skill to open the 256 px PNG.</p>
+    </div>
+    <nav class="links"><a href="atlas.png">Atlas ↗</a><a href="icons.svg">Vector source ↗</a></nav>
+  </header>
+  <section>
+    <h2 class="heading">Guardian</h2>
+    <div class="row">
+      <a class="skill" href="thrust.png">
+        <span class="art"><img width="96" height="96" src="thrust.png" alt=""><img width="48" height="48" src="thrust.png" alt=""></span>
+        <b>Thrust</b><small>Basic combo</small>
+      </a>
+      <a class="skill" href="guard.png">
+        <span class="art"><img width="96" height="96" src="guard.png" alt=""><img width="48" height="48" src="guard.png" alt=""></span>
+        <b>Guard</b><small>Block</small>
+      </a>
+      <a class="skill" href="step_back.png">
+        <span class="art"><img width="96" height="96" src="step_back.png" alt=""><img width="48" height="48" src="step_back.png" alt=""></span>
+        <b>Step Back</b><small>Back hop</small>
+      </a>
+      <a class="skill" href="shield_bash.png">
+        <span class="art"><img width="96" height="96" src="shield_bash.png" alt=""><img width="48" height="48" src="shield_bash.png" alt=""></span>
+        <b>Shield Bash</b><small>Block counter</small>
+      </a>
+      <a class="skill" href="shieldquake.png">
+        <span class="art"><img width="96" height="96" src="shieldquake.png" alt=""><img width="48" height="48" src="shieldquake.png" alt=""></span>
+        <b>Shieldquake</b><small>Q · Ground slam</small>
+      </a>
+      <a class="skill" href="breakthrough.png">
+        <span class="art"><img width="96" height="96" src="breakthrough.png" alt=""><img width="48" height="48" src="breakthrough.png" alt=""></span>
+        <b>Breakthrough</b><small>E · Rush</small>
+      </a>
+      <a class="skill" href="guardians_roar.png">
+        <span class="art"><img width="96" height="96" src="guardians_roar.png" alt=""><img width="48" height="48" src="guardians_roar.png" alt=""></span>
+        <b>Guardian’s Roar</b><small>R · Shockwave</small>
+      </a>
+    </div>
+  </section>
+  <div class="split">
+    <section class="duelist">
+      <h2 class="heading">Duelist</h2>
+      <div class="row">
+      <a class="skill" href="blade_combo.png">
+        <span class="art"><img width="96" height="96" src="blade_combo.png" alt=""><img width="48" height="48" src="blade_combo.png" alt=""></span>
+        <b>Blade Combo</b><small>Basic combo</small>
+      </a>
+      <a class="skill" href="dash.png">
+        <span class="art"><img width="96" height="96" src="dash.png" alt=""><img width="48" height="48" src="dash.png" alt=""></span>
+        <b>Dash</b><small>Roll</small>
+      </a>
+      <a class="skill" href="leaping_slash.png">
+        <span class="art"><img width="96" height="96" src="leaping_slash.png" alt=""><img width="48" height="48" src="leaping_slash.png" alt=""></span>
+        <b>Leaping Slash</b><small>Jump attack</small>
+      </a>
+      <a class="skill" href="crystal_flurry.png">
+        <span class="art"><img width="96" height="96" src="crystal_flurry.png" alt=""><img width="48" height="48" src="crystal_flurry.png" alt=""></span>
+        <b>Crystal Flurry</b><small>Q · Multi-hit</small>
+      </a>
+      <a class="skill" href="passing_cut.png">
+        <span class="art"><img width="96" height="96" src="passing_cut.png" alt=""><img width="48" height="48" src="passing_cut.png" alt=""></span>
+        <b>Passing Cut</b><small>E · Dash cut</small>
+      </a>
+      <a class="skill" href="blade_spiral.png">
+        <span class="art"><img width="96" height="96" src="blade_spiral.png" alt=""><img width="48" height="48" src="blade_spiral.png" alt=""></span>
+        <b>Blade Spiral</b><small>R · Spin</small>
+      </a>
+      </div>
+    </section>
+    <section class="shared">
+      <h2 class="heading">Shared</h2>
+      <a class="skill" href="quickening.png">
+        <span class="art"><img width="96" height="96" src="quickening.png" alt=""><img width="48" height="48" src="quickening.png" alt=""></span>
+        <b>Quickening</b><small>Attack speed</small>
+      </a>
+    </section>
+  </div>
+  <footer>
+    <div><h2>Cooldown preview</h2><p>Shieldquake at 48 px. Drag to zero to restore the ready state.</p></div>
+    <div class="demo">
+      <img src="shieldquake.png" width="48" height="48" alt="Shieldquake ready">
+      <span class="arrow" aria-hidden="true">→</span>
+      <span class="cool"><img src="shieldquake.png" width="48" height="48" alt="Shieldquake preview"></span>
+      <label>Remaining <output for="amount">65%</output><input id="amount" type="range" min="0" max="100" value="65" aria-label="Cooldown remaining in percent"></label>
+    </div>
+  </footer>
+</main>
+<script>
+const dial = document.querySelector('input')
+const preview = document.querySelector('.cool')
+function refresh() {
+  const remaining = dial.value + '%'
+  document.querySelector('output').value = remaining
+  preview.style.setProperty('--rest', remaining)
+  preview.classList.toggle('ready', dial.value === '0')
+}
+dial.addEventListener('input', refresh)
+refresh()
+</script>
+</html>

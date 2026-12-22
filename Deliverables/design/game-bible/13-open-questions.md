@@ -1,0 +1,107 @@
+# 13. Open questions and conflicts
+
+## Decisions waiting for Lior
+
+The first group blocks work that is coming soon.
+
+| # | Question | Why it matters |
+| --- | --- | --- |
+| 1 | **Which skills unlock when?** The new skill window shows locked skills opening by level or quest, but D120 and D122 give the full kit at Quest 2 | With today's rule almost nothing would ever be locked |
+| 2 | **When do glyph-style tweaks arrive?** D57 says no runes in Chapter 1 | It decides whether the window needs room for them now. An "extra hit" also changes balance |
+| 3 | **How does the game open?** The aunt's passage, the broken world, or both (D15 to D21, D92, D116) | Blocks the opening scene and Quest 1 dialogue |
+| 4 | **Damage multiples for both classes** | Blocks real campaign numbers |
+
+| Later question | Source |
+| --- | --- |
+| Where exactly do the combo prompts sit on screen? To be judged by eye | Prompt plan, point 3 |
+| Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
+| Does the Guardian start with the Kite Shield model, or change to it at the awakening? | Progression plan, point 4 |
+| Which rare weapons do the chests of bosses 2 and 3 hold, and at what odds? | Boss chest |
+| What exactly makes the first-clear chest bigger? This bible assumes the Amber-or-better item and large potion | Boss chest |
+| Is 170 coins for the Duelist's first two charms fair, when the Guardian's shield is free? | Progression plan, point 5 |
+| What does Shiori give at her shrine, now that the shield comes at Quest 2? | C2 |
+| Does Shiori appear at later shrines? | OD-6 |
+| How much does Chapter 1 reveal about the aunt? | OD-2 |
+| Do shrines, boards and landmarks give quests? | OD-5 |
+| How far do renames go beyond "the Ward"? | OD-7 |
+| What replaces two armour rewards in Area 1? The quest plan suggests potions and a scroll | OD-3 |
+| What do per-level passives and third-mend passives do? | D102, D122 |
+| Is the Guardian too much sturdier than the Duelist? Defence 5 against 1, plus a meter | C7 |
+| How do the echo's last lines and Shiori's farewell share the boss's end? The quest plan puts Shiori first | C12 |
+| Does the over-the-shoulder camera ever become the default? | D133 |
+| Easy and Hard for dungeons 2 and 3? | D131 |
+| Stronger hit-stop, as in Astra's pack 35? | Pack 35 |
+| Is the name Hakuyō free to use? | D76 |
+| A cheaper outline for Medium? | D74 |
+
+## Where documents disagree
+
+The last column is what this bible uses.
+
+### Combat
+
+| Topic | Disagreement | Used here |
+| --- | --- | --- |
+| Keys | D136 put the class attack on C and D113 all evades on Space; D140 moves them | D140 |
+| Slow Q | D109 says Q has no slow speed; D135 and D140 give both classes one | D135, D140 |
+| Blade Combo | Older documents and packs 34 to 36 have four cuts | Three (D135) |
+| Red slam | `boss-1/design.md` and the quest texts call it unblockable | The Guardian blocks it (D113) |
+| Boss size and arena | `boss-1/design.md` says 1.9 m, 12 × 12 m and a 3.5 m slam; Astra's room 7 is also 12 × 12 | 2.40 m, 16 × 16 m, 4.42 m (D119, D128) |
+| Boss stagger | The old design staggers it for 0.3 s | Never (D113) |
+| Boss camera | D119 says 14.02 m, for the earlier 15.16 m arena | 14.8 m, from the code |
+| Cultist's reach | The design doc says 1.2 m; it is 0.93 m since D138 | 0.93 m |
+| Caster's bolt | D50 designs a flying bolt; the code strikes instantly within 6.4 m | Both stated in chapter 4 |
+| Combo prompts | The plan assumes a 3 s Shield Bash cooldown; D140 makes it 6 s | 6 s. A block in the first 3 s after a Shield Bash never lights the prompt up in time; a later one does |
+| What opens fast Q | D109 lists only the last combo hit and E; the approved plan adds Shield Bash | All three (D141) |
+
+### Shiori and story
+
+| Topic | Disagreement | Used here |
+| --- | --- | --- |
+| Shiori's vulnerability | Her design, the quest plan and the world map still have a Spirit bar and attackers | Untouchable (D112) |
+| Where she walks | "Behind" in D112, D120 and the design doc; "floats" in older text | Beside, on the floor (D137) |
+| Her boss line | "Violet: block it. Red: step clear." The Guardian can block red, and the Duelist can't block violet | The line as it is in the game. It needs a version for each class |
+| Who gives the shield | D25 and D82 say Shiori | The fallen warrior, at Quest 2 |
+| Class names in lore drafts | Lancer, Swordsman, buckler, winged pike | Guardian, Duelist, Kite Shield, Guardian's Pike |
+
+### World and rewards
+
+| Topic | Disagreement | Used here |
+| --- | --- | --- |
+| Area 1 EXP | The quest plan trims story 5 to 385 and sides to 1,275. The design doc's totals (6,300 / 4,620 / 17,765) weren't updated | Both: quest values in chapter 2, chapter totals in chapter 5 |
+| Pine Cape | The world map gives it to S6, the quest plan to S8 | S8 |
+| Packs 1B and 3D | The world map predates the crab and elite of D124 | Quest plan |
+| Death at level 4 | The world map says 65 EXP | 66 (D125) |
+| Elite size | `tide_cave.cfg` enlarges a cultist by 1.2; Astra's model is already 1.38 m | 1.38 m. Don't scale it twice |
+
+### Progression
+
+| Topic | Disagreement | Used here |
+| --- | --- | --- |
+| Tier 2 weapon | "+15% damage" in the arena, "+2 to +4" in the gear table | Both, labelled |
+| Weapon and shield prices | The table still sells tiers 1 and 2, which the story now gives | Noted in chapter 5 |
+| Tier 3 reforge | 600 to 1,000 coins (D130); 600 in the approved plan | 600 |
+| Repeat clears | D123 pays only kill EXP and boss coins; Lior's Dec 22 chest rule adds the rare weapon roll. The quest plan also repeats the full boss drops on Hard | The chest rule |
+| Offhand prices and guard growth | Only in the approved plan, not in the design doc | The plan |
+| Dungeon chests | D66 has ordinary chests with their own drops; the boss chest rule doesn't mention them | Both kinds exist |
+| Skill runes | D57 says none in Chapter 1; a glyph-style layer is now planned for later | See question 2 |
+| Frostleaf as a skin | D7 and D59 allow four fashion pieces, none from random drops; the approved plan lets a rare drop's look be kept | The plan, as an exception. Lior should confirm |
+| Full gear cost | The design doc says about 3,375 for everything | 2,895 or 3,065, because the story gives two weapon tiers |
+| Frostleaf | D111 made it the starting look | A later drop (D140) |
+
+### Documents that are out of date
+
+| Document | What to ignore |
+| --- | --- |
+| `docs/Hakuyo-game-design.md` | Says the camera is fixed. Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds |
+| `docs/Hakuyo-project-plan.md` | Its "current state" table and sound checklist |
+| `PLAYTEST.txt` | Says voices are muted. They're on (D139) |
+| `docs/QA_REPORT.md`, `docs/V2-*.md` | History only |
+| Tide Cave clear times | Calculated before D135 and D140 |
+| Meshy spend | 136 credits in the plan, 301 in the README. Check the account |
+
+## In the game, but not what its name says
+
+- The **Kite Shield** is still the old round shield model, 0.36 m wide.
+- The **elite, shade and cinder caster** borrow other models until Astra's are added, and only tests spawn them.
+- The skill window and Quickening appear in this bible but **not in the game**. Quickening has only its slot on the skill bar.

@@ -1,0 +1,14 @@
+# Changelog
+
+Newest first. One line per change, with the decision or approval behind it.
+
+## Dec 22, 2026
+
+- Skill bar with pack 37 icons and combo prompts, labelled Merging (D141, D144). Progression plan and boss chest given their decision numbers (D142, D143).
+- The bible moved into the repo (D145); every PR updates the chapter it touches.
+- Approved by Lior and marked Decided: combo prompts (with Shield Bash → Q and the R tile, without Leaping Slash → E), the weapon progression plan with its drop rates and guarantee, the boss reward chest with visible odds, and Astra's skill icons (pack 37).
+- Decided by Lior: every boss drops a chest on every clear, bigger the first time, small on repeats. Replaces D123's limit on repeat clears.
+- Added the planned skill window on `K` and the later glyph-style layer (Lior).
+- D140 merged (PR 82): its values are now Built, and the comparison table is gone.
+- Fixed what a fresh reviewer found: which monsters only tests can spawn, fist pause, reach, damage rolls, Slow, the Echoing Toll's rest, gear costs and more.
+- First version: 14 chapters.
