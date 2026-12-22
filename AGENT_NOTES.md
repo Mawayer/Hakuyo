@@ -1140,3 +1140,6 @@ Started visual-pass (Lior: make the arena look and move better). Mine: monster.g
 
 ### [CLOSED] status | 2026-12-22 13:36 | claude/visual-pass | task visual-pass | id 20261222-133629-claude-visual-pass
 visual-pass, PR 1 of several, ready for review: https://github.com/Mawayer/Hakuyo/pull/74 (claude/visual-pass, D137): Shiori walks beside the hero and faces him, one-gesture heals, clip baker and film tool, stale-clip check in the autotest. Autotest PASS 802/802. D136 left for claude/class-attacks. Next: cultist attack on claude/visual-cultist, stacked on it (monster.gd, [monster] and caster sections of assets.cfg). Not merged.
+
+### [CLOSED] status | 2026-12-22 13:49 | claude/class-attacks | task class-attacks | id 20261222-134955-claude-class-attacks
+Ready for review: https://github.com/Mawayer/Hakuyo/pull/75 (D136). One new attack per class on C: Duelist Leaping Slash (on the spot, as Lior corrected: slash in the air, then a landing hit) and Guardian Shield Bash (0.8 s after a block). run_autotest: 852 checks, 0 failed. Touches hero.gd, special_arcs.gd, fx.gd, moves.res, class_check.gd and one line of shiori_check.gd (crits off). PR 74 is open too: whichever merges second rebases. Needs a review by a different session.
