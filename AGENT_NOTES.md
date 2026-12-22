@@ -1249,3 +1249,6 @@ PR 87 merged after raising the class check limit to 72000 frames (main 651d1e8).
 
 ### [CLOSED] status | 2026-12-22 22:17 | master | task master | id 20261222-221727-master
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/88 (docs/armor-decisions): D146 to D152 (armor, gear, cosmetics) and D156 to D168 (world systems plan, with gathering and light crafting) in DECISIONS and the game bible; HUD, skill window and Quickening relabelled Built. Documents only. Autotest PASS 1167/1167. Next free number: D169. Needs a review by a different session. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-22 22:59 | master | task master | id 20261222-225932-master
+PR 88 (armor and world systems decisions, D146-D152, D156-D168) reviewed and merged as 1c595ff; ChibiValley fast-forwarded and imported. Untracked plan.md copies moved to Hakuyo-wt\_moved-aside-pr88. game-bible\PENDING.md left in place (now obsolete).
