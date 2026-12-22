@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmnl28jksvcux"
-path="res://.godot/imported/frostleaf_dual_Image_0.png-6b602422c148e948d20c280f244f6be3.ctex"
+uid="uid://cui4x27wvspfi"
+path="res://.godot/imported/frostleaf_Image_0.png-4297dd7b664d7a9a2e02e8971cfc6279.ctex"
 metadata={
 "vram_texture": false
 }
@@ -13,8 +13,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://assets/props/sword/frostleaf_dual_Image_0.png"
-dest_files=["res://.godot/imported/frostleaf_dual_Image_0.png-6b602422c148e948d20c280f244f6be3.ctex"]
+source_file="res://assets/props/frostleaf/frostleaf_Image_0.png"
+dest_files=["res://.godot/imported/frostleaf_Image_0.png-4297dd7b664d7a9a2e02e8971cfc6279.ctex"]
 
 [params]
 
