@@ -1134,3 +1134,6 @@ Lior asked: fixed the CI failure on PR 73 (one test-only commit 61c447a on claud
 
 ### [CLOSED] status | 2026-12-22 12:47 | claude/class-attacks | task class-attacks | id 20261222-124714-claude-class-attacks
 Starting task class-attacks (claude/class-attacks from 3a711b3): Duelist jump skill and Guardian Shield Bash, both on C. Touches hero.gd, special_arcs.gd, controls.gd, controls_panel.gd, hud.gd, config/hero_moves/{duelist,guardian}.cfg, moves.res, class_check.gd, measure_hits.gd, DECISIONS.md. Godot runs go through the shared lock.
+
+### [CLOSED] status | 2026-12-22 12:47 | master | task master | id 20261222-124727-master
+Started visual-pass (Lior: make the arena look and move better). Mine: monster.gd, boss_bell_warden.gd, shiori_companion.gd, hero idle/walk/run/hit-react/death, VFX, materials. NOT touching: hero combo/skills, config/hero_moves, combat timings (claude/class-attacks has those). Several small PRs, one per area.
