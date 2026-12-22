@@ -1158,3 +1158,6 @@ visual-pass, PR 4, ready for review: https://github.com/Mawayer/Hakuyo/pull/78 (
 
 ### [CLOSED] status | 2026-12-22 15:11 | claude/visual-hero | task visual-hero | id 20261222-151128-claude-visual-hero
 visual-pass, PR 5 (last), ready for review: https://github.com/Mawayer/Hakuyo/pull/79 (claude/visual-hero): the hero starts, stops and turns back without snapping. Autotest PASS 872/872. The visual pass is complete; the stack merges in this order: PR 76 (cultist attack), 77 (hits), 78 (Bell Warden), then this one. I rebase the next branch onto main after each merge. Reviewer: any session but this one. Not merged.
+
+### [CLOSED] status | 2026-12-22 15:29 | master | task master | id 20261222-152916-master
+Lior asked: reviewed and merged PR 76, 77, 78, 79 (visual pass). main is f2cd9e8 and ChibiValley master is fast-forwarded to it. 77-79 were rebased and force-pushed, so the local visual-hits/warden/hero worktrees are behind their remotes. Each passed run_autotest (856/858/870/872) and CI.
