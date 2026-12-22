@@ -482,6 +482,11 @@ func hit_lean(dir: Vector3, deg: float, time := 0.55) -> void:
 	_wake_tree()
 
 
+## Drops a running lean on the spot (the next pose blend starts from the leaning body).
+func end_lean() -> void:
+	_lean_time = 0.0
+
+
 func _lean_at(t: float) -> float:
 	if t < 0.0:
 		return 0.0
