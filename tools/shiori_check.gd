@@ -466,6 +466,8 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 			hit_rec[0] = 0
 			hit_rec[1] = info.damage
 	f_front.damaged.connect(on_front_hit)
+	var crit_before := hero.crit_rate
+	hero.crit_rate = 0.0  # a random crit (3%) failed the damage check
 
 	Input.action_press("skill_r")
 	await _ticks(2)
@@ -480,6 +482,7 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 		if int(hit_rec[0]) == 0:
 			hit_rec[0] = tick_idx
 	f_front.damaged.disconnect(on_front_hit)
+	hero.crit_rate = crit_before
 
 	var hit_tick: int = int(hit_rec[0])
 	var hit_dmg: float = float(hit_rec[1])
@@ -973,7 +976,7 @@ func _follow_fix_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: M
 
 	_clear_temp_foes()
 	_place(hero, shiori, Vector3.ZERO, Vector3(0, 0, -1), Vector3(0, 0, 2.5))
-	await _sec(1.0)
+	await _sec(2.5)  # she walks round to his side first
 	var start: Vector3 = shiori.global_position
 	hero.facing_yaw += PI
 	hero.rotation.y = hero.facing_yaw

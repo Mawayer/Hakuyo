@@ -213,11 +213,14 @@ func _physics_process(delta: float) -> void:
 	if tree == null:
 		return
 	_apply_pose_blend(delta)
+	_apply_travel_twist()
 	if _idle_mix != _idle_mix_target:
 		_idle_mix = move_toward(_idle_mix, _idle_mix_target, delta / maxf(idle_fade_time, 0.01))
 		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
 		tree.set("parameters/upper_blend/blend_amount", _idle_mix)
 	_tree_dirty = false
+	if _in_loco and gait_cycle > 0.0:
+		_gait_phase = fposmod(_gait_phase + delta * _loco_speed / gait_cycle, 1.0)
 	if _in_loco:
 		_sync_tree_active()
 		return
@@ -253,7 +256,7 @@ func _sync_tree_active() -> void:
 	elif _tree_sleeping:
 		_tree_sleeping = false
 		tree.active = true
-	var need_phys := _tree_dirty or (not _in_loco) or _xf_dur > 0.0 or _idle_mix != _idle_mix_target
+	var need_phys := turns_hips or _tree_dirty or (not _in_loco) or _xf_dur > 0.0 or _idle_mix != _idle_mix_target
 	if is_physics_processing() != need_phys:
 		set_physics_process(need_phys)
 
@@ -334,6 +337,7 @@ func locomote(blend_pos: float, speed := 1.0, blend := 0.15) -> void:
 	var setting_off := blend_pos > WALK_START_POS and (not _in_loco or _loco_pos <= WALK_START_POS)
 	if setting_off and _walk_start_phase >= 0.0 and gait_cycle > 0.0:
 		tree.set("parameters/loco_seek/seek_request", _walk_start_phase * gait_cycle)
+		_gait_phase = _walk_start_phase
 		_begin_pose_blend(minf(blend, WALK_START_BLEND) if _in_loco else blend)
 	# a jump of the blend position (not the hero's smooth speed-driven changes) is blended
 	elif not _in_loco or absf(blend_pos - _loco_pos) > 0.3:
@@ -370,8 +374,66 @@ func _begin_pose_blend(dur: float) -> void:
 	for i in n:
 		_from_rot[i] = skeleton.get_bone_pose_rotation(i)
 		_from_pos[i] = skeleton.get_bone_pose_position(i)
+	for b: int in _untwisted:  # the twist is added on top of the blend, so blend without it
+		_from_rot[b] = _untwisted[b]
 	_xf_t = 0.0
 	_xf_dur = dur
+
+
+## Stepping back while facing forward: walk and run play as `<clip>_back`, the same clips baked in
+## reverse (tools/clip_baker.gd; a negative rate or the node's own backward mode breaks the feet
+## in a synced blend). Blended from the pose shown now. No-op without those clips.
+var _walk_back := false
+var _gait_phase := 0.0  ## 0-1 through the stride; kept only while this node ticks (turns_hips)
+
+
+func set_walk_backward(on: bool, blend := 0.15) -> void:
+	if on == _walk_back or _loco == null:
+		return
+	for point in [1, 2]:
+		var clip_name: String = _clips.get(&"walk" if point == 1 else &"run", {}).get("clip", "") + ("_back" if on else "")
+		if not anim_player.has_animation(clip_name):
+			return
+		(_loco.get_blend_point_node(point) as AnimationNodeAnimation).animation = clip_name
+	_walk_back = on
+	# the same moment of the stride, seen from the other end
+	_gait_phase = 1.0 - _gait_phase
+	tree.set("parameters/loco_seek/seek_request", _gait_phase * gait_cycle)
+	_begin_pose_blend(blend)
+	_wake_tree()
+
+
+## Walking one way while facing another (Shiori keeps her eyes on the hero): the hips and legs
+## turn `yaw` radians toward the way she goes, and the spine turns back so the chest and head
+## still face the actor's front. 0 = off. Only for a character whose tree never sleeps (its
+## idle plays on), because the pose is rebuilt every tick.
+const TWIST_BACK := {"Spine02": 0.4, "Spine01": 0.25, "Spine": 0.2, "neck": 0.1, "Head": 0.05}
+var travel_twist := 0.0
+## Set by an actor that uses travel_twist: keeps this node ticking while it walks.
+var turns_hips := false
+var _untwisted := {}  # bone -> its rotation this tick before the twist
+
+
+func _apply_travel_twist() -> void:
+	_untwisted.clear()
+	if absf(travel_twist) < 0.001 or skeleton == null or _hips < 0:
+		return
+	_turn_bone_yaw(_hips, travel_twist)
+	for bone: String in TWIST_BACK:
+		var b := skeleton.find_bone(bone)
+		if b >= 0:
+			_turn_bone_yaw(b, -travel_twist * float(TWIST_BACK[bone]))
+
+
+## Turns a bone (and what hangs on it) about the world's up axis.
+func _turn_bone_yaw(b: int, yaw: float) -> void:
+	var up := (skeleton.global_basis.inverse() * Vector3.UP).normalized()
+	var parent := skeleton.get_bone_parent(b)
+	if parent >= 0:
+		up = (skeleton.get_bone_global_pose(parent).basis.inverse() * up).normalized()
+	var r := skeleton.get_bone_pose_rotation(b)
+	_untwisted[b] = r
+	skeleton.set_bone_pose_rotation(b, Quaternion(up, yaw) * r)
 
 
 ## Runs after the AnimationTree has posed the skeleton for this tick: mixes the snapshot

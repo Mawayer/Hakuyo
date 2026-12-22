@@ -64,7 +64,7 @@ git rebase origin/main
 .\tools\run_autotest.ps1
 ```
 
-After a small change, `.\tools\quick_check.ps1` is enough: headless (no window, the mouse is never touched), about 30 seconds: model budget, `moves.res` against `config/hero_moves/*.cfg`, the class checks and the core checks. Run the full `run_autotest.ps1` before a PR and after a rebase.
+After a small change, `.\tools\quick_check.ps1` is enough: headless (no window, the mouse is never touched), about 30 seconds: model budget, `moves.res` against `config/hero_moves/*.cfg`, the baked actor clips against `config/clip_bakes/*.cfg`, the class checks and the core checks. Run the full `run_autotest.ps1` before a PR and after a rebase.
 
 **One Godot at a time.** `run_autotest.ps1`, `quick_check.ps1` and the `.bat` files take one shared lock (`Hakuyo-wt\.godot.lock`) and wait while another run, or any Godot started another way, is up (20 minutes, or `$env:HAKUYO_GODOT_WAIT` seconds). For any other direct run use the wrapper, quoting Godot's `--`:
 

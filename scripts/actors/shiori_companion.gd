@@ -2,8 +2,9 @@ class_name ShioriCompanion
 extends CharacterBody3D
 ## Shiori — AI follower healer spirit for Dungeon 1 (Tide Cave) and arena (--shiori / N).
 ## Follows Deliverables/design/shiori-follower/design.md (LOCKED §7):
-##   - Model: shrine_maiden.glb (9k tris, 4 clips: idle_float, glide_follow, cast_heal, cast_cleanse).
-##   - Follows a slot behind the hero (never backs away from him), slides along walls,
+##   - Model: shrine_maiden.glb (9k tris, 4 clips: idle_float, glide_follow, cast_heal, cast_cleanse)
+##     plus moves.res, the same upper body on walking legs (config/clip_bakes/shiori.cfg).
+##   - Walks beside the hero with her eyes on him (never backs away from him), slides along walls,
 ##     keep-out / telegraph avoidance / dash delay / spirit-blink when far or stuck.
 ##   - Untouchable (Lior, 21 Dec): enemies never target or hit her. No HP, no hit reactions.
 ##   - Cooldown-only strict priority queue:
@@ -65,13 +66,17 @@ var _dash_delay_t := 0.0
 var _stuck_t := 0.0
 var _trail_dir := Vector3.ZERO  ## from the hero to her slot; turns only while he walks
 var _hero_vel := Vector3.ZERO
+var _hero_pace := Vector3.ZERO  ## _hero_vel smoothed: the pace she walks at beside him
 var _hero_prev := Vector3.INF
+var _side := 1.0  ## which side of the hero she walks on (+1 / -1, about his trail)
 var _slot_angle := 0.0  ## swing of the slot off the trail when a wall is in the way
 var _pass_side := 0.0  ## side she passes the hero on (+1 / -1, 0 = not passing)
 var _last_pos := Vector3.INF
-var _gliding := false
+var _walking := false
+var _settled := false  ## standing at her place beside the hero
+var _gesture_t := 0.0  ## seconds left of a landed cast's follow-through (walking cuts it short)
+var _backward := false  ## her legs walk backward (he is ahead of her and she drops back)
 var _last_hero_state := -1
-var _bob_t := 0.0
 var _bark_cds := {}
 var _bark_next := {}  ## trigger -> index of the next line when a trigger has several
 var _bark_timer := 0.0
@@ -102,6 +107,7 @@ func _ready() -> void:
 		_last_hero_state = _hero.state
 	_build_fx()
 	_build_bark_label()
+	visual.turns_hips = true
 	if visual.has_anims():
 		visual.locomote(0.0, 1.0, 0.0)
 
@@ -213,6 +219,7 @@ func _track_hero(delta: float) -> void:
 			var step := 3.0 * delta
 			_trail_dir = _trail_dir.rotated(Vector3.UP, clampf(turn, -step, step)).normalized()
 	_hero_prev = p
+	_hero_pace = _hero_pace.lerp(_hero_vel, 1.0 - exp(-10.0 * delta))
 
 
 ## Room left between `p` and the arena wall on each side (metres from her body to the stone).
@@ -241,10 +248,17 @@ func _open_spot(radius: float, deg: float, clear: float) -> Vector3:
 	return spot
 
 
-## Where she wants to hover: behind the hero (the Duelist in combat: 45 degrees wider), swung
-## along the wall when the rear spot is in the stone.
-func _follow_slot(radius: float, in_c: bool) -> Vector3:
-	var base := 45.0 if in_c and _hero.role == Hero.Role.SWORDSMAN else 0.0
+## Where she wants to stand: at the hero's side, a little behind his shoulder, swung along the
+## wall when that spot is in the stone. She keeps her side until the other one is clearly nearer.
+func _follow_slot(radius: float) -> Vector3:
+	var off := _d("movement", "slot_side_deg", 70.0)
+	var here := CombatMath.flat(global_position - _hero.global_position)
+	var mine := here.distance_to(_trail_dir.rotated(Vector3.UP, deg_to_rad(off * _side)) * radius)
+	var other := here.distance_to(_trail_dir.rotated(Vector3.UP, deg_to_rad(-off * _side)) * radius)
+	if other < mine - 0.6:
+		_side = -_side
+		_slot_angle = 0.0
+	var base := off * _side
 	var clear := _d("movement", "wall_margin", 1.0) * 0.7
 	var raw := CombatMath.flat(_hero.global_position) + _trail_dir.rotated(Vector3.UP, deg_to_rad(base)) * radius
 	var held := raw
@@ -259,7 +273,7 @@ func _follow_slot(radius: float, in_c: bool) -> Vector3:
 		var same := _open_spot(radius, _slot_angle, clear)
 		if same != Vector3.INF:
 			return same
-	for swing: float in [65.0, 95.0, 125.0]:
+	for swing: float in [35.0, 65.0, 95.0, 140.0]:
 		var best := Vector3.INF
 		for deg: float in [base + swing, base - swing]:
 			var spot := _open_spot(radius, deg, clear)
@@ -350,15 +364,18 @@ func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 		elif in_c and ed < keepout:
 			steer += dir * clampf((keepout - ed) / keepout, 0.25, 1.5)
 
-	# 3. The slot behind the hero, slowing as she arrives. Nothing here ever pushes her off him.
-	var slot := _follow_slot(radius, in_c)
+	# 3. The slot beside the hero, slowing as she arrives. Nothing here ever pushes her off him.
+	var slot := _follow_slot(radius)
 	var to_slot := slot - here
 	var slot_dist := to_slot.length()
 	var deadband := _d("movement", "slot_deadband", 0.35)
-	var damp := clampf((slot_dist - deadband) / maxf(_d("movement", "arrive_radius", 1.6), 0.1), 0.0, 1.0)
-	if _dash_delay_t <= 0.0 and damp > 0.0:
+	# A clear stop: she walks right up to her place and stands, and sets off again only when it
+	# has moved a step away. Creeping in ever slower dragged her feet over the floor.
+	_settled = slot_dist <= deadband + (0.25 if _settled else 0.0)
+	var damp := 0.0 if _settled else clampf((slot_dist - deadband) / maxf(_d("movement", "arrive_radius", 1.6), 0.1), 0.35, 1.0)
+	var approaching := dist > 0.05 and _hero_vel.dot(-to_hero / dist) > 0.4
+	if _dash_delay_t <= 0.0 and damp > 0.0 and state != State.CASTING:
 		var toward := to_slot / slot_dist
-		var approaching := dist > 0.05 and _hero_vel.dot(-to_hero / dist) > 0.4
 		if approaching:  # he walks at her: whatever the slot says, she does not retreat
 			var back := -to_hero / dist
 			toward -= back * maxf(toward.dot(back), 0.0)
@@ -388,6 +405,13 @@ func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 	base_speed *= speed_mult
 
 	var want := steer * base_speed
+	# He walks: she walks with him at his pace, and the slot only corrects her place. Without it
+	# she could only keep up by trailing well behind the spot she aims for.
+	if _hero_pace.length() > 0.3 and not approaching and _dash_delay_t <= 0.0 and state != State.CASTING:
+		# still ahead of her place: she lets him come level instead of walking off in front of him
+		var ahead_of_slot := -to_slot.dot(_hero_pace.normalized())
+		var pace := _hero_pace * clampf(1.0 - ahead_of_slot / 0.5, 0.0, 1.0)
+		want = _slide_along_walls((want + pace).limit_length(maxf(base_speed, _hero_pace.length() * 1.25)))
 	if want.length() < 0.15:
 		want = Vector3.ZERO
 	_move_vel = _move_vel.move_toward(want, _d("movement", "accel", 12.0) * delta)
@@ -400,12 +424,9 @@ func _tick_follow(delta: float, speed_mult := 1.0) -> void:
 	else:
 		_stuck_t = 0.0
 
-	# Face the hero while near her slot, slow or casting; else turn gently into the glide
-	var look_dir := _move_vel
-	if slot_dist < 1.0 or _move_vel.length() < 0.6 or state == State.CASTING:
-		look_dir = to_hero
-	if look_dir.length_squared() > 0.01:
-		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(look_dir), deg_to_rad(360.0) * delta)
+	# Her eyes stay on the hero; her legs turn toward the way she walks (_update_visual).
+	if to_hero.length_squared() > 0.01:
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(to_hero), deg_to_rad(540.0) * delta)
 
 
 func _hazard_avoidance() -> Vector3:
@@ -455,7 +476,8 @@ func _spirit_blink() -> void:
 ## and 1.2 m off any enemy.
 func _follow_anchor() -> Vector3:
 	var radius := _d("movement", "blink_behind_dist", 2.5)
-	for deg: float in [0.0, 60.0, -60.0, 100.0, -100.0, 180.0]:
+	var off := _d("movement", "slot_side_deg", 70.0) * _side
+	for deg: float in [off, -off, off * 1.45, -off * 1.45, 0.0, 180.0]:
 		var spot := _open_spot(radius, deg, 0.8)
 		if spot != Vector3.INF and _enemy_distance(spot) >= 1.2:
 			return spot
@@ -498,20 +520,20 @@ func _try_start_cast() -> bool:
 
 	# Priority 1: Emergency Mend (+40% at <= 35% hero HP, 20 s CD)
 	if dist <= rng and hp_frac <= emerg_thresh + 0.0001 and emergency_cd <= 0.0:
-		_begin_cast(&"emergency", _d("healing", "emergency_cast_time", 0.45), _d("healing", "emergency_cd", 20.0), &"cast_heal", 1.6)
+		_begin_cast(&"emergency", _d("healing", "emergency_cast_time", 0.45), _d("healing", "emergency_cd", 20.0), &"cast_heal")
 		return true
 	# Priority 2: Purify Cleanse (hero has status_burn AND hero > 35% HP, 6 s CD)
 	if dist <= rng and _hero.has_burn() and hp_frac > emerg_thresh and cleanse_cd <= 0.0:
-		_begin_cast(&"cleanse", _d("healing", "cleanse_cast_time", 0.50), _d("healing", "cleanse_cd", 6.0), &"cast_cleanse", 1.5)
+		_begin_cast(&"cleanse", _d("healing", "cleanse_cast_time", 0.50), _d("healing", "cleanse_cd", 6.0), &"cast_cleanse")
 		return true
 	# Priority 3: Tide Mend (+12% at < 70% hero HP, 3.0 s CD starts at cast begin)
 	if dist <= rng and hp_frac < tide_thresh - 0.0001 and tide_cd <= 0.0:
-		_begin_cast(&"tide", _d("healing", "tide_cast_time", 0.65), _d("healing", "tide_cd", 3.0), &"cast_heal", 1.2)
+		_begin_cast(&"tide", _d("healing", "tide_cast_time", 0.65), _d("healing", "tide_cd", 3.0), &"cast_heal")
 		return true
 	return false
 
 
-func _begin_cast(kind: StringName, dur: float, cd: float, clip_id: StringName, speed: float) -> void:
+func _begin_cast(kind: StringName, dur: float, cd: float, clip_id: StringName) -> void:
 	cast_kind = kind
 	cast_time = 0.0
 	cast_duration = dur
@@ -527,7 +549,8 @@ func _begin_cast(kind: StringName, dur: float, cd: float, clip_id: StringName, s
 			tide_cd = cd  # exact 3.0 s metronome starts at cast begin
 	_set_state(State.CASTING)
 	if visual.has_anims() and visual.has_clip(clip_id):
-		visual.play(clip_id, speed, 0.0, 0.08)
+		# the arms open (the clip's `impact`) as the heal lands; the rest of the gesture follows
+		visual.play(clip_id, visual.speed_to_impact(clip_id, dur), 0.0, 0.18)
 
 
 func _tick_casting(delta: float) -> void:
@@ -538,7 +561,7 @@ func _tick_casting(delta: float) -> void:
 		if hp_frac <= _d("healing", "emergency_hp_frac", 0.35) + 0.0001 and dist <= _d("healing", "cast_range", 10.0):
 			# Restore Tide Mend CD since it was pre-empted before landing
 			tide_cd = _cast_prev_cd
-			_begin_cast(&"emergency", _d("healing", "emergency_cast_time", 0.45), _d("healing", "emergency_cd", 20.0), &"cast_heal", 1.6)
+			_begin_cast(&"emergency", _d("healing", "emergency_cast_time", 0.45), _d("healing", "emergency_cd", 20.0), &"cast_heal")
 			return
 
 	# Slow to 30% speed (0.95 m/s) while casting so she visibly channels while drifting from rings
@@ -578,6 +601,8 @@ func _finish_cast() -> void:
 	if amount > 0.0:
 		var at := _hero.global_position
 		Fx.leaves(Vector3(at.x, 0.0, at.z), 8 if kind == &"emergency" else 5)
+	_gesture_t = _d("healing", "gesture_time", 0.9)
+	visual.set_speed(1.0)
 	_set_state(State.FOLLOW)
 	cast_completed.emit(kind, amount)
 
@@ -654,17 +679,34 @@ func _set_state(next: State) -> void:
 
 # ================================================================ visual & pooled cast FX
 func _update_visual(delta: float) -> void:
-	_bob_t += delta
-	var float_h := _d("movement", "float_height", 0.15)
-	visual.position = Vector3(0.0, float_h + sin(_bob_t * 2.6) * 0.035, 0.0)
-	if _bark_label:
-		_bark_label.position = Vector3(visual.position.x, 1.72, visual.position.z)
-	if not visual.has_anims() or state == State.CASTING:
+	if not visual.has_anims():
 		return
-	var sp := _move_vel.length()
-	_gliding = sp > 0.15 if _gliding else sp > 0.35  # hysteresis: no idle/glide flicker
-	var pos := 0.0 if not _gliding else clampf(sp / maxf(_d("movement", "speed_combat", 3.2), 0.1) * 2.0, 0.5, 2.0)
-	visual.locomote(pos, 1.0, 0.15)
+	var sp := CombatMath.flat(velocity).length()
+	_walking = sp > 0.12 if _walking else sp > 0.3  # hysteresis: no idle/walk flicker
+	# The way she goes, against the way she faces: the hips turn up to a quarter turn toward it,
+	# and past that she walks backward.
+	var twist := 0.0
+	if _walking and state != State.CASTING:
+		var way := angle_difference(facing_yaw, Hero.yaw_of(velocity))
+		_backward = absf(way) > deg_to_rad(80.0 if _backward else 115.0)
+		visual.set_walk_backward(_backward)
+		twist = angle_difference(PI, way) if _backward else way
+	var turned := lerpf(visual.travel_twist, twist, 1.0 - exp(-20.0 * delta))
+	visual.travel_twist = move_toward(visual.travel_twist, turned, deg_to_rad(480.0) * delta)
+	if state == State.CASTING:
+		return
+	_gesture_t = 0.0 if _walking else maxf(_gesture_t - delta, 0.0)
+	if _gesture_t > 0.0:
+		return
+	if not _walking:
+		_backward = false
+		visual.locomote(0.0, 1.0, 0.22)
+		return
+	var walk_ref := float(visual.clip(&"walk").get("ref_speed", 0.6)) * visual.gait_scale(1)
+	var run_ref := float(visual.clip(&"run").get("ref_speed", 1.9)) * visual.gait_scale(2)
+	var pos := 1.0 + clampf((sp - 0.7) / 1.4, 0.0, 1.0)
+	var rate := clampf(sp / lerpf(walk_ref, run_ref, pos - 1.0), 0.35, 2.2)
+	visual.locomote(pos, rate, 0.2)
 
 
 func _build_bark_label() -> void:

@@ -103,12 +103,18 @@ func _ready() -> void:
 			automated = true
 			var runner := "res://tools/%s.gd" % arg.trim_prefix("--").replace("-", "_")
 			add_child.call_deferred(load(runner).new())
+		elif arg.begins_with("--visual-film"):
+			automated = true
+			add_child.call_deferred(load("res://tools/visual_film.gd").new())
 		elif arg == "--measure-hits" or arg == "--gait-check":
 			automated = true
 			add_child.call_deferred(load("res://scripts/core/measure_hits.gd").new())
 		elif arg == "--bake-moves":
 			automated = true
 			add_child.call_deferred(load("res://tools/pose_baker.gd").new())
+		elif arg == "--bake-clips":
+			automated = true
+			add_child.call_deferred(load("res://tools/clip_baker.gd").new())
 	get_tree().root.size_changed.connect(_apply_render_scale)
 	_apply_quality()
 	if _cli_screenshot_path != "":

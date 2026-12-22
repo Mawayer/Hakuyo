@@ -81,7 +81,7 @@ if ($stale) {
     if ($stale) { Write-Host "[autotest] FAIL: still stale after import ($stale)."; exit 3 }
 }
 
-# Fastest first, all headless but the last: model budget, moves.res, the arena's classes
+# Fastest first, all headless but the last: model budget, moves.res, the clip bakes, the arena's classes
 # (--class-check) and engine rules (--core-check), then, without -Quick, the windowed --view-check.
 # A script that fails to load leaves the game running: --quit-after ends it, and a check pass must
 # print its closing "checks N failed 0" line. Godot exits 0 even when a script
@@ -96,7 +96,7 @@ function Invoke-Pass {
     & $godot --path $project @GodotArgs 2>&1 | ForEach-Object {
         $line = "$_"
         Write-Host $line
-        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[06\] FAIL|\[core\] FAIL|\[boss\] FAIL|\[shiori\] FAIL|\[view\] FAIL') { $bad.Add($line) }
+        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|\[clips\] .*STALE, run|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[06\] FAIL|\[core\] FAIL|\[boss\] FAIL|\[shiori\] FAIL|\[view\] FAIL') { $bad.Add($line) }
         if (-not $done -and $line -match $MustPrint) { $done = $true }
     }
     $code = $LASTEXITCODE
@@ -115,13 +115,14 @@ function Invoke-Pass {
 $passes = [ordered]@{
     models = @('--headless', '--fixed-fps', '60', '--quit-after', '600', '-s', 'tools/perf/model_report.gd')
     moves  = @('--headless', '--fixed-fps', '60', '--quit-after', '3600', '--', '--bake-moves', '--check-only')
+    clips  = @('--headless', '--fixed-fps', '60', '--quit-after', '3600', '--', '--bake-clips', '--check-only')
     class  = @('--headless', '--fixed-fps', '60', '--quit-after', '36000', '--', '--class-check')
     core   = @('--headless', '--fixed-fps', '60', '--quit-after', '36000', '--', '--core-check')
     boss   = @('--headless', '--fixed-fps', '60', '--quit-after', '18000', '--', '--boss-check')
     shiori = @('--headless', '--fixed-fps', '60', '--quit-after', '18000', '--', '--shiori-check')
 }
 if (-not $Quick) { $passes['view'] = $ExtraArgs + @('--quit-after', '36000', '--', '--view-check') }
-$closing = @{ models = 'model\(s\) over budget'; moves = '\[bake\] check: .* matches the config'; class = '\[06\] checks \d+ failed 0'; core = '\[core\] checks \d+ failed 0'; boss = '\[boss\] checks \d+ failed 0'; shiori = '\[shiori\] checks \d+ failed 0'; view = '\[view\] checks \d+ failed 0' }
+$closing = @{ models = 'model\(s\) over budget'; moves = '\[bake\] check: .* matches the config'; clips = '\[clips\] check: \d+ libraries, 0 stale'; class = '\[06\] checks \d+ failed 0'; core = '\[core\] checks \d+ failed 0'; boss = '\[boss\] checks \d+ failed 0'; shiori = '\[shiori\] checks \d+ failed 0'; view = '\[view\] checks \d+ failed 0' }
 $code = 0
 foreach ($label in $passes.Keys) {
     $passCode = Invoke-Pass -Label $label -GodotArgs $passes[$label] -MustPrint "$($closing[$label])"
