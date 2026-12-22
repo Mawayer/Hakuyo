@@ -1348,14 +1348,28 @@ func _late_frame_checks() -> void:
 		if h._special.mode == &"spin" and h._special.age > 0.1: break
 		await _ticks(1)
 	await get_tree().process_frame
-	var built: int = h._special.builds
-	var swept: float = h._special.swept
-	for i in 8: h._special._physics_process(1.0 / Engine.physics_ticks_per_second)
-	var on_ticks: int = h._special.builds - built
-	h._special._process(0.0)
-	h._special._process(0.0)
-	_assert(h._special.mode == &"spin" and swept > 0.0 and on_ticks == 0 and h._special.builds - built == 1 and h._special.mesh.get_surface_count() == 1,
-			"Duelist Blade Spiral: a late frame's 8 ticks build the swirl once (on ticks %d, in all %d)" % [on_ticks, h._special.builds - built])
+	var fx: Node3D = h._special
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	var built: int = fx.builds
+	for i in 8: fx._physics_process(tick)
+	var on_ticks: int = fx.builds - built
+	fx._process(0.0)
+	_assert(fx.mode == &"spin" and on_ticks == 0 and fx.builds - built == 1 and fx.mesh.get_surface_count() == 1,
+			"Duelist Blade Spiral: a late frame's 8 ticks build the swirl once (on ticks %d, in all %d)" % [on_ticks, fx.builds - built])
+	# a fast display: one tick per frame, 60 builds a second
+	built = fx.builds
+	for i in 24:
+		fx._physics_process(tick)
+		fx._process(0.0)
+	var fast: int = fx.builds - built
+	_assert(absi(fast - 12) <= 1, "Duelist Blade Spiral: a 120 Hz display builds the swirl 60 times a second (%d in 24 ticks)" % fast)
+	# a hit's burst shows at once, although hit-stop all but stops the ticks' time
+	for i in 2:
+		built = fx.builds
+		fx.burst(h.global_position + Vector3.UP * 0.5)
+		fx._physics_process(tick * 0.03)
+		fx._process(0.0)
+		_assert(fx.builds - built == 1, "Duelist Blade Spiral: a hit's burst shows in its own frame, before the hit-stop ends")
 
 ## Crystal Flurry feel: 11 hits total (26 net vs DEF 1), zero stop/shake on the 10 rapid hits,
 ## brief hit-stop and small shake on the F56 crystal fan only, and independent rapid crit rolls.

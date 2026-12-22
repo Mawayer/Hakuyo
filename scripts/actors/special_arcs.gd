@@ -81,6 +81,7 @@ func _fit_pose(delta: float) -> void:
 func burst(p: Vector3) -> void:
 	hits.append(p)
 	times.append(age)
+	_since = BUILD_EVERY  # shown at once: game time all but stops in the hit-stop that follows
 
 func _bursts() -> void:
 	for j in hits.size():
@@ -430,6 +431,7 @@ func flurry_hit(p: Vector3, is_crit := false) -> void:
 	flurry_hit_pos.append(p)
 	flurry_hit_frame.append(_flurry_frame())
 	flurry_hit_crit.append(is_crit)
+	_since = BUILD_EVERY
 
 ## Faceted crystal shard diamond along `dir` with a bright silver centre seam.
 func _shard(base: Vector3, dir: Vector3, side: Vector3, length: float, half_w: float,
@@ -922,7 +924,7 @@ func _process(_delta: float) -> void:
 	_build()
 
 func _build() -> void:
-	_since = 0.0
+	_since = clampf(_since - 1.0 / 60.0, 0.0, 1.0 / 120.0)  # the rest counts: an even 60 a second on any display
 	_stale = false
 	builds += 1
 	surface.clear_surfaces()
