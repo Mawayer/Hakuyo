@@ -158,6 +158,7 @@ class Page extends Control:
 
 	func _draw() -> void:
 		HudKit.frame(self, &"panel", frame, 42.0)
+		draw_rect(frame.grow(-22.0), Color("1f1a2299"))  # calms the stretched leather under the text
 		HudKit.frame(self, &"strap", close_rect, 16.0)
 		var left := frame.position.x + INSET
 		var top := frame.position.y
