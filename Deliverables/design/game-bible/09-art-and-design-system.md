@@ -179,6 +179,19 @@ To see the locked look in the arena: **F3 → Skill locks: Preview**.
 
 Quest log and Leaf archive (both styled like Haru's ledger), dialogue box, equipment with compare, merchant, painted island map, and settings with remapping, text at 100 / 125 / 150% and high-contrast telegraphs.
 
+## Armor on the hero
+
+**Decided, not built** (D150). Armor uses the hero's own model, in two layers:
+
+| Layer | Used for | Limit |
+| --- | --- | --- |
+| A: repainted body texture | Cloth, gloves, boots, whole outfits | No extra triangles |
+| B: small rigid pieces fixed to a bone | Helmets, hats, shoulder plates, short capes | Each: 1,200 triangles, one 512 px texture, one material. Worn together: 3 pieces, 3,500 triangles |
+
+**First wave:** the Tier 1 and Tier 2 sets for both classes, the Pine Cape and the Ferry Hat.
+
+**Proposal** for the look: Tier 1 is plain leather and iron. Tier 2 is lacquered cedar with class colours, oxblood and bronze for the Guardian, coastal blue and silver for the Duelist. Tier 3 is dark iron with Kintsugi gold.
+
 ## Rendering
 
 | | Low | Medium |

@@ -81,6 +81,8 @@ The odds and the guarantee are shown each time. Kill EXP is paid as usual.
 
 The Bell Warden's chest can hold **Frostleaf** (Duelist) or the **Tidecrest Pike** (Guardian): Amber, two bonuses, weapon hit +3 to +4.
 
+It can also hold a rare Armor piece, at **10% on Easy and 25% on Hard** (D148). **Proposal** for the rest: the Sea-Gate Bulwark for the Guardian and the Tidewalker Haori for the Duelist, rolled separately from the weapon, guaranteed by clear 8 on Easy or 4 on Hard, 40 coins for a duplicate, and a reforge to Tier 3 that keeps its look.
+
 | | Easy | Hard |
 | --- | --- | --- |
 | Chance | 8%, +4% per miss | 20%, +10% per miss |
@@ -101,9 +103,20 @@ A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look
 
 ## Gear
 
-Ten slots exist; six are used in Chapter 1: weapon, offhand, helmet, chest, boots and one ring. The Guardian's offhand is the Kite Shield. The Duelist buys a **charm** instead (D130).
+**Decided, not built** (D146). Chapter 1 has six slots:
 
-| Offhand | Tier 1 | Tier 2 | Tier 3 |
+| Slot | What it is |
+| --- | --- |
+| Weapon | Pike or twin blades |
+| Secondary | The Guardian's Kite Shield, or a **charm** the Duelist buys (D130). It used to be called the offhand |
+| Helmet | Can be hidden with a toggle |
+| Armor | One full outfit, no separate top and bottom |
+| Gloves | Take the place of the ring |
+| Boots | |
+
+Helmet, Armor, Gloves and Boots show on the hero. Heavy armor for the Guardian, light for the Duelist, and the exact stats of each piece are a **Proposal** in Neon's plan (`Deliverables/design/armor-gear/plan.md`); only the Guardian's defence is settled, see [chapter 4](04-combat-systems.md).
+
+| Secondary | Tier 1 | Tier 2 | Tier 3 |
 | --- | --- | --- | --- |
 | Kite Shield | Quest 2, free | Awakens with the pike | 400 coins |
 | Guard meter | 1.0× max HP | 1.10× | 1.20× |
@@ -119,6 +132,8 @@ Ten slots exist; six are used in Chapter 1: weapon, offhand, helmet, chest, boot
 The design doc also prices Tier 1 and 2 weapons (60 and 200) and shields. The story now supplies those, so the numbers only set mending costs.
 
 ### Rarity
+
+Each rarity gets the Hakuyō leaf effects (D152, Decided). What they look like is **Open**.
 
 | Rarity | Colour | Bonuses |
 | --- | --- | --- |
@@ -170,4 +185,17 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 
 ## Fashion
 
-A separate layer with no stats. Chapter 1 has four pieces, never random drops: Pine Cape (S8), Ferry Hat (S16), Dusk Outfit (Dungeon 2) and Seam Weapon Skin (Dungeon 3). The Frostleaf and Tidecrest looks would be an exception; see [chapter 13](13-open-questions.md).
+**Decided, not built** (D149). Cosmetics are separate from gear and have no stats.
+
+- **Where they come from:** bosses, Old Haru's coin shop and quests. Monsters never drop them.
+- **How they show:** always over your gear. Take one off and it returns to the inventory, and the gear shows again.
+- **Helmet toggle:** hides only the gear helmet. A cosmetic hat stays.
+
+| Piece | From |
+| --- | --- |
+| Pine Cape | S8 |
+| Ferry Hat | S16 |
+| Dusk Outfit | Dungeon 2 |
+| Seam Weapon Skin | Dungeon 3 |
+
+**Proposal:** what Haru's shop sells and for how much, the looks of rare boss drops as cosmetics, and cosmetics earned by achievements.

@@ -16,7 +16,11 @@ The first group blocks work that is coming soon.
 | Where exactly do the combo prompts sit on screen? To be judged by eye | Prompt plan, point 3 |
 | Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
 | Does the Guardian start with the Kite Shield model, or change to it at the awakening? | Progression plan, point 4 |
-| Which rare weapons do the chests of bosses 2 and 3 hold, and at what odds? | Boss chest |
+| Which rare weapons and armor do the chests of bosses 2 and 3 hold, and at what odds? | Boss chest |
+| What does each rarity's leaf effect look like? | D152 |
+| What are the exact stats of each armor piece? Neon's plan has a full table | Armor plan, section 4 |
+| Is rare armor guaranteed after enough clears, as the rare weapon is? The plan says clear 8 on Easy, 4 on Hard | Armor plan, section 3 |
+| What does Haru's cosmetic shelf sell, and do achievements give cosmetics? | Armor plan, section 6 |
 | What exactly makes the first-clear chest bigger? This bible assumes the Amber-or-better item and large potion | Boss chest |
 | Is 170 coins for the Duelist's first two charms fair, when the Guardian's shield is free? | Progression plan, point 5 |
 | What does Shiori give at her shrine, now that the shield comes at Quest 2? | C2 |
@@ -82,10 +86,12 @@ The last column is what this bible uses.
 | Weapon and shield prices | The table still sells tiers 1 and 2, which the story now gives | Noted in chapter 5 |
 | Tier 3 reforge | 600 to 1,000 coins (D130); 600 in the approved plan | 600 |
 | Repeat clears | D123 pays only kill EXP and boss coins; Lior's Dec 22 chest rule adds the rare weapon roll. The quest plan also repeats the full boss drops on Hard | The chest rule |
-| Offhand prices and guard growth | Only in the approved plan, not in the design doc | The plan |
+| Gear slots | D5 has a ring and no gloves; D146 swaps them and renames the offhand | D146 |
+| Shield defence | D90 and the game give +4; D147 makes it +3, with +1 on the Tier 1 Armor | +4 today, D147 once armor is built |
+| Secondary prices and guard growth | Only in the approved plan, not in the design doc | The plan |
 | Dungeon chests | D66 has ordinary chests with their own drops; the boss chest rule doesn't mention them | Both kinds exist |
 | Skill runes | D57 says none in Chapter 1; a glyph-style layer is now planned for later | See question 2 |
-| Frostleaf as a skin | D7 and D59 allow four fashion pieces, none from random drops; the approved plan lets a rare drop's look be kept | The plan, as an exception. Lior should confirm |
+| Cosmetic sources | D7 and D59 allow four pieces, from quests and bosses only; D149 adds Haru's shop | D149. Keeping Frostleaf's look as a cosmetic fits it, since bosses are a source |
 | Full gear cost | The design doc says about 3,375 for everything | 2,895 or 3,065, because the story gives two weapon tiers |
 | Frostleaf | D111 made it the starting look | A later drop (D140) |
 

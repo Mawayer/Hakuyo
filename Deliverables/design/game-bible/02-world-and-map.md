@@ -83,7 +83,7 @@ Times are design estimates. Old Haru gives the first four; Shiori gives the fift
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Haru's Fine** | Clear 1A and 1B bare-fisted, bring back 3 ferry tags | 345 | 30 | Shop, hub shrine, 2 small potions | 11 |
 | 2 | **The Ruined Shrine** | Clear 1D, then a courtyard wave of 3 to 4 cultists. Meet the fallen warriors, try both classes, choose one for good. Relight the shrine, then clear 2C | 355 | 30 | Class weapon and full kit, Quickening, boots | 14 |
-| 3 | **Lantern Circuits** | Clear 3A, 3B and 3D, relight 3 trail lanterns. First elite | 365 | 30 | Ring, 2 small potions | 11 |
+| 3 | **Lantern Circuits** | Clear 3A, 3B and 3D, relight 3 trail lanterns. First elite | 365 | 30 | Gloves, 2 small potions | 11 |
 | 4 | **The Sea-Gate Watch** | Clear 4A, 4B and 4C, meet Issei and Shiori | 375 | 30 | Sea-Gate warp, Tide Cave Easy, 1 scroll | 11 |
 | 5 | **Tide Cave** | Clear the dungeon with Shiori | 385 + 975 | 32 + 120 | Awakened weapon, first Leaf, Amber-or-better item, large potion, Hard mode, Area 2 | 18 to 21 |
 
@@ -102,7 +102,7 @@ Times are design estimates. Old Haru gives the first four; Shiori gives the fift
 
 **Area 1 totals:** about 4,535 EXP, about 710 coins, 142 to 150 minutes. That lands just inside level 5.
 
-Only two armour pieces are free in Area 1, the boots and the ring, so the shop matters.
+Only two armour pieces are free in Area 1, the boots and the gloves, so the shop matters. The gloves were a ring until D146.
 
 ## Areas 2 and 3
 

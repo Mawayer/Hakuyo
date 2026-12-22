@@ -28,6 +28,8 @@ Also waiting, in no agreed order:
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
 | Weapon ladder, rare drops and the boss chest with visible odds | Decided. Needs levels, loot and saves first (phase 4) |
+| Armor, gloves and cosmetics (D146 to D152) | Decided. First wave of models: Tier 1 and 2 sets, Pine Cape, Ferry Hat |
+| Tier 0 to 3 gear switch on the F3 panel (D151) | Decided, for testing armor in the arena |
 
 ### Reported from the Dec 22 call
 

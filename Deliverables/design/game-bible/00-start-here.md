@@ -107,7 +107,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 22, 2026. `main` at `718d64d` (PR 82, decision D140), plus D141 to D144 on branch `claude/skill-bar-prompts`.
+**Snapshot:** Dec 22, 2026. `main` at `ff74c21` (PR 83, decision D145), plus the armor decisions D146 to D152, which aren't built.
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 
