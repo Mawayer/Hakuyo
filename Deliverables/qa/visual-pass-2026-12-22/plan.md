@@ -45,6 +45,19 @@ within one 1/120 s tick. Both are measured on the live character, not on the cli
 Still visible: her feet slip for a moment when she changes direction, wide steps open the skirt's hem,
 and she can cross in front of him when he turns straight back.
 
+**2. Cultist attack** ([iso](after/attack_iso.gif), [TERA](after/attack_tera.gif), [close](after/attack_close.gif), [casters](after/casters_iso.gif), [pack](after/pack_iso.gif); before: [iso](before/attack_iso.gif), [TERA](before/attack_tera.gif), [close](before/attack_close.gif), [casters](before/casters_iso.gif), filmed again at the same zoom).
+
+| | Before | After |
+|---|---|---|
+| Wind-up (0.8 s) | stands as in idle | crouches, left fist up, a violet light growing in it |
+| Foot slide in the attack take, iso / close | 4.14 / 3.93 m/s | 2.47 / 2.15 m/s |
+| Foot slide while chasing 10-45 degrees off his facing | 0.70 m/s | 0.38 m/s |
+| Where he looks as the hand hits | 127 degrees away from the hero | 50 degrees, and turning back |
+| Recovery and stance | a held frame | bent over from the swing, then a low swaying stance |
+| Largest turn of a bone in one tick, attack take | 14 degrees | 24 degrees (his leg, in the hop of the strike) |
+
+Still visible: his feet slip in the first and last step of a walk, and after the lunge his hood covers part of the hero for about a second.
+
 ## Not in this pass
 
 The hero's attacks, skills and combat timings (another session), new models, and anything that costs credits.

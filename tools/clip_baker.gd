@@ -9,7 +9,7 @@ extends Node
 ## `extra_anims`). Each [clip_<name>]:
 ##   length     seconds (default: the base clip's)
 ##   loop       true for a cycle
-##   reverse_of name of an earlier [clip_] in this file: that clip played backward, nothing else
+##   reverse_of name of an earlier [clip_] in this file, or of a clip in the model: played backward, nothing else
 ##   base       {"clip", "from", "to"}: the model's own clip under everything; from..to seconds are
 ##              spread over the length (keys with "src" set the source time themselves)
 ##   legs       {"section", "clip", "from", "to"}: hips and legs from this character's clip instead,
@@ -115,9 +115,13 @@ func _bake_library(cf: ConfigFile) -> AnimationLibrary:
 		var d := {}
 		for k in cf.get_section_keys(s):
 			d[k] = cf.get_value(s, k)
-		var made := _reversed(lib.get_animation(d.reverse_of)) if d.has("reverse_of") else _bake_clip(_visual(section), section, d, s)
+		var made := _reversed(_source_clip(lib, section, d.reverse_of)) if d.has("reverse_of") else _bake_clip(_visual(section), section, d, s)
 		lib.add_animation(StringName(s.trim_prefix("clip_")), made)
 	return lib
+
+
+func _source_clip(lib: AnimationLibrary, section: String, clip: String) -> Animation:
+	return lib.get_animation(clip) if lib.has_animation(clip) else _visual(section).anim_player.get_animation(clip)
 
 
 func _reversed(a: Animation) -> Animation:

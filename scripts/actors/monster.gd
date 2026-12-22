@@ -121,6 +121,12 @@ var _looking := false
 var _look_t := 0.0  # seconds left in this look or this wait
 var _first_look := true
 var _idle_look_len := -1.0
+var _has_stance := false  # a combat stance of its own (assets.cfg combat_idle), which keeps moving
+static var _glow_mesh: QuadMesh
+static var _glow_mat: ShaderMaterial
+var _hand_glow: MeshInstance3D  # null for a body without striking-hand bones
+var _backward := false
+var _following := false  # the attack clip plays its follow-through in RECOVERY
 var _swipe_reach_cached := -1.0
 
 
@@ -138,6 +144,12 @@ func _ready() -> void:
 	_prewarm_frames = 3  # compile telegraph shader at load without showing it on screen
 	_apply_telegraph_shape()
 	Game.tuning_reloaded.connect(_apply_telegraph_shape)
+	var stance := String(AssetConfig.get_value(visual.config_section, "combat_idle", ""))
+	if stance != "" and visual.has_anims() and visual.anim_player.has_animation(stance):
+		visual.set_combat_idle_clip(stance)
+		_has_stance = true
+	if not visual.hand_segment().is_empty():
+		_build_hand_glow()
 	_start_standing(0.0)  # no blend from the bind pose
 
 
@@ -389,6 +401,45 @@ func _physics_process(delta: float) -> void:
 	if not is_equal_approx(rotation.y, facing_yaw):
 		rotation.y = facing_yaw
 	_tick_look(delta)
+	if visual.has_anims():
+		_tick_travel_twist(delta)
+	_tick_hand_glow()
+
+
+func _build_hand_glow() -> void:
+	if _glow_mesh == null:
+		_glow_mat = ShaderMaterial.new()
+		_glow_mat.shader = preload("res://shaders/hand_glow.gdshader")
+		_glow_mat.render_priority = 5
+		_glow_mesh = QuadMesh.new()
+		_glow_mesh.size = Vector2(0.9, 0.9)
+	_hand_glow = MeshInstance3D.new()
+	_hand_glow.mesh = _glow_mesh
+	_hand_glow.material_override = _glow_mat
+	_hand_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_hand_glow)  # drawn dark while the telegraph shader compiles, then hidden
+
+
+## The striking hand lights up through the wind-up, flares as the strike starts and dies with it.
+func _tick_hand_glow() -> void:
+	if _hand_glow == null:
+		return
+	var power := 0.0
+	if state == State.WINDUP:
+		var u := clampf(state_time / maxf(Game.tuning.monster_windup, 0.05), 0.0, 1.0)
+		power = smoothstep(0.0, 0.12, u) * (0.4 + 0.4 * u) + (0.2 if u > 0.8 else 0.0)
+	elif state == State.ATTACK:
+		power = clampf(1.0 - state_time / 0.22, 0.0, 1.0)
+	if power <= 0.0:
+		if _prewarm_frames <= 0:
+			_hand_glow.visible = false
+		return
+	var hand: Array = visual.hand_segment()
+	_hand_glow.position = global_transform.affine_inverse() * (hand[1] as Vector3)
+	_hand_glow.set_instance_shader_parameter("power", power)
+	if not _hand_glow.visible:
+		_hand_glow.visible = true
+		_hand_glow.reset_physics_interpolation()
 
 
 ## Eases in while a standing monster waits, out as it looks around or does anything else.
@@ -411,8 +462,15 @@ func _tick_breath(delta: float, waiting: bool) -> void:
 func _tick_look(delta: float) -> void:
 	var standing := state == State.IDLE or state == State.NOTICE or state == State.RECOVERY \
 			or (state == State.CHASE and _move_vel.length_squared() < 0.04)
-	if not standing or visual.tree == null:
+	if not standing or visual.tree == null or (state == State.RECOVERY and _following):
 		_standing = false
+		_tick_breath(delta, false)
+		return
+	if _has_stance and state != State.IDLE:
+		if not _standing:
+			_standing = true
+			visual.locomote(0.0, 1.0, 0.2)
+		visual.set_speed(1.0)
 		_tick_breath(delta, false)
 		return
 	if not _standing:
@@ -450,22 +508,34 @@ func _process(delta: float) -> void:
 
 
 func _set_state(s: State) -> void:
+	if state == State.IDLE or s == State.IDLE:
+		_standing = false  # the calm idle and the combat stance start afresh
 	state = s
 	state_time = 0.0
+	if _has_stance:
+		visual.set_combat_idle(s != State.IDLE)
 	_on_enter(s)
 
 
 func _on_enter(s: State) -> void:
 	var t := Game.tuning
 	match s:
-		State.IDLE, State.NOTICE, State.RECOVERY:
+		State.IDLE, State.NOTICE:
 			visual.play(&"idle", 1.0, -1.0, 0.15)
+		State.RECOVERY:
+			# the strike carries on into its follow-through when the clip has one, else he stands
+			var left := float(visual.clip(&"attack").get("end", 0.0)) - visual.current_time()
+			_following = visual.current_clip() == &"attack" and left > 0.3
+			if _following:
+				visual.set_speed(left / maxf(t.monster_recovery, 0.05))
+			else:
+				visual.play(&"idle", 1.0, -1.0, 0.15)
 		State.CHASE:
 			_locomote()
 		State.WINDUP:
 			var c := visual.clip(&"attack")
 			var hold: float = c.get("windup_hold", 0.2)
-			visual.play(&"attack", clampf(hold / maxf(t.monster_windup, 0.05), 0.05, 4.0), 0.0, 0.1)
+			visual.play(&"attack", clampf(hold / maxf(t.monster_windup, 0.05), 0.05, 4.0), 0.0, 0.18)
 			Sfx.play(&"monster_windup")
 		State.ATTACK:
 			var hold2: float = visual.clip(&"attack").get("windup_hold", 0.2)
@@ -1148,6 +1218,29 @@ func _locomote() -> void:
 	var run_ref: float = float(visual.clip(&"run").get("ref_speed", 1.86)) * visual.gait_scale(2) if visual.has_clip(&"run") else walk_ref
 	var pos := 1.0 + (clampf((v - 0.7) / 1.4, 0.0, 1.0) if visual.has_clip(&"run") else 0.0)
 	visual.locomote(pos, clampf(v / lerpf(walk_ref, run_ref, pos - 1.0), 0.5, 3.0), 0.2)
+
+
+## The crowd pushes him sideways and back while he watches the hero: his hips and legs turn toward
+## the way he goes, and past a quarter turn he steps backward.
+func _tick_travel_twist(delta: float) -> void:
+	var twist := 0.0
+	if state == State.CHASE and _move_vel.length_squared() >= 0.04:
+		var way := angle_difference(facing_yaw, Hero.yaw_of(_move_vel))
+		if visual.can_walk_backward():
+			_backward = absf(way) > deg_to_rad(80.0 if _backward else 115.0)
+			visual.set_walk_backward(_backward)
+			twist = angle_difference(PI, way) if _backward else way
+		else:
+			twist = clampf(way, -1.4, 1.4)
+	elif _backward:
+		_backward = false
+		visual.set_walk_backward(false)
+	if twist == 0.0 and visual.travel_twist == 0.0:
+		return
+	visual.travel_twist = move_toward(visual.travel_twist, twist, deg_to_rad(480.0) * delta)
+	visual.turns_hips = absf(visual.travel_twist) > 0.001
+	if visual.turns_hips and not visual.is_physics_processing():
+		visual.set_physics_process(true)
 
 
 func _update_pose() -> void:

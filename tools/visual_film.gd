@@ -212,17 +212,22 @@ func _report(id: String) -> void:
 			low = [minf(low[0], r[1]), minf(low[1], r[3])]
 		var walk := [0.0, 0.0, 0]  # speed, slide, contacts, while the body moves / stands
 		var stand := [0.0, 0]
-		for r: Array in t.log:
+		var steady := [0.0, 0]  # slide and contacts while the speed held for 0.15 s: a walk, no start or stop
+		for i in t.log.size():
+			var r: Array = t.log[i]
+			var even: bool = i >= 18 and r[0] > 0.3 and absf(r[0] - t.log[i - 18][0]) < 0.15 and absf(r[0] - t.log[i - 9][0]) < 0.15
 			for k in 2:
 				if r[1 + 2 * k] > low[k] + CONTACT:
 					continue
+				if even:
+					steady = [steady[0] + r[2 + 2 * k], steady[1] + 1]
 				if r[0] > 0.2:
 					walk = [walk[0] + r[0], walk[1] + r[2 + 2 * k], walk[2] + 1]
 				else:
 					stand = [stand[0] + r[2 + 2 * k], stand[1] + 1]
 		var w := maxi(walk[2], 1)
-		print("[film] %-16s %-12s moving %.2f m/s, planted foot slides %.2f m/s; standing %.2f m/s; lowest toe %.3f m; pop %.0f deg (%s); still %d%%" % [
-				id, t.id, walk[0] / w, walk[1] / w, stand[0] / maxi(stand[1], 1), minf(low[0], low[1]), t.pop, t.pop_at,
+		print("[film] %-16s %-12s moving %.2f m/s, planted foot slides %.2f m/s (%.2f at a steady pace); standing %.2f m/s; lowest toe %.3f m; pop %.0f deg (%s); still %d%%" % [
+				id, t.id, walk[0] / w, walk[1] / w, steady[0] / maxi(steady[1], 1), stand[0] / maxi(stand[1], 1), minf(low[0], low[1]), t.pop, t.pop_at,
 				100 * int(t.still) / maxi(int(t.ticks), 1)])
 
 
@@ -340,6 +345,9 @@ func _take(id: String) -> void:
 		rig.set_mode(rig.Mode.OTS, false)
 	else:
 		rig.apply_settings()
+		rig.zoom_target = Game.tuning.camera_start_size  # not the zoom saved on this PC: takes stay comparable
+		rig.zoom_size = rig.zoom_target
+		rig.camera.size = rig.zoom_size
 	await _sec(0.35)
 	_clock = 0.0
 	_filming = true
