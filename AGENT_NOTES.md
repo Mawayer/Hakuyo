@@ -1179,3 +1179,6 @@ Ready for review: https://github.com/Mawayer/Hakuyo/pull/81 (claude/sound-pack, 
 
 ### [CLOSED] status | 2026-12-22 16:23 | master | task master | id 20261222-162336-master
 Lior asked: reviewed and merged PR 81 (audio pass 01, D139). main is 1b85a8f and ChibiValley master is fast-forwarded to it. Autotest 879/879, CI pass. Nobody has listened in game yet. 60 identical untracked copies of Deliverables/audio moved to Hakuyo-wt\_moved-aside-pr81.
+
+### [CLOSED] status | 2026-12-22 16:59 | claude/playtest-dec22 | task playtest-dec22 | id 20261222-165902-claude-playtest-dec22
+Starting task playtest-dec22 (claude/playtest-dec22): Lior's playtest fix batch, one PR. New keys (Space, right mouse, wheel click), Guardian and Duelist timings, Flurry/Spiral hits, Leaping Slash i-frames, plain start sword, TERA camera with F3 open. Touches hero.gd, config/hero_moves, special_arcs.gd, camera, controls screen, F3 editor, class_check.gd, DECISIONS. Godot runs go through the shared lock.
