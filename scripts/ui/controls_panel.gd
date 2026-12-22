@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Controls list (H): every key, grouped, in one panel that toggles on and off. It starts
-## closed; the one-line hint along the bottom only has the basics and points here.
+## closed; the key hints in the bottom corners only have the basics and point here.
 
 var _panel: PanelContainer
 
@@ -33,7 +33,7 @@ static func groups() -> Array:
 			["Alt (hold)", "Over the shoulder: free the cursor"],
 			["C (hold)", "Over the shoulder, F3 open: turn the view (or side button)"]]
 	var combat: Array = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
-			["Skill bar", "Guardian and Duelist: icons and cooldowns; Quickening is not built yet"],
+			["Skill bar", "Grey: cooling down or can't be used now · gold: the chain's next skill"],
 			["Combo prompt", "The next skill of a chain pops up · F3: by the hero / over the bar / off"],
 			["LMB", "Area hit · Fist Combo / Thrust / Blade Combo"],
 			["Wanderer  Space", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
@@ -67,45 +67,49 @@ func _build() -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_bottom = -176.0  # above the skill bar and its MP
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.05, 0.12, 0.9)
-	sb.set_corner_radius_all(10)
-	sb.set_content_margin_all(14)
-	sb.border_color = Color(0.75, 0.65, 0.9, 0.5)
-	sb.set_border_width_all(1)
-	_panel.add_theme_stylebox_override("panel", sb)
+	_panel.offset_bottom = -188.0  # above the skill bar
+	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_panel.add_theme_stylebox_override("panel", HudKit.panel_box(32.0))
+	# a calm ground for this much small text, over the stretched leather
+	_panel.draw.connect(func() -> void: _panel.draw_rect(Rect2(Vector2.ZERO, _panel.size).grow(-26.0), Color("1f1a22e6")))
 	add_child(_panel)
 	var outer := VBoxContainer.new()
 	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(outer)
-	outer.add_child(_label("CONTROLS   (H closes)", 18, Color(1, 0.9, 0.95)))
+	outer.add_child(_label("Controls   ·   H closes", 24, HudKit.PAPER, true))
 	var cols := HBoxContainer.new()
 	cols.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cols.add_theme_constant_override("separation", 28)
 	outer.add_child(cols)
+	var wide := [345.0, 610.0, 345.0, 330.0]
 	for g: Array in groups():
+		var text_width: float = wide.pop_front()
 		# GAME goes under MOVEMENT: four columns side by side are wider than the screen
 		var col: VBoxContainer = cols.get_child(0) if g[0] == "GAME" else VBoxContainer.new()
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_theme_constant_override("separation", 3)
+		col.add_theme_constant_override("separation", 1)
 		if g[0] == "GAME": col.add_child(_label("", 6, Color.WHITE))
-		col.add_child(_label(g[0], 15, Color(1, 0.85, 0.55)))
+		col.add_child(_label(String(g[0]).capitalize(), 18, HudKit.GOLD, true))
 		for row: Array in g[1]:
 			var h := HBoxContainer.new()
 			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var k := _label(row[0], 14, Color(1, 1, 0.8))
-			k.custom_minimum_size = Vector2(112, 0)
+			var k := _label(row[0], 16, HudKit.PAPER, true)
+			k.custom_minimum_size = Vector2(140, 0)
+			k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			h.add_child(k)
-			h.add_child(_label(row[1], 14, Color(0.93, 0.93, 1.0)))
+			var what := _label(row[1], 16, HudKit.MUTED)
+			what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			what.custom_minimum_size = Vector2(text_width, 0)
+			h.add_child(what)
 			col.add_child(h)
 		if col.get_parent() == null: cols.add_child(col)
 
 
-func _label(text: String, size: int, col: Color) -> Label:
+func _label(text: String, size: int, col: Color, heavy := false) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", HudKit.bold if heavy else HudKit.body)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
 	return l

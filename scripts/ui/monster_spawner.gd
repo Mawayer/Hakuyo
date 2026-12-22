@@ -204,6 +204,7 @@ func _make(kind: Dictionary) -> Monster:
 	_spawn_seq += 1
 	m.name = "Spawned_%s_%d" % [kind.id, _spawn_seq]
 	m.set_meta("kind_label", kind.label)
+	m.set_meta("hud_height", float(kind.get("height", 1.1)) + 0.35)
 	m.spawn_yaw_deg = 0.0
 	return m
 

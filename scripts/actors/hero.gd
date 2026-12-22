@@ -1194,7 +1194,7 @@ func combo_q_ready() -> bool:
 
 
 # ---------------------------------------------------------------- skill bar and combo prompts
-## Skills are named as their icons are (assets/ui/skills). These only read; the HUD draws them.
+## Skills are named as their icons are (HudKit.ICON_ORDER). These only read; the HUD draws them.
 
 ## Seconds until the skill comes back; 0 when it is off cooldown.
 func skill_cd_left(id: StringName) -> float:
@@ -1205,7 +1205,7 @@ func skill_cd_left(id: StringName) -> float:
 		&"guardians_roar", &"blade_spiral": return r_cd
 		&"leaping_slash": return leap_cd
 		&"crystal_flurry": return crescent_cd
-		&"step_back", &"dash": return roll_wait() if rolls <= 0 else 0.0
+		&"step_back", &"dash", &"wanderer_roll": return roll_wait() if rolls <= 0 else 0.0
 	return 0.0
 
 

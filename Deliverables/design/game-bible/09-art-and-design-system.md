@@ -92,24 +92,36 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 
 ### On screen during play
 
-| Element | Colour or size | Status |
-| --- | --- | --- |
-| HP bar | `#E6384D` | Built |
-| Guard meter, thin bar under HP | `#8CBFFA`; broken `#D9994D` with a 30% mark | Built |
-| Cultist / boss HP | `#9E42F2` / `#C22957` | Built |
-| Combo counter | 64 pt | Built |
-| Skill bar: icon, key, cooldown sweep | 72 px tiles, bottom centre | Merging (D144) |
-| Combo prompt | 64 px tile, 48 px for R | Merging (D141) |
-| Shiori's frame | Jade | Built |
-| Boss name | 24 pt, lost letters blank | Built |
-| Burn badge | Seconds left, beside the HP bar | Built |
-| Slow and stun icons, potion timer | One timer, two icons | Decided |
+**Merging** (D153, Astra pack 38). Dark leather panels with bronze edges, stitched straps and small gems, and one font, **Bitter** (SIL OFL). Everything is laid out on a 1920 × 1080 canvas that scales whole, so it looks the same from 720p to 4K and in both cameras.
 
-Bars are a `#3D2B45` track inside a `#1F1224` frame at 85%.
+| Element | Colour or size |
+| --- | --- |
+| Hero panel, top left | Portrait, class, gold "Awakened" once the weapon is |
+| HP bar | `#C7423F`, 330 × 24 px, numbers inside; its rim beats at 25% and below |
+| MP bar | `#3681B5`, for every class |
+| Guard bar, with a shield only | `#849CA5`; broken `#D47739` with a mark where blocking comes back (30%) |
+| What a bar just lost | Amber `#E5B681`, held, then drained |
+| Burn tag | Seconds left, under the hero panel |
+| Shiori's strap | Name in soft jade `#ACDCC4`, how close her emergency mend is, her cast |
+| Boss panel, top centre | `#AC3540`, 702 px bar, percent, gem and tag at the 45% phase line; lost letters of the name stay blank |
+| Every other enemy | Name and a 130 px bar over its head, `#CD5042`. In a crowd the nearest names win; every bar stays |
+| Skill belt, bottom centre | 80 px tiles, see below |
+| Combo counter, left | 64 px gold number, "HITS" |
+| Keys worth knowing | Bottom corners, as keycaps |
+| Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |
+
+Not on screen because the game doesn't have them yet: level, EXP and the minimap. The pack has art for all three. Slow and stun icons and the potion timer (one timer, two icons) are Decided.
 
 ### Skill icons
 
-**Merging** (D144). Astra pack 37: 14 icons at 256 px, shown in [chapter 3](03-classes-and-skills.md). The Guardian and the Duelist have a skill bar at the bottom of the screen with each skill's icon and key. A cooling skill is dimmed under a clockwise sweep with the seconds; a skill that can't be used now is dimmed; Shield Bash gets a gold edge while a block can be answered. Quickening's tile says "soon" until the skill exists. The Wanderer has no bar.
+**Built** (D144), on pack 38's belt (**Merging**, D153). Astra pack 37: 14 icons at 256 px, shown in [chapter 3](03-classes-and-skills.md). Every class has a belt at the bottom of the screen with each skill's icon and key; the Wanderer's has two tiles, Fist Combo and Roll.
+
+| Tile | Means |
+| --- | --- |
+| Grey, sweep and seconds | Cooling down; it flashes when it comes back |
+| Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken*, *Soon* (Quickening, until it exists) |
+| Gold edge | The next skill of an open chain |
+| Two small bars above | The Duelist's roll charges |
 
 | | Ground | Frame |
 | --- | --- | --- |
@@ -121,7 +133,7 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 ### Combo prompts
 
-**Merging** (D141). Neon's plan (`Deliverables/design/combo-prompts/plan.md`). When a chain opens, a tile pops up near the hero with the skill's icon, its key and a draining bar.
+**Built** (D141), in pack 38's look (**Merging**, D153). Neon's plan (`Deliverables/design/combo-prompts/plan.md`). When a chain opens, a tile pops up near the hero with the skill's icon, its key and a draining bar.
 
 | Chain | Window |
 | --- | --- |
@@ -134,7 +146,8 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 Leaping Slash → E is left out for now.
 
 - If the skill is cooling down, the tile shows grey with the seconds left, and lights up if it becomes ready in time.
-- One main tile of 64 px, and 48 px for R. Edges: gold `#FFD65A` for the Guardian, ice `#DCF8FF` for the Duelist, bright gold `#FFE066` for Shield Bash.
+- One main tile of 72 px, and 54 px for R, on a gold plate. A tag says what it is: *Counter* for Shield Bash, *Fast* for Q.
+- Over the skill bar it is a wide plate with the skill's name.
 - Over the shoulder it sits right of the crosshair; in the isometric view it follows the hero.
 - **F3 → Combo prompts** moves it over the skill bar or turns it off; the choice is remembered.
 - It is hidden while the hero is hurt, guard-broken or dead, and while the F1, F3 or T panel is open.
