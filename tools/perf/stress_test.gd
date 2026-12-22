@@ -17,8 +17,8 @@ const WARMUP := 4.0
 ## --class-skill keeps casting the class's C attack (Leaping Slash, Shield Bash) once a second.
 ## Model and attack clip for the kinds the game doesn't wire in yet.
 const KINDS := {
-	"caster": {"model": "cultist_caster", "height": 1.15, "attack": "attack", "prop": ["cultist_staff", "RightHand"]},
-	"summoner": {"model": "cultist_summoner", "height": 1.15, "attack": "attack", "prop": ["cultist_censer", "RightHand"]},
+	"caster": {"model": "cultist_caster", "height": 1.15, "attack": "swipe", "prop": ["cultist_staff", "RightHand"]},
+	"summoner": {"model": "cultist_summoner", "height": 1.15, "attack": "swipe", "prop": ["cultist_censer", "RightHand"]},
 	"boss": {"model": "boss_dungeon_1", "height": 1.9, "attack": "swipe_attack"},
 	"bellwarden": {"model": "boss_bell_warden", "height": 2.4, "attack": "attack"},
 	"maiden": {"model": "shrine_maiden", "height": 1.15, "idle": "idle_float"},
@@ -133,17 +133,10 @@ func _register(kind: String) -> bool:
 	AssetConfig.sections()  # loads the config once
 	var cfg: ConfigFile = AssetConfig._cfg
 	if not cfg.has_section(kind):
-		for key in cfg.get_section_keys("monster"):
-			cfg.set_value(kind, key, cfg.get_value("monster", key))
-		cfg.set_value(kind, "model", path)
-		cfg.set_value(kind, "height", spec.height)
-		var clips: Dictionary = cfg.get_value(kind, "clips").duplicate(true)
-		if spec.has("attack"):
-			clips["attack"]["clip"] = spec.attack
+		AssetConfig.borrow_monster(kind, path, spec.height, spec.get("attack", ""))
 		if spec.has("idle"):
-			clips = {"idle": {"clip": spec.idle, "loop": true, "loco": 0.0}}
+			cfg.set_value(kind, "clips", {"idle": {"clip": spec.idle, "loop": true, "loco": 0.0}})
 			cfg.set_value(kind, "loco_phase", {})
-		cfg.set_value(kind, "clips", clips)
 		if spec.has("prop"):
 			var prop: String = spec.prop[0]
 			var section := "prop_" + prop

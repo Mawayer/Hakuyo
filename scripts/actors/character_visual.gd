@@ -338,7 +338,7 @@ func locomote(blend_pos: float, speed := 1.0, blend := 0.15) -> void:
 	if setting_off and _walk_start_phase >= 0.0 and gait_cycle > 0.0:
 		tree.set("parameters/loco_seek/seek_request", _walk_start_phase * gait_cycle)
 		_gait_phase = _walk_start_phase
-		_begin_pose_blend(minf(blend, WALK_START_BLEND) if _in_loco else blend)
+		_begin_pose_blend(minf(blend, _walk_start_blend) if _in_loco else blend)
 	# a jump of the blend position (not the hero's smooth speed-driven changes) is blended
 	elif not _in_loco or absf(blend_pos - _loco_pos) > 0.3:
 		_begin_pose_blend(blend)
@@ -387,6 +387,10 @@ var _walk_back := false
 var _gait_phase := 0.0  ## 0-1 through the stride; kept only while this node ticks (turns_hips)
 
 
+func can_walk_backward() -> bool:
+	return has_clip(&"walk") and anim_player.has_animation(String(_clips[&"walk"].clip) + "_back")
+
+
 func set_walk_backward(on: bool, blend := 0.15) -> void:
 	if on == _walk_back or _loco == null:
 		return
@@ -411,6 +415,7 @@ const TWIST_BACK := {"Spine02": 0.4, "Spine01": 0.25, "Spine": 0.2, "neck": 0.1,
 var travel_twist := 0.0
 ## Set by an actor that uses travel_twist: keeps this node ticking while it walks.
 var turns_hips := false
+var _twist_bones := {}  # bone -> its share of TWIST_BACK
 var _untwisted := {}  # bone -> its rotation this tick before the twist
 
 
@@ -419,10 +424,12 @@ func _apply_travel_twist() -> void:
 	if absf(travel_twist) < 0.001 or skeleton == null or _hips < 0:
 		return
 	_turn_bone_yaw(_hips, travel_twist)
-	for bone: String in TWIST_BACK:
-		var b := skeleton.find_bone(bone)
-		if b >= 0:
-			_turn_bone_yaw(b, -travel_twist * float(TWIST_BACK[bone]))
+	if _twist_bones.is_empty():
+		for bone: String in TWIST_BACK:
+			_twist_bones[skeleton.find_bone(bone)] = float(TWIST_BACK[bone])
+		_twist_bones.erase(-1)
+	for b: int in _twist_bones:
+		_turn_bone_yaw(b, -travel_twist * float(_twist_bones[b]))
 
 
 ## Turns a bone (and what hangs on it) about the world's up axis.
@@ -584,7 +591,8 @@ var _gait_scale := [1.0, 1.0, 1.0]
 ## sliding along (QA: 0.4-0.7 m slides on setting off). -1 = off (the cycle runs on).
 var _walk_start_phase := -1.0
 const WALK_START_POS := 0.05  ## loco blend position under which the character is standing
-const WALK_START_BLEND := 0.1  ## seconds: standing pose -> first step
+const WALK_START_BLEND := 0.1  ## seconds: standing pose -> first step (assets.cfg walk_start_blend)
+var _walk_start_blend := WALK_START_BLEND
 
 
 func _sync_gait() -> void:
@@ -596,6 +604,7 @@ func _sync_gait() -> void:
 	var rl := anim_player.get_animation(r.animation).length
 	gait_cycle = (wl + rl) * 0.5
 	_walk_start_phase = float(AssetConfig.get_value(config_section, "walk_start_phase", -1.0))
+	_walk_start_blend = float(AssetConfig.get_value(config_section, "walk_start_blend", WALK_START_BLEND))
 	var phases: Dictionary = AssetConfig.get_value(config_section, "loco_phase", {})
 	var wp: float = phases.get(String(w.animation), 0.0)
 	var rp: float = phases.get(String(r.animation), wp)

@@ -872,6 +872,20 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	for i in spawner.KINDS.size():
 		spawner.set_mix(i, 2)
 	var made3: int = spawner.spawn_mix()
+	# each type moves on its own body: clips baked for the cultist's size sink a bigger one into the floor
+	for m: Monster in spawner.spawned:
+		m._set_state(Monster.State.NOTICE)
+	await _ticks(45)
+	for k in range(0, spawner.spawned.size(), 2):
+		var sm: Monster = spawner.spawned[k]
+		var sk := sm.visual.skeleton
+		var toe := INF
+		for bone in ["LeftToeBase", "RightToeBase"]:
+			toe = minf(toe, (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone))).origin.y)
+		var at := sm.visual.clip(&"attack")
+		var len := sm.visual.anim_player.get_animation(at.clip).length
+		_check(toe > -0.05 and at.impact < len * 0.6, "%s in a fight: feet on the floor (toe %.2f m), its swing lands at %.2f s of a %.2f s clip" % [
+				sm.get_meta("kind_label"), toe, at.impact, len])
 	var kinds_seen := {}
 	for m in spawner.spawned:
 		kinds_seen[m.visual.config_section] = kinds_seen.get(m.visual.config_section, 0) + 1

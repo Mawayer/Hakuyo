@@ -23,9 +23,9 @@ const WIDTH := 330.0
 ## [asset, bone], HP as a multiple of the cultist's, note.
 const KINDS := [
 	{"id": "monster", "label": "Hooded Cultist", "hp": 1.0, "note": "melee, as in the arena"},
-	{"id": "caster", "label": "Cultist Caster", "model": "cultist_caster", "height": 1.15, "attack": "attack",
+	{"id": "caster", "label": "Cultist Caster", "model": "cultist_caster", "height": 1.15, "attack": "swipe",
 			"prop": ["cultist_staff", "RightHand"], "hp": 0.8, "note": "melee stand-in, 80% HP"},
-	{"id": "summoner", "label": "Cultist Summoner", "model": "cultist_summoner", "height": 1.15, "attack": "attack",
+	{"id": "summoner", "label": "Cultist Summoner", "model": "cultist_summoner", "height": 1.15, "attack": "swipe",
 			"prop": ["cultist_censer", "RightHand"], "hp": 1.0, "note": "melee stand-in"},
 	{"id": "boss", "label": "Dungeon Boss", "model": "boss_dungeon_1", "height": 1.9, "attack": "swipe_attack",
 			"hp": 5.0, "note": "melee stand-in, 5x HP (placeholder)"},
@@ -238,13 +238,7 @@ func _register(kind: Dictionary) -> bool:
 	var cfg: ConfigFile = AssetConfig._cfg
 	if cfg.has_section(kind.id):
 		return true
-	for key in cfg.get_section_keys("monster"):
-		cfg.set_value(kind.id, key, cfg.get_value("monster", key))
-	cfg.set_value(kind.id, "model", path)
-	cfg.set_value(kind.id, "height", kind.height)
-	var clips: Dictionary = cfg.get_value(kind.id, "clips").duplicate(true)
-	clips["attack"]["clip"] = kind.attack
-	cfg.set_value(kind.id, "clips", clips)
+	AssetConfig.borrow_monster(kind.id, path, kind.height, kind.attack)
 	if kind.has("prop"):
 		var prop: String = kind.prop[0]
 		var section := "prop_" + prop
