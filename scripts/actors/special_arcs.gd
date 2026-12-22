@@ -177,10 +177,10 @@ func _spark(p: Vector3, velocity: Vector3, size: float, col: Color, alpha: float
 	_v(p + side,col,alpha)
 	_v(tip,col,alpha * 0.12)
 
-func _ring(r: float, width: float, col: Color, opacity: float) -> void:
-	for i in N:
+func _ring(r: float, width: float, col: Color, opacity: float, step := 1) -> void:
+	for i in range(0, N, step):
 		var a := TAU * i / N
-		var b := TAU * (i + 1) / N
+		var b := TAU * (i + step) / N
 		if minf(_clip(a),_clip(b)) < r - 0.002: continue
 		var p := origin + Vector3.UP * 0.034
 		var inner := maxf(0.0,r-width)
@@ -319,9 +319,10 @@ func _land() -> void:
 	var t := clampf(age/0.37,0.0,1.0)
 	var r := 0.22 + (radius - 0.22) * (1.0 - pow(1.0-t,2.8))
 	var fade := 1.0 - smoothstep(0.28,1.0,t)
-	_ring(r,0.34,_tint(Color("ff741e")),0.83*fade)
-	_ring(r,0.086,_tint(IVORY),fade)
-	_ring(r*0.85,0.035,_tint(GOLD),fade*0.79)
+	var step := 2 if twin else 1  # the leap's ring is small enough for half the segments
+	_ring(r,0.34,_tint(Color("ff741e")),0.83*fade,step)
+	_ring(r,0.086,_tint(IVORY),fade,step)
+	_ring(r*0.85,0.035,_tint(GOLD),fade*0.79,step)
 	for i in 32:
 		var a := TAU*i/32
 		var d := _dir(a)
@@ -350,17 +351,22 @@ func start_bash(direction: Vector3) -> void:
 	origin = disc[0] if not disc.is_empty() else h.global_position + Vector3.UP * 0.5
 
 func _bash() -> void:
-	var u := age / 0.16
+	var u := age / 0.2
 	if u > 1.0: return
 	var fade := 1.0 - u
-	_rim_ring(origin + strike_axis * (0.06 + 0.16 * u), strike_axis, lerpf(0.16, 0.46, 1.0 - fade * fade), lerpf(0.10, 0.03, u), GOLD, fade)
-	_rim_ring(origin + strike_axis * (0.05 + 0.08 * u), strike_axis, lerpf(0.12, 0.30, u), 0.035, IVORY, fade)
+	_rim_ring(origin + strike_axis * (0.06 + 0.16 * u), strike_axis, lerpf(0.2, 0.72, 1.0 - fade * fade), lerpf(0.15, 0.04, u), GOLD, fade)
+	_rim_ring(origin + strike_axis * (0.05 + 0.08 * u), strike_axis, lerpf(0.14, 0.46, u), 0.045, IVORY, fade)
 
-## The counter is ready: the shield's rim glints until the window closes.
+## The counter is ready: the shield's rim glints, and a ring at the feet (the shield is hidden from
+## behind) closes in as the window runs out.
 func _ready_glint() -> void:
 	var disc := h.visual.shield_disc()
 	if disc.is_empty(): return
-	var pulse := 0.65 + 0.35 * cos(age * 26.0)
+	var pulse := 0.8 + 0.2 * cos(age * 26.0)
+	var left := h.bash_window_frac()
+	var feet := h.global_position + Vector3.UP * 0.03
+	_rim_ring(feet, Vector3.UP, lerpf(0.36, 0.66, left), 0.10, GOLD, pulse)
+	_rim_ring(feet, Vector3.UP, lerpf(0.36, 0.66, left), 0.03, IVORY, pulse)
 	var n: Vector3 = (disc[1] as Vector3).normalized()
 	_rim_ring((disc[0] as Vector3) + n * 0.02, n, float(disc[2]) * 1.12, 0.055, GOLD, pulse)
 	_rim_ring((disc[0] as Vector3) + n * 0.02, n, float(disc[2]) * 1.04, 0.022, IVORY, pulse)
@@ -849,6 +855,9 @@ func _roar() -> void:
 						_strip(old - wv, old + wv, pt - wv, pt + wv, ROAR_BREATH, bfade * 0.85, bfade * 0.85)
 					old = pt
 
+## The C attacks' effects are rebuilt at 60 Hz, not on every physics tick: building the mesh is what costs.
+var _since := 0.0
+
 func _physics_process(delta: float) -> void:
 	_fit_pose(delta)
 	if mode == &"" and h.bash_ready():
@@ -857,6 +866,14 @@ func _physics_process(delta: float) -> void:
 		hits.clear()
 		times.clear()
 	if mode == &"": return
+	var since := delta
+	if mode in [&"leap", &"bash", &"ready"] or (mode == &"land" and twin):
+		_since += delta
+		if age > 0.0 and _since < 1.0 / 60.0 - 0.001:
+			age += delta
+			return
+		since = _since
+	_since = 0.0
 	surface.clear_surfaces()
 	if mode == &"flurry":
 		var f := _flurry_frame()
@@ -879,11 +896,11 @@ func _physics_process(delta: float) -> void:
 			&"spin": _spin()
 			&"land":
 				_land()
-				if twin: _leap(delta, false)
+				if twin: _leap(since, false)
 			&"flurry": _flurry()
 			&"roar": _roar()
 			&"bash": _bash()
-			&"leap": _leap(delta, true)
+			&"leap": _leap(since, true)
 			&"ready": _ready_glint()
 		_bursts()
 		if _drawing:  # a late frame can have nothing left to draw

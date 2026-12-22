@@ -63,6 +63,14 @@ func _run() -> void:
 	get_viewport().get_texture().get_image().save_png(path.path_join("stats.png"))
 	panel.toggle()
 	if "--hud" in OS.get_cmdline_user_args():
+		# the H screen, at a big and a small window
+		for size: Vector2i in [Vector2i(1920,1080), Vector2i(1280,720)]:
+			get_window().size = size
+			var help := get_tree().get_first_node_in_group("controls_panel")
+			help.visible = true
+			await _step(8)
+			get_viewport().get_texture().get_image().save_png(path.path_join("help%d.png" % size.y))
+			help.visible = false
 		get_tree().quit()
 		return
 	for node in get_tree().current_scene.get_children():
@@ -98,6 +106,9 @@ func _take(role: int,id: String,n: int) -> void:
 		h.combat_time = 60.0
 		h.visual.set_combat_idle(true,true)
 	m.hp = 800
+	m.set_physics_process(id == "bash")  # so the shield's knock-back shows
+	m._knock = Vector3.ZERO
+	m.stunned = 0.0
 	m.visible = id in ["rush","return","aegis","leap","bash"]
 	m.position = dir * (2.95 if id in ["return","rush"] else 1.15 if id=="aegis" else (1.57 if m.visible else 6.0))
 	m.rotation.y = Hero.yaw_of(-dir)

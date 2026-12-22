@@ -51,6 +51,8 @@ var _ring_next := 0
 
 var _sparks: Array[CPUParticles3D] = []
 var _spark_next := 0
+var _spark_mesh: QuadMesh
+var _spark_mesh_hidden: QuadMesh
 
 var _numbers: Array[Label3D] = []
 var _num_t: Array[float] = []
@@ -116,6 +118,11 @@ func _ready() -> void:
 	var spark_mesh := QuadMesh.new()
 	spark_mesh.size = Vector2(0.09, 0.09)
 	spark_mesh.material = spark_mat
+	_spark_mesh = spark_mesh
+	_spark_mesh_hidden = spark_mesh.duplicate() as QuadMesh
+	var hidden_mat := spark_mat.duplicate() as StandardMaterial3D
+	hidden_mat.no_depth_test = false
+	_spark_mesh_hidden.material = hidden_mat
 	var ramp := Gradient.new()
 	ramp.set_color(0, Color(1, 1, 1, 1))
 	ramp.set_color(1, Color(1, 1, 1, 0))
@@ -295,8 +302,10 @@ func ring(pos: Vector3, size: float, color: Color, life := 0.35) -> void:
 
 
 ## Burst of up to 24 sparks flying along `dir` (XZ), coloured `color`.
-func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0) -> void:
+## `hidden`: bodies in front hide them (normally they are drawn over everything).
+func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0, hidden := false) -> void:
 	var p := _sparks[_spark_next]
+	p.mesh = _spark_mesh_hidden if hidden else _spark_mesh
 	_spark_next = (_spark_next + 1) % SPARK_POOL
 	p.global_position = pos
 	p.reset_physics_interpolation()

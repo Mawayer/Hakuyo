@@ -996,11 +996,11 @@ func _leap_strike() -> void:
 		_strike_feel(e, hit)
 
 
-## Lands a skill's area hit: damage, numbers, sparks, one hit sound and one hit-stop per strike.
-func _strike_feel(e: Monster, hit: HitInfo) -> void:
+## Lands a skill's area hit: damage, numbers, sparks (0 = none), one hit sound and one hit-stop per strike.
+func _strike_feel(e: Monster, hit: HitInfo, sparks := 0.62) -> void:
 	e.take_hit(hit)
 	record_skill_hit(hit)
-	_class_sparks(hit)
+	_class_sparks(hit, sparks, true)
 	if _special.draw_effects:
 		_special.burst(hit.contact)
 	if not _felt:
@@ -1019,14 +1019,21 @@ const BASH_PIKE_FRAME := 19.0
 const BASH_CHAIN_FRAME := 25.0
 const BASH_MOVE_FRAME := 28.0
 const BASH_END_FRAME := 35.0
-## The steps that go with them: [from frame, to frame, metres]. Both stop at a body.
-const BASH_STEPS := [[2.0, 7.0, 0.7], [13.0, 19.0, 0.3]]
+## The steps that go with them: [from frame, to frame, metres]. In to the body; back off the blow, for
+## the pike's length; and in again as far as the point needs.
+const BASH_STEPS := [[2.0, 7.0, 0.7], [8.0, 13.0, -0.22], [13.0, 19.0, 0.3]]
+const BASH_BITE := 0.2  # how deep (m) the point goes in at full reach
 const BASH_REACH := 0.65
 const BASH_ARC := 100.0
 var bash_cd := 0.0
 ## Seconds left to answer the last blocked hit, and who threw it.
 var _bash_window := 0.0
 var _bash_target: Node3D
+
+
+## 1 = a hit was just blocked, 0 = too late to answer it.
+func bash_window_frac() -> float:
+	return clampf(_bash_window / maxf(float(flow.bash_window), 0.001), 0.0, 1.0)
 
 
 func bash_ready() -> bool:
@@ -1064,7 +1071,12 @@ func _tick_bash(delta: float) -> Vector3:
 	for s: Array in BASH_STEPS:
 		if frame > float(s[0]) and frame - delta * 60.0 < float(s[1]):
 			var speed := float(s[2]) / ((float(s[1]) - float(s[0])) / 60.0)
-			step = _cast_direction * _safe_stride(_cast_direction, speed * delta, delta) / maxf(delta, 0.00001)
+			if speed < 0.0:
+				step = _cast_direction * speed
+				continue
+			var wanted := speed * delta
+			if _skill_stage == 1: wanted = minf(wanted, _pike_room())
+			step = _cast_direction * _safe_stride(_cast_direction, wanted, delta) / maxf(delta, 0.00001)
 	if _skill_stage == 0 and frame >= BASH_SHIELD_FRAME:
 		_skill_stage = 1
 		_bash_strike(false)
@@ -1078,7 +1090,16 @@ func _tick_bash(delta: float) -> Vector3:
 	return step
 
 
-## The shield stuns and pushes nobody, so the pike still finds them; the pike pushes.
+## How far (m) the pike's step may still go: the point stops just inside the first body ahead.
+func _pike_room() -> float:
+	var room := INF
+	for e: Monster in _enemies():
+		if e.can_be_hit() and CombatMath.in_arc(global_position, _cast_direction, e.global_position, e.hit_radius(), 2.0, float(flow.lancer_arc)):
+			room = minf(room, CombatMath.flat(e.global_position - global_position).length() - (LANCER_REACH + e.hit_radius() - BASH_BITE))
+	return maxf(room, 0.0)
+
+
+## The shield stuns and knocks them back a step, to the pike's distance; the pike pushes.
 func _bash_strike(pike: bool) -> void:
 	_felt = false
 	_stopped = false
@@ -1101,11 +1122,11 @@ func _bash_strike(pike: bool) -> void:
 		if not pike:
 			hit.kind = &"counter"  # a full stun, as Shieldquake's
 		hit.is_finisher = pike
-		hit.knockback = 3.2 if pike else 0.0
+		hit.knockback = 3.2 if pike else 4.2  # 4.2 = about 0.3 m
 		hit.stagger = 0.44 if pike else 0.6
 		hit.hitstop = 0.055 if pike else 0.05
 		hit.shake = 0.28 if pike else 0.24
-		_strike_feel(e, hit)
+		_strike_feel(e, hit, 0.45 if pike else 0.0)  # the shield has its shock ring instead
 
 
 # Keep the landing envelope clear even if an enemy enters it after takeoff.
@@ -2708,8 +2729,9 @@ func _flurry_strike(beat: int) -> void:
 			Sfx.play(&"hit_crit", hit.contact)
 		_feel_cast(hit)
 
-func _class_sparks(hit: HitInfo) -> void:
+func _class_sparks(hit: HitInfo, strength := 0.62, hidden := false) -> void:
 	var color := KINTSUGI_GOLD if weapon_awakened and role != Role.FISTS else (ICE if role == Role.SWORDSMAN else Fx.COLOR_GOLD)
-	Fx.sparks(hit.contact,hit.knock_dir,color,0.78 if weapon_awakened else 0.62)
+	if strength > 0.0:
+		Fx.sparks(hit.contact,hit.knock_dir,color,strength * (1.26 if weapon_awakened else 1.0),hidden)
 	var num_color := Fx.COLOR_GOLD if hit.is_crit else (ICE if role == Role.SWORDSMAN else Fx.COLOR_WHITE)
 	Fx.number(hit.contact+Vector3.UP*1.05,hit.damage,hit.is_crit,num_color)
