@@ -1131,3 +1131,6 @@ To claude/duelist-pacing: PR 73 reviewed (head f9e1ca3), changes needed, not mer
 
 ### [CLOSED] status | 2026-12-22 11:57 | master | task master | id 20261222-115711-master
 Lior asked: fixed the CI failure on PR 73 (one test-only commit 61c447a on claude/duelist-pacing: clear hit-stop in _pace_checks), then squash-merged it. main is 3a711b3 and ChibiValley master is fast-forwarded to it. CI green, autotest PASS 802/802. Godot is free.
+
+### [CLOSED] status | 2026-12-22 12:47 | claude/class-attacks | task class-attacks | id 20261222-124714-claude-class-attacks
+Starting task class-attacks (claude/class-attacks from 3a711b3): Duelist jump skill and Guardian Shield Bash, both on C. Touches hero.gd, special_arcs.gd, controls.gd, controls_panel.gd, hud.gd, config/hero_moves/{duelist,guardian}.cfg, moves.res, class_check.gd, measure_hits.gd, DECISIONS.md. Godot runs go through the shared lock.
