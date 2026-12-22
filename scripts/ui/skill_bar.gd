@@ -95,7 +95,7 @@ func _draw() -> void:
 
 ## The darkness over the part of a square tile still to wait: clockwise from the top, the part
 ## already served is clear, with a bright hand between the two.
-static func draw_sweep(on: CanvasItem, r: Rect2, left: float, color := Color("0b0c17b8")) -> void:
+static func draw_sweep(on: CanvasItem, r: Rect2, left: float, color := Color("0b0c1780")) -> void:
 	if left <= 0.005:
 		return
 	if left >= 0.995:

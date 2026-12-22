@@ -6,7 +6,7 @@ extends Control
 
 const BAR := Vector2(130, 9)
 const HEAD := 1.45  ## m over the feet; a "hud_height" meta raises it for taller models
-const FAR := 30.0  ## m from the camera; past this nobody can read it
+const FAR := 30.0  ## m from the camera, over the shoulder only; past this nobody can read it
 const TOP := 74.0
 const BOTTOM := 880.0  ## the skill bar begins here
 
@@ -57,7 +57,7 @@ func tick(dt: float, blocked: Array[Rect2]) -> void:
 		var p := cam.unproject_position(at)
 		var r := Rect2((p - Vector2(BAR.x * 0.5, BAR.y)).round(), BAR)
 		var plate := r.grow_individual(4, 28, 4, 4)
-		if far > FAR or p.y < TOP or p.y > BOTTOM or not view.encloses(plate) \
+		if (far > FAR and cam.projection == Camera3D.PROJECTION_PERSPECTIVE) or p.y < TOP or p.y > BOTTOM or not view.encloses(plate) \
 				or blocked.any(func(b: Rect2) -> bool: return b.intersects(plate)):
 			continue
 		_rows.append([far, r, value, t.ghost, str(m.get_meta("kind_label", "Hooded Cultist"))])
@@ -74,7 +74,7 @@ func _draw() -> void:
 		HudKit.frame(self, &"well", (row[1] as Rect2).grow(4), 6.0)
 	for row: Array in _rows:
 		HudKit.bar(self, row[1], row[2], HudKit.ENEMY, row[3], false)
-	# in a crowd the nearest names win; every bar stays
+	# in a crowd the nearest names win, and none runs over a nearer bar; every bar stays
 	var words := HudKit.Words.new()
 	var taken: Array[Rect2] = []
 	for i in range(_rows.size() - 1, -1, -1):
@@ -82,7 +82,9 @@ func _draw() -> void:
 		var wide := HudKit.width(_rows[i][4], 18, true)
 		var name_rect := Rect2(r.get_center().x - wide * 0.5, r.position.y - 27, wide, 20)
 		if taken.any(func(o: Rect2) -> bool: return o.intersects(name_rect)):
+			taken.append(r.grow(4))
 			continue
 		taken.append(name_rect)
+		taken.append(r.grow(4))
 		words.add(_rows[i][4], Vector2(r.get_center().x, r.position.y - 16), 18, HudKit.PAPER, 1, true, 5)
 	words.draw(self)

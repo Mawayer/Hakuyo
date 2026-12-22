@@ -565,8 +565,12 @@ func _hud_frame_tests(h: Hero, hud: Node) -> void:
 	_assert(hud._skill_bar.slot(&"blade_spiral").note == "Low MP", "Blade Spiral says it lacks MP")
 	h.reserve.mp = mp_was
 	_assert(not hud._mon_panel.visible, "the boss panel waits for a boss")
+	hud._combo.set_count(0)
+	for i in 20:
+		hud._combo.tick(0.05)
 	hud._combo.set_count(1)
-	_assert(hud._combo.count != 1, "one hit is no combo")
+	hud._combo.tick(0.016)
+	_assert(not hud._combo.visible, "one hit is no combo")
 	hud._combo.set_count(7)
 	hud._combo.tick(0.016)
 	_assert(hud._combo.visible and hud._combo.count == 7, "seven hits are")

@@ -7,11 +7,11 @@ extends Control
 
 const SIZE := Vector2(72, 72)
 const SECOND := 54.0
-const GAP := 20.0
+const GAP := 24.0
 const BAR_AT := Vector2(960, 838)
 const BAR_SIZE := Vector2(344, 102)  ## over the skill bar it is a wide plate with the skill's name
 const OTS_OFFSET := Vector2(116, 42)  ## from the screen's middle, right of the crosshair
-const ISO_OFFSET := Vector2(86, -18)  ## from the hero's chest on screen
+const ISO_OFFSET := Vector2(90, 16)  ## from the hero's chest on screen, clear of the bar over an enemy behind him
 const SAFE := Rect2(160, 220, 1600, 590)  ## clear of the bars at the top and bottom
 const NAMES := {&"shield_bash": "Shield Bash", &"shieldquake": "Shieldquake", &"crystal_flurry": "Crystal Flurry"}
 const POP_TIME := 0.09
@@ -35,6 +35,7 @@ var _key2 := ""
 var _anim := 0.0
 var _bump := 1.0
 var _clock := 0.0
+var _pulse := 1.0
 var _taken := false
 var _at := Vector2.ZERO
 var _drawn := []
@@ -135,9 +136,9 @@ func _read(hero: Hero) -> void:
 	_key2 = Controls.key_label(&"skill_r")
 	# the rim breathes, faster as a block's window runs out
 	var hurry := skill == &"shield_bash" and window_left < 0.35
-	var pulse := 0.94 + 0.06 * sin(_clock * TAU * (8.0 if hurry else 4.5))
+	_pulse = 0.9 + 0.1 * sin(_clock * TAU * (8.0 if hurry else 4.5))
 	var state := [roundi(window_left / _window_max * 64.0), ceili(cd_left * 10.0), secondary, _key,
-			roundi(pulse * 50.0)]
+			roundi(_pulse * 50.0)]
 	if state != _drawn:
 		_drawn = state
 		queue_redraw()
@@ -190,12 +191,12 @@ func _draw() -> void:
 ## Beside the hero: the icon on a gold plate, what it is above, its key and the draining window below.
 func _draw_tile(cooling: bool, u: float, color: Color) -> void:
 	_icon(skill, Rect2(Vector2.ZERO, SIZE), cooling)
-	HudKit.bar(self, Rect2(2, SIZE.y + 12, SIZE.x - 4, 6), u, color)
-	HudKit.keycap(self, Vector2(SIZE.x * 0.5, SIZE.y + 41), _key, HudKit.DIM if cooling else HudKit.PAPER, 20)
+	HudKit.bar(self, Rect2(2, SIZE.y + 15, SIZE.x - 4, 6), u, color)
+	HudKit.keycap(self, Vector2(SIZE.x * 0.5, SIZE.y + 44), _key, HudKit.DIM if cooling else HudKit.PAPER, 20)
 	if not cooling:
-		_tag("Counter" if skill == &"shield_bash" else "Fast", SIZE.x * 0.5, -21.0)
+		_tag("Counter" if skill == &"shield_bash" else "Fast", SIZE.x * 0.5, -23.0)
 	if secondary != &"":
-		_draw_second(Vector2(SIZE.x + GAP, SIZE.y - SECOND), SIZE.y + 41)
+		_draw_second(Vector2(SIZE.x + GAP, SIZE.y - SECOND), SIZE.y + 44)
 
 
 ## Over the skill bar: the same in one line, with the skill's name.
@@ -216,12 +217,12 @@ func _draw_plate(cooling: bool, u: float, color: Color) -> void:
 func _draw_second(at: Vector2, key_y: float) -> void:
 	_icon(secondary, Rect2(at, Vector2.ONE * SECOND), false)
 	HudKit.keycap(self, Vector2(at.x + SECOND * 0.5, key_y), _key2, HudKit.PAPER, 18)
-	_tag("½ CD", at.x + SECOND * 0.5, at.y - 19.0)
+	_tag("½ CD", at.x + SECOND * 0.5, at.y - 23.0)
 
 
 func _icon(id: StringName, r: Rect2, cooling: bool) -> void:
-	draw_rect(r.grow(5), HudKit.DARK)
-	draw_rect(r.grow(3), Color(0.4, 0.42, 0.47) if cooling else Color(HudKit.GOLD, 0.9 + 0.1 * sin(_clock * TAU * 4.5)))
+	draw_rect(r.grow(8), HudKit.DARK)
+	draw_rect(r.grow(5), Color(0.4, 0.42, 0.47) if cooling else Color(HudKit.GOLD, _pulse))
 	HudKit.icon(self, id, r, cooling)
 	if cooling:
 		SkillBar.draw_sweep(self, r.grow(-3), clampf(cd_left / maxf(_cd_total, 0.001), 0.0, 1.0))

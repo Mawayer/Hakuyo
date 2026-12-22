@@ -8,6 +8,8 @@ const BossScript := preload("res://scripts/actors/boss_bell_warden.gd")
 const ShioriScript := preload("res://scripts/actors/shiori_companion.gd")
 const BarkScene := preload("res://polish/Bark.tscn")  ## Astra 33: Shiori's line off screen
 const ROLES := ["", "Wanderer", "Guardian", "Duelist"]
+const NOTE_Y := 104.0
+const NOTE_Y_BOSS := 160.0  ## under the boss panel
 const LOW_HP := 0.25  ## the HP bar's rim beats from here down
 
 var hero: Hero
@@ -93,6 +95,7 @@ func _ready() -> void:
 	speaker.text = "Shiori"
 	speaker.add_theme_font_override("font", HudKit.bold)
 	speaker.add_theme_color_override("font_color", HudKit.JADE)
+	speaker.add_theme_font_size_override("font_size", 17)
 	_lay_left()
 
 	_combo = ComboCount.new()
@@ -113,8 +116,8 @@ func _ready() -> void:
 	_mon_panel.add_child(_mon_name)
 	_mon_bar = _bar(_mon_panel, Rect2(28, 56, 702, 21), HudKit.BOSS)
 
-	_note = _banner(root, 160.0, 26, HudKit.PAPER)
-	_awaken_banner = _banner(root, 198.0, 36, HudKit.GOLD)
+	_note = _banner(root, NOTE_Y, 26, HudKit.PAPER)
+	_awaken_banner = _banner(root, NOTE_Y + 38.0, 36, HudKit.GOLD)
 	Game.note_posted.connect(func(text: String) -> void:
 		_note.text = text
 		_note_t = 2.0)
@@ -207,7 +210,8 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
 	_last_us = now
-	_reticle.visible = Game.mouse_look_wanted()
+	var dead := hero != null and hero.state == Hero.State.DEAD
+	_reticle.visible = Game.mouse_look_wanted() and not dead
 	if hero:
 		if _reticle.visible:
 			_reticle.set_busy(hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK, dt)
@@ -225,7 +229,10 @@ func _process(delta: float) -> void:
 	var blocked: Array[Rect2] = [Rect2(0, 0, _hero_frame.size.x + 40.0, _left_bottom)]
 	if _mon_panel.visible:
 		blocked.append(_mon_panel.get_global_rect().grow(20.0))
+	_enemy_bars.visible = not dead
 	_enemy_bars.tick(dt, blocked)
+	_note.position.y = NOTE_Y_BOSS if _mon_panel.visible else NOTE_Y
+	_awaken_banner.position.y = _note.position.y + 38.0
 
 
 func _update_hero(dt: float) -> void:
@@ -251,7 +258,7 @@ func _update_hero(dt: float) -> void:
 	_skill_bar.tick(hero, dt)
 	_skill_bar.visible = not dead
 	_chain_prompt.tick(hero, dt, _debug_panel_open())
-	_hints.visible = not dead
+	_hints.visible = not dead and not _f3_open()
 	if dead:
 		_combo.set_count(0)
 	_hints.refresh()
@@ -273,10 +280,16 @@ func _update_boss() -> void:
 ## Stacks what hangs under the hero's frame, whose height depends on the guard bar.
 func _lay_left() -> void:
 	var y := _hero_frame.position.y + _hero_frame.size.y + 12.0
-	_burn_badge.position = Vector2(300, y)
+	# beside Shiori's strap, or in its place; clear of the F3 column
+	_burn_badge.position = Vector2(300.0 if _shiori_frame.visible else (392.0 if _f3_open() else 48.0), y)
 	_shiori_frame.position = Vector2(48, y)
 	_shiori_line_panel.position = Vector2(48, y + _shiori_frame.size.y + 8.0)
 	_left_bottom = y + _shiori_frame.size.y
+
+
+func _f3_open() -> bool:
+	var f3 := get_tree().get_first_node_in_group("arena_stats_panel")
+	return f3 != null and bool(f3.visible)
 
 
 ## F1, F3 or T: the prompt stays out of their way.
@@ -296,9 +309,9 @@ func _update_burn_badge() -> void:
 func _update_shiori_hud() -> void:
 	if shiori == null or not is_instance_valid(shiori) or not shiori.is_in_group("shiori"):
 		shiori = get_tree().get_first_node_in_group("shiori") as CharacterBody3D
-	var f3 := get_tree().get_first_node_in_group("arena_stats_panel")
-	var f3_open := f3 != null and bool(f3.visible)
+	var f3_open := _f3_open()
 	_shiori_frame.visible = shiori != null and not f3_open
+	_lay_left()
 	_update_shiori_line(f3_open)
 	if _shiori_frame.visible:
 		var s: Variant = shiori
@@ -389,9 +402,11 @@ class Bar extends Control:
 			return
 		if v < value and lingers:
 			_hold = 0.45
+		var moved := roundi(v * size.x) != roundi(value * size.x)
 		value = v
 		ghost = maxf(ghost, v) if lingers else v
-		_changed()
+		if moved:  # by a pixel or more
+			_changed()
 
 	func set_readout(line: String) -> void:
 		if line != _readout:
@@ -686,15 +701,4 @@ class DeathCard extends Control:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("0c0d1a8c"))
-		var c := Vector2(960, 500)
-		draw_rect(Rect2(0, c.y - 130, size.x, 260), Color(HudKit.DARK, 0.72))
-		for y: float in [c.y - 130, c.y + 130]:
-			draw_rect(Rect2(0, y - 1, size.x, 2), HudKit.STITCH)
-			HudKit.picture(self, HudKit.GEM, Vector2(c.x, y), 34.0)
-		HudKit.text(self, "You fell", c - Vector2(0, 32), 84, HudKit.PAPER, 1, true, 12)
-		var key := Controls.key_label(&"restart")
-		var cap := HudKit.keycap_width(key, 26)
-		var line := "Rise again"
-		var x := c.x - (cap + 14.0 + HudKit.width(line, 28)) * 0.5
-		HudKit.keycap(self, Vector2(x + cap * 0.5, c.y + 62), key, HudKit.GOLD, 26)
-		HudKit.text(self, line, Vector2(x + cap + 14, c.y + 62), 28, HudKit.PAPER)
+		HudKit.title_card(self, "You fell", &"restart", "Rise again")

@@ -185,3 +185,18 @@ static func label(font_size: int, color := PAPER, stroke := 6, heavy := true) ->
 	l.add_theme_color_override("font_outline_color", DARK)
 	l.add_theme_constant_override("outline_size", stroke)
 	return l
+
+
+## A band across the screen with a big title and the key that goes on.
+static func title_card(on: Control, title: String, action: StringName, line: String) -> void:
+	var c := Vector2(960, 500)
+	on.draw_rect(Rect2(0, c.y - 130, on.size.x, 260), Color(DARK, 0.72))
+	for y: float in [c.y - 130, c.y + 130]:
+		on.draw_rect(Rect2(0, y - 1, on.size.x, 2), STITCH)
+		picture(on, GEM, Vector2(c.x, y), 34.0)
+	text(on, title, c - Vector2(0, 32), 84, PAPER, 1, true, 12)
+	var key := Controls.key_label(action)
+	var cap := keycap_width(key, 26)
+	var x := c.x - (cap + 14.0 + width(line, 28)) * 0.5
+	keycap(on, Vector2(x + cap * 0.5, c.y + 62), key, GOLD, 26)
+	text(on, line, Vector2(x + cap + 14, c.y + 62), 28, PAPER)

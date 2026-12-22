@@ -88,6 +88,8 @@ var _fx_node: MeshInstance3D
 var _fx_mat := StandardMaterial3D.new()
 var _fx_drawing := false
 var _bark_label: Label3D
+const BARK_PIXEL := 0.0032
+const BARK_TEXT_PX := 21.0  ## on the 1080-high canvas
 
 @onready var visual: CharacterVisual = $Visual
 @onready var blob: MeshInstance3D = $BlobShadow
@@ -164,6 +166,7 @@ func _physics_process(delta: float) -> void:
 		_bark_timer = maxf(_bark_timer - delta, 0.0)
 		if _bark_label:
 			_bark_label.visible = _bark_timer > 0.0 and not _bark_in_hud
+			_size_bark()
 			_bark_label.modulate.a = clampf(_bark_timer / BARK_FADE, 0.0, 1.0)
 			_bark_label.outline_modulate.a = _bark_label.modulate.a
 
@@ -709,11 +712,20 @@ func _update_visual(delta: float) -> void:
 	visual.locomote(pos, rate, 0.2)
 
 
+## From above the view is flat, so the line keeps one height on screen at any zoom.
+func _size_bark() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		_bark_label.pixel_size = BARK_TEXT_PX * cam.size / (1080.0 * _bark_label.font_size)
+	else:
+		_bark_label.pixel_size = BARK_PIXEL
+
+
 func _build_bark_label() -> void:
 	_bark_label = Label3D.new()
 	_bark_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_bark_label.no_depth_test = true
-	_bark_label.pixel_size = 0.0032
+	_bark_label.pixel_size = BARK_PIXEL
 	_bark_label.font = HudKit.body
 	_bark_label.font_size = 42
 	_bark_label.outline_size = 10

@@ -70,6 +70,8 @@ func _build() -> void:
 	_panel.offset_bottom = -188.0  # above the skill bar
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_panel.add_theme_stylebox_override("panel", HudKit.panel_box(32.0))
+	# a calm ground for this much small text, over the stretched leather
+	_panel.draw.connect(func() -> void: _panel.draw_rect(Rect2(Vector2.ZERO, _panel.size).grow(-26.0), Color("1f1a22e6")))
 	add_child(_panel)
 	var outer := VBoxContainer.new()
 	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -79,7 +81,7 @@ func _build() -> void:
 	cols.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cols.add_theme_constant_override("separation", 28)
 	outer.add_child(cols)
-	var wide := [385.0, 520.0, 385.0, 350.0]
+	var wide := [345.0, 610.0, 345.0, 330.0]
 	for g: Array in groups():
 		var text_width: float = wide.pop_front()
 		# GAME goes under MOVEMENT: four columns side by side are wider than the screen

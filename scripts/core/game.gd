@@ -431,14 +431,13 @@ func _build_overlay() -> void:
 	(_pause_panel as ColorRect).color = Color("0c0d1a99")
 	_pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pause_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pl := HudKit.label(64, HudKit.PAPER, 12)
-	pl.text = "Paused\nEsc to resume"
-	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_pause_panel.add_child(pl)
+	_pause_panel.draw.connect(_draw_pause)
 	_pause_panel.visible = false
 	_overlay_layer.add_child(_pause_panel)
+
+
+func _draw_pause() -> void:
+	HudKit.title_card(_pause_panel, "Paused", &"pause", "Resume")
 
 
 func _process(delta: float) -> void:

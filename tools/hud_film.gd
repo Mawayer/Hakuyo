@@ -5,13 +5,12 @@ extends Node
 ## Bigger than the screen works too: the window is borderless.
 
 const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain", "bar_prompt",
-		"crowd", "boss", "help", "pause", "death"]
+		"crowd", "boss", "help", "pause", "death", "stats", "spawner"]
 
 var hero: Hero
 var arena: Node
 var rig: Node3D
 var hud: Node
-var _foes: Array[Monster] = []
 
 
 func _ready() -> void:
@@ -66,11 +65,12 @@ func _reset() -> void:
 	Game.set_paused(false)
 	arena.set_boss_mode(false)
 	arena.set_shiori_enabled(false)
-	for m in _foes:
-		if is_instance_valid(m):
-			m.queue_free()
-	_foes.clear()
+	get_tree().get_first_node_in_group("monster_spawner").clear_spawned()
 	get_tree().get_first_node_in_group("controls_panel").visible = false
+	for group: String in ["arena_stats_panel", "monster_spawner"]:
+		var panel := get_tree().get_first_node_in_group(group)
+		if panel.visible:
+			panel.toggle()
 	hero.cleanse_burn()
 	hero.reset_weapon_awakening()
 	hud._combo.set_count(0)
@@ -97,8 +97,6 @@ func _pose(shot: String) -> void:
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var m := node as Monster
 		m.passive = true
-		if shot == "crowd" and not m.is_in_group("boss") and m in spawner.spawned:
-			_foes.append(m)
 	await _sec(0.9)
 	hero.hp = hero.max_hp * 0.83
 	hud._hp_bar.snap(0.83)
@@ -136,6 +134,12 @@ func _pose(shot: String) -> void:
 			hero._q_window = 2.0
 		"help":
 			get_tree().get_first_node_in_group("controls_panel").toggle()
+		"stats":
+			get_tree().get_first_node_in_group("arena_stats_panel").toggle()
+			hero.apply_burn()
+		"spawner":
+			get_tree().get_first_node_in_group("monster_spawner").toggle()
+			Game.note_posted.emit("Spawned 3 x Hooded Cultist")
 		"pause":
 			Game.set_paused(true)
 		"death":

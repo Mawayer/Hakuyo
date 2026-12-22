@@ -93,6 +93,21 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 		for row: Array in rows:
 			off = minf(off, (row[1] as Rect2).get_center().distance_to(head))
 		_check(off < 12.0, "%s: the enemy's bar sits over its head (%.1f px off)" % [where, off])
+		if mode == 0:  # the far half of the view too: the camera is 30 m back from its middle
+			foe.global_position = hero.global_position + rig.ground_up() * 2.0
+			foe.reset_physics_interpolation()
+			await _seconds(0.1)
+			_check(hud._enemy_bars._rows.any(func(r: Array) -> bool: return (r[1] as Rect2).get_center().y < view.get_center().y - 60.0),
+					"isometric: an enemy above the hero on screen has its bar (%d shown)" % hud._enemy_bars.shown)
+			# an enemy he is fighting, right behind him: the prompt leaves its bar alone
+			foe.global_position = hero.global_position + rig.ground_up() * 1.0
+			foe.reset_physics_interpolation()
+			hero._bash_window = 3.0
+			await _seconds(0.3)
+			var tile: Rect2 = hud._chain_prompt.get_global_rect().grow_individual(8, 37, 8, 60)
+			_check(hud._chain_prompt.visible and hud._enemy_bars._rows.all(func(r: Array) -> bool: return not tile.intersects((r[1] as Rect2).grow(4))),
+					"isometric: the prompt stays off the bar of an enemy beside him (%s, %s)" % [tile, hud._enemy_bars._rows])
+			hero._bash_window = 0.0
 	rig.set_mode(was, false)
 	var belt: Rect2 = hud._skill_bar._belt
 	var pieces := {"hero panel": hud._hero_frame.get_global_rect(), "Shiori's strap": hud._shiori_frame.get_global_rect(),
