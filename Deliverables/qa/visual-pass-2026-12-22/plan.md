@@ -72,3 +72,15 @@ The hero's attacks, skills and combat timings (another session), new models, and
 
 Every blow shows on the body, also one that doesn't stagger, except during the strike itself, so the hand still goes where it was measured.
 Still visible: the hero's flash is close to white in the normal camera, because his hair and coat are light.
+
+**4. Bell Warden** (walk [close](after/warden_walk_close.gif), [iso](after/warden_walk_iso.gif); claw [close](after/warden_claw_close.gif), [iso](after/warden_claw_iso.gif); slam [close](after/warden_slam_close.gif), [iso](after/warden_slam_iso.gif); before: walk [close](before/warden_walk_close.gif), [iso](before/warden_walk_iso.gif), claw [close](before/warden_claw_close.gif), [iso](before/warden_claw_iso.gif), slam [close](before/warden_slam_close.gif), [iso](before/warden_slam_iso.gif)).
+
+| | Before | After |
+|---|---|---|
+| Chase | mostly the run clip in slow motion on a stiff body | a walk: drops onto each foot, rolls over it, swings the other shoulder; dust and a faint tremor per step |
+| Turning on the spot | pivots like a statue | takes steps |
+| Claw | an arm swings, then he snaps to standing | rears back, throws his body through the hit, hangs, straightens up |
+| Slam | snaps up right after the hit | stays down and rises through his recovery |
+| Pose unchanged in the claw / slam take | 47-50% / 32-33% | 21-23% / 10-11% |
+
+Still visible: his feet slide under the robe as much as before (about 1.6 m/s, hidden by the hem), and after the claw he hangs close over the hero.
