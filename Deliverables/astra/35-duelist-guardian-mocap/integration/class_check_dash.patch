@@ -1,0 +1,15 @@
+--- a/tools/class_check.gd
++++ b/tools/class_check.gd
+@@ -481,10 +481,10 @@
+ 	_assert(h.rolls == 0, "second spent at 4.45 s")
+ 	await _sec(0.07)
+ 	_assert(h.rolls == 1, "first still returns 50 ms later")
+-	# swords stow for the tuck, come back at once, and one buffered press survives the roll
++	# the Duelist rolls with both swords in hand (pack 35), and one buffered press survives the roll
+ 	await _place(true, false, [])
+ 	await _tap("dash")
+-	_assert(not h.visual.weapon_drawn, "swords stowed in the roll")
++	_assert(h.visual.weapon_drawn, "swords stay in hand in the roll")
+ 	await _sec(0.05)
+ 	await _tap("attack")
+ 	await _sec(0.40)

@@ -1,0 +1,13 @@
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+Wave 7 actors
+RESULT 10 9.4 [49, 103196, 57, 62]
+Wave 7 actors
+RESULT 10 8.272 [46, 97882, 57, 62]
+Wave 7 actors
+RESULT 11 9.4 [48, 99875, 57, 62]
+Wave 7 actors
+RESULT 11 8.272 [45, 94555, 57, 62]
+Wave 7 actors
+RESULT 12 9.4 [48, 99513, 57, 73]
+Wave 7 actors
+RESULT 12 8.272 [45, 94199, 57, 73]

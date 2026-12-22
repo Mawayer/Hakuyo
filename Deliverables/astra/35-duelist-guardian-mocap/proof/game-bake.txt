@@ -1,0 +1,132 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 137 finger verts, plate -0.0061 m, axis x -0.0791 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl RightHand r 0.012: 137 finger verts, plate -0.0061 m, axis x -0.0181 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 154 finger verts, plate 0.0022 m, axis x 0.0342 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 154 finger verts, plate 0.0022 m, axis x 0.0752 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 154 finger verts, plate 0.0022 m, axis x 0.0752 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.012: 154 finger verts, plate 0.0022 m, axis x 0.0142 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.012: 154 finger verts, plate 0.0022 m, axis x 0.0142 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[bake] combat_idle: 7 keys, 1.80 s
+[bake] clear combat_idle: sword-shield +0.260@0.000  arm-shield +0.289@0.000  blade-head +0.385@0.167  blade-body +0.140@1.800  shield-head +0.086@0.400  shield-body +0.123@0.000
+[bake] fist_guard: 5 keys, 1.60 s
+[bake] clear fist_guard: sword-shield +0.175@0.750  arm-shield +0.254@0.700  blade-head -0.152@1.333  blade-body +0.030@0.417  shield-head +0.050@0.800  shield-body +0.139@1.200
+[bake] left_jab: 11 keys, 0.44 s
+[bake] clear left_jab: sword-shield +0.185@0.400  arm-shield +0.239@0.200  blade-head -0.163@0.033  blade-body -0.003@0.150  shield-head +0.026@0.200  shield-body +0.123@0.050
+[bake] right_straight: 16 keys, 1.11 s
+[bake] clear right_straight: sword-shield +0.178@0.883  arm-shield +0.260@0.867  blade-head -0.157@0.183  blade-body +0.009@0.117  shield-head +0.036@0.150  shield-body +0.121@0.267
+[bake] uppercut: 12 keys, 0.62 s
+[bake] clear uppercut: sword-shield +0.141@0.167  arm-shield +0.258@0.317  blade-head -0.155@0.500  blade-body -0.021@0.100  shield-head +0.005@0.083  shield-body +0.120@0.300
+[bake] shield_block: 6 keys, 0.42 s
+[bake] clear shield_block: sword-shield +0.170@0.183  arm-shield +0.282@0.017  blade-head +0.369@0.400  blade-body +0.140@0.000  shield-head +0.052@0.300  shield-body +0.120@0.017
+[bake] knight_ready: 3 keys, 1.70 s
+[bake] clear knight_ready: butt-body cuts -0.000@0.000  sword-shield +0.198@0.000  arm-shield +0.333@0.000  blade-head +0.402@0.483  blade-body +0.308@0.000  shield-head +0.080@0.533  shield-body +0.154@0.000
+[bake] knight_step: 7 keys, 0.48 s
+[bake] clear knight_step: butt-body cuts -0.000@0.000  sword-shield +0.185@0.417  arm-shield +0.333@0.000  blade-head +0.402@0.000  blade-body +0.278@0.317  shield-head +0.040@0.317  shield-body +0.153@0.017
+[bake] WARNING knight_impact: RightArm turns 36 deg in one frame at t0.217
+[bake] WARNING knight_impact: RightForeArm turns 42 deg in one frame at t0.217
+[bake] WARNING knight_impact: RightArm turns 36 deg in one frame at t0.233
+[bake] WARNING knight_impact: RightForeArm turns 42 deg in one frame at t0.233
+[bake] WARNING knight_impact: RightArm turns 32 deg in one frame at t0.350
+[bake] WARNING knight_impact: RightForeArm turns 35 deg in one frame at t0.350
+[bake] WARNING knight_impact: RightArm turns 32 deg in one frame at t0.367
+[bake] WARNING knight_impact: RightForeArm turns 35 deg in one frame at t0.367
+[bake] knight_impact: 15 keys, 0.53 s
+[bake] clear knight_impact: butt-body cuts -0.000@0.000  sword-shield +0.108@0.367  arm-shield +0.099@0.367  blade-head +0.372@0.050  blade-body +0.244@0.050  shield-head +0.029@0.050  shield-body +0.154@0.533
+[bake] knight_rush: 12 keys, 0.67 s
+[bake] clear knight_rush: butt-body cuts -0.000@0.000  sword-shield +0.188@0.617  arm-shield +0.333@0.000  blade-head +0.388@0.367  blade-body +0.261@0.533  shield-head +0.048@0.367  shield-body +0.154@0.667
+[bake] knight_jab1: 5 keys, 0.43 s
+[bake] clear knight_jab1: butt-body cuts -0.000@0.000  sword-shield +0.186@0.083  arm-shield +0.197@0.217  blade-head +0.359@0.083  blade-body +0.273@0.083  shield-head +0.060@0.100  shield-body +0.137@0.167
+[bake] knight_jab2: 5 keys, 0.42 s
+[bake] clear knight_jab2: butt-body cuts -0.000@0.000  sword-shield +0.198@0.000  arm-shield +0.232@0.200  blade-head +0.397@0.017  blade-body +0.308@0.000  shield-head +0.060@0.083  shield-body +0.137@0.150
+[bake] knight_jab3: 5 keys, 0.63 s
+[bake] clear knight_jab3: butt-body cuts -0.000@0.000  sword-shield +0.183@0.167  arm-shield +0.211@0.317  blade-head +0.329@0.167  blade-body +0.264@0.167  shield-head +0.033@0.217  shield-body +0.133@0.283
+[bake] WARNING knight_aegis: LeftForeArm turns 44 deg in one frame at t0.483
+[bake] knight_aegis: 17 keys, 0.88 s
+[bake] clear knight_aegis: butt-body cuts -0.000@0.000  sword-shield +0.198@0.000  arm-shield +0.322@0.817  blade-head +0.304@0.550  blade-body +0.308@0.000  shield-head +0.051@0.400  shield-body +0.143@0.817
+[bake] knight_roar: 18 keys, 1.00 s
+[bake] clear knight_roar: butt-body cuts -0.000@0.000  sword-shield +0.204@1.000  arm-shield +0.336@0.000  blade-head +0.164@0.467  blade-body +0.311@1.000  shield-head +0.075@0.333  shield-body +0.154@0.000
+[bake] twin_ready: 3 keys, 1.52 s
+[bake] clear twin_ready: LeftHand-face +0.347@0.000  RightHand-face +0.408@0.650  tip-floor +0.263@0.000
+[bake] twin_cut1: 9 keys, 0.32 s
+[bake] clear twin_cut1: LeftHand-face +0.297@0.267  RightHand-face +0.055@0.100  tip-floor +0.180@0.200
+[bake] twin_cut2: 8 keys, 0.30 s
+[bake] clear twin_cut2: LeftHand-face +0.086@0.067  RightHand-face +0.304@0.083  tip-floor +0.195@0.200
+[bake] twin_cut3: 9 keys, 0.34 s
+[bake] clear twin_cut3: LeftHand-face +0.303@0.017  RightHand-face +0.053@0.100  tip-floor +0.126@0.217
+[bake] WARNING twin_cut4: RightHand turns 31 deg in one frame at t0.200
+[bake] WARNING twin_cut4: RightHand turns 34 deg in one frame at t0.217
+[bake] twin_cut4: 10 keys, 0.46 s
+[bake] clear twin_cut4: LeftHand-face +0.122@0.150  RightHand-face +0.056@0.167  tip-floor +0.143@0.250
+[bake] twin_cross: 38 keys, 1.10 s
+[bake] clear twin_cross: LeftHand-face +0.123@0.400  RightHand-face +0.129@0.133  tip-floor +0.202@0.350
+[bake] twin_spin: 16 keys, 1.13 s
+[bake] clear twin_spin: LeftHand-face +0.158@0.183  RightHand-face +0.210@0.400  tip-floor +0.113@0.933
+[bake] twin_rush: 7 keys, 0.38 s
+[bake] clear twin_rush: LeftHand-face +0.347@0.000  RightHand-face +0.409@0.000  tip-floor +0.117@0.083
+[bake] WARNING twin_impact: RightArm turns 34 deg in one frame at t0.100
+[bake] WARNING twin_impact: RightArm turns 34 deg in one frame at t0.117
+[bake] WARNING twin_impact: RightArm turns 34 deg in one frame at t0.133
+[bake] WARNING twin_impact: RightArm turns 33 deg in one frame at t0.200
+[bake] WARNING twin_impact: RightHand turns 41 deg in one frame at t0.200
+[bake] WARNING twin_impact: LeftForeArm turns 44 deg in one frame at t0.200
+[bake] WARNING twin_impact: RightArm turns 33 deg in one frame at t0.217
+[bake] WARNING twin_impact: RightHand turns 41 deg in one frame at t0.217
+[bake] WARNING twin_impact: LeftForeArm turns 44 deg in one frame at t0.217
+[bake] WARNING twin_impact: LeftForeArm turns 31 deg in one frame at t0.267
+[bake] WARNING twin_impact: LeftForeArm turns 31 deg in one frame at t0.283
+[bake] WARNING twin_impact: LeftForeArm turns 31 deg in one frame at t0.300
+[bake] twin_impact: 9 keys, 0.35 s
+[bake] clear twin_impact: LeftHand-face +0.257@0.083  RightHand-face +0.073@0.133  tip-floor +0.102@0.250
+[bake] sword_cut1: 14 keys, 0.50 s
+[bake] clear sword_cut1: sword-shield +0.125@0.383  arm-shield +0.125@0.383  blade-head +0.147@0.117  blade-body +0.131@0.267  shield-head +0.085@0.150  shield-body +0.083@0.183
+[bake] sword_cut2: 14 keys, 0.50 s
+[bake] clear sword_cut2: sword-shield +0.150@0.000  arm-shield +0.155@0.017  blade-head +0.123@0.133  blade-body +0.134@0.000  shield-head +0.050@0.267  shield-body +0.078@0.250
+[bake] sword_cut3: 17 keys, 0.66 s
+[bake] clear sword_cut3: sword-shield +0.175@0.417  arm-shield +0.177@0.400  blade-head +0.091@0.217  blade-body +0.123@0.417  shield-head +0.059@0.000  shield-body +0.078@0.250
+[bake] crescent: 15 keys, 0.77 s
+[bake] clear crescent: sword-shield +0.141@0.550  arm-shield +0.141@0.550  blade-head +0.191@0.467  blade-body +0.140@0.000  shield-head +0.037@0.283  shield-body +0.081@0.317
+[bake] spin_sweep: 11 keys, 0.78 s
+[bake] clear spin_sweep: sword-shield +0.184@0.683  arm-shield +0.184@0.683  blade-head +0.343@0.583  blade-body +0.139@0.750  shield-head +0.073@0.183  shield-body +0.106@0.250
+[bake] counter: 15 keys, 0.88 s
+[bake] clear counter: sword-shield +0.176@0.000  arm-shield +0.289@0.883  blade-head +0.368@0.283  blade-body +0.140@0.883  shield-head +0.047@0.050  shield-body +0.123@0.883
+[bake] solo_combat_idle: 7 keys, 1.80 s
+[bake] clear solo_combat_idle: sword-shield +0.459@0.000  arm-shield +0.433@0.850  blade-head +0.385@0.167  blade-body +0.140@1.800  shield-head +0.246@0.867  shield-body +0.197@0.000
+[bake] solo_sword_cut1: 14 keys, 0.50 s
+[bake] clear solo_sword_cut1: sword-shield +0.193@0.317  arm-shield +0.329@0.317  blade-head +0.147@0.117  blade-body +0.131@0.267  shield-head +0.222@0.150  shield-body +0.197@0.000
+[bake] solo_sword_cut2: 14 keys, 0.50 s
+[bake] clear solo_sword_cut2: sword-shield +0.179@0.033  arm-shield +0.311@0.067  blade-head +0.123@0.133  blade-body +0.134@0.000  shield-head +0.228@0.317  shield-body +0.197@0.495
+[bake] solo_sword_cut3: 17 keys, 0.66 s
+[bake] clear solo_sword_cut3: sword-shield +0.326@0.350  arm-shield +0.366@0.350  blade-head +0.091@0.217  blade-body +0.123@0.417  shield-head +0.223@0.117  shield-body +0.196@0.533
+[bake] solo_spin_sweep: 11 keys, 0.78 s
+[bake] clear solo_spin_sweep: sword-shield +0.459@0.000  arm-shield +0.408@0.133  blade-head +0.343@0.583  blade-body +0.139@0.750  shield-head +0.198@0.183  shield-body +0.197@0.783
+[bake] roll: from roll (1.83 s), left arm held from 0.25 s
+[bake] clear roll as the model has it: lefthand-head -0.026@0.867  righthand-head +0.020@1.133  buckler-head -0.102@0.867  shield-disc-head -0.195@1.150
+[bake] clear roll: lefthand-head +0.273@0.833  righthand-head +0.020@1.133  buckler-head +0.227@0.833  shield-disc-head +0.014@0.833
+[bake] hurt: from hurt (1.63 s), both arms held from 0.00 s
+[bake] clear hurt as the model has it: lefthand-head +0.218@0.500  righthand-head +0.146@0.467  buckler-head +0.160@0.467  shield-disc-head -0.010@0.517
+[bake] clear hurt: sword-shield +0.091@0.333  arm-shield +0.103@0.333  blade-head +0.266@0.567  blade-body +0.178@0.900  shield-head +0.049@0.500  shield-body +0.152@0.833  lefthand-head +0.309@0.500  righthand-head +0.353@0.433  buckler-head +0.273@0.500  shield-disc-head +0.049@0.500
+[bake] knight_run: from run (0.63 s), both arms held from 0.00 s
+[bake] clear knight_run as the model has it: lefthand-head +0.226@0.367  righthand-head +0.286@0.067  buckler-head +0.250@0.367  shield-disc-head +0.077@0.367
+[bake] clear knight_run: butt-body cuts -0.000@0.000  sword-shield +0.167@0.167  arm-shield +0.328@0.167  blade-head +0.451@0.067  blade-body +0.402@0.133  shield-head +0.041@0.367  shield-body +0.190@0.433  lefthand-head +0.281@0.367  righthand-head +0.411@0.367  buckler-head +0.267@0.367  shield-disc-head +0.041@0.367
+[bake] twin_run: from run (0.63 s), both arms held from 0.00 s
+[bake] clear twin_run as the model has it: lefthand-head +0.226@0.367  righthand-head +0.286@0.067  buckler-head +0.250@0.367  shield-disc-head +0.077@0.367
+[bake] clear twin_run: LeftHand-face +0.304@0.367  RightHand-face +0.348@0.067  tip-floor +0.324@0.300  lefthand-head +0.312@0.367  righthand-head +0.345@0.067  buckler-head +0.297@0.367  shield-disc-head +0.076@0.367
+[bake] clear twin_roll: 
+[bake] solo_idle_calm: from idle_calm (9.96 s), left arm held from 0.00 s
+[bake] clear solo_idle_calm as the model has it: lefthand-head +0.415@6.667  righthand-head +0.431@7.100  buckler-head +0.430@7.100  shield-disc-head +0.203@7.100
+[bake] clear solo_idle_calm: lefthand-head +0.356@5.833  righthand-head +0.431@7.100  buckler-head +0.382@7.333  shield-disc-head +0.168@7.100
+[bake] solo_walk: from walk (1.00 s), left arm held from 0.00 s
+[bake] clear solo_walk as the model has it: lefthand-head +0.394@0.733  righthand-head +0.439@0.167  buckler-head +0.396@0.733  shield-disc-head +0.167@0.733
+[bake] clear solo_walk: lefthand-head +0.410@0.733  righthand-head +0.439@0.167  buckler-head +0.431@0.733  shield-disc-head +0.211@0.733
+[bake] solo_run: from run (0.63 s), left arm held from 0.00 s
+[bake] clear solo_run as the model has it: lefthand-head +0.226@0.367  righthand-head +0.286@0.067  buckler-head +0.250@0.367  shield-disc-head +0.077@0.367
+[bake] clear solo_run: lefthand-head +0.292@0.367  righthand-head +0.286@0.067  buckler-head +0.309@0.367  shield-disc-head +0.100@0.367
+[bake] wrote res://assets/characters/hero/moves.res (OK)

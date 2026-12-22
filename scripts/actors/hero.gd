@@ -37,7 +37,6 @@ const ATTACK_TURN_DEG := 2400.0
 ## After a roll the sword comes back into the hand this long after the roll ends (s): the
 ## next pose (idle, block, a cut) blends in from the roll's low arm, and a sword in the hand
 ## at once pointed at the floor for a frame or two (sword QA recheck).
-const ROLL_REDRAW_DELAY := 0.1
 ## An attack's step forward stops this far (m) short of touching a monster in its path.
 const LUNGE_STOP_GAP := 0.06
 ## Easing a hero out of a monster after a roll ended inside it (m/s).
@@ -203,8 +202,6 @@ var _ghost_dir := Vector3.ZERO
 var _ghosting := false
 var _blade_radius := 0.05
 
-var _roll_tucked := false  ## the sword went on the back for a roll (see _tuck_sword_for_roll)
-var _redraw_wait := 0.0  ## seconds until the sword tucked for a roll is drawn again
 
 @onready var visual: CharacterVisual = $Visual
 @onready var aim_marker: MeshInstance3D = $AimMarker
@@ -445,7 +442,6 @@ func _physics_process(delta: float) -> void:
 	# a punch is fists only: the shield is put away for it and back as soon as it ends
 	# (a punch chained into a block raises the shield on that same tick)
 	_show_shield()
-	_tuck_sword_for_roll(delta)
 	# Rolling passes through enemies both ways: the hero ignores them (mask 3) and they
 	# don't feel the hero (layer 2), so a roll never shoves a monster. A roll that ends
 	# inside one stays a "ghost" and eases only the hero out, then collides again.
@@ -492,10 +488,7 @@ func _apply_weapon() -> void:
 func enter_combat() -> void:
 	combat_time = maxf(Game.tuning.combat_stance_time, 0.1)
 	visual.set_combat_idle(true)
-	if is_sword() and _redraw_wait > 0.0:
-		_roll_tucked = true  # just out of a roll: drawn when the wait ends (_tuck_sword_for_roll)
-	else:
-		visual.set_weapon_drawn(is_sword())
+	visual.set_weapon_drawn(is_sword())
 
 
 func in_combat() -> bool:
@@ -716,27 +709,6 @@ func _enemies() -> Array[Node]:
 
 
 # ================================================================ transitions
-## The roll curls the body into a ball: a sword in the hand cut through the head and chest
-## (sword QA report), so it goes on the back for the roll and back into the hand
-## ROLL_REDRAW_DELAY after it, if the combat stance is still on. An attack or block that
-## starts in that wait (enter_combat) also waits for it: only the prop waits, the blade's
-## hit line follows the hand all the time.
-func _tuck_sword_for_roll(_delta: float) -> void:
-	if role != Role.SWORDSMAN:
-		return
-	# both swords stow for the tuck and are back on the tick the roll ends
-	if state == State.DASH:
-		_redraw_wait = ROLL_REDRAW_DELAY  # enter_combat() leaves them stowed meanwhile
-		if visual.weapon_drawn:
-			visual.set_weapon_drawn(false)
-			_roll_tucked = true
-	else:
-		_redraw_wait = 0.0
-		if _roll_tucked:
-			_roll_tucked = false
-			visual.set_weapon_drawn(true)
-
-
 func _enter_move() -> void:
 	state = State.MOVE
 	state_time = 0.0
@@ -1415,11 +1387,6 @@ func is_pike() -> bool:
 	return is_sword() and _weapon == &"prop_pike"
 
 
-## True in the short wait after a roll before the sword tucked for it is back in the hand.
-func sword_redraw_pending() -> bool:
-	return _roll_tucked and _redraw_wait > 0.0
-
-
 ## True during an unarmed attack (a punch).
 func is_punching() -> bool:
 	return state == State.ATTACK and not is_sword()
@@ -2031,8 +1998,6 @@ func switch_class(next: int) -> void:
 	visual.position = Vector3.UP * visual.position.y
 	_blade_trail.clear()
 	_left_trail.clear()
-	_roll_tucked = false
-	_redraw_wait = 0.0
 	_lunge_left = 0.0
 	_combo_rest = 0.0
 	_iframes = 0.0
@@ -2079,7 +2044,10 @@ func _class_clips() -> void:
 		visual.override_clip(n,n)
 	visual.override_clip(&"spin","twin_spin" if twin else "spin_sweep", {"end": 68.0/60.0} if twin else {})
 	var dash_table: Dictionary = AssetConfig.get_value("hero", "dash_clips", {})
-	visual.override_clip(&"dash", Game.tuning.hero_dash_clip, dash_table.get(Game.tuning.hero_dash_clip, {}))
+	if twin:
+		visual.override_clip(&"dash", "twin_roll", {"start": 0.0, "end": 24.0 / 60.0})
+	else:
+		visual.override_clip(&"dash", Game.tuning.hero_dash_clip, dash_table.get(Game.tuning.hero_dash_clip, {}))
 
 func _safe_stride(direction: Vector3, wanted: float, delta: float) -> float:
 	_lunge_dir = direction

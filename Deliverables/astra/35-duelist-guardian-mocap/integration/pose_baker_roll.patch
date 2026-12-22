@@ -1,0 +1,133 @@
+--- a/tools/pose_baker.gd
++++ b/tools/pose_baker.gd
+@@ -940,6 +940,8 @@
+ 
+ 
+ func _bake_clip(cfg: ConfigFile, section: String) -> Animation:
++	if cfg.has_section_key(section, "warp"):
++		return _bake_clip_warped(cfg, section)
+ 	var src := _model_anim(String(cfg.get_value(section, "source", "")))
+ 	if src == null:
+ 		push_error("[bake] %s: no source clip" % section)
+@@ -1019,6 +1021,121 @@
+ 			"both arms" if both else "left arm", float(bin[0])])
+ 	print("[bake] clear %s as the model has it: %s" % [_baking, "  ".join(parts)])
+ 	return anim
++
++
++## [clip_*] with `warp` (pack 35): a model clip retimed onto our own frames.
++##   warp      [[t_out, t_source], ...] seconds, monotonic, smooth in between; the last t_out is the length
++##   lift      [[t, metres], ...] added to the source's hip height, so a tucked head clears the floor
++##   arm_keys  key poses (fields as in a move) for both arms, kept in the shoulders' space
++##   over      key poses with "w": 0 = the source body, 1 = this pose (whole body, hips height too)
++func _bake_clip_warped(cfg: ConfigFile, section: String) -> Animation:
++	var src := _model_anim(String(cfg.get_value(section, "source", "")))
++	var warp: Array = cfg.get_value(section, "warp", [])
++	var length := float(warp[-1][0])
++	var over := _resolve(cfg.get_value(section, "over", []))
++	var weights: Array = cfg.get_value(section, "over", []).map(func(k): return float(k.w))
++	var arm_raw: Array = cfg.get_value(section, "arm_keys", [])
++	var arms := _resolve(arm_raw)
++	var grip_before := _fixed_grip
++	_fixed_grip = float(cfg.get_value(section, "grip", 0.0))
++	_grip_sign = _fixed_grip
++	_last_roll = {}
++	var held := []
++	for k in arms:
++		_pose(k)
++		var h := {}
++		for n in ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"]:
++			h[bone[n]] = sk.get_bone_pose_rotation(bone[n])
++		held.append(h)
++	var body := []
++	for k in over:
++		_pose(k)
++		var h := {}
++		for i in sk.get_bone_count():
++			h[i] = sk.get_bone_pose_rotation(i)
++		h[-1] = sk.get_bone_pose_position(bone["Hips"])
++		body.append(h)
++	var anim := Animation.new()
++	anim.length = length
++	var tracks := {}
++	var from := {}
++	var pos_tr := -1
++	for t in src.get_track_count():
++		var bn := String(src.track_get_path(t).get_concatenated_subnames())
++		if bone.has(bn) and src.track_get_type(t) == Animation.TYPE_ROTATION_3D:
++			from[bone[bn]] = t
++		elif bn == "Hips" and src.track_get_type(t) == Animation.TYPE_POSITION_3D:
++			pos_tr = t
++	for i in sk.get_bone_count():
++		tracks[i] = anim.add_track(Animation.TYPE_ROTATION_3D)
++		anim.track_set_path(tracks[i], NodePath(_track_prefix + sk.get_bone_name(i)))
++	var out_pos := anim.add_track(Animation.TYPE_POSITION_3D)
++	anim.track_set_path(out_pos, NodePath(_track_prefix + "Hips"))
++	var hips: int = bone["Hips"]
++	for f in int(ceil(length * FPS)) + 1:
++		var t := minf(f / FPS, length)
++		var s := _warp_time(warp, t)
++		_reset()
++		for i in from:
++			sk.set_bone_pose_rotation(i, src.rotation_track_interpolate(from[i], s))
++		# in place: the game drives the travel, only the height is kept
++		var p := src.position_track_interpolate(pos_tr, s)
++		p.x = base_pos[hips].x
++		p.z = base_pos[hips].z
++		sk.set_bone_pose_position(hips, p)
++		var a := _span(arms, t)
++		for i in held[0]:
++			sk.set_bone_pose_rotation(i, held[a[0]][i].slerp(held[a[1]][i], a[2]))
++		var o := _span(over, t)
++		var w := lerpf(weights[o[0]], weights[o[1]], o[2])
++		for i in sk.get_bone_count():
++			var target: Quaternion = body[o[0]][i].slerp(body[o[1]][i], o[2])
++			sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(target, w))
++		var up := (sk.global_basis.inverse() * Vector3.UP) * _lift(cfg.get_value(section, "lift", [[0.0, 0.0], [length, 0.0]]), t)
++		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips).lerp((body[o[0]][-1] as Vector3).lerp(body[o[1]][-1], o[2]), w) + up)
++		for i in tracks:
++			anim.rotation_track_insert_key(tracks[i], t, sk.get_bone_pose_rotation(i))
++		anim.position_track_insert_key(out_pos, t, sk.get_bone_pose_position(hips))
++	_fixed_grip = grip_before
++	_reset()
++	return anim
++
++
++## [from key, to key, eased share] at time t.
++func _span(keys: Array, t: float) -> Array:
++	var i := 0
++	while i < keys.size() - 2 and t > float(keys[i + 1].t):
++		i += 1
++	var u := clampf((t - float(keys[i].t)) / maxf(float(keys[i + 1].t) - float(keys[i].t), 0.0001), 0.0, 1.0)
++	return [i, i + 1, _ease(u, keys[i + 1].ease)]
++
++
++## Monotone cubic (Fritsch-Carlson), so the source never runs backwards between two marks.
++static func _lift(w: Array, t: float) -> float:
++	var i := 0
++	while i < w.size() - 2 and t > float(w[i + 1][0]):
++		i += 1
++	return lerpf(float(w[i][1]), float(w[i + 1][1]), clampf(inverse_lerp(float(w[i][0]), float(w[i + 1][0]), t), 0.0, 1.0))
++
++
++static func _warp_time(w: Array, t: float) -> float:
++	var n := w.size()
++	var i := 0
++	while i < n - 2 and t > float(w[i + 1][0]):
++		i += 1
++	var slope := func(k: int) -> float: return (float(w[k + 1][1]) - float(w[k][1])) / (float(w[k + 1][0]) - float(w[k][0]))
++	var tangent := func(k: int) -> float:
++		if k == 0: return slope.call(0)
++		if k == n - 1: return slope.call(n - 2)
++		var a: float = slope.call(k - 1)
++		var b: float = slope.call(k)
++		return 0.0 if a * b <= 0.0 else 2.0 * a * b / (a + b)
++	var h := float(w[i + 1][0]) - float(w[i][0])
++	var u := clampf((t - float(w[i][0])) / h, 0.0, 1.0)
++	var u2 := u * u
++	var u3 := u2 * u
++	return (2.0 * u3 - 3.0 * u2 + 1.0) * float(w[i][1]) + (u3 - 2.0 * u2 + u) * h * float(tangent.call(i)) \
++			+ (3.0 * u2 - 2.0 * u3) * float(w[i + 1][1]) + (u3 - u2) * h * float(tangent.call(i + 1))
+ 
+ 
+ ## 0 before `from`, 1 from `to` on, smooth in between (a step at `from` when to <= from).

@@ -1,0 +1,23 @@
+twin_cross end 66.00 events [7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 42.0, 47.0, 51.0, 56.0] max step 24.30 RightForeArm@12
+twin_cut1 end 19.20 events [9.0] max step 28.28 RightHand@9
+twin_cut2 end 18.00 events [8.0] max step 23.32 RightForeArm@15
+twin_cut3 end 20.40 events [10.0] max step 30.27 RightLeg@5
+twin_cut4 end 27.60 events [13.0] max step 45.12 RightLeg@10
+twin_impact end 21.00 events [5.0, 13.0] max step 44.46 LeftForeArm@13
+twin_roll end 24.00 events [] max step 43.05 LeftUpLeg@15
+twin_rush end 23.00 events [] max step 21.13 RightUpLeg@12
+twin_spin end 68.00 events [11.0, 32.16, 53.16] max step 25.00 RightForeArm@55
+["cut1", 16, "cut2", 0, 0.035] raw 22.58 max blended 120Hz step 20.98
+["cut2", 15, "cut3", 0, 0.035] raw 21.26 max blended 120Hz step 20.70
+["cut3", 17, "cut4", 0, 0.035] raw 15.06 max blended 120Hz step 18.35
+["rush", 7, "impact", 0, 0.05] raw 41.46 max blended 120Hz step 16.79
+["rush", 13, "impact", 0, 0.05] raw 67.75 max blended 120Hz step 15.46
+["rush", 23, "impact", 0, 0.05] raw 0.06 max blended 120Hz step 17.89
+["cut4", 24, "cross", 5, 0.025] raw 58.90 max blended 120Hz step 27.37
+["impact", 17, "cross", 5, 0.025] raw 66.15 max blended 120Hz step 36.71
+["cut2", 12, "roll", 0, 0.03] raw 121.55 max blended 120Hz step 46.07
+["cut4", 20, "roll", 0, 0.03] raw 83.95 max blended 120Hz step 32.13
+["roll", 24, "cut1", 0, 0.035] raw 0.07 max blended 120Hz step 22.56
+["roll", 24, "cross", 0, 0.035] raw 31.15 max blended 120Hz step 18.42
+["impact", 13, "cross", 5, 0.025] raw 64.17 max blended 120Hz step 28.96
+verification complete

@@ -1,0 +1,32 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 137 finger verts, plate -0.0061 m, axis x -0.0791 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 137 finger verts, plate -0.0061 m, axis x -0.0381 y 0.0550 m
+[Visual] hand_curl RightHand r 0.012: 137 finger verts, plate -0.0061 m, axis x -0.0181 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 154 finger verts, plate 0.0022 m, axis x 0.0342 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 154 finger verts, plate 0.0022 m, axis x 0.0752 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 154 finger verts, plate 0.0022 m, axis x 0.0752 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.012: 154 finger verts, plate 0.0022 m, axis x 0.0142 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.012: 154 finger verts, plate 0.0022 m, axis x 0.0142 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[measure] Hero     sw_cut1 hit 0.150-0.267 s (impact 0.22)  tip 18.9 m/s  reach 0.78 m  arc 143 deg centred -22  height 0.61  right-to-left
+[measure] Hero     sw_cut2 hit 0.167-0.283 s (impact 0.22)  tip 16.6 m/s  reach 0.79 m  arc 114 deg centred -17  height 0.48  left-to-right
+[measure] Hero     sw_cut3 hit 0.217-0.333 s (impact 0.28)  tip 18.7 m/s  reach 0.79 m  arc 70 deg centred -7  height 0.58  right-to-left
+[measure] Hero     punch1  hit 0.175-0.267 s (impact 0.25)  tip 1.6 m/s  reach 0.45 m  arc 18 deg centred -12  height 0.55  right-to-left
+[measure] Hero     punch2  hit 0.433-0.542 s (impact 0.54)  tip 8.6 m/s  reach 0.47 m  arc 105 deg centred -73  height 0.47  right-to-left
+[measure] Hero     punch_left hit 0.042-0.133 s (impact 0.13)  tip 1.2 m/s  reach 0.45 m  arc 12 deg centred +8  height 0.55  left-to-right
+[measure] Hero     punch_rise hit 0.158-0.233 s (impact 0.23)  tip 4.8 m/s  reach 0.41 m  arc 36 deg centred -22  height 0.46  right-to-left
+[measure] Hero     punch3  hit 1.042-1.250 s (impact 1.17)  tip 6.7 m/s  reach 0.47 m  arc 171 deg centred +9  height 0.51  left-to-right
+[measure] Monster  swipe with lunge: hand reaches 0.92 m at -20 deg, sweeps +22 to -31 deg
+[measure] Monster  attack  hit 0.225-0.408 s (impact 0.33)  tip 9.6 m/s  reach 0.47 m  arc 151 deg centred -47  height 0.61  left-to-right
+[measure] Lancer knight_jab1 with the pike: tip reaches 1.04 m (lowest 0.41 m) in its hit window
+[measure] Lancer knight_jab2 with the pike: tip reaches 1.05 m (lowest 0.35 m) in its hit window
+[measure] Lancer knight_jab3 with the pike: tip reaches 1.06 m (lowest 0.41 m) in its hit window
+[measure] Duelist twin_cross (1.10 s, 11 hits): F7(R 0.68m z0.67 y0.55)  F12(L 0.66m z0.66 y0.39)  F17(R 0.66m z0.66 y0.38)  F22(L 0.67m z0.67 y0.51)  F27(R 0.66m z0.66 y0.40)  F32(L 0.67m z0.67 y0.53)  F37(R 0.66m z0.66 y0.49)  F42(L 0.63m z0.63 y0.31)  F47(R 0.67m z0.67 y0.52)  F51(L 0.66m z0.66 y0.40)  F56(FAN R0.75/L0.71 z0.61/0.57)
+[measure] Guardian knight_roar (1.000 s, shout F30): F0(shY=0.514m tipY=0.423m)  F17(shY=0.518m tipY=1.083m)  F30(shY=0.777m tipY=1.083m)  F33(shY=0.796m tipY=1.083m)  F60(shY=0.514m tipY=0.423m)
+[measure] wrote 9 clips to res://config/assets.cfg
