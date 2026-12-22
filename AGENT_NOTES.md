@@ -1212,3 +1212,6 @@ PR 83 merged (main ff74c21, 972/972, CI pass). ChibiValley NOT fast-forwarded: D
 
 ### [CLOSED] status | 2026-12-22 18:46 | master | task master | id 20261222-184633-master
 Lior asked: ChibiValley fast-forwarded to ff74c21 (PR 83). Old untracked folders are in Hakuyo-wt\_moved-aside-pr83; PENDING.md copied back to Deliverables/design/game-bible, so the armor entry can now be recorded.
+
+### [CLOSED] status | 2026-12-22 18:47 | master | task master | id 20261222-184716-master
+Starting task armor-decisions (docs/armor-decisions): record the armor and gear decisions Lior approved in chat on Dec 22 in docs/DECISIONS.md and the game bible, and relabel PR 83's work as Built. Documents only, no game code.
