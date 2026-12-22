@@ -457,6 +457,14 @@ func blocked(pos: Vector3) -> void:
 	text(pos, "Blocked", COLOR_BLOCKED, 0.68, 0.55, 0.15, 0.35, 0.06)
 
 
+## Takes the "Blocked" texts off the screen.
+func clear_blocked() -> void:
+	for i in _numbers.size():
+		if _numbers[i].visible and _numbers[i].text == "Blocked":
+			_num_t[i] = _num_life[i]
+			_numbers[i].visible = false
+
+
 func guard_break(pos: Vector3) -> void:
 	text(pos, "Guard Break!", COLOR_GOLD, 1.15, 1.0, 0.5, 0.35, 0.0)
 

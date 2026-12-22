@@ -884,7 +884,7 @@ func _fire_roar() -> void:
 ## Frames of twin_leap (60 Hz): off the ground, blades out, the slash all round, both blades down and
 ## the feet back on it.
 const LEAP_OFF_FRAME := 7.0
-const LEAP_SLASH_FRAME := 18.0
+const LEAP_SLASH_FRAME := 14.0
 const LEAP_CUT_FRAME := 24.0
 const LEAP_LAND_FRAME := 33.0
 const LEAP_CHAIN_FRAME := 44.0
@@ -1029,6 +1029,7 @@ func _try_bash() -> bool:
 		var to := CombatMath.flat(_bash_target.global_position - global_position)
 		if to.length() > 0.01 and to.length() < 3.0 and to.angle_to(_cast_direction) <= deg_to_rad(60.0):
 			_cast_direction = to.normalized()
+	Fx.clear_blocked()  # the counter's own numbers take its place
 	visual.play(&"knight_bash", 1.0, get_physics_process_delta_time(), 0.03)
 	Sfx.play(&"swing")
 	return true
@@ -1075,7 +1076,9 @@ func _bash_strike(pike: bool) -> void:
 	_stopped = false
 	_crit_sfx = false
 	if pike:
-		_pike_streak(_cast_direction)
+		var pike_line := visual.blade_world()
+		if pike_line.size() > 1:  # along the shaft, ahead of the hands
+			Fx.streak(pike_line[1] - _cast_direction * 0.42, _cast_direction, 0.5, 0.092, Fx.COLOR_GOLD, 0.125)
 		Sfx.play(&"swing_heavy")
 	else:
 		Sfx.play(&"block", global_position)

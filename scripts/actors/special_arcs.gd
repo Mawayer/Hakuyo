@@ -283,7 +283,7 @@ func _wake(blade: PackedVector3Array, lead: float, turned: float, fade: float) -
 
 ## Leaping Slash: both blades' sweep through the air, a broad sheet of ice behind each edge.
 ## It goes on fading under the landing ring.
-const LEAP_WAKE := 0.15
+const LEAP_WAKE := 0.24
 var _wakes: Array = []  # [age, right blade, left blade], oldest first
 
 func start_leap() -> void:
@@ -317,7 +317,8 @@ func _land() -> void:
 		rim = disc[0] if not disc.is_empty() else origin
 		rim.y = origin.y + 0.035
 	var t := clampf(age/0.37,0.0,1.0)
-	var r := 0.22 + (radius - 0.22) * (1.0 - pow(1.0-t,2.8))
+	var from := radius * 0.45 if twin else 0.22  # the hit-stop holds the leap's ring where it starts
+	var r := from + (radius - from) * (1.0 - pow(1.0-t,2.8))
 	var fade := 1.0 - smoothstep(0.28,1.0,t)
 	var step := 2 if twin else 1  # the leap's ring is small enough for half the segments
 	_ring(r,0.34,_tint(Color("ff741e")),0.83*fade,step)
@@ -354,7 +355,7 @@ func _bash() -> void:
 	var u := age / 0.2
 	if u > 1.0: return
 	var fade := 1.0 - u
-	_rim_ring(origin + strike_axis * (0.06 + 0.16 * u), strike_axis, lerpf(0.2, 0.72, 1.0 - fade * fade), lerpf(0.15, 0.04, u), GOLD, fade)
+	_rim_ring(origin + strike_axis * (0.06 + 0.16 * u), strike_axis, lerpf(0.4, 0.8, 1.0 - fade * fade), lerpf(0.15, 0.04, u), GOLD, fade)
 	_rim_ring(origin + strike_axis * (0.05 + 0.08 * u), strike_axis, lerpf(0.14, 0.46, u), 0.045, IVORY, fade)
 
 ## The counter is ready: the shield's rim glints, and a ring at the feet (the shield is hidden from
@@ -365,6 +366,7 @@ func _ready_glint() -> void:
 	var pulse := 0.8 + 0.2 * cos(age * 26.0)
 	var left := h.bash_window_frac()
 	var feet := h.global_position + Vector3.UP * 0.03
+	_rim_ring(feet, Vector3.UP, lerpf(0.42, 0.72, left), 0.06, Color("6b2f0c"), pulse * 0.8)  # dark edge, to stand out on the sand
 	_rim_ring(feet, Vector3.UP, lerpf(0.36, 0.66, left), 0.10, GOLD, pulse)
 	_rim_ring(feet, Vector3.UP, lerpf(0.36, 0.66, left), 0.03, IVORY, pulse)
 	var n: Vector3 = (disc[1] as Vector3).normalized()
