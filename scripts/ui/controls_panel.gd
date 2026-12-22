@@ -45,7 +45,7 @@ static func groups() -> Array:
 			["Duelist  Q", "Crystal Flurry: fast right after Hit 3 or E, slow otherwise; half CD after a combo"],
 			["Duelist  E", "Passing Cut"],
 			["Duelist  R", "Blade Spiral (MP)"],
-			["Duelist  C", "Leaping Slash: jump over enemies, hit around the landing; %.2f s untouchable (%.0f s CD)" % [Hero.FLOW_DEFAULTS.leap_iframes, Hero.FLOW_DEFAULTS.leap_cd]]]
+			["Duelist  C", "Leaping Slash: jump on the spot, slash in the air, hit on landing; %.2f s untouchable (%.0f s CD)" % [Hero.FLOW_DEFAULTS.leap_iframes, Hero.FLOW_DEFAULTS.leap_cd]]]
 	var game: Array = [["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],

@@ -168,8 +168,7 @@ func _physics_process(delta: float) -> void:
 			_bark_label.outline_modulate.a = _bark_label.modulate.a
 
 	# Delay chasing when hero starts a Dash or Rush (0.25 s) so she doesn't glide through enemies.
-	var bursts := [Hero.State.DASH, Hero.State.RUSH, Hero.State.LEAP]
-	if _hero.state in bursts and not (_last_hero_state in bursts):
+	if _hero.state in [Hero.State.DASH, Hero.State.RUSH] and not (_last_hero_state in [Hero.State.DASH, Hero.State.RUSH]):
 		_dash_delay_t = _d("movement", "dash_chase_delay", 0.25)
 	_last_hero_state = _hero.state
 	_track_hero(delta)

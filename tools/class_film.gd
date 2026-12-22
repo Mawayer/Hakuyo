@@ -113,7 +113,7 @@ func _take(role: int,id: String,n: int) -> void:
 	m.position = dir * (2.95 if id in ["return","rush"] else 1.15 if id=="aegis" else (1.57 if m.visible else 6.0))
 	m.rotation.y = Hero.yaw_of(-dir)
 	m.reset_physics_interpolation()
-	if id=="leap": m.position = dir * 3.6
+	if id=="leap": m.position = dir * 0.95
 	if id=="bash": m.position = dir * 1.3
 	m.reset_physics_interpolation()
 	anchor = Vector3.ZERO
@@ -127,8 +127,8 @@ func _take(role: int,id: String,n: int) -> void:
 	match id:
 		"spin": cam.size = 3.45
 		"leap":
-			anchor = dir*1.7 + Vector3.UP*0.3
-			cam.size = 4.6
+			anchor = dir*0.4 + Vector3.UP*0.3
+			cam.size = 3.4
 		"bash":
 			anchor = dir*0.75
 			cam.size = 2.9

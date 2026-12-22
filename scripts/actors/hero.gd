@@ -84,10 +84,10 @@ const FLOW_DEFAULTS := {
 	"roar_power": 1.2,
 	"roar_taunt": 6.0,
 	"leap_cd": 10.0,
-	"leap_range": 2.8,
 	"leap_iframes": 0.65,
 	"leap_radius": 1.7,
-	"leap_damage": 30.0,
+	"leap_slash_damage": 12.0,
+	"leap_damage": 18.0,
 	"bash_window": 0.8,
 	"bash_cd": 3.0,
 	"bash_damage": 12.0,
@@ -881,18 +881,21 @@ func _fire_roar() -> void:
 
 
 # ---------------------------------------------------------------- Duelist C: Leaping Slash
-## Frames of twin_leap (60 Hz): off the ground, blades out, both blades down and the feet back on it.
+## Frames of twin_leap (60 Hz): off the ground, blades out, the slash all round, both blades down and
+## the feet back on it.
 const LEAP_OFF_FRAME := 7.0
 const LEAP_SLASH_FRAME := 18.0
+const LEAP_CUT_FRAME := 24.0
 const LEAP_LAND_FRAME := 33.0
 const LEAP_CHAIN_FRAME := 44.0
 const LEAP_MOVE_FRAME := 47.0
 const LEAP_END_FRAME := 54.0
+const LEAP_CUT_REACH := 0.78  # as the basic cuts
 var leap_cd := 0.0
 
 
-## An evade and an attack in one: over the enemies to the landing spot, untouchable for
-## flow.leap_iframes, then one hit around the landing.
+## An evade and an attack in one, on the spot: straight up, a full-circle slash in the air, and down
+## where it began with a second hit. Untouchable for flow.leap_iframes, the whole flight included.
 func _try_leap() -> bool:
 	if leap_cd > 0.0 or not is_sword():
 		return false
@@ -906,7 +909,8 @@ func _try_leap() -> bool:
 	_begin_cast(State.LEAP)
 	_released = false
 	_knock = Vector3.ZERO
-	_dash_dir = _cast_direction  # which way it eases out of an enemy it lands on
+	_skill_stage = 0
+	_dash_dir = -_cast_direction  # which way it eases out of an enemy that stepped in under it
 	set_collision_mask_value(3, false)
 	_blade_trail.clear()
 	_left_trail.clear()
@@ -917,82 +921,48 @@ func _try_leap() -> bool:
 
 func _tick_leap(delta: float) -> Vector3:
 	var frame := state_time * 60.0 + 0.0001
-	var step := Vector3.ZERO
 	facing_yaw = rotate_toward(facing_yaw, yaw_of(_cast_direction), deg_to_rad(1550.0) * delta)
-	if not _released:
-		var span := LEAP_LAND_FRAME - LEAP_OFF_FRAME
-		var u := clampf((frame - LEAP_OFF_FRAME) / span, 0.0, 1.0)
-		var was := clampf((frame - delta * 60.0 - LEAP_OFF_FRAME) / span, 0.0, 1.0)
-		if u > was:
-			var advance := maxf(_leap_goal() - _travelled, 0.0) * (u - was) / (1.0 - was)
-			var wall := KinematicCollision3D.new()
-			# probed just off the floor, so the floor can't count as a wall
-			if advance > 0.0 and test_move(global_transform.translated(Vector3.UP * 0.08), _cast_direction * advance, wall):
-				advance = minf(advance, maxf(0.0, wall.get_travel().dot(_cast_direction) - 0.005))
-			_travelled += advance
-			step = _cast_direction * advance / maxf(delta, 0.00001)
-		if frame >= LEAP_LAND_FRAME:
-			global_position += step * delta  # all the way down before the blow
-			step = Vector3.ZERO
-			_released = true
-			_leap_strike()
 	if frame >= LEAP_SLASH_FRAME and frame - delta * 60.0 < LEAP_SLASH_FRAME:
 		_special.start_leap()
+		Sfx.play(&"swing")
+	if _skill_stage == 0 and frame >= LEAP_CUT_FRAME:
+		_skill_stage = 1
+		_leap_strike(false)
+	if not _released and frame >= LEAP_LAND_FRAME:
+		_released = true
+		_leap_strike(true)
 	if frame >= LEAP_SLASH_FRAME and frame <= LEAP_LAND_FRAME + 2.0:
 		_draw_twin_trails(true, true)
 	if frame >= LEAP_CHAIN_FRAME and _try_attack():
-		return step
+		return Vector3.ZERO
 	if frame >= LEAP_END_FRAME or (frame >= LEAP_MOVE_FRAME and move_input != Vector3.ZERO):
 		_enter_move()
-	return step
+	return Vector3.ZERO
 
 
-## How far (m) this leap goes: flow.leap_range, or beside whoever stands on that spot: in front of
-## them, or past them when they are too close to land in front of.
-func _leap_goal() -> float:
-	var goal := float(flow.leap_range)
-	for turn in 4:  # moving off one enemy can put it on the next
-		var clear := true
-		for e: Node in _enemies():
-			var m := e as Monster
-			if m == null or m.state == Monster.State.DEAD:
-				continue
-			var d := CombatMath.flat(m.global_position - global_position)
-			var along := d.dot(_cast_direction) + _travelled
-			var stop := RADIUS + m.hit_radius() + LUNGE_STOP_GAP
-			var side_sq := d.length_squared() - pow(along - _travelled, 2.0)
-			if side_sq >= stop * stop:
-				continue
-			var half := sqrt(stop * stop - side_sq)
-			if absf(goal - along) >= half - 0.001:
-				continue
-			goal = along - half if along - half >= maxf(_travelled, LEAP_MIN) else along + half
-			clear = false
-		if clear:
-			break
-	return goal
-
-
-const LEAP_MIN := 0.5
-
-
-func _leap_strike() -> void:
-	var radius := float(flow.leap_radius)
-	_special.land(global_position, radius, true)
-	Sfx.play(&"swing_heavy")
-	Fx.shake(0.22)
+## The slash in the air reaches as far as the blades; the landing, flow.leap_radius. Both all around.
+func _leap_strike(landing: bool) -> void:
+	_felt = false
+	_stopped = false
+	_crit_sfx = false
+	var radius := float(flow.leap_radius) if landing else LEAP_CUT_REACH
+	if landing:
+		_special.land(global_position, radius, true)
+		Sfx.play(&"swing_heavy")
+		Fx.shake(0.22)
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e):
 			continue
 		var d := CombatMath.flat(e.global_position - global_position)
 		if d.length() > radius + e.hit_radius():
 			continue
-		var hit := _skill_hit(e, float(flow.leap_damage), d.normalized() if d.length() > 0.001 else _cast_direction, 0.4)
-		hit.is_finisher = true
-		hit.knockback = 3.0
-		hit.stagger = 0.5
-		hit.hitstop = 0.07
-		hit.shake = 0.34
+		var out := d.normalized() if d.length() > 0.001 else _cast_direction
+		var hit := _skill_hit(e, float(flow.leap_damage if landing else flow.leap_slash_damage), out, 0.4 if landing else 0.8)
+		hit.is_finisher = landing
+		hit.knockback = 3.0 if landing else 0.0
+		hit.stagger = 0.5 if landing else 0.3
+		hit.hitstop = 0.07 if landing else 0.045
+		hit.shake = 0.34 if landing else 0.18
 		_strike_feel(e, hit)
 
 

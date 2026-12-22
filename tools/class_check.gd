@@ -638,26 +638,38 @@ func _leap_checks() -> void:
 	while h.is_invulnerable() and roll < 2.0:
 		roll = h.state_time
 		await _ticks(1)
-	# over the first enemy, down among the others, one hit each around the landing
-	await _place(true, false, [Vector3(0,0,-0.7), Vector3(0.9,0,-3.2), Vector3(-1.2,0,-2.6), Vector3(0,0,-6.0)])
+	# straight up and down: the slash in the air for those the blades reach, the landing for all around
+	await _place(true, false, [Vector3(0,0,-0.95), Vector3(0.9,0,0.4), Vector3(-1.6,0,0.8), Vector3(0,0,-2.4)])
 	await _press(KEY_C)
 	_assert(h.state == Hero.State.LEAP and h.visual.current_clip() == &"twin_leap" and h.leap_cd > 9.8 and h.rolls == 2, "C leaps: 10 s cooldown, no dash charge spent")
-	var at := await _hit_times(1, 1)
-	_assert(at.size() == 1 and at[0] >= 0.549 and at[0] < 0.575, "the leap hits as it lands, 0.55 s " + str(at))
-	_assert(absf(h.position.z + 2.8) < 0.03 and absf(h.position.x) < 0.05, "2.8 m, over the enemy in the way " + str(h.position))
-	_assert(samples == {1:1, 2:1}, "everyone around the landing once, nobody else %s, landed at %s, first enemy at %s" % [samples, h.position, foes[0].position])
-	_assert(is_equal_approx(foes[1].hp, 471.0), "30 damage (1 DEF) " + str(foes[1].hp))
-	_assert(_hit(foes[1]) == &"evaded", "still untouchable on the landing")
+	var at := await _hit_times(0, 1)
+	_assert(at.size() == 1 and at[0] >= 0.399 and at[0] < 0.425 and h.airborne(), "the slash hits in the air, 0.40 s " + str(at))
+	_assert(samples == {0:1, 1:1} and is_equal_approx(foes[0].hp, 489.0), "in front and behind, within the blades: 12 damage (1 DEF) %s %.2f HP" % [samples, foes[0].hp])
+	_assert(_hit(foes[0]) == &"evaded", "untouchable in the air")
+	at = await _hit_times(2, 1)
+	_assert(at.size() == 1 and at[0] >= 0.549 and at[0] < 0.575 and not h.airborne(), "the landing hits at 0.55 s " + str(at))
+	_assert(samples == {0:2, 1:2, 2:1} and is_equal_approx(foes[0].hp, 472.0) and is_equal_approx(foes[2].hp, 483.0), "18 more (1 DEF) for everyone within 1.7 m, nobody else %s %.2f %.2f HP" % [samples, foes[0].hp, foes[2].hp])
+	_assert(CombatMath.flat(h.position).length() < 0.02, "lands where it began " + str(h.position))
+	_assert(_hit(foes[0]) == &"evaded", "still untouchable on the landing")
 	await _sec(0.63 - h.state_time)
-	_assert(_hit(foes[1]) == &"evaded" and h.state_time > roll + 0.2, "i-frames outlast the roll's %.2f s" % roll)
+	_assert(_hit(foes[0]) == &"evaded" and h.state_time > roll + 0.2, "i-frames outlast the roll's %.2f s" % roll)
 	await _sec(0.665 - h.state_time)
-	_assert(h.state == Hero.State.LEAP and not h.is_invulnerable() and _hit(foes[1]) != &"evaded", "the end of the landing can be hit")
+	_assert(h.state == Hero.State.LEAP and not h.is_invulnerable() and _hit(foes[0]) != &"evaded", "the end of the landing can be hit")
 	await _sec(0.4)
-	_assert(samples == {1:1, 2:1} and h.state == Hero.State.MOVE, "over by 0.9 s, no second hit " + str(samples))
+	_assert(samples == {0:2, 1:2, 2:1} and h.state == Hero.State.MOVE, "over by 0.9 s, no more hits " + str(samples))
 	await _tap("class_skill")
 	_assert(h.state == Hero.State.MOVE, "refused on cooldown")
+	# holding a direction doesn't carry it off
+	await _place(true, false, [])
+	h.leap_cd = 0.0
+	await _tap("class_skill")
+	Input.action_press("move_up")
+	await _sec(0.5)
+	var drift := CombatMath.flat(h.position).length()
+	Input.action_release("move_up")
+	_assert(drift < 0.02, "a held direction doesn't move the leap (%.2f m)" % drift)
 	# the air can't be cut short; Space then comes out of the landing, after the hit
-	await _place(true, false, [Vector3(0,0,-3.6)])
+	await _place(true, false, [Vector3(0,0,-1.5)])
 	await _tap("class_skill")
 	await _sec(0.2)
 	await _tap("dash")
@@ -666,7 +678,7 @@ func _leap_checks() -> void:
 	at = await _hit_times(0, 1, 40)
 	await _ticks(4)
 	_assert(at.size() == 1 and h.state == Hero.State.DASH, "the buffered dash comes out after the landing hit")
-	await _place(true, false, [Vector3(0,0,-3.6)])
+	await _place(true, false, [Vector3(0,0,-1.5)])
 	await _tap("class_skill")
 	await _sec(0.3)
 	await _tap("attack")
@@ -678,23 +690,13 @@ func _leap_checks() -> void:
 	await _ticks(4)
 	await _tap("class_skill")
 	_assert(h.state == Hero.State.LEAP, "the leap cancels a cut's wind-up")
-	# never comes down inside an enemy: in front of it, or past one that is too close
-	for z: float in [-2.8, -2.4, -3.2, -0.6]:
-		await _place(true, false, [Vector3(0,0,z)])
-		h.flow.leap_range = 2.8 if z < -1.0 else 0.8
-		await _tap("class_skill")
-		await _sec(0.6)
-		TimeManager.clear_all()
-		var gap := CombatMath.flat(h.global_position - foes[0].global_position).length() - Hero.RADIUS - foes[0].hit_radius()
-		_assert(gap > -0.01 and samples == {0:1}, "lands beside an enemy at %.1f m, and hits it (gap %.2f)" % [-z, gap])
-	h.flow.leap_range = Hero.FLOW_DEFAULTS.leap_range
-	# walls stop it, and cover whoever is behind them
-	await _place(true, false, [Vector3(0,0,-2.3)])
-	var wall := _wall(Vector3(0,0.6,-1.6), Vector3(6,1.2,0.2))
+	# a wall covers whoever is behind it
+	await _place(true, false, [Vector3(0,0,-1.3)])
+	var wall := _wall(Vector3(0,0.6,-0.7), Vector3(6,1.2,0.2))
 	await _ticks(3)
 	await _tap("class_skill")
 	await _sec(0.7)
-	_assert(h.position.z > -1.21 and h.position.z < -0.9 and samples.is_empty(), "a wall stops the leap and its hit " + str(h.position) + str(samples))
+	_assert(samples.is_empty(), "a wall stops both hits " + str(samples))
 	wall.queue_free()
 	await _ticks(3)
 	for role in 2:

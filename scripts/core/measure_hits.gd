@@ -319,10 +319,15 @@ func _class_attack_measure(hero: Hero) -> void:
 				var tip := -vis.blade_world()[1].z
 				if f > 12.0 and tip > float(best.pike[0]) + 0.002: best.pike = [tip, f]
 		if clip == "twin_leap":
+			for f: float in [20.0, 22.0, 24.0, 26.0]:
+				ap.seek(f / 60.0, true)
+				var a := vis.blade_world()[1]
+				var b := vis.left_blade()[1]
+				print("[measure] Duelist twin_leap F%.0f%s: tips %.2f / %.2f m high, %.2f / %.2f m out" % [f, " (the slash hits)" if f == Hero.LEAP_CUT_FRAME else "", a.y, b.y, Vector2(a.x, a.z).length(), Vector2(b.x, b.z).length()])
 			ap.seek(Hero.LEAP_LAND_FRAME / 60.0, true)
 			var r := vis.blade_world()[1]
 			var l := vis.left_blade()[1]
-			print("[measure] Duelist twin_leap: feet off the floor F%.1f, back on it F%.1f, %.2f m up at most; the hit is on F%.0f, tips then %.2f / %.2f m high, %.2f / %.2f m ahead" % [off, down, apex, Hero.LEAP_LAND_FRAME, r.y, l.y, -r.z, -l.z])
+			print("[measure] Duelist twin_leap: feet off the floor F%.1f, back on it F%.1f, %.2f m up at most; the landing hits on F%.0f, tips then %.2f / %.2f m high, %.2f / %.2f m ahead" % [off, down, apex, Hero.LEAP_LAND_FRAME, r.y, l.y, -r.z, -l.z])
 		else:
 			ap.seek(Hero.BASH_SHIELD_FRAME / 60.0, true)
 			var at_hit := -(vis.shield_disc()[0] as Vector3).z

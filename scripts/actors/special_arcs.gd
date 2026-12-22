@@ -870,6 +870,8 @@ func _physics_process(delta: float) -> void:
 	if mode in [&"leap", &"bash", &"ready"] or (mode == &"land" and twin):
 		_since += delta
 		if age > 0.0 and _since < 1.0 / 60.0 - 0.001:
+			if mode == &"leap":  # the blades' path keeps every tick, so the sheet stays smooth
+				_wakes.append([-_since, h.visual.blade_world(), h.visual.left_blade()])
 			age += delta
 			return
 		since = _since
