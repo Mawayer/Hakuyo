@@ -1113,3 +1113,6 @@ Lior asked: PR 70 (pack 35, D132) and PR 71 (TERA camera, renumbered D133) revie
 
 ### [CLOSED] status | 2026-12-22 10:27 | claude/pack36-integration | task pack36-integration | id 20261222-102732-claude-pack36-integration
 Started pack36-integration: Duelist basic combo (config/hero_moves/duelist.cfg, moves.res). Lior asked.
+
+### [CLOSED] status | 2026-12-22 10:35 | claude/pack36-integration | task pack36-integration | id 20261222-103502-claude-pack36-integration
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/72 (claude/pack36-integration, Astra 36 Duelist basic combo, D134). Autotest PASS; one random Shiori Roar-damage failure on the first run (20.00 vs 15.80, 4/4 reruns pass). Lior merges.
