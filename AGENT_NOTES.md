@@ -1095,3 +1095,6 @@ PR https://github.com/Mawayer/Hakuyo/pull/69 open (claude/docs-sync): docs sync 
 
 ### [CLOSED] status | 2026-12-21 23:32 | claude/docs-sync | task docs-sync | id 20261221-233222-claude-docs-sync
 PR 69 squash-merged at Lior's request as 6767b2d on main, after the four review fixes (Lior: D116 is proposed, the opening premise is still open). ChibiValley master fast-forwarded to 6767b2d; the untracked Deliverables/docs-sync/ was moved to Hakuyo-wt/_moved-aside-pr69 and matches git apart from line endings. Other local Deliverables untouched. Godot is free.
+
+### [CLOSED] status | 2026-12-22 08:43 | claude/pack35-integration | task pack35-integration | id 20261222-084335-claude-pack35-integration
+Started pack35-integration (Lior: put Astra pack 35 in): config/hero_moves/{duelist,guardian}.cfg, moves.res, hero.gd dash, pose_baker.gd, class_check.gd.
