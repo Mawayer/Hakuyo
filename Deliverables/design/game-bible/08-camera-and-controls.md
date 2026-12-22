@@ -51,14 +51,15 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Esc | Pause | Built |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
-| **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Merging (D154) |
-| Shift | Quickening: faster attacks (Guardian, Duelist) | Merging (D155) |
-| M | Island map | Decided, not built |
-| F | Interact, pick up | Decided, not built |
+| **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |
+| Shift | Quickening: faster attacks (Guardian, Duelist) | Built (D155) |
+| M | Island map; click a lit lantern to travel | Decided, not built |
+| F | Talk, use, gather, pick up | Decided, not built |
 | G | Drink a potion | Decided, not built |
-| I | Equipment | Decided, not built |
+| I | Inventory, gear and cosmetics | Decided, not built |
+| J | Quest log and Leaf archive | Decided, not built |
 
-`G` is used by the arena's spawner, but only while that panel is open.
+`G` is used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.
 
 Full remapping in a settings menu is Decided, not built.
 

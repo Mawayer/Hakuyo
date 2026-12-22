@@ -36,7 +36,7 @@ Every feature carries one of these labels.
 | Label | Meaning |
 | --- | --- |
 | **Built** | In the game on `main`. You can play it, unless the text says only tests reach it |
-| **Merging** | Decided and coded, on a branch that isn't merged yet. Today that means D153: the new HUD |
+| **Merging** | Decided and coded, on a branch that isn't merged yet. Nothing carries it today |
 | **Decided** | Settled, not built. D14 to D80 are Claude's recommendations, which Lior may overrule |
 | **Proposal** | Suggested by an agent. Not approved |
 | **Open** | Needs a decision |
@@ -74,7 +74,7 @@ Every feature carries one of these labels.
 | Blank Years | The erased era the Leaves restore |
 | The Unwritten | Internal name for the thing that eats names and memory. Never spoken in Chapter 1 |
 | Shrine | Checkpoint, respawn point and mending altar. No enemies |
-| Kintsugi | Mending gear with gold for bonuses. The only crafting |
+| Kintsugi | Mending gear with gold for bonuses. Separate from the light crafting (D161) |
 | Tier A, B, C | Monster strength in areas 1, 2 and 3 |
 | Tier 1, 2, 3 | Gear strength: Driftwood, Cedar, Shrine-Iron |
 | Violet / red | Violet attacks are the cult's magic. Red is older, heavier corruption |
@@ -107,7 +107,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 22, 2026. `main` at `718d64d` (PR 82, decision D140), plus D141 to D144 on branch `claude/skill-bar-prompts`.
+**Snapshot:** Dec 22, 2026. `main` at `651d1e8` (PR 87, decision D155), plus the armor decisions (D146 to D152) and the world systems (D156 to D168), which aren't built.
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 

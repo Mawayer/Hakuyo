@@ -12,6 +12,8 @@ Everything here is **Built** in the arena unless marked.
 | Crit damage | 1.25× | 1.25× |
 | Defence | 1, or 5 with a shield | 1 |
 
+When armor arrives, the shield's share drops from 4 to 3 and the Guardian's Tier 1 Armor adds 1, so the geared total stays 5 (D147, Decided, not built).
+
 Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits.
 
 ## Guard meter

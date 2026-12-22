@@ -40,8 +40,8 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 | Speed outside combat | 3.4 m/s (Decided, not built) |
 | Speed in combat | 2.1 m/s (Built) |
 | Jumping | None. Climbing only at marked places |
-| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing |
-| Map | Corner compass, plus a painted map on `M` |
+| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one or click it on the map. Out of combat only, and a hit cancels it (D165) |
+| Map | North-up minimap at the top right, plus a painted map on `M` (D164) |
 | Walkable water edge | The inner cove's south half. The north-east curve is blocked |
 | Sealed for later | North-east headland (Area 2), the village's east pier, the west cliff arch |
 
@@ -64,12 +64,24 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 | Wake up / go to sleep | 36 m / 44 m from the hero |
 | Most active enemies | 10 on the island |
 
+### Gathering spots
+
+**Decided, not built** (D160). Press `F` for 1.2 s at a glinting spot, out of combat. No tools and no EXP. Moving, dodging or being hit cancels it.
+
+| Material | Spots | Where | Comes back after |
+| --- | --- | --- | --- |
+| Dusk Sage | 6 | Meadow, forest | 90 s |
+| Pine Wood, sometimes Sea-Salt Resin | 5 | Beaches, forest | 120 s |
+| Basalt Ore | 3 | Standing Stones, terraces | 180 s |
+
+Each gives 1 or 2. What they make is in [chapter 5](05-progression.md).
+
 ## Shrines
 
 Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern is a free warp point, not an eighth shrine.
 
 - No enemies inside the safe radius: 12 m at the hub, 10 m in areas, 8 m in dungeons.
-- Save point, respawn point, and where the game resumes.
+- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165).
 - Kintsugi mending and Checkpoint Scrolls (15 coins, returns you to a shrine).
 - Restoring one is free.
 
@@ -83,7 +95,7 @@ Times are design estimates. Old Haru gives the first four; Shiori gives the fift
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Haru's Fine** | Clear 1A and 1B bare-fisted, bring back 3 ferry tags | 345 | 30 | Shop, hub shrine, 2 small potions | 11 |
 | 2 | **The Ruined Shrine** | Clear 1D, then a courtyard wave of 3 to 4 cultists. Meet the fallen warriors, try both classes, choose one for good. Relight the shrine, then clear 2C | 355 | 30 | Class weapon and full kit, Quickening, boots | 14 |
-| 3 | **Lantern Circuits** | Clear 3A, 3B and 3D, relight 3 trail lanterns. First elite | 365 | 30 | Ring, 2 small potions | 11 |
+| 3 | **Lantern Circuits** | Clear 3A, 3B and 3D, relight 3 trail lanterns. First elite | 365 | 30 | Gloves, 2 small potions | 11 |
 | 4 | **The Sea-Gate Watch** | Clear 4A, 4B and 4C, meet Issei and Shiori | 375 | 30 | Sea-Gate warp, Tide Cave Easy, 1 scroll | 11 |
 | 5 | **Tide Cave** | Clear the dungeon with Shiori | 385 + 975 | 32 + 120 | Awakened weapon, first Leaf, Amber-or-better item, large potion, Hard mode, Area 2 | 18 to 21 |
 
@@ -100,9 +112,22 @@ Times are design estimates. Old Haru gives the first four; Shiori gives the fift
 | S7 | Cinder Circle | Issei | Stop the summoner at 4B | 170 | 21 | 2 small potions |
 | S8 | Headland Warden | Issei | Beat the elite at 4D. The one at 3D doesn't count | 175 | 21 | Pine Cape (fashion), Checkpoint Scroll |
 
+**Quest items (D157, Decided, not built).** They have their own tab, take no bag slots, can't be sold, and drop every time while the quest is active.
+
+| Quest | Item | From |
+| --- | --- | --- |
+| 1 | 3 Ferry Tags | Pack 1B |
+| 5 | First readable Leaf | Behind the torii after the Bell Warden |
+| S1 | 3 Cargo Crates | Beaches |
+| S2 | Indigo Wave Cloth | Pack 1C |
+| S3 | 3 Offering Bells | Packs 2A and 2B |
+| S4 | Torn Ledger Page | The pines north of 2B |
+| S7 | Spent Censer Shard | The summoner at 4B |
+| S8 | Braided Warden Cord | The elite at 4D only |
+
 **Area 1 totals:** about 4,535 EXP, about 710 coins, 142 to 150 minutes. That lands just inside level 5.
 
-Only two armour pieces are free in Area 1, the boots and the ring, so the shop matters.
+Only two armour pieces are free in Area 1, the boots and the gloves, so the shop matters. The gloves were a ring until D146.
 
 ## Areas 2 and 3
 

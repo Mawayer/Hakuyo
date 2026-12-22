@@ -6,7 +6,7 @@
 
 Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points and no rested EXP. Growth is automatic.
 
-Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Merging (D154). A later layer of small glyph-style tweaks per skill is Decided, not built; see [chapter 3](03-classes-and-skills.md).
+Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). A later layer of small glyph-style tweaks per skill is Decided, not built; see [chapter 3](03-classes-and-skills.md).
 
 | Level | EXP to next | HP | MP | Weapon hit |
 | --- | --- | --- | --- | --- |
@@ -81,12 +81,22 @@ The odds and the guarantee are shown each time. Kill EXP is paid as usual.
 
 The Bell Warden's chest can hold **Frostleaf** (Duelist) or the **Tidecrest Pike** (Guardian): Amber, two bonuses, weapon hit +3 to +4.
 
+It can also hold a rare Armor piece, rolled separately from the weapon (D148, D158): the **Sea-Gate Bulwark** (Guardian) or the **Tidewalker Haori** (Duelist).
+
+| Rare armor | Easy | Hard |
+| --- | --- | --- |
+| Chance | 10% | 25% |
+| Each miss adds | 5% | 12.5% |
+| Certain by | Clear 8 | Clear 4 |
+
+A duplicate pays 40 coins, and Haru can reforge it to Tier 3 with its look kept. The first Hard clear pays 100 coins extra.
+
 | | Easy | Hard |
 | --- | --- | --- |
 | Chance | 8%, +4% per miss | 20%, +10% per miss |
 | Certain by | 10th clear | 5th clear |
 
-A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look can be kept as a skin. Which rare weapons bosses 2 and 3 hold is **Open**.
+A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look can be kept as a skin. Bosses 2 and 3 start at 10%, add 5% a miss and are certain by clear 8. Boss 2's rare armor is a helmet and Boss 3's is gloves; what the items are is **Open**.
 
 ### Elements, later
 
@@ -101,9 +111,20 @@ A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look
 
 ## Gear
 
-Ten slots exist; six are used in Chapter 1: weapon, offhand, helmet, chest, boots and one ring. The Guardian's offhand is the Kite Shield. The Duelist buys a **charm** instead (D130).
+**Decided, not built** (D146). Chapter 1 has six slots:
 
-| Offhand | Tier 1 | Tier 2 | Tier 3 |
+| Slot | What it is |
+| --- | --- |
+| Weapon | Pike or twin blades |
+| Secondary | The Guardian's Kite Shield, or a **charm** the Duelist buys (D130). It used to be called the offhand |
+| Helmet | Can be hidden with a toggle |
+| Armor | One full outfit, no separate top and bottom |
+| Gloves | Take the place of the ring |
+| Boots | |
+
+Helmet, Armor, Gloves and Boots show on the hero. Heavy armor for the Guardian, light for the Duelist, and the exact stats of each piece are a **Proposal** in Neon's plan (`Deliverables/design/armor-gear/plan.md`); only the Guardian's defence is settled, see [chapter 4](04-combat-systems.md).
+
+| Secondary | Tier 1 | Tier 2 | Tier 3 |
 | --- | --- | --- | --- |
 | Kite Shield | Quest 2, free | Awakens with the pike | 400 coins |
 | Guard meter | 1.0× max HP | 1.10× | 1.20× |
@@ -120,6 +141,8 @@ The design doc also prices Tier 1 and 2 weapons (60 and 200) and shields. The st
 
 ### Rarity
 
+Each rarity gets the Hakuyō leaf effects (D152, Decided). What they look like is **Open**.
+
 | Rarity | Colour | Bonuses |
 | --- | --- | --- |
 | Blank | `#F2F2F2` white | 0 |
@@ -132,18 +155,22 @@ Bonuses: +2 max HP, +1 to the weapon's high hit, +3% crit chance, +2 HP per poti
 
 ### Drops
 
+**Decided, not built** (D158). Gear drops only for your class. Bound Shades drop nothing, and crabs drop no gear.
+
 | Drop | Chance |
 | --- | --- |
+| Coins | 60%: 2, 4 or 7 by area. An elite always drops 4 |
 | Gear | 3 / 4 / 5% by area (70% Blank, 25% Verdant, 5% Amber) |
-| Junk to sell | 15% |
+| Junk to sell, or a crafting material | 15%, or 20% from summoners |
+| Elite | 15% gear, 25% medium potion, 35% Tide-Etched Shard (8 coins) |
 | Small potion | 8% |
 | Medium potion | 4%, tier B and C |
-| Ordinary dungeon chest | Always one item (50% Blank, 35% Verdant, 15% Amber), and a 50% chance of a large potion |
-| Boss, first clear | One Amber-or-better item and a large potion, in the chest |
+| Ordinary dungeon chest | Always one item (50% Blank, 35% Verdant, 15% Amber), a 50% chance of a large potion, and 12 coins |
+| Boss, first clear | One Amber-or-better item and a large potion, in the chest. Two potions from the Many-Masked |
 
 ## Kintsugi mending
 
-The only crafting. At a shrine, pay coins to mend worn gear with gold.
+**Decided, not built.** At a shrine, pay coins to mend worn gear with gold.
 
 | Mend | Cost, share of the item's price | Needs |
 | --- | --- | --- |
@@ -153,6 +180,21 @@ The only crafting. At a shrine, pay coins to mend worn gear with gold.
 
 Each mend adds one random bonus, and mended gear becomes Gilded. **Mends carry forward** when the weapon awakens or is reforged (D130). Mending one weapon all the way costs 15 + 100 + 600 = 715 coins if you do it as you go, against 1,050 on a new Tier 3 weapon. A third mend also gives a small passive, which is **Open**.
 
+## Light crafting
+
+**Decided, not built** (D161). Six recipes at any lit shrine or Old Haru's camp pot. No profession levels, no failure, no coin cost and no EXP.
+
+| Makes | Needs | From |
+| --- | --- | --- |
+| 2 small potions | 2 Dusk Sage, 1 Pine Wood | Quest 1 |
+| Medium potion | 3 Dusk Sage, 1 Sea-Salt Resin | Quest 2 |
+| Large potion | 4 Dusk Sage, 2 Pale Ash, 1 Basalt Ore | Level 4 or Boss 1 |
+| Seafoam Draught | 2 Dusk Sage, 1 Crab Carapace | Quest 1 |
+| 2 Salted Pine Skewers | 1 Crab Carapace, 1 Dusk Sage, 1 Pine Wood | Quest 1 |
+| Shrine-Iron Ingot | 4 Basalt Ore, 2 Pine Wood | Level 4 or Boss 1 |
+
+The ingot sells for 18 coins, or takes 50 off a Tier 3 reforge, two per item at most. Sage, wood and ore are gathered ([chapter 2](02-world-and-map.md)); ash and carapace come from monsters, and resin from trees or cultists.
+
 ## Money
 
 About 4,600 coins are earned in the chapter; the story gives the first two weapon tiers, so all the gear and bags cost about 2,895 for the Guardian and 3,065 for the Duelist. Three weapon mends take another 715, which leaves roughly 990 or 820 for potions, scrolls and other mends.
@@ -160,14 +202,33 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 | Item | Price |
 | --- | --- |
 | Potion: small / medium / large (heals 10 / 25 / 50) | 4 / 10 / 20 |
-| Checkpoint Scroll | 15 |
+| Seafoam Draught: removes Burn, +12 HP | 12 |
+| Salted Pine Skewer: +5 max HP for 10 minutes, eaten out of combat | Not sold |
+| Checkpoint Scroll: 2 s to use, not in a boss fight | 15 |
 | Bags: Ferry Satchel / Cedar Pack / Keeper's Trunk (+3 slots each) | 75 / 150 / 300 |
-| Selling back | 25% of the price |
+| Selling back | 25% of the price; junk and ingots at full value |
 
-- Potions share a 10 s cooldown, stack to 100 and are drunk with `G`. No MP potions.
-- The bag holds 20 slots, 29 with all three bags.
+- Potions share a 10 s cooldown, stack to 100 and are drunk with `G`. It uses the potion you pinned, or the smallest one that covers what you lost (D159). No MP potions.
+- The bag holds 20 slots, 29 with all three bags. Materials share it; quest items and cosmetics take no slots (D166).
+- **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). Tabs: Supplies, Bags, Gear, Reforge, and Keepsakes after Boss 1.
 - Coins are picked up by walking over them, items with `F`.
 
 ## Fashion
 
-A separate layer with no stats. Chapter 1 has four pieces, never random drops: Pine Cape (S8), Ferry Hat (S16), Dusk Outfit (Dungeon 2) and Seam Weapon Skin (Dungeon 3). The Frostleaf and Tidecrest looks would be an exception; see [chapter 13](13-open-questions.md).
+**Decided, not built** (D149). Cosmetics are separate from gear and have no stats.
+
+- **Where they come from:** bosses, Old Haru's coin shop and quests. Monsters never drop them.
+- **How they show:** always over your gear. Take one off and it returns to the inventory, and the gear shows again.
+- **Helmet toggle:** hides only the gear helmet. A cosmetic hat stays.
+
+| Piece | From |
+| --- | --- |
+| Pine Cape | S8 |
+| Ferry Hat | S16 |
+| Dusk Outfit | Dungeon 2 |
+| Seam Weapon Skin | Dungeon 3 |
+| Woven Rain Kasa | Haru, 180 coins, after Boss 1 |
+| Dockworker Mantle | Haru, 220 coins, after Boss 1 |
+| Shrine-Keeper's Coat | Haru, 300 coins, after Boss 1 |
+
+**Proposal:** the looks of rare boss drops as cosmetics, and cosmetics earned by achievements.

@@ -16,8 +16,10 @@ The first group blocks work that is coming soon.
 | Where exactly do the combo prompts sit on screen? To be judged by eye | Prompt plan, point 3 |
 | Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
 | Does the Guardian start with the Kite Shield model, or change to it at the awakening? | Progression plan, point 4 |
-| Which rare weapons do the chests of bosses 2 and 3 hold, and at what odds? | Boss chest |
-| What exactly makes the first-clear chest bigger? This bible assumes the Amber-or-better item and large potion | Boss chest |
+| What are the rare weapons and armor of bosses 2 and 3? Their odds are set (D158) | World systems plan |
+| What does each rarity's leaf effect look like? | D152 |
+| What are the exact stats of each armor piece? Neon's plan has a full table | Armor plan, section 4 |
+| Do achievements give cosmetics? | Armor plan, section 6 |
 | Is 170 coins for the Duelist's first two charms fair, when the Guardian's shield is free? | Progression plan, point 5 |
 | What does Shiori give at her shrine, now that the shield comes at Quest 2? | C2 |
 | Does Shiori appear at later shrines? | OD-6 |
@@ -70,7 +72,7 @@ The last column is what this bible uses.
 | --- | --- | --- |
 | Area 1 EXP | The quest plan trims story 5 to 385 and sides to 1,275. The design doc's totals (6,300 / 4,620 / 17,765) weren't updated | Both: quest values in chapter 2, chapter totals in chapter 5 |
 | Pine Cape | The world map gives it to S6, the quest plan to S8 | S8 |
-| Packs 1B and 3D | The world map predates the crab and elite of D124 | Quest plan |
+| Packs 1B and 3D | Astra's `anchors.csv` and the world map predate the crab and elite of D124 | Quest plan |
 | Death at level 4 | The world map says 65 EXP | 66 (D125) |
 | Elite size | `tide_cave.cfg` enlarges a cultist by 1.2; Astra's model is already 1.38 m | 1.38 m. Don't scale it twice |
 
@@ -82,10 +84,15 @@ The last column is what this bible uses.
 | Weapon and shield prices | The table still sells tiers 1 and 2, which the story now gives | Noted in chapter 5 |
 | Tier 3 reforge | 600 to 1,000 coins (D130); 600 in the approved plan | 600 |
 | Repeat clears | D123 pays only kill EXP and boss coins; Lior's Dec 22 chest rule adds the rare weapon roll. The quest plan also repeats the full boss drops on Hard | The chest rule |
-| Offhand prices and guard growth | Only in the approved plan, not in the design doc | The plan |
+| Gathering | Older documents, and this bible until now, keep it out of Chapter 1 | In, small and without tools (D160) |
+| Crafting | Older text calls Kintsugi the only crafting | Six light recipes as well (D161) |
+| Armor stats | An example row in the world systems plan gives Guardian gloves +1 defence; the armor plan gives them none | Neither. Armor stats are still a Proposal |
+| Gear slots | D5 has a ring and no gloves; D146 swaps them and renames the offhand | D146 |
+| Shield defence | D90 and the game give +4; D147 makes it +3, with +1 on the Tier 1 Armor | +4 today, D147 once armor is built |
+| Secondary prices and guard growth | Only in the approved plan, not in the design doc | The plan |
 | Dungeon chests | D66 has ordinary chests with their own drops; the boss chest rule doesn't mention them | Both kinds exist |
 | Skill runes | D57 says none in Chapter 1; a glyph-style layer is now planned for later | See question 2 |
-| Frostleaf as a skin | D7 and D59 allow four fashion pieces, none from random drops; the approved plan lets a rare drop's look be kept | The plan, as an exception. Lior should confirm |
+| Cosmetic sources | D7 and D59 allow four pieces, from quests and bosses only; D149 adds Haru's shop | D149. Keeping Frostleaf's look as a cosmetic fits it, since bosses are a source |
 | Full gear cost | The design doc says about 3,375 for everything | 2,895 or 3,065, because the story gives two weapon tiers |
 | Frostleaf | D111 made it the starting look | A later drop (D140) |
 

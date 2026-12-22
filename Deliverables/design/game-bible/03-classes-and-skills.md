@@ -101,7 +101,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 
 ## Quickening
 
-**Merging** (D122, D155). Both classes, on Shift, from Quest 2: +30% attack speed for 30 s. The 60 s cooldown starts when you press it, so it runs half the time at most. Entering a dungeon or respawning at a shrine resets it. So do dying and changing class.
+**Built** (D122, D155). Both classes, on Shift, from Quest 2: +30% attack speed for 30 s. The 60 s cooldown starts when you press it, so it runs half the time at most. Entering a dungeon or respawning at a shrine resets it. So do dying and changing class.
 
 | Faster (1.3×, so 23% shorter) | Unchanged |
 | --- | --- |
@@ -126,7 +126,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 
 ## Learning skills: the skill window
 
-**Merging** (D154). `K` opens a window with every skill of your class: its key, cooldown, cost and one plain sentence. Skills you haven't earned are greyed out under a padlock, say what unlocks them (a level or a quest), and can't be cast. It is a list, not a tree. The arena has everything unlocked (D81), except Quickening on bare fists. Its look is in [chapter 9](09-art-and-design-system.md).
+**Built** (D154). `K` opens a window with every skill of your class: its key, cooldown, cost and one plain sentence. Skills you haven't earned are greyed out under a padlock, say what unlocks them (a level or a quest), and can't be cast. It is a list, not a tree. The arena has everything unlocked (D81), except Quickening on bare fists. Its look is in [chapter 9](09-art-and-design-system.md).
 
 **Later:** a light glyph-style layer of small tweaks per skill, such as a shorter cooldown or an extra hit.
 
