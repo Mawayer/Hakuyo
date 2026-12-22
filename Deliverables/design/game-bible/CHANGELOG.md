@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 22, 2026
 
+- Chapter 12: added the re-bake, stale cache and bible update rules (also in `CLAUDE.md`).
 - Skill bar with pack 37 icons and combo prompts, labelled Merging (D141, D144). Progression plan and boss chest given their decision numbers (D142, D143).
 - The bible moved into the repo (D145); every PR updates the chapter it touches.
 - Approved by Lior and marked Decided: combo prompts (with Shield Bash → Q and the R tile, without Leaping Slash → E), the weapon progression plan with its drop rates and guarantee, the boss reward chest with visible odds, and Astra's skill icons (pack 37).

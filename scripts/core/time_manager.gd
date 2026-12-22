@@ -8,7 +8,7 @@ const PRIO_SLOWMO := 10
 const PRIO_HITSTOP := 20
 const PRIO_DEATH := 30
 
-var _requests := {}  # StringName -> {scale: float, priority: int, until_us: int}
+var _requests := {}  # StringName -> {scale: float, priority: int, until_us: int, duration: float}
 
 
 func _ready() -> void:
@@ -21,7 +21,7 @@ func request(id: StringName, scale: float, duration_real: float, priority: int) 
 	var until_us := -1
 	if duration_real > 0.0:
 		until_us = Time.get_ticks_usec() + int(duration_real * 1_000_000.0)
-	_requests[id] = {"scale": maxf(scale, 0.0), "priority": priority, "until_us": until_us}
+	_requests[id] = {"scale": maxf(scale, 0.0), "priority": priority, "until_us": until_us, "duration": duration_real}
 	_apply()
 
 

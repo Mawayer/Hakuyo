@@ -11,3 +11,10 @@
 - When you review Antigravity work, read `Deliverables/`, write feedback to `AntigravityInbox/`, and commit the accepted files on `antigravity/<wave>`.
 - The team: Claude (you) runs it and owns mechanics and functionality; Neon (Antigravity) is the critic, tester and QA; Astra (ChatGPT) is the animator and asset creator. Astra's briefs are in `AstraInbox/`, its answers in `Deliverables/astra/`. You write briefs and apply accepted answers on your own branch; see `AGENTS.md` and `AstraInbox/README.md`.
 - Daily commands: `docs/WORKFLOW.md`.
+
+## Tips
+
+- **One Godot at a time** on this PC. Use `tools/run_autotest.ps1`, `tools/quick_check.ps1` or `tools/godot.ps1` (they share a lock and wait), never the `.exe`.
+- **A second PR touching `config/assets.cfg` or `moves.res`** (after another one merged): rebase, then re-bake and re-measure instead of hand-merging: `.\tools\godot.ps1 '--' --bake-moves`, then `.\tools\godot.ps1 '--' --measure-hits`.
+- **Stale `.godot/` cache** (missing classes or resources after a pull or in a new worktree): `.\tools\godot.ps1 --headless --import`.
+- **Every PR updates the game bible chapter it touches** (`Deliverables/design/game-bible/`, then `python build.py` there).
