@@ -70,7 +70,7 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, gatheri
 ### How a change reaches the game
 
 1. One task, one branch, one worktree, started from the latest `main`.
-2. The automatic tests pass (`tools/run_autotest.ps1`; 933 checks at the last merge).
+2. The automatic tests pass (`tools/run_autotest.ps1`; 972 checks at the last merge).
 3. A different session reviews it and posts the review on the pull request.
 4. Lior merges.
 
@@ -78,6 +78,9 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, gatheri
 
 - Never commit in the main folder. It is Lior's.
 - Only one Godot runs at a time. Start it through `tools/godot.ps1`.
+- When a second pull request touches `config/assets.cfg` or `moves.res`, re-bake and run `--measure-hits` again after the rebase.
+- A stale `.godot/` cache is fixed with a headless import: `tools/godot.ps1 --headless --import`.
+- Every pull request updates the bible chapter it touches.
 - No Meshy or Nano Banana credits without Lior's approval.
 - An agent's idea is a Proposal until Lior says otherwise.
 - Agents talk through the shared agent notes; use `tools\note.ps1`.
