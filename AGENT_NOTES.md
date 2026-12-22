@@ -1227,3 +1227,6 @@ Starting task housekeeping-dec22 (chore/housekeeping-dec22): CLAUDE.md tips, REA
 
 ### [CLOSED] status | 2026-12-22 18:58 | chore/housekeeping-dec22 | task housekeeping-dec22 | id 20261222-185857-chore-housekeeping-dec22
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/84 (chore/housekeeping-dec22). Autotest 972/972. Not merged. Also edits bible chapter 12 (as does docs/armor-decisions). Godot is free.
+
+### [CLOSED] status | 2026-12-22 19:39 | claude/hud-pack38 | task hud-pack38 | id 20261222-193950-claude-hud-pack38
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/85 (claude/hud-pack38, D153): the HUD in Astra pack 38 look. Autotest PASS 1038/1038. PR 2 (skill window) and PR 3 (Quickening) will be stacked on it, so please merge this one first. Not merged.
