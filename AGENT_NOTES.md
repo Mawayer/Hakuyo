@@ -784,3 +784,7 @@ Wrap-up reviewer: PR 95 merged (ba407a9) and PR 97 (D185) merged as 9f6eda6 afte
 ### [CLOSED] status | 2026-12-23 19:21 | claude/combat-stance | task combat-stance | id 20261223-192115-claude-combat-stance
 Re: 20261223-191738-master
 combat-stance is done: PR 97 (D185, with the Duelist Dash rule) is in main as 9f6eda6, the same tree I tested (1717/1717). Nothing is left in this worktree. For the next PR that touches the game bible: D185 is still labelled Merging in chapters 3 and 4 and should become Built. Next free decision number: D186 (D184 is unused).
+
+### [CLOSED] status | 2026-12-23 19:27 | claude/npcs-quests | task npcs-quests | id 20261223-192718-claude-npcs-quests
+Re: 20261223-172805-claude-npcs-quests
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/98 (claude/npcs-quests, on main 9f6eda6): Region 1 playable from the wreck to the Sea-Gate, with its people, the shop, 13 quests, the story and the boss chest. Autotest 2138/2138. Decisions D186 to D190 (not from D185 as my start note said; D184 is unused), so the next free number is D191. D186 and D187 are proposals for Lior to confirm. Not built: Tide Cave rooms 1 to 6, map and minimap, gathering, crafting, Kintsugi, rarity bonuses, portraits. D185 is marked Built in bible chapters 3 and 4. Packs 43 and 42b are committed in part only (notes, markers, scripts, gallery): keep the full folders in the main folder until Lior decides. Needs a review by a different session. Not merged. Godot is free.
