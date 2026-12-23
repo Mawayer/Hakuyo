@@ -128,6 +128,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 | | The 0.8 s chain windows and Shield Bash's 3 s |
 
 - Hits and damage per hit stay the same.
+- While it runs, the weapon glows blue, and nothing else on the hero does: **Merging** (D183, chapter 9).
 - Pressing it interrupts nothing. The swing under way keeps its speed; the next one is faster. When it runs out, the same.
 
 | Move, start to end | Normal | Quickened |

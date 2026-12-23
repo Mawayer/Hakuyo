@@ -952,7 +952,10 @@ func _quickening_checks() -> void:
 	_assert(hud._quick_pill.visible and hud._quick_pill.line == "30s" and tile.active > 0.95 and tile.cd_left > 59.0 and tile.note == "", "the pill counts it down, its tile the cooldown")
 	_assert(hud._shiori_frame.position.y > hud._quick_pill.get_global_rect().end.y, "Shiori's strap moves under it")
 	for i in 30: await get_tree().process_frame
-	_assert(_least_glow() > 0.5, "the Guardian glows, pike and shield too (%.2f)" % _least_glow())
+	_assert(_least_glow() > 0.5 and _most_glow(false) == 0.0, "the Guardian's pike glows, and nothing else of him (%.2f, %.2f)" % [_least_glow(), _most_glow(false)])
+	h.visual.set_prop_model(h.visual.weapon_prop, "p5_stormfork")
+	_assert(_least_glow() > 0.5, "so does a pike put on meanwhile (%.2f)" % _least_glow())
+	h.visual.set_prop_model(h.visual.weapon_prop, "p1_driftwood")
 	h.state = Hero.State.GUARD_BREAK
 	_assert(not h.skill_usable(&"quickening"), "a broken guard greys its tile")
 	h.state = Hero.State.MOVE
@@ -960,29 +963,34 @@ func _quickening_checks() -> void:
 	for drawn: bool in [true, false]:
 		h.visual.set_weapon_drawn(drawn)
 		h._update_quick_glow(0.3)
-		_assert(_least_glow() > 0.5, "the Duelist glows with both swords %s (%.2f)" % ["in hand" if drawn else "on his back", _least_glow()])
+		_assert(_glows().size() >= 2 and _least_glow() > 0.5 and _most_glow(false) == 0.0,
+				"both swords glow %s, and nothing else of him (%.2f, %.2f)" % ["in hand" if drawn else "on his back", _least_glow(), _most_glow(false)])
 	h.reset_quickening()
 	hud._process(0.016)
 	h._update_quick_glow(1.0)
 	tile = hud._skill_bar.slot(&"quickening")  # the Duelist's own
-	_assert(not hud._quick_pill.visible and _most_glow() == 0.0 and tile.id == &"quickening", "and both go with it")
+	_assert(not hud._quick_pill.visible and _most_glow() == 0.0 and h.visual.weapon_prop.find_children("*", "GeometryInstance3D", true, false).all(func(g: GeometryInstance3D) -> bool: return g.material_overlay == null) and tile.id == &"quickening", "and both go with it")
 
 
-## The glow each visible mesh of the hero really has.
-func _glows() -> Array:
-	return h.visual.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
-		return m.is_visible_in_tree() and m.mesh != null and m.get_surface_override_material(0) is ShaderMaterial).map(func(m: MeshInstance3D) -> float:
-		var v: Variant = m.get_instance_shader_parameter("quickening_glow")
-		return 0.0 if v == null else float(v))
+## The Quickening glow each visible mesh really has: of the weapon, or of all the rest of him (D183).
+func _glows(weapon := true) -> Array:
+	var v := h.visual
+	return v.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		var held := v.weapon_prop.is_ancestor_of(m) or (v.twin_prop != null and v.twin_prop.is_ancestor_of(m))
+		return held == weapon and m.is_visible_in_tree() and m.mesh != null and m.get_surface_override_material(0) is ShaderMaterial).map(func(m: MeshInstance3D) -> float:
+			var g: Variant = m.get_instance_shader_parameter("quickening_glow")
+			if weapon and v.quickening_glow > 0.0 and m.material_overlay == null:
+				return 0.0  # no blue shell round it
+			return 0.0 if g == null else float(g))
 
 
-func _least_glow() -> float:
-	var all := _glows()
+func _least_glow(weapon := true) -> float:
+	var all := _glows(weapon)
 	return 0.0 if all.is_empty() else float(all.min())
 
 
-func _most_glow() -> float:
-	var all := _glows()
+func _most_glow(weapon := true) -> float:
+	var all := _glows(weapon)
 	return 1.0 if all.is_empty() else float(all.max())
 
 

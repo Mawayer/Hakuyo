@@ -14,7 +14,7 @@ extends SceneTree
 ## without forcing anything.
 
 ## --gear: on Low only, takes turns between the hero in the starter look (the first models, no leaves) and in full
-## gear, 5 s each, --seconds in all per look. Also times the frame in which each weapon is first put on.
+## gear, 5 s each, both in Quickening (the starter look without its shell of light, as before D183), --seconds in all per look. Also times the frame in which each weapon is first put on.
 
 const WARMUP := 4.0
 const FULL_GEAR := {
@@ -216,6 +216,7 @@ func _compare_gear(vp: RID, game: Node) -> void:
 		var dressed := (Time.get_ticks_usec() - t) / 1000.0
 		print("[stress] first %s: %.1f ms to put on" % [id, dressed])
 		await _wait(0.3)
+	var shell: ShaderMaterial = hero.visual._aura
 	var spent := [0.0, 0.0]
 	var frames := [[], []]
 	var tris := [0, 0]
@@ -231,6 +232,10 @@ func _compare_gear(vp: RID, game: Node) -> void:
 			var v: Node = hero.visual
 			for prop: Node3D in [v.weapon_prop, v.shield_prop, v.twin_prop]:
 				v.set_prop_model(prop, "")
+		hero.reset_quickening()
+		hero._update_quick_glow(1.0)
+		hero.visual._aura = shell if full else null
+		hero.try_quickening()
 		await _wait(0.6)
 		var start := Time.get_ticks_usec()
 		var last := start

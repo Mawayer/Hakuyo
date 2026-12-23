@@ -146,6 +146,7 @@ func _twin_look(prop: Node3D, on: bool) -> void:
 		_apply_toon(dual)
 		if gear_look:
 			gear_look.match_fx(dual)
+			_glow_weapon()
 			gear_look.apply_skin()
 	var worn := prop.has_node("Look")  # the item's own model, over the config's
 	for child in prop.get_children():
@@ -154,7 +155,15 @@ func _twin_look(prop: Node3D, on: bool) -> void:
 	dual.visible = on
 
 
+static var _aura: ShaderMaterial = _make_aura()
+var _lit: Array[GeometryInstance3D] = []  # the weapons' meshes while Quickening lights them
 static var _models := {}  ## kept, so a weapon worn before goes on without reading the disk
+
+
+static func _make_aura() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/weapon_aura.gdshader")
+	return m
 
 
 static func _model(model: String) -> PackedScene:
@@ -176,6 +185,9 @@ func set_prop_model(prop: Node3D, model: String) -> void:
 		if c.name == "TwinLook" or c.name == "Look":
 			for g in _all_children(c):
 				_geoms.erase(g)
+				if g is MeshInstance3D:
+					g.mesh = null  # first, or the renderer asks for materials that are already gone
+				_lit.erase(g)
 			prop.remove_child(c)
 			c.free()
 	var look: Node3D = null
@@ -188,6 +200,7 @@ func set_prop_model(prop: Node3D, model: String) -> void:
 		_apply_toon(look)
 		if gear_look:
 			gear_look.match_fx(look)
+			_glow_weapon()
 	for c: String in prop.get_meta(&"first"):
 		(prop.get_node(c) as Node3D).visible = look == null
 	if twins and (prop == twin_prop or prop == (_weapons.get(&"prop_sword", [null, null]) as Array)[1]):
@@ -328,13 +341,32 @@ func set_flash(v: float) -> void:
 		g.set_instance_shader_parameter("flash", v)
 
 
-## The blue light of Quickening on the body and what it holds (0 none, 1 full).
+## The blue light of Quickening (0 none, 1 full): on the weapon only, never on him (D183).
 func set_quickening_glow(v: float) -> void:
 	if v == quickening_glow:
 		return
+	var turned := (v > 0.0) != (quickening_glow > 0.0)
 	quickening_glow = v
-	for g in _geoms:
-		g.set_instance_shader_parameter("quickening_glow", v)
+	if turned:
+		_glow_weapon()
+	else:
+		for g in _lit:  # it breathes: every frame, so no searching
+			g.set_instance_shader_parameter("quickening_glow", v)
+
+
+## Finds the weapon's meshes again: when the glow starts or ends, and when a look changes meanwhile.
+func _glow_weapon() -> void:
+	_lit.clear()
+	var props: Array[Node3D] = [twin_prop]
+	for w: Array in _weapons.values():
+		props.append(w[1])
+	for prop in props:
+		if prop == null:
+			continue
+		for g: GeometryInstance3D in prop.find_children("*", "GeometryInstance3D", true, false):
+			g.set_instance_shader_parameter("quickening_glow", quickening_glow)
+			g.material_overlay = _aura if quickening_glow > 0.0 else null
+			_lit.append(g)
 
 
 ## Dithers the model away (0 solid): the OTS camera does it when pushed into the hero.

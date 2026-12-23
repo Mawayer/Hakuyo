@@ -27,7 +27,7 @@ uniform float noise_scale = 16.0;
 instance uniform float flash : instance_index(0) = 0.0;
 instance uniform float screen_door : instance_index(2) = 0.0;
 instance uniform float dissolve : instance_index(1) = 0.0;
-instance uniform float quickening_glow : instance_index(3) = 0.0; // Quickening: #3B8BFF from the edges in
+instance uniform float quickening_glow : instance_index(3) = 0.0; // Quickening: #3B8BFF from the edges in, on the weapon only (D183)
 
 varying vec3 world_normal;
 

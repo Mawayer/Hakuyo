@@ -14,7 +14,7 @@ var view := ""
 var views := PackedStringArray([""])
 ## --wear=id,id: item ids (data/items.json) put on for the takes, each on the class it is for
 var wear: PackedStringArray
-## --sharp: twice the size. --sparse: every eighth frame only (much quicker)
+## --quick: with Quickening running. --low: Low quality. --sharp: twice the size. --sparse: every eighth frame only (much quicker)
 ## --record=<file>: no pictures; every frame's bones and gear, for tools/gear_art/fit_check.py. Runs headless.
 var record: FileAccess
 var prefix := ""
@@ -91,6 +91,7 @@ func _run() -> void:
 	rig = get_tree().get_first_node_in_group("camera_rig")
 	rig.set_process(false)
 	cam = get_viewport().get_camera_3d()
+	if "--low" in OS.get_cmdline_user_args(): Game.set_quality(Game.Quality.LOW)
 	get_window().size = Vector2i(1712,960) if "--sharp" in OS.get_cmdline_user_args() else Vector2i(856,480)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path))
 	set_process(true)
@@ -159,6 +160,8 @@ func _take(role: int,id: String,n: int) -> void:
 		h.enter_combat()
 		h.combat_time = 60.0
 		h.visual.set_combat_idle(true,true)
+	h.reset_quickening()
+	if "--quick" in OS.get_cmdline_user_args(): h.try_quickening()
 	m.hp = 800
 	m.set_physics_process(id == "bash")  # so the shield's knock-back shows
 	m._knock = Vector3.ZERO

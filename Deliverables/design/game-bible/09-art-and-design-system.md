@@ -157,7 +157,7 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 ### Quickening's glow
 
-**Built** (D155). A `#3B8BFF` light from the edges in, on the hero and everything he holds, breathing slowly while it runs. From Medium quality up the outline turns the same blue. It costs no light and no draw call (`quickening_glow` in `toon.gdshader` and `outline.gdshader`), and a hit still flashes white over it. It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
+**Merging** (D183; it was on the whole hero in D155). Only the weapon lights up: the pike, or both blades, in the hand or on the back. Body, clothes, armor and shield stay as they are. The weapon turns `#3B8BFF` from the edges in and breathes slowly, inside a soft blue shell with light running from grip to tip. From Medium quality up its outline turns the same blue. It costs one draw call per weapon while it runs and no light (`weapon_aura.gdshader`, and `quickening_glow` in `toon.gdshader` and `outline.gdshader`). It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
 
 ### Available combos
 
@@ -251,8 +251,8 @@ Also a dialogue box with portraits, and settings with remapping, text at 100 / 1
 
 - A look never changes reach: hits are measured on the first pike and sword.
 - Each weapon's trail has its own colour. Tier 1 keeps the class's.
-- **Leaves by rarity:** Blank none, Verdant 3, Amber 6 round the body, and a few small ones off the weapon and shield. They fade in front of the face, and go away under an outfit or a weapon skin.
-- Crisp-edged models need `tools/gear_art/outline_normals.py`, or their ink outline tears. `tools/gear_art/fit_check.py` measures how far gear goes into the body in every move.
+- **Leaves by rarity:** Blank none, Verdant 3, Amber 6 round the body, and one or two small ones off the weapon and one off the shield. They fade in front of the face, and go away under an outfit or a weapon skin.
+- Crisp-edged models need `tools/gear_art/outline_normals.py`, or their ink outline tears. It also thins the line where prongs are close, and leaves it off a kite's emblem. `tools/gear_art/repaint.py` changes single colours, and `icons.cjs` draws icons in pack 41's style. `tools/gear_art/fit_check.py` measures how far gear goes into the body in every move.
 
 ## Rendering
 

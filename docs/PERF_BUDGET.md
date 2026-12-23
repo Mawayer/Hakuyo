@@ -93,14 +93,14 @@ All are within the caps. None needs new Meshy work.
 
 **Weapons and shields of pack 39** (Dec 23, D182): pikes 848 to 1,152 triangles, blades 700 to 992 on the back and 320 to 612 in the hand, kites 588 to 896; one material and one 512² texture each. Armor props: 320 to 732 triangles.
 
-**Full gear against the starter look**, 12 enemies (9 cultists, caster, summoner, boss) and the maiden, Low, 1080p, same PC. One run that takes turns between the two every 5 s, 20 s each (`tools/perf/stress_test.gd --gear`):
+**Full gear against the starter look**, 12 enemies (9 cultists, caster, summoner, boss) and the maiden, Low, 1080p, same PC. One run that takes turns between the two every 5 s, 30 s each, both in Quickening, the starter look without the weapon's shell of light (as before D183) (`tools/perf/stress_test.gd --gear`):
 
 | Class | Starter look avg / 1% low | Full Amber gear avg / 1% low | Average | Draws / tris |
 | --- | --- | --- | --- | --- |
-| Guardian | 140.2 / 80.0 | 136.3 / 75.8 | −2.7% | 134 / 127k |
-| Duelist | 144.6 / 89.9 | 143.4 / 87.9 | −0.8% | 126 / 125k |
+| Guardian | 139.7 / 80.4 | 138.9 / 82.6 | −0.6% | 149 / 128k |
+| Duelist | 138.9 / 76.8 | 139.1 / 73.8 | +0.2% | 166 / 126k |
 
-Putting a weapon on for the first time takes 13 to 44 ms, once, in the bag window; the version for the drawn hands loads then too, not in the fight.
+Putting a weapon on for the first time takes 11 to 60 ms, once, in the bag window; the version for the drawn hands loads then too, not in the fight.
 
 Optional savings, free and not needed now:
 
