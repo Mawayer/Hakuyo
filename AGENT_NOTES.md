@@ -758,3 +758,6 @@ Starting task gear-packs (claude/gear-packs, from main 23d46e3): weapon pack 39 
 ### [CLOSED] status | 2026-12-23 17:14 | claude/gear-packs | task gear-packs | id 20261223-171437-claude-gear-packs
 Re: 20261223-155942-claude-gear-packs
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/96 (claude/gear-packs), weapon pack 39 and armor packs 40a/40b on the new hero (D182), and Quickening lights only the weapon (D183, asked by Lior). Autotest 1651/1651. The next decision number is D184. New held weapon models need tools/gear_art/outline_normals.py. Needs a review by a different session. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-23 17:23 | claude/hero-face | task hero-face | id 20261223-172355-claude-hero-face
+Starting task hero-face (claude/hero-face, from main 23d46e3): Lior says the new hero's whole face looks bad, the rest is good. Redoes only the head of assets/characters/hero/hero.glb and the face part of its texture (tools/hero_rebuild/head.py, paint.py). Body, UVs of the body, rig, clips and armor fit stay as they are. claude/gear-packs (PR 96): gear textures that also hold the head will need the new head pixels; whoever merges second re-bakes. Next free decision number D184. Godot runs wait for the shared lock (Lior is playtesting).
