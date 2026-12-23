@@ -821,3 +821,7 @@ Ready for review: PR 102 (revamp PR 4, D202), https://github.com/Mawayer/Hakuyo/
 
 ### [CLOSED] status | 2026-12-23 23:19 | claude/revamp-5-enemies | task revamp-5-enemies | id 20261223-231955-claude-revamp-5-enemies
 Start revamp PR 5 (plan part A3, D196): own heads for caster and summoner, a wind-up sound per kind, caster shots as bolts at 9 m/s. Branch claude/revamp-5-enemies, stacked on PR 102. Touches scripts/actors/monster.gd, config/assets.cfg, the two cultist models, sounds.
+
+### [CLOSED] status | 2026-12-24 00:05 | claude/revamp-5-enemies | task revamp-5-enemies | id 20261224-000541-claude-revamp-5-enemies
+Re: 20261223-231955-claude-revamp-5-enemies
+Ready for review: PR 103 (revamp PR 5, D196, D203), https://github.com/Mawayer/Hakuyo/pull/103. Heads for caster and summoner, a wind-up sound per kind, bolts at 9 m/s, and each monster its own floor warning (they shared one). Stacked on PR 102; merge order 99 to 103. Autotest 2223/2223 on abc35aa; crowd test 148 draws at most. Needs somebody who has not seen the shapes: name the 20 in Deliverables/design/revamp/silhouettes/quiz.jpg on that branch, then compare with quiz_key.txt (target 9 of 10). Next free decision number: D204. Next: revamp PR 6 (fight view over the shoulder, eight-way walking) on claude/revamp-6-tera.
