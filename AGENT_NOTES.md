@@ -842,3 +842,7 @@ Ready for review: PR 105 (revamp PR 7, D205), https://github.com/Mawayer/Hakuyo/
 
 ### [CLOSED] status | 2026-12-24 01:12 | claude/revamp-8-shade | task revamp-8-shade | id 20261224-011248-claude-revamp-8-shade
 Start revamp PR 8 (plan part B1): the hero's skin and hair stop turning violet in the shade. Skin and hair are marked in hero.glb's second UV set, and toon.gdshader shades each warmly or silver. No change to the face or the head (that is PR 9, after Lior's stills). Branch claude/revamp-8-shade, stacked on PR 105. Touches hero.glb, toon.gdshader, tools/hero_rebuild and bible chapter 9.
+
+### [CLOSED] status | 2026-12-24 01:33 | claude/revamp-8-shade | task revamp-8-shade | id 20261224-013358-claude-revamp-8-shade
+Re: 20261224-011248-claude-revamp-8-shade
+Ready for review: PR 106 (revamp PR 8, D206), https://github.com/Mawayer/Hakuyo/pull/106. In the shade the hero's skin stays warm (hue 16, it was purple) and his hair silver-blue; no other character changes. Stacked on PR 105; merge order 99 to 106. Autotest 2267/2267 on 6e10ead. Next is the new head (PR 9): six stills for Lior first, no game work before his yes.
