@@ -123,7 +123,7 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 | S7 | The Long Watch | Issei | Stop the summoner at 4B, then light one shade's way down to the pier | 170 | 21 | 2 small potions |
 | S8 | Headland Warden | Issei | Bring the cord of the watcher at 4D: beat him, or stand beside him through one toll | 175 | 21 | Pine Cape (fashion), Checkpoint Scroll |
 
-**When they open:** S1 after you sign the book. S2, S3 and S4 after Quest 2, S5 during Quest 3, S6 after S3, S7 after Quest 4, S8 after S7. The packs 1C, 4B's summoner and 4D's elite stay away once their quest is done.
+**When they open:** S1 after you sign the book. S2, S3 and S4 after Quest 2, S5 during Quest 3, S6 after S3, S7 after Quest 4, S8 after S7. Pack 1C and 4B's summoner stay away once their quest is done, and so does 4D's elite if you beat him for his cord.
 
 **Quest items (D157).** They have their own tab, take no bag slots, can't be sold, and drop every time while the quest is active.
 
