@@ -930,6 +930,7 @@ func _setup_model() -> void:
 ##   grip     radius the fingers' middle wraps around (the sword's grip plus half a finger;
 ##            0 = keep the hand open)
 ##   fist     radius of the empty hand's fist (the mesh swapped in by set_fist)
+##   depth    half a finger's thickness, a little over: deeper on the palm side is thumb or pad (0.008)
 ## Verts on the palm side of the finger plate (the thumb, the palm's pad) are not wrapped;
 ## anything of the hand inside the grip is pushed out to its surface.
 ## The fingers wrap around an axis along the bone's z (across the palm), on the palm side.
@@ -1003,7 +1004,7 @@ func _curl_one(skin: Skin, arr: Array, hand: String, cfg: Dictionary, u: float, 
 	var per := bones.size() / maxi(verts.size(), 1)
 	var side := signf(float(cfg.get("palm", -1.0)))
 	var knuckle := float(cfg.get("knuckle", 0.055)) * u
-	var depth := 0.008 * u  # deeper than this on the palm side: not a finger
+	var depth := float(cfg.get("depth", 0.008)) * u  # deeper than this on the palm side: not a finger
 	var hw := PackedFloat32Array()  # each vert's weight on the hand bone
 	hw.resize(verts.size())
 	# the finger plate's middle (along the palm normal): the mean of the finger verts

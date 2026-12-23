@@ -64,7 +64,7 @@ The Guardian's raised shield stops both since D113. The Duelist can't block, so 
 
 | Character | Role | Who they are |
 | --- | --- | --- |
-| **The Ward** | Hero, 1.20 m | Silver hair, amber eyes, crimson scarf, ivory surcoat with indigo trim. Named by the player |
+| **The Ward** | Hero, 1.20 m | Silver hair, amber eyes, crimson scarf with two tails, ivory haori with indigo bands and a rope belt. Named by the player |
 | **Old Haru** | First NPC, only merchant, 1.12 m | Keeps the ferry ledger, because writing names down is how he keeps his own. Dry humour that turns sad by Area 3. The ledger holds an entry for the Ward's landing, written before he was born, in the aunt's hand. Haru knows the hand but not why the date |
 | **Shiori** | Healer in the first dungeon, 1.18 m | A shrine maiden who is already dead and bound to Tide Cave, so she can't die. Her name means "bookmark" |
 | **The aunt** | Backstory | A shrine keeper in hiding. She waited until the Ward was 18 to tell him, when he could carry it |
