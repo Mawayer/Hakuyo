@@ -25,7 +25,7 @@ Each fighter owns a material. You should know who struck with your eyes closed.
 
 The Breaker Crab snaps its pincers when it strikes.
 
-**The toll outdoors** (Merging, D188): the Warden's bronze from far away, then the sea drawing back. Sachi's small bells are dry and brassy, so they can't be taken for his bronze or Shiori's glass. No sound at all belongs to the last whisper.
+**The toll outdoors** (D188): the Warden's bronze from far away, then the sea drawing back. Sachi's small bells are dry and brassy, so they can't be taken for his bronze or Shiori's glass. No sound at all belongs to the last whisper.
 
 ## Rules
 
@@ -42,7 +42,7 @@ The Breaker Crab snaps its pincers when it strikes.
 | Master / effects / music | 0 / −4 / −6 dB |
 | Sounds at once | 14 |
 | Random pitch | ±8% |
-| File format | Ogg Vorbis, mono, 44.1 kHz |
+| File format | WAV, mono, 44.1 kHz. Not OGG: starting one takes half a millisecond, and a hit starts three (D199) |
 | Trims | Footsteps −15, Flurry cuts −7, enemy wind-up −6, Dash −5, swings −4 dB |
 
 "Voices" in the `F3` panel covers the hero's hurt and death and the monsters' wind-up and death sounds. It is on by default.

@@ -157,7 +157,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 | Level 4 | Breakthrough | Passing Cut |
 | Level 5 | Guardian's Roar, Quickening | Leaping Slash, Quickening |
 
-A class skill also needs the class: it opens when you take up the weapon, before Quest 2 is handed in (Merging, D188). Region 1 ends at level 5 (D168), but the Warden is usually fought at level 4, so the level 5 skills come after him. The level-up banner names what just opened. The arena stays fully open; **F3 → Skill locks: By level** makes it follow the arena's own level.
+A class skill also needs the class: it opens when you take up the weapon, before Quest 2 is handed in (D188). Region 1 ends at level 5 (D168), but the Warden is usually fought at level 4, so the level 5 skills come after him. The level-up banner names what just opened. The arena stays fully open; **F3 → Skill locks: By level** makes it follow the arena's own level.
 
 **Later:** a light glyph-style layer of small tweaks per skill, such as a shorter cooldown or an extra hit.
 

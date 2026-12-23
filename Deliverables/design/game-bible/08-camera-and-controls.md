@@ -49,16 +49,16 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Alt (hold) | Over the shoulder: free the cursor | Built |
 | Wheel scroll, `=` / `-` | Zoom | Built |
 | C or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built |
-| Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (Merging, D190) | Built |
+| Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |
 | Shift | Quickening: faster attacks (Guardian, Duelist) | Built (D155) |
 | M | Island map; click a lit lantern to travel | Decided, not built |
-| **F** | Talk and use; hold it for a chest or a way out | Merging (D186). Gathering not built |
+| **F** | Talk and use; hold it for a chest or a way out | Built (D186). Gathering not built |
 | **G** | Drink a potion. Over a potion in the inventory: keep that one on the key | Built (D178) |
 | **I** | **Inventory**, gear and looks. The game runs on behind it, in both cameras | Built (D176) |
-| **J** | Quest log, with the papers you found | Merging (D186) |
+| **J** | Quest log, with the papers you found | Built (D186) |
 
 `G` and `X` are used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.
 

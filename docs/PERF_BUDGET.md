@@ -12,7 +12,12 @@ godot --headless --path . -s tools/perf/model_report.gd
 
 # the crowd test. Only when no other Godot is running on the PC.
 godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summoner:1,boss:1 --extras=maiden
+
+# the hero walks the Dusk Coast's road and fights, in both cameras: frame times, and where the slow frames' time went
+godot --path . -s tools/perf/walk_test.gd -- --order=iso,tera --from=40 --metres=40
 ```
+
+Leave the PC alone while the last two run. Anything else that draws (a browser, a chat window filling with text) puts 20 to 50 ms frames into them, for as long as it goes on.
 
 `godot` is the Godot 4.8 console executable. Put both results in the PR of any task that adds a model or raises the number of enemies. Change a cap here and in `tools/perf/model_report.gd` together; only Lior approves raising one.
 
@@ -25,14 +30,14 @@ godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summ
 | Boss | 12,000 | 14,000 | one 1024² | 1 | 24 | 4 MB | 10 | **Proposal** (asset brief: 10 to 12k) |
 | NPC or companion | 10,000 | 12,000 | one 1024² | 1 | 24 | 3.5 MB | 6 | **Proposal** (asset brief: maiden 8 to 10k, Haru ~8k) |
 | Prop | 2,500 | 3,000 | one 512² (hero weapons may use 1024²) | 1 | 0 | 1 MB | 0 | design doc (~2k, with slack) |
-| Armor piece (helmet, hat, cape, shoulder pad) | 1,200 | 3,000 | one 512² | 1 | 0 | 1 MB | 0 | D150: at most 3 worn at once, 3,500 triangles together; 1,200 per piece approved by Lior (Dec 23) |
+| Armor piece (helmet, hat, cape, shoulder pad) | 1,200 | 3,000 | one 512² | 1 | 0 | 1 MB | 0 | D195 (was D150): at most 4 worn at once, 4,800 triangles together; 1,200 per piece approved by Lior (Dec 23) |
 
 "Files" is the `.glb` plus the textures and hand-made clips beside it.
 
 - **One mesh, one material, one texture** per character. Each extra material is at least one more draw call per copy on screen.
 - **24 bones**, the shared rig's names and hierarchy (decision D12).
 - **Clips** cost file size and memory, not frame time. Ship the clips the game plays.
-- Cultist variants are recolours of one mesh, not new meshes.
+- Cultist variants share one body mesh. Casters and summoners get their own heads, built into each model inside its 8,000 triangles (D196, not built yet).
 
 ## Per scene
 
@@ -43,7 +48,7 @@ godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summ
 | Draw calls on Low | under 150 |
 | Triangles on Low | under 150k |
 
-- **Draw calls are the tight one.** Each enemy adds about 4. Twelve enemies already use 109, leaving about 40 for the floor, walls and scenery of a real area. Scenery has to be merged or instanced.
+- **Draw calls are the tight one.** Each enemy adds about 4 (3 since D199: all ground shadows are one call). Twelve enemies already use 109, leaving about 40 for the floor, walls and scenery of a real area. Scenery has to be merged or instanced.
 - The budget is counted on **Low** (**Proposal**). Medium draws each character a second time for the outline, so its figures are about double: the planned boss fight is 176k triangles on Medium, at 92 FPS.
 - Summoners and Aggro Call must not be able to push past 12 enemies.
 
@@ -120,3 +125,29 @@ Eight spots on the island with their camps awake and hunting the hero, Low, 1080
 - Every spot but one averaged over 60. The crab cove over the shoulder (9 enemies) gave 51 in one run while other programs filled the processor, 65 in another, and 71 to 88 in four rounds of its own; with its camps asleep it gave 109 to 114.
 - **The 1% low is under 60 where a camp fights.** Nine enemies cost about 4 ms a frame there, more than the arena's 0.13 ms each.
 - Without the loading card's warm-up, the first camp's waking took 463 ms.
+
+## The stutter, before and after (D199, Dec 23)
+
+`tools/perf/walk_test.gd`: 40 m of the coast road, two camps on the way, the hero killing what he meets, Low, 1080p, VSync off, same PC, nothing else running. Before is `main` at e618cc9. Each run walks in one camera, then the other; the first pass pays for whatever is new.
+
+| Camera | Before: average / 1% low | Worst frame | Over 16.7 ms | After: average / 1% low | Worst frame | Over 16.7 ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| Isometric, first pass | 130 / 64 | 56.6 ms | 9 | 132 / 92 | 14.5 ms | **0** |
+| Over the shoulder, first pass | 124 / 57 | 50.7 ms | 9 | 122 / 82 | 14.2 ms | **0** |
+| Isometric, second pass | 128 / 80 | 22.3 ms | 1 | 129 / 88 | 13.7 ms | **0** |
+| Over the shoulder, second pass | 125 / 79 | 20.9 ms | 2 | 128 / 90 | 12.4 ms | **0** |
+
+What the slow frames were: a camp's monsters being made as the hero came near (45 to 51 ms in one tick), pictures that came 10 to 14 ms late in the second camp's fight (gone since the effects and letters are drawn beforehand), and ticks that were slow all along (character movement on the island's collision, and sounds starting). A usual frame's ticks went from 2.0 to 1.5 ms.
+
+- **The first ten seconds after loading are the weak spot left:** 57 to 60 at the 1% low with a worst frame of 28 ms (44 and 68 ms before). The new shaders cause some of it, for a few seconds after they are first drawn.
+- The averages barely move: this was about single frames, not about load.
+- The loading card takes 1.2 s (0.3 before) and the game holds 206 MB (148).
+
+**The crowd test**, 12 enemies (9 cultists, caster, summoner, boss) and the maiden, full gear, Low:
+
+| Class | Draws before | Draws after | Average / 1% low before | After |
+| --- | --- | --- | --- | --- |
+| Duelist | 153 | **142** | 122 / 68 | 125 / 78 |
+| Guardian | 144 | **129** | 120 / 73 | 120 / 67 |
+
+The 1% lows of this test move by about 10 between runs, so only the draws are a result.

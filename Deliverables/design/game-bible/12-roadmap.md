@@ -2,7 +2,7 @@
 
 ## Where the game is
 
-**Region 1's story can be played from start to end** (Merging, D186 to D190), with a one-room Tide Cave. The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, coins and saving are in (D169), and the inventory, gear, potions and drops are in (D176). Areas 2 and 3 exist only as designs.
+**Region 1's story can be played from start to end** (D186 to D190), with a one-room Tide Cave. The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites fight on the Dusk Coast. Levels, coins and saving are in (D169), and the inventory, gear, potions and drops are in (D176). Areas 2 and 3 exist only as designs.
 
 ## What's next
 
@@ -14,23 +14,35 @@
 | Done | **The HUD in pack 38's look** | Merged (D153) |
 | Done | **Skill window on `K`** | Merged (D154) |
 | Done | **Quickening** on Shift | Merged (D155). Still to come: its own sound |
-| Now | **World systems**, eight steps, below | Decided (D156). Steps 1 and 2 Built; the chest, shop, people, quests and island Merging |
+| Now | **World systems**, eight steps, below | Decided (D156). Steps 1 and 2 Built, and so are the chest, shop, people, quests and island |
+| Now | **The revamp**, 17 pull requests, below | Decided (D191 to D198). World-system steps not yet built wait until its phases 1 and 2 are merged |
 | Later | **Glyph-style tweaks** in the skill window: small changes per skill | Decided in outline |
+
+### The revamp: combat feel, look, then world
+
+**Decided** (D191 to D198), from `Deliverables/design/revamp/plan.md`, which has each pull request's scope and test. One at a time, in this order.
+
+| PRs | What they do | State |
+| --- | --- | --- |
+| 1 | Find and fix the stutter, free draw calls, measuring tools | Merging (D199) |
+| 2 to 7 | **Combat:** a strong Q and damage that grows (D192, D193), three hit strengths, new skill effects, readable enemies (D196), a fight view over the shoulder (D197), the Warden's framing | Not built |
+| 8 to 12 | **Look:** warmer shade, a new head (D194, Lior approves stills first), HUD and talk camera, fitted gear (D195, a pilot of two pieces first) | Not built |
+| 13 to 17 | **World:** Tide Cave's six rooms, the coast's dressing, map and minimap, music | Not built |
 
 ### World systems: the build order
 
-**Decided** (D156); steps 1 and 2 are **Built** (D169, D170, D176 to D180), the rest not built. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
+**Decided** (D156). Steps 1 and 2 are **Built** (D169, D170, D176 to D180), 3 to 6 and 8 in part (D186 to D190), step 7 not. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
 
 | Step | What it adds |
 | --- | --- |
 | 1 | Levels, EXP, coins, saving, the F3 gear switch |
 | 2 | Inventory, six gear slots, cosmetics, armor on the hero |
-| 3 | Boss chest (Merging, D189). Left: rarity bonuses, drops on the ground |
-| 4 | Haru's shop (Merging). Left: Kintsugi mending |
-| 5 | People, dialogue, quest log, all 13 Area 1 quests (Merging, D186) |
-| 6 | The playable Dusk Coast and fast travel (Merging). Left: minimap and map |
+| 3 | Boss chest (Built, D189). Left: rarity bonuses, drops on the ground |
+| 4 | Haru's shop (Built). Left: Kintsugi mending |
+| 5 | People, dialogue, quest log, all 13 Area 1 quests (Built, D186) |
+| 6 | The playable Dusk Coast and fast travel (Built). Left: minimap and map |
 | 7 | Gathering and light crafting |
-| 8 | The playable Tide Cave. Its last room is Merging (D188). Left: rooms 1 to 6 |
+| 8 | The playable Tide Cave. Its last room is Built (D188). Left: rooms 1 to 6 |
 
 **Needed from Astra:** helmets, hats, capes, outfits, glove looks and Tier 3 armor to replace the placeholders, four portraits of islanders and two of the warriors, a painted map, then gathering icons and spots, and a boss chest model.
 
@@ -39,7 +51,7 @@ Also waiting, in no agreed order:
 | Work | State |
 | --- | --- |
 | Fuller skill effects | Astra 20 delivered |
-| Real models for the elite, shade and crab | Merging, from Astra 16. The cinder caster waits for the cave |
+| Real models for the elite, shade and crab | Built, from Astra 16. The cinder caster waits for the cave |
 | Listening to the new sounds in the game, then music | Sounds Built, music planned |
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
@@ -108,7 +120,8 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, fishing
 
 | Setting | Target | Measured |
 | --- | --- | --- |
-| Low, integrated graphics, 1080p | 60 FPS | 155 average with 12 cultists, 93 at the 1% low |
+| Low, integrated graphics, 1080p, the arena | 60 FPS | 155 average with 12 cultists, 93 at the 1% low (Dec 13) |
+| The same, walking and fighting on the Dusk Coast | 60 FPS at the 1% low | 122 to 132 average, 82 to 92 at the 1% low, no frame over 16.7 ms (D199, Merging). 57 to 60 in the first ten seconds after loading |
 | Medium, entry-level graphics card | 60 FPS | Not measured |
 
-Measured Dec 13. Real scenery wasn't in those tests.
+Both cameras. `docs/PERF_BUDGET.md` has the tables and how to repeat them.

@@ -8,8 +8,7 @@ The first group blocks work that is coming soon.
 | --- | --- | --- |
 | 1 | **Is the unlock order right?** Lior asked for skills to open with levels; the order in D172 (levels 2 to 5) is Claude's pick | Each skill's rule is one line in `skill_catalog.gd` |
 | 2 | **When do glyph-style tweaks arrive?** D57 says no runes in Chapter 1 | The window keeps room for two per skill. An "extra hit" also changes balance |
-| 3 | **Are the story's answers right?** The opening joins castaway and aunt; the Warden is Nagi; the weapons are Holdfast and Ebb & Flood; the Ward left the island before birth; the aunt was a keeper there. They are in the game as proposals (D186, D187) | Each is text in `data/region1/`, so changing one is small |
-| 4 | **Damage multiples for both classes** | Blocks real campaign numbers |
+| 3 | **Damage multiples for both classes** | Blocks real campaign numbers |
 
 | Later question | Source |
 | --- | --- |

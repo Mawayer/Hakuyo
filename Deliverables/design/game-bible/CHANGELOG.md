@@ -4,6 +4,9 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 23, 2026
 
+- The stutter in Region 1: a faster physics engine, WAV sounds, monsters and effects made behind the loading card, and one draw for all ground shadows, labelled Merging (D199): chapters 9, 11 and 12.
+- Lior's eight revamp decisions (D191 to D198) and the plan's 17 pull requests: chapters 9, 12 and 13. Each number changes in its own chapter when its pull request builds it.
+- PR 98 merged: Region 1's story, people, quests, shop, chest and the Sea-Gate are now Built (D186 to D190), and Lior confirmed the story's answers (D198): chapters 0 to 9 and 11 to 13.
 - The Duelist's Dash starts the combat stance only when he runs into a monster, as Lior asked, labelled Merging (D185): chapters 3 and 4.
 - No skill can be staggered, and only his own actions or a hit start the combat stance, as Lior asked, labelled Merging (D185): chapters 3 and 4.
 - PR 96 merged: the weapons' looks and Quickening's glow on the weapon are now Built (D182, D183): chapters 3, 5, 9 and 12.
