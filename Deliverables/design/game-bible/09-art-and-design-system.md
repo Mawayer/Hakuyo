@@ -16,7 +16,7 @@
 
 ## Chibi proportions
 
-![The Ward in the game, from the front, the back and the isometric camera. Large head, small body, mitten-simple hands.](img/ward.jpg)
+![The Ward in the game, from the front, the back and the isometric camera. Large head, small body, mitten-simple hands.](img/guardian.jpg)
 
 - Large head, short limbs, simple hands. The silhouette must read at about 118 pixels tall.
 - Weapons are slightly oversized so an attack reads from the camera.

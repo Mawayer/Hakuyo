@@ -1,6 +1,6 @@
 """Rebuilds the hero (pack 45, Direction A) from the approved sculpt: mesh, weights, texture, armor paint.
 
-    python tools/hero_rebuild/build.py <work folder>          everything, about 5 minutes
+    python tools/hero_rebuild/build.py <work folder>          everything, 5 to 10 minutes
     python tools/hero_rebuild/build.py <work folder> paint    only the texture and the armor, after changing a colour
 
 Needs numpy, scipy, Pillow and numba; no Godot, no Blender, no credits. Let Godot import afterwards.
@@ -44,7 +44,8 @@ def main():
             os.remove(shadow)
         run(work, ("maps",), ("ao",))
         run(work, ("prep",))
-    run(work, *[("paint", part) for part in "abcd"])
+    for pair in ("ab", "cd"):  # two at a time: each needs about 0.7 GB
+        run(work, *[("paint", part) for part in pair])
     run(work, ("join",))
     paths = []
     for p in (ARMOR_T1, ARMOR_T2):  # retired from the tree once applied; git keeps them
@@ -53,7 +54,8 @@ def main():
             f.write(subprocess.check_output(["git", "-C", ROOT, "show", "d3d3cd2:" + p]))
         paths.append(q)
     gear = os.path.join(ROOT, "assets", "gear")
-    run(work, ("glbout", os.path.join(work, "old.glb"), ROOT), ("gear", *paths, gear, "a"), ("gear", *paths, gear, "b"))
+    run(work, ("glbout", os.path.join(work, "old.glb"), ROOT))
+    run(work, ("gear", *paths, gear, "a"), ("gear", *paths, gear, "b"))
 
 
 if __name__ == "__main__":

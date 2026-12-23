@@ -5,8 +5,8 @@ import sys,re,pathlib,numpy as np; from PIL import Image,ImageColor; from scipy 
 A40,B40,OUT,WHICH=sys.argv[1:5]; S=2048; Q=np.load('m2.npz'); NM=list(Q['names']); full=Q['ok']; P=Q['part']; isp=lambda *a:np.isin(P,[NM.index(q) for q in a])
 GR={'a':['hair'],'b':['face','skin','hand','thumb'],'c':['torso','lining','sleeve'],'d':['leg','boot','belt','buckle','strap','cowl','tail1','tail2']}; SH=np.ones((S,S))
 for k in 'cd': SH[full&isp(*GR[k])]=np.load('s_%s.npy'%k)
-WEAR=['torso','lining','belt','sleeve','leg','boot']; OK=full&isp(*WEAR); pt=P[OK]; is_=lambda *a:np.isin(pt,[NM.index(q) for q in a]); X,Y0,Z=(Q['pos'][OK].astype(float)*1000).T; ok1=full.reshape(1024,2,1024,2).any((1,3)); own1=OK.reshape(1024,2,1024,2).any((1,3))
-torso,sl,le,bo=is_('torso','lining','belt'),is_('sleeve'),is_('leg'),is_('boot'); Y=Y0.copy()
+WEAR=['torso','lining','belt','buckle','strap','sleeve','leg','boot']; OK=full&isp(*WEAR); pt=P[OK]; is_=lambda *a:np.isin(pt,[NM.index(q) for q in a]); X,Y0,Z=(Q['pos'][OK].astype(float)*1000).T; ok1=full.reshape(1024,2,1024,2).any((1,3)); own1=OK.reshape(1024,2,1024,2).any((1,3))
+torso,sl,le,bo=is_('torso','lining','belt','buckle','strap'),is_('sleeve'),is_('leg'),is_('boot'); Y=Y0.copy()
 Y[torso]=np.interp(Y0[torso],[285,419,480,700],[326,410,466,700]); Y[le]=np.interp(Y0[le],[143,220,288,430],[122,220,288,321]); Y[bo]=np.interp(Y0[bo],[0,85,111,152],[0,85,103,121])
 if True:  # the wide sleeves: keep the packs' height along the arm
     pass

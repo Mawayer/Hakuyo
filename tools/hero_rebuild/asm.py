@@ -2,7 +2,7 @@ from lib import *
 from head import edges,adj,lap
 h=np.load('head.npz'); b=np.load('body.npz'); V,F,skin=h['V'],h['F'],h['skin']
 # the fringe is trimmed a little so the brows and the whole eye show under it
-hv=np.setdiff1d(np.unique(F[~skin]),np.unique(F[skin])); ss_=lambda a,b_,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b_-a),0,1)); P=V[hv]; V=V.copy(); V[hv,1]+=.36*np.clip(.965-P[:,1],0,.09)*ss_(.150,.105,np.abs(P[:,0]))*ss_(.05,.10,P[:,2])
+hv=np.setdiff1d(np.unique(F[~skin]),np.unique(F[skin])); ss_=lambda a,b_,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b_-a),0,1)); P=V[hv]; V=V.copy(); V[hv,1]+=.47*np.clip(.970-P[:,1],0,.10)*(.38+.62*ss_(.160,.115,np.abs(P[:,0])))*ss_(.05,.10,P[:,2])
 # ---- charts for the head
 S_=1024.
 c=V[F].mean(1); n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); ar=np.linalg.norm(n,axis=1)/2; n/=np.maximum(2*ar[:,None],1e-12)
@@ -76,7 +76,11 @@ for f,u,loc,uv in face: put(u,loc,(uv-(mn+mx)/2)*fs+[831,171],True,'face')
 for i,(f,u,loc,uv) in enumerate(charts):
     x,y,rot=pl[i]; q=uv*lo; q=q[:,::-1] if rot else q; put(u,loc,q+[x+2.5,y+2.5],bool(skin[f[0]]),'skin' if skin[f[0]] else 'hair')
 # ---- the body
-BV,BU,BF,bp=b['V'],b['UV'].copy(),b['F'].copy(),b['part']
+BV,BU,BF,bp=b['V'].copy(),b['UV'].copy(),b['F'].copy(),b['part']
+x_,y_,z_=BV.T.copy(); q_=bp=='cowl'; w_=ss_(-.01,.09,z_)*ss_(.655,.735,y_); BV[q_,1]-=(.019*w_)[q_]; BV[q_,2]+=(.007*w_)[q_]  # the scarf's front rim sits below the jaw: chin and mouth stay free
+q_=(bp=='torso')&(y_>.69); k_=ss_(-.02,.05,z_)*ss_(.71,.733,y_); BV[q_,1]-=(.026*ss_(-.02,.06,z_)*ss_(.69,.73,y_)+.030*k_+.022*ss_(0,.06,z_)*ss_(.692,.699,y_)*(1-k_))[q_]; BV[q_,2]-=(.034*k_)[q_]  # and the collar's edge is tucked behind the neck
+q_=np.isin(bp,['leg','boot']); c_=.110; in_=np.clip(c_-np.abs(x_),0,1)*.30*ss_(.30,.20,y_); BV[q_,0]+=(np.sign(x_)*in_)[q_]  # daylight between the calves and between the boots
+q_=bp=='tail2'; k_=ss_(.66,.50,y_); BV[q_,0]-=(.050*k_)[q_]; BV[q_,1]-=(.22*np.clip(.62-y_,0,1))[q_]; BV[q_,2]-=(.004*k_)[q_]  # the short tail shows as a second ribbon
 # the strips that join the haori to its lining get their own narrow edge beside the haori's island
 pf=bp[BF]; mix=np.flatnonzero((pf=='torso').any(1)&(pf=='lining').any(1)); new={}; av=[];au=[]; un=np.abs(BU).max()<=2; q1=S_ if un else 1.
 for f_ in mix:
@@ -91,6 +95,7 @@ for p_,k0,k1 in(('tail1',[476,528,563.2,566],[476,502,563,566]),('tail2',[570,61
 BV=np.concatenate([BV,av]); BU=np.concatenate([BU,au]); bp=np.concatenate([bp,['lining']*len(av)]); print('hem edge',len(mix),'faces',len(av),'verts')
 i,inv=weld(BV); BN=vnormals(BV[i],inv[BF])[inv]
 VV.append(BV);UU.append(BU);NN.append(BN);FF.append(BF+cnt);PP.extend(bp); V_=np.concatenate(VV);U_=np.concatenate(UU);N_=np.concatenate(NN);F_=np.concatenate(FF);P_=np.array(PP)
+q_=np.isin(P_,['face','skin'])&(V_[:,1]<.756); V_[q_,1]-=.075*ss_(.756,.737,V_[q_,1])  # the neck runs down inside the scarf, so its cut edge never shows
 # ---- weights, from the current hero's skin
 S=np.load('skel.npz'); names=[str(x) for x in S['names']]; B={x:i for i,x in enumerate(names)}
 o=Glb('old.glb').mesh(); OV=o['POSITION'].astype(float); OF=o['F']; OW=np.zeros((len(OV),24)); 
@@ -126,6 +131,7 @@ for part in('tail1','tail2','buckle','strap'):
     W[m]=X
 o4=np.argsort(-W,1)[:,:4]; w4=np.take_along_axis(W,o4,1); w4[w4<.01]=0; w4/=w4.sum(1,keepdims=True); o4[w4==0]=0
 q_=np.flatnonzero((P_=='boot')&(V_[:,1]<.013)); d_=V_[q_]-np.where(V_[q_][:,:1]>0,[[.113,0,.030]],[[-.113,0,.030]]); d_[:,1]=0; h_=N_[q_]*[1,0,1]; h_=np.where(np.linalg.norm(h_,axis=1,keepdims=True)<.35,d_,h_); h_/=np.maximum(np.linalg.norm(h_,axis=1,keepdims=True),1e-9); N_[q_]=h_*.45+[0,.9,0]  # the ink line tapers off at the floor instead of leaving fins
+q_=np.isin(P_,['face','skin']); N_[q_,0]*=(1-.55*ss_(.02,.11,V_[:,2]))[q_]  # the face shades as one plane, no lit sliver at the temple
 q_=P_=='belt'; N_[q_]=N_[q_]*[1,.15,1]
 V_[:,1]-=V_[:,1].min(); V_[:,1]*=1.2/V_[:,1].max() if abs(V_[:,1].max()-1.2)<.02 else 1
 np.savez('mesh.npz',V=V_.astype('f4'),N=(N_/np.linalg.norm(N_,axis=1,keepdims=True)).astype('f4'),UV=U_.astype('f4'),F=F_,part=P_,J=o4.astype('u1'),W=w4.astype('f4'))

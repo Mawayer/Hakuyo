@@ -103,8 +103,10 @@ for zz in (-17.5,-1.5,14.5):
     c1=hd&(hp[:,1]>52); put(c1,C('b9725f'),.85*band(hp[:,2]-zz-(hp[:,1]-60)*.02*np.sign(zz),1.15,.7)*ss(52,64,hp[:,1])); put(c1,C('ffe3cf'),.35*band(hp[:,2]-zz-3.4,1.5)*ss(55,68,hp[:,1]))
 put(hd,C('e8a58e'),.45*np.exp(-((hp[:,1]-57)/7)**2)*(hp[:,0]<0)); put(is_('thumb'),C('e8a58e'),.35*ss(20,0,hp[:,1]))
 sl=L-np.median(L[sk]); put(sk,ramp(.54+sl*1.1-.18*ss(790,740,y),SK))
+# under the jaw it is dark, so the chin reads against the scarf; skin behind the ears is hidden under hair colour
+put(sk,C('a8625c'),.8*ss(-.25,-.75,n[:,1])*(y<800)*(np.abs(x)<150)); put(sk,C('99a3bf'),1.*(z<-42))
 # the face
-put(fa,ramp(.66-.16*ss(800,752,y)-.12*ss(105,150,np.abs(x))+.03*n[:,1],SK)); put(fa,C('e8a58e'),.0)
+put(fa,ramp(.66-.16*ss(800,752,y)-.12*ss(105,150,np.abs(x))+.03*n[:,1],SK)); put(fa,C('a8625c'),.75*ss(-.72,-.93,n[:,1])*(y<800))
 hsel=np.isin(P[F[:,0]],['hair']); A=V[F[hsel][:,0]];E1=V[F[hsel][:,1]]-A;E2=V[F[hsel][:,2]]-A; idx=np.flatnonzero(fa&(xx%2==0)&(yy%2==0)); sd=np.array([-.28,.80,.53]); sd/=np.linalg.norm(sd)
 import os; t=np.load('hs.npy') if os.path.exists('hs.npy') and len(np.load('hs.npy'))==len(idx) else occ(pos[idx]/1000+n[idx]*.001,np.tile(sd,(len(idx),1)),A,E1,E2,.0005,.045); np.save('hs.npy',t); SI=np.zeros((S,S)); SI[yy[idx],xx[idx]]=t<9; SI=np.kron(SI[::2,::2],np.ones((2,2))); sh_=SI[yy,xx]; sh_=blur(sh_,fa,2.2); sh_=ss(.35,.65,sh_)*ss(838,892,y)
 put(fa,C('dc9d8c'),.62*sh_)
@@ -112,28 +114,38 @@ bl=lambda cx_,cy,rx,ry:np.exp(-(((np.abs(x)-cx_)/rx)**2+((y-cy)/ry)**2)); put(fa
 put(fa,C('d98b74'),.8*band(np.hypot((x-1.5)/1.5,(y-829)/1.)-0,2.4,1.4)); put(fa,C('fff0e2'),.75*np.exp(-((x+2)**2+(y-838)**2)/9.))
 def eye(sgn):
     X=x*sgn-79; Y=y-879; f=fa&(np.abs(X)<64)&(Y>-52)&(Y<80)
-    top=lambda X:34-.0118*(X+3)**2-.0000*(X+3)**4-np.where(X>20,.016*(X-20)**2,0); bot=lambda X:-34+.0105*(X-1)**2
-    tp,bt=top(X),bot(X); ins=ss(-1,1,tp-Y)*ss(-1,1,Y-bt)
+    wd_=lambda X:np.where(X<0,37.5,43.); top=lambda X:34*np.maximum(1-np.abs(X/wd_(X))**2.3,0)**.62; bot=lambda X:-34*np.maximum(1-np.abs(X/wd_(X))**2.5,0)**.60
+    tp,bt=top(X),bot(X); ins=ss(-1,1,tp-Y)*ss(-1,1,Y-bt)*(X>-37.5)*(X<43)
     put(f,C('fbf6f2'),ins); put(f,C('b9aecb'),.75*ins*(1-ss(6,19,tp-Y)))
-    ir=np.hypot((X+3)/24.5,(Y+1)/34.5); io=(1-ss(.965,1.035,ir))*ins; ty=(Y+34)/66
+    ir=np.hypot((X+0)/28.5,(Y+1)/35.5); io=(1-ss(.965,1.035,ir))*ins; ty=(Y+34)/66
     put(f,ramp(ty,[(0,'ffdc86'),(.22,'ffc858'),(.45,'eda02c'),(.68,'b8651a'),(.95,'5b2a14')]),io); put(f,C('4a2214'),io*ss(.84,.95,ir)); 
-    put(f,C('ffe6a0'),.75*io*np.exp(-(((X+3)/13)**2+((Y+21)/6.5)**2))); pu=np.hypot((X+3)/10.2,(Y-1)/15.5); put(f,C('2e1319'),(1-ss(.93,1.07,pu))*ins); put(f,C('8a4316'),.5*io*band(pu-1.35,.16,.12)*(Y<8))
+    put(f,C('ffe6a0'),.75*io*np.exp(-((X/15)**2+((Y+21)/6.5)**2))); pu=np.hypot(X/11.6,(Y-1)/16); put(f,C('2e1319'),(1-ss(.93,1.07,pu))*ins); put(f,C('8a4316'),.5*io*band(pu-1.35,.16,.12)*(Y<8))
     put(f,C('2e1319'),.45*io*(1-ss(5,15,tp-Y)))
-    hx=X*sgn; h1=np.hypot((hx+3*sgn+10.5)/7.6,(Y-14)/8.6); put(f,C('ffffff'),(1-ss(.9,1.1,h1))*ins); h2=np.hypot((hx+3*sgn-9.5)/3.9,(Y+15)/4.4); put(f,C('fff4d6'),.92*(1-ss(.85,1.15,h2))*ins)
+    hx=X*sgn; h1=np.hypot((hx+11)/8.2,(Y-14)/8.6); put(f,C('ffffff'),(1-ss(.9,1.1,h1))*ins); h2=np.hypot((hx-11)/4.2,(Y+15)/4.4); put(f,C('fff4d6'),.92*(1-ss(.85,1.15,h2))*ins)
     # lashes: a heavy arch with a wing, a light lower line, a crease above
-    th_=5.2+4.6*ss(-34,30,X)-3.4*ss(-24,-41,X); dl=Y-tp; wing=(X>34)&(X<56); body=(1-ss(th_-.8,th_+.8,dl))*ss(-2.6,-1.,dl)*(X>-43)*(X<47); put(f,C('2e1e24'),body)
-    dd,tw=seg(X,Y,36,top(36.)+3,53,9.5); put(f,C('2e1e24'),1-ss(6.2-4.9*tw-.7,6.2-4.9*tw+.7,dd)); dd,tw=seg(X,Y,40,2,38.5,-12); put(f,C('2e1e24'),.9*(1-ss(2.3-1.5*tw-.6,2.3-1.5*tw+.6,dd)))
-    put(f,C('6e4038'),.85*band(Y-bt+1.2,1.35,.7)*ss(-26,-12,X)*(1-ss(28,37,X))); cr=Y-tp-17-.05*X; put(f,C('b9725f'),.75*band(cr,1.2,.8)*ss(-30,-14,X)*(1-ss(28,42,X)))
+    th_=5.4+4.2*ss(-30,28,X)-2.2*ss(-22,-37,X); dl=Y-tp; wing=(X>34)&(X<56); body=(1-ss(th_-.8,th_+.8,dl))*ss(-2.6,-1.,dl)*(X>-39.5)*(X<45); put(f,C('2e1e24'),body)
+    dd,tw=seg(X,Y,35,top(np.array(35.))+4,51,11); put(f,C('2e1e24'),1-ss(6.2-4.9*tw-.7,6.2-4.9*tw+.7,dd)); dd,tw=seg(X,Y,42,3,40,-11); put(f,C('2e1e24'),.9*(1-ss(2.3-1.5*tw-.6,2.3-1.5*tw+.6,dd)))
+    put(f,C('6e4038'),.85*band(Y-bt+1.2,1.35,.7)*ss(-37,-30,X)*(1-ss(32,41,X))); cr=Y-tp-17-.05*X; put(f,C('b9725f'),.75*band(cr,1.2,.8)*ss(-30,-14,X)*(1-ss(28,42,X)))
     # brow: calm, set a little inward
     by=65.5+.03*(X+20)-.0062*(X+1)**2; wd=4.3-2.2*ss(6,38,X)-1.2*ss(-22,-34,X); a_=(1-ss(wd-.8,wd+.8,np.abs(Y-by)))*(X>-35)*(X<40); put(f,C('5a5370'),.95*a_); put(f,C('9aa3c2'),.55*a_*band(Y-by-.8,1.2,.8))
 for q in (1,-1): eye(q)
-my=791+.0105*x**2; w=1.75-.9*ss(8,24,np.abs(x)); put(fa,C('87403c'),(1-ss(w-.6,w+.6,np.abs(y-my)))*(np.abs(x)<25)); put(fa,C('d98b74'),.6*np.exp(-((y-781)/2.6)**2-(x/9)**2))
+my=803+.0105*x**2; w=2.1-1.1*ss(8,24,np.abs(x)); put(fa,C('87403c'),(1-ss(w-.6,w+.6,np.abs(y-my)))*(np.abs(x)<25)); put(fa,C('d98b74'),.6*np.exp(-((y-792)/2.6)**2-(x/9)**2))
 # ---------------------------------------------------------------- hair
 hr=is_('hair'); q=np.percentile(L[hr],[4,20,50,80,95]) if hr.any() else [0,.2,.5,.8,1]; t=np.interp(L,q,[.12,.34,.52,.72,.95]); t=blur(t,hr,.7); wide=blur(t,hr,14); t=np.clip(.48+(t-.5)*1.05+.85*(t-wide),0,1); rv=pos/1000-[0,.95,-.01]; rd=np.linalg.norm(rv,axis=1); inw=ss(.15,-.25,(n*rv).sum(1)/rd)
-t=t+.07*ss(860,1080,y)-.12*ss(900,790,y)-.30*inw
-put(hr,ramp(t,[(0,'5c6893'),(.2,'7c89b2'),(.42,'a5b3d5'),(.6,'bfcbe6'),(.8,'d9e2f4'),(1.,'f1f5ff')]))
+t=t+.07*ss(860,1080,y)-.03*ss(900,790,y)-.15*inw
+# the back: uneven, overlapping, pointed clumps in two tiers instead of even ribs
+dn=rv/np.maximum(rd,1e-6)[:,None]; ph_=np.degrees(np.arctan2(dn[:,0],-dn[:,2])); po=np.degrees(np.arccos(np.clip(dn[:,1],-1,1))); arc=np.sin(np.radians(np.clip(po,8,172)))*rd*1000*np.pi/180
+bt_=.47+.05*np.sin(np.radians(ph_*5+20)); nz=noise(7,None)
+def tier(cs,ws,ts,base,seed):
+    global bt_
+    for i,(c0,w0,tp0) in enumerate(zip(cs,ws,ts)):
+        lean=(po-60)*.10*(1 if i%2 else -1); g=lambda p:w0*(1-np.clip((p-(tp0-44))/44,0,1)**1.7)*(p<tp0); hw=g(po); s_=(ph_-c0-lean); d_=(hw-np.abs(s_))*arc; sh=((g(po-5)-np.abs(s_+3))*arc>0)&(d_<0); bt_=np.where(sh&(po>45),bt_-.17,bt_)
+        u_=s_/np.maximum(hw,1e-3); v_=base+.11*np.cos(u_*1.5)-.10*ss(.1,1,u_)-.20*ss(34,12,po)-.10*ss(tp0-30,tp0,po); hi=np.exp(-((po-(50+5*np.sin(c0)+7*u_**2))/(6.5+2*np.sin(c0*3)))**2)*ss(.95,.45,np.abs(u_))*ss(-.9,.1,nz); v_=v_+.30*hi+.07*np.exp(-((u_+.35)/.12)**2)*ss(60,75,po); v_=np.where(d_<2.6,v_-.34*(1-ss(.8,2.6,d_)),v_); bt_=np.where(d_>0,v_,bt_)
+tier([-88,-55,-19,21,50,84],[21,19,22,24,17,22],[112,124,133,121,130,113],.50,1); tier([-72,-34,3,41,71],[20,25,18,26,17],[86,103,93,106,88],.57,2)
+bw=ss(104,84,np.abs(ph_))*ss(6,16,po)*ss(.0,.3,(n*dn).sum(1)); t=t*(1-bw)+bt_*bw
+put(hr,ramp(t,[(0,'707a9c'),(.2,'8b96b6'),(.42,'aab6d3'),(.6,'bfcbe6'),(.8,'d9e2f4'),(1.,'f1f5ff')]))
 # ---------------------------------------------------------------- soft occlusion, then a whisper of brush
-a=TA; k=np.where(is_('torso')&(y>704),.1,1)*np.where(fa,.25,np.where(hr,.55,.75)); a=ss(.12,.75,a)*k
-tint=np.where(sk[:,None]|fa[:,None]|ha[:,None],C('c07a72'),np.where(hr[:,None],C('6c76a4'),C('4c3a50'))); out=out*(1-a[:,None])+out*tint*a[:,None]*1.05
+a=TA; k=np.where(is_('torso')&(y>704),.1,1)*np.where(fa,.25,np.where(hr,.32,.75)); a=ss(.12,.75,a)*k
+tint=np.where(sk[:,None]|fa[:,None]|ha[:,None],C('c07a72'),np.where(hr[:,None],C('8a92ac'),C('4c3a50'))); out=out*(1-a[:,None])+out*tint*a[:,None]*1.05
 br=noise(1.6,None)*.007+noise(9,None)*.010; out=np.clip(out*(1+np.where(fa,.25,1)*br)[:,None],0,1)
 np.save('s_%s.npy'%G,(SH*(1-.42*ss(.12,.75,TA))).astype('f4')); np.save('o_%s.npy'%G,out.astype('f4'))
