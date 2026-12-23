@@ -971,6 +971,7 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 		var len := sm.visual.anim_player.get_animation(at.clip).length
 		_check(toe > -0.05 and at.impact < len * 0.6, "%s in a fight: feet on the floor (toe %.2f m), its swing lands at %.2f s of a %.2f s clip" % [
 				sm.get_meta("kind_label"), toe, at.impact, len])
+	await _shadow_tests(spawner.spawned[0])
 	var kinds_seen := {}
 	for m in spawner.spawned:
 		kinds_seen[m.visual.config_section] = kinds_seen.get(m.visual.config_section, 0) + 1
@@ -987,6 +988,39 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 		spawner.set_mix(i, 0)
 	await _send_key(KEY_T)
 	_check(not spawner.visible and not Game.is_mouse_locked(), "T closes it and frees the mouse")
+
+
+## One draw call for everyone's shadow: each actor in sight has one in it, and it goes with him.
+func _shadow_tests(one: Monster) -> void:
+	var due := func() -> int:
+		return get_tree().root.find_children("*", "GroundShadow", true, false).filter(
+				func(s: GroundShadow) -> bool: return s.is_visible_in_tree() and s.opacity > 0.0).size()
+	await _frames(2)
+	var all := GroundShadow.drawn()
+	_check(all == due.call() and all >= 10, "every actor in sight has a ground shadow, drawn together (%d of %d)" % [all, due.call()])
+	one.visible = false
+	await _frames(2)
+	_check(GroundShadow.drawn() == all - 1, "who is hidden has none (%d)" % GroundShadow.drawn())
+	one.visible = true
+	one.blob.opacity = 0.0
+	await _frames(2)
+	_check(GroundShadow.drawn() == all - 1, "who has faded away has none (%d)" % GroundShadow.drawn())
+	one.blob.opacity = 1.0
+	var more: Array[GroundShadow] = []
+	for i in 30:
+		more.append(GroundShadow.new())
+		add_child(more[-1])
+	await _frames(2)
+	_check(GroundShadow.drawn() == all + 30, "there is room for a crowd (%d)" % GroundShadow.drawn())
+	for s in more:
+		s.free()
+	await _frames(2)
+	_check(GroundShadow.drawn() == all, "and they leave with their actors (%d)" % GroundShadow.drawn())
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
 
 
 ## Walking with the keys: top speed, the legs' rate, and planted feet that stay put.

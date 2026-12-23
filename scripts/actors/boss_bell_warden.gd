@@ -984,7 +984,7 @@ func _tick_boss_dead(_delta: float) -> void:
 	if _dissolve < 1.0 and state_time > start:
 		_dissolve = minf((state_time - start) / 1.1, 1.0)
 		visual.set_dissolve(_dissolve)
-		blob.set_instance_shader_parameter("opacity", 1.0 - _dissolve)
+		blob.opacity = 1.0 - _dissolve
 	if state_time >= float(cfg.boss.get("respawn_delay", 4.5)):
 		if returns:
 			respawn()
@@ -1018,7 +1018,7 @@ func respawn() -> void:
 	_stagger_immune = 0.0
 	visual.set_dissolve(0.0)
 	visual.set_flash(0.0)
-	blob.set_instance_shader_parameter("opacity", 1.0)
+	blob.opacity = 1.0
 	var spot := boss_spawn_pos()
 	var h := _hero_ref()
 	if h:

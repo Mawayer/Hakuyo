@@ -122,7 +122,7 @@ var debug_sweep := PackedVector3Array()
 var debug_hits := PackedVector3Array()
 
 @onready var visual: CharacterVisual = $Visual
-@onready var blob: MeshInstance3D = $BlobShadow
+@onready var blob: GroundShadow = $BlobShadow
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var telegraph: MeshInstance3D = $Telegraph
 
@@ -1274,7 +1274,7 @@ func _activate_from_pool(spot: Vector3, yaw: float, shown := true) -> void:
 	stunned = 0.0
 	visual.set_dissolve(0.0)
 	visual.set_flash(0.0)
-	blob.set_instance_shader_parameter("opacity", 1.0)
+	blob.opacity = 1.0
 	global_position = spot
 	facing_yaw = yaw
 	rotation.y = yaw
@@ -1292,7 +1292,7 @@ func _tick_dead(_delta: float) -> void:
 	if _dissolve < 1.0 and state_time > start:
 		_dissolve = minf((state_time - start) / 0.9, 1.0)
 		visual.set_dissolve(_dissolve)
-		blob.set_instance_shader_parameter("opacity", 1.0 - _dissolve)
+		blob.opacity = 1.0 - _dissolve
 	if _is_pooled_shade and _dissolve >= 1.0:
 		_set_pooled_dormant(true)
 		return
@@ -1315,7 +1315,7 @@ func respawn() -> void:
 	_stagger_immune = 0.0
 	visual.set_dissolve(0.0)
 	visual.set_flash(0.0)
-	blob.set_instance_shader_parameter("opacity", 1.0)
+	blob.opacity = 1.0
 	var hero := _hero_ref()
 	var h := t.arena_half_extent - 1.0
 	var spot := Vector3(-h, 0, -h)
