@@ -1,0 +1,111 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/01-story-and-lore.md and 02-world-and-map.md, Deliverables/design/ch1-quests/design.md",
+		"decisions": "D163",
+		"notes": "Branching dialogue for Yuzu (NPC N4, Haru's Landing wash line, side quest S2 West Cliff Tent Raid). Every line is strictly under 90 characters."
+	},
+	"npc_id": "npc_yuzu",
+	"speaker": "Yuzu",
+	"entry_rules": [
+		{"if": {"quest_ready": "quest_side_a1_02"}, "node": "s2_done"},
+		{"if": {"quest_active": "quest_side_a1_02"}, "node": "s2_in_progress"},
+		{"if": {"quest_completed": "quest_side_a1_02"}, "node": "repeat_done"},
+		{"if": {"quest_started_or_done": "quest_story_a1_01"}, "node": "s2_offer"},
+		{"if": {}, "node": "greeting_early"}
+	],
+	"nodes": {
+		"greeting_early": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_yuzu.png",
+			"lines": [
+				{
+					"text": "Careful! That indigo still runs when it's damp.",
+					"placeholder": false
+				},
+				{
+					"text": "Haru's waving from the ferry desk — better answer him before he doubles the fine.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll see Haru first.", "next": null}
+			]
+		},
+		"s2_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_side_a1_02",
+			"portrait": "res://assets/portraits/portrait_yuzu.png",
+			"lines": [
+				{
+					"text": "A squall off the west cliff ripped my best indigo wave cloth straight off the line!",
+					"placeholder": false
+				},
+				{
+					"text": "Those masked walkers hauled it into their tent camp up on the western bluff.",
+					"placeholder": false
+				},
+				{
+					"text": "Clear the tent, bring back my cloth, and burn that damp violet banner of theirs.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: West Cliff Tent Raid", "next": null, "action": "accept_quest:quest_side_a1_02"},
+				{"label": "Give me a moment.", "next": null}
+			]
+		},
+		"s2_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_side_a1_02",
+			"portrait": "res://assets/portraits/portrait_yuzu.png",
+			"lines": [
+				{
+					"text": "West Cliff Tent sits off the south meadow road. Four walkers, so pull carefully.",
+					"placeholder": false
+				},
+				{
+					"text": "Grab my indigo cloth and torch their banner while you're up there.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll fetch it.", "next": null}
+			]
+		},
+		"s2_done": {
+			"state": "done",
+			"quest_id": "quest_side_a1_02",
+			"portrait": "res://assets/portraits/portrait_yuzu.png",
+			"lines": [
+				{
+					"text": "Not even torn! Just smells of wet cedar smoke. I can rinse that right out.",
+					"placeholder": false
+				},
+				{
+					"text": "Thank you! Take these coins and a small potion — my wrist aches just watching you.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: West Cliff Tent Raid", "next": null, "action": "complete_quest:quest_side_a1_02"}
+			]
+		},
+		"repeat_done": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_yuzu.png",
+			"lines": [
+				{
+					"text": "Line's pegged tight with double knots now. Even the dusk wind can't pry it loose.",
+					"placeholder": false
+				},
+				{
+					"text": "Oh — I saw a blue page blow out of Haru's book toward the north pines earlier.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Good to know, Yuzu.", "next": null}
+			]
+		}
+	}
+}

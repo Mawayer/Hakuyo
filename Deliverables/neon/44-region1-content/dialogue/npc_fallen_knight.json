@@ -1,0 +1,162 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/01-story-and-lore.md and 03-classes-and-skills.md, Deliverables/design/lore-class-choice/lore_update.md, Deliverables/qa/lore-alignment-2026-12-21.md",
+		"decisions": "D99, D106, D113, D116, D117, D129, D172",
+		"notes": "Branching statue dialogue and Tide Cave awakening echoes for the Fallen Knight (Statue G, Guardian path). Updated from lore_update.md per lore-alignment-2026-12-21.md: memorial statue with rising echo, Guardian / Kite Shield / Step Back (never Lancer, buckler, or roll). Every line is strictly under 90 characters."
+	},
+	"npc_id": "npc_fallen_knight",
+	"speaker": "Fallen Knight's Echo",
+	"entry_rules": [
+		{"if": {"class_locked": "guardian"}, "node": "repeat_chosen"},
+		{"if": {"class_locked": "duelist"}, "node": "repeat_other_chosen"},
+		{"if": {"trial_active": "guardian"}, "node": "trial_in_progress"},
+		{"if": {"quest_active": "quest_story_a1_02", "step_active": "choose_class"}, "node": "class_offer"},
+		{"if": {}, "node": "greeting_before_courtyard"}
+	],
+	"nodes": {
+		"greeting_before_courtyard": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "A weathered stone warrior kneels beside the left pillar, kite shield angled out.",
+					"placeholder": false
+				},
+				{
+					"text": "The courtyard is not yet quiet. Clear the shrine before disturbing the stone.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Step back.", "next": null}
+			]
+		},
+		"class_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "The lanterns went out from the water inward. Someone had to hold the step.",
+					"placeholder": false
+				},
+				{
+					"text": "Iron remembers a blow longer than bone does. Let their violet strike the rim.",
+					"placeholder": false
+				},
+				{
+					"text": "Test the pike and kite shield first. Once claimed, this path is yours for good.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Try Guardian (Free Trial Bout)", "next": null, "action": "start_class_trial:guardian"},
+				{"label": "Claim Guardian Path (Permanent)", "next": "class_claimed_done", "action": "lock_class:guardian"},
+				{"label": "Inspect the other statue first.", "next": null}
+			]
+		},
+		"trial_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "Hold Guard with right mouse, thrust three times, or hop clear with Step Back.",
+					"placeholder": false
+				},
+				{
+					"text": "Ready to keep the pike and kite shield, or try the twin blades instead?",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Claim Guardian Path (Permanent)", "next": "class_claimed_done", "action": "lock_class:guardian"},
+				{"label": "End trial and inspect both.", "next": null, "action": "end_class_trial"}
+			]
+		},
+		"class_claimed_done": {
+			"state": "done",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "Lift the shaft and the kite shield. Do not give back a pace you already paid for.",
+					"placeholder": false
+				},
+				{
+					"text": "The name on the steel reads — — —. Walk the road until the iron remembers it.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Take up the Pike and Shield.", "next": null, "action": "advance_quest:quest_story_a1_02:choose_class"}
+			]
+		},
+		"repeat_chosen": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "Only quiet weathered stone remains. The echo rests inside your grip.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Leave the statue.", "next": null}
+			]
+		},
+		"repeat_other_chosen": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "The stone warrior's visor inclines once in silence, then goes still.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Leave the statue.", "next": null}
+			]
+		},
+		"echo_tide_cave_r2": {
+			"state": "echo",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "Cold water down here. Keep the rim up — the stone narrows ahead.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"echo_tide_cave_r6": {
+			"state": "echo",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "I know that bell. He kept this gate longer than I kept the stairs.",
+					"placeholder": false
+				},
+				{
+					"text": "Hold the shield steady on his swings, or step back clear of the red ring.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"echo_tide_cave_r7_victory": {
+			"state": "echo",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"lines": [
+				{
+					"text": "The watch is yours now. Carry the name forward.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		}
+	}
+}

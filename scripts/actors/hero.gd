@@ -250,6 +250,7 @@ var _blade_radius := 0.05
 
 var _rig: Node
 var _arena: Node
+var _world: WorldGround  ## set on a map, where the ground has heights
 
 
 func _ready() -> void:
@@ -267,6 +268,9 @@ func _ready() -> void:
 	Game.tuning_reloaded.connect(load_combat_stats)
 	_rig = get_tree().get_first_node_in_group("camera_rig")
 	_arena = get_tree().get_first_node_in_group("arena")
+	_world = _arena as WorldGround
+	if _world:
+		WorldGround.fit(self)
 	aim_marker.top_level = true
 	aim_marker.visible = Game.debug_draw
 	Game.debug_draw_changed.connect(func(on: bool) -> void: aim_marker.visible = on)
@@ -291,7 +295,7 @@ func _ready() -> void:
 	_travel_probe.collision_mask = 1 | 4
 	_travel_probe.margin = 0.002
 	if _arena:
-		switch_class(Game.start_class)
+		switch_class(Game.first_role())
 
 
 func load_combat_stats() -> void:
@@ -736,12 +740,15 @@ func _physics_process(delta: float) -> void:
 	set_collision_layer_value(2, solid_body and not ghost)
 	velocity = _move_vel + _knock + extra + sep
 	_knock = _knock.move_toward(Vector3.ZERO, t.knockback_friction * delta)
+	if _world:
+		velocity.y -= WorldGround.PULL
 	move_and_slide()
-	var p := global_position
-	if _arena:
-		p = _arena.clamp_to_floor(p, RADIUS)
-	p.y = 0.0
-	global_position = p
+	if _world == null:
+		var p := global_position
+		if _arena:
+			p = _arena.clamp_to_floor(p, RADIUS)
+		p.y = 0.0
+		global_position = p
 	rotation.y = facing_yaw
 	# the blade is swept here, after the lunge step, so it is tested exactly where it is
 	# drawn this tick (before, it lagged one tick of lunge: 3-7 cm)
@@ -842,7 +849,7 @@ func shield_disc() -> Array:
 
 func _read_move_input() -> Vector3:
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if v == Vector2.ZERO or _rig == null:
+	if v == Vector2.ZERO or _rig == null or Game.hero_held:
 		return Vector3.ZERO
 	var right: Vector3 = _rig.ground_right()
 	var up: Vector3 = _rig.ground_up()
@@ -865,7 +872,7 @@ func _cursor_point() -> Vector3:
 		return aim_override
 	if _ots():
 		return global_position + _rig.aim_direction_from(global_position) * 4.0
-	return _rig.screen_to_ground(get_viewport().get_mouse_position())
+	return _rig.screen_to_ground(get_viewport().get_mouse_position(), global_position.y)
 
 
 ## Where attacks and skills go. By default the way the hero faces, steered by WASD only;
@@ -984,7 +991,7 @@ func evade_action() -> StringName:
 ## An evade on a mouse button is the panel's click while the mouse is over one; on a key it never is.
 func _evade_pressed() -> bool:
 	var action := evade_action()
-	if not Input.is_action_just_pressed(action):
+	if not Input.is_action_just_pressed(action) or Game.hero_held:
 		return false
 	return not _mouse_blocked() or not _on_mouse(action)
 
@@ -996,7 +1003,7 @@ func _on_mouse(action: StringName) -> bool:
 ## A fresh press that is the hero's: nothing while a screen is open, and a mouse button's press
 ## belongs to the panel under the mouse. A key works wherever the cursor rests.
 func _pressed(action: StringName) -> bool:
-	return Input.is_action_just_pressed(action) and not Game.is_modal_open() \
+	return Input.is_action_just_pressed(action) and not Game.is_modal_open() and not Game.hero_held \
 			and (not _mouse_blocked() or not _on_mouse(action))
 
 
@@ -2773,7 +2780,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if spawner and spawner.visible: return
 	var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-	if code in [KEY_1,KEY_2,KEY_3] and state != State.DEAD:
+	if code in [KEY_1,KEY_2,KEY_3] and state != State.DEAD and Game.in_arena():
 		switch_class(code - KEY_1 + 1)
 		get_viewport().set_input_as_handled()
 

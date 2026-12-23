@@ -8,7 +8,7 @@ The first group blocks work that is coming soon.
 | --- | --- | --- |
 | 1 | **Is the unlock order right?** Lior asked for skills to open with levels; the order in D172 (levels 2 to 5) is Claude's pick | Each skill's rule is one line in `skill_catalog.gd` |
 | 2 | **When do glyph-style tweaks arrive?** D57 says no runes in Chapter 1 | The window keeps room for two per skill. An "extra hit" also changes balance |
-| 3 | **How does the game open?** The aunt's passage, the broken world, or both (D15 to D21, D92, D116) | Blocks the opening scene and Quest 1 dialogue |
+| 3 | **Are the story's answers right?** The opening joins castaway and aunt; the Warden is Nagi; the weapons are Holdfast and Ebb & Flood; the Ward left the island before birth; the aunt was a keeper there. They are in the game as proposals (D186, D187) | Each is text in `data/region1/`, so changing one is small |
 | 4 | **Damage multiples for both classes** | Blocks real campaign numbers |
 
 | Later question | Source |
@@ -34,7 +34,8 @@ The first group blocks work that is coming soon.
 | What replaces two armour rewards in Area 1? The quest plan suggests potions and a scroll | OD-3 |
 | What do per-level passives and third-mend passives do? | D102, D122 |
 | Is the Guardian too much sturdier than the Duelist? Defence 5 against 1, plus a meter | C7 |
-| How do the echo's last lines and Shiori's farewell share the boss's end? The quest plan puts Shiori first | C12 |
+| Who is the second woman, who carried the Ward off the island? | D186 |
+| Should the memories, the lantern defence and the low water be built out as the story describes? They are simple versions now | D188 |
 | Easy and Hard for dungeons 2 and 3? | D131 |
 | Stronger hit-stop, as in Astra's pack 35? | Pack 35 |
 | Is the name Hakuyō free to use? | D76 |
@@ -67,7 +68,7 @@ The last column is what this bible uses.
 | --- | --- | --- |
 | Shiori's vulnerability | Her design, the quest plan and the world map still have a Spirit bar and attackers | Untouchable (D112) |
 | Where she walks | "Behind" in D112, D120 and the design doc; "floats" in older text | Beside, on the floor (D137) |
-| Her boss line | "Violet: block it. Red: step clear." The Guardian can block red, and the Duelist can't block violet | The line as it is in the game. It needs a version for each class |
+| Her boss line | "Violet: block it. Red: step clear." The Guardian can block red, and the Duelist can't block violet | One version for each class in the story (D186); the arena keeps the old line |
 | Who gives the shield | D25 and D82 say Shiori | The fallen warrior, at Quest 2 |
 | Class names in lore drafts | Lancer, Swordsman, buckler, winged pike | Guardian, Duelist, Kite Shield, Guardian's Pike |
 
@@ -115,4 +116,4 @@ The last column is what this bible uses.
 ## In the game, but not what its name says
 
 - The **weapons of pack 39** differ in looks only; their damage per tier (D142) isn't built.
-- The **elite, shade and cinder caster** borrow other models until Astra's are added, and only tests spawn them.
+- The **cinder caster** borrows another model, and only tests spawn it.

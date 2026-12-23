@@ -756,6 +756,7 @@ class ComboCount extends Control:
 class KeyHints extends Control:
 	const LEFT := [[[&"inventory", "Inventory"], [&"skill_window", "Skills"]], [["H", "Controls"], [&"camera_toggle", "Camera"]]]
 	const ARENA := [[["1", ""], ["2", ""], ["3", "Class"], ["F3", "Stats"]], [["T", "Spawn"], ["B", "Boss"], ["N", "Shiori"]]]
+	const STORY := [[[&"quest_log", "Quests"]]]
 	const Y := 1026.0
 	const LEFT_STEP := 40.0
 	const RIGHT := 1868.0
@@ -772,7 +773,7 @@ class KeyHints extends Control:
 
 	## A rebound key shows at once.
 	func refresh() -> void:
-		var now := (LEFT[0] + LEFT[1]).map(func(row: Array) -> String: return _key(row[0]))
+		var now := (LEFT[0] + LEFT[1] + STORY[0]).map(func(row: Array) -> String: return _key(row[0]))
 		if now != _keys:
 			_keys = now
 			queue_redraw()
@@ -809,6 +810,8 @@ class KeyHints extends Control:
 			for row: Array in LEFT[i]:
 				x = _hint(x, Y - LEFT_STEP * (LEFT.size() - 1 - i), _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER) + 26.0
 		if not _arena:
+			var row: Array = STORY[0][0]
+			_hint(RIGHT - _wide([_key(row[0]), row[1]], 21), Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER)
 			return
 		for i in ARENA.size():
 			x = RIGHT - _line_width(ARENA[i])
@@ -840,6 +843,7 @@ class KeyHints extends Control:
 ## "You fell", over a dimmed field.
 class DeathCard extends Control:
 	var _loss := 0
+	var lines: Array[String] = []  ## under it: how far a boss fell, and a tip
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -849,6 +853,8 @@ class DeathCard extends Control:
 		HudKit.title_card(self, "You fell", &"restart", "Rise again")
 		if _loss > 0:
 			HudKit.text(self, "%s EXP lost" % Game.exp_text(_loss), Vector2(960, 672), 26, HudKit.ROSE, 1, true, 7)
+		for i in lines.size():
+			HudKit.text(self, lines[i], Vector2(960, 726 + i * 40), 26, HudKit.PAPER, 1, false, 7, 1500.0)
 
 	## EXP the death took, in hundredths.
 	func set_loss(exp_c: int) -> void:

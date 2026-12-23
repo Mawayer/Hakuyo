@@ -289,12 +289,18 @@ func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, wid
 
 
 # ================================================================ rings / sparks
+## The height a ring lies at: 0 in the arena, the land under `pos` on a map.
+func _floor(pos: Vector3) -> float:
+	var ground := get_tree().get_first_node_in_group("arena") as WorldGround
+	return ground.floor_y(pos) if ground else 0.0
+
+
 func ring(pos: Vector3, size: float, color: Color, life := 0.35) -> void:
 	var i := _ring_next
 	_ring_next = (_ring_next + 1) % RING_POOL
 	var r := _rings[i]
 	# set whole (a fist impact turns its ring to face the camera)
-	r.global_transform = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)), Vector3(pos.x, 0.04, pos.z))
+	r.global_transform = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)), Vector3(pos.x, _floor(pos) + 0.04, pos.z))
 	r.set_instance_shader_parameter("tint", color)
 	r.set_instance_shader_parameter("progress", 0.0)
 	_ring_t[i] = 0.0

@@ -69,6 +69,12 @@ var arena_wardrobe := Wardrobe.new()
 var loot_rng := RandomNumberGenerator.new()
 ## Level, EXP and coins, split like the gear: the story hero's, and the arena's own (D81).
 var story_progress := PlayerProgress.new()
+## Region 1's story: his name, quests under way, and what was done and decided.
+var story := StoryLog.new()
+## While he lives a statue's memory he carries its weapons; his own gear waits here, and is what gets saved.
+var kept_gear: Equipment
+## A scene or a talk that needs him still: no walking, no evading, no attacks.
+var hero_held := false
 var arena_progress := PlayerProgress.new()
 var last_death_loss := 0  ## EXP the last death took, in hundredths, for the death card
 var quests_done := 0  ## the number of the last finished story quest
@@ -90,6 +96,7 @@ var _overlay_layer: CanvasLayer
 var _perf_label: Label
 var _pause_panel: Control
 var _quit_button: Button
+var _place_button: Button
 var _save_failed := false
 var _perf_timer := 0.0
 
@@ -136,7 +143,7 @@ func _ready() -> void:
 			var bm: Node = load("res://scripts/core/benchmark.gd").new()
 			bm.set("measure", arg == "--benchmark")
 			add_child.call_deferred(bm)
-		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check", "--shiori-check", "--hud-film", "--gear-film", "--hero-film"]:
+		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check", "--shiori-check", "--hud-film", "--gear-film", "--hero-film", "--story-check", "--gate-check", "--story-film"]:
 			automated = true
 			var runner := "res://tools/%s.gd" % arg.trim_prefix("--").replace("-", "_")
 			add_child.call_deferred(load(runner).new())
@@ -289,6 +296,13 @@ func wardrobe() -> Wardrobe:
 	return arena_wardrobe if in_arena() else story_wardrobe
 
 
+## The class the hero starts a scene with: the arena's launch flag, or the one chosen at the shrine.
+func first_role() -> int:
+	if in_arena():
+		return start_class
+	return {"guardian": Hero.Role.LANCER, "duelist": Hero.Role.SWORDSMAN}.get(str(story.flag("class")), Hero.Role.FISTS)
+
+
 ## The class as the item table spells it; bare fists are "".
 static func role_name(role: int) -> StringName:
 	return {Hero.Role.LANCER: &"guardian", Hero.Role.SWORDSMAN: &"duelist"}.get(role, &"")
@@ -437,6 +451,8 @@ func hero_base_mp() -> float:
 
 
 func on_monster_killed(m: Monster) -> void:
+	if m.has_meta("memory"):  # it fell a long time ago
+		return
 	var p := progress()
 	var had := Vector2i(p.exp_c, p.coins)
 	if m.clears_dungeon != &"":
@@ -497,7 +513,13 @@ func is_skill_unlocked(id: StringName, role: int) -> bool:
 		return skill_unlock_overrides[id]
 	if in_arena():
 		return not arena_skill_locks or arena_progress.level >= SkillCatalog.unlock_level(id)
-	return quests_done >= SkillCatalog.unlock_quest(id) and story_progress.level >= SkillCatalog.unlock_level(id)
+	return skill_quests() >= SkillCatalog.unlock_quest(id) and story_progress.level >= SkillCatalog.unlock_level(id)
+
+
+## The story quests that count for skills. Quest 2's class is his from the moment he takes up the weapon,
+## and he borrows one in the statues' memories, both before the quest is handed in.
+func skill_quests() -> int:
+	return maxi(quests_done, 2) if kept_gear != null or str(story.flag("class")) in ["guardian", "duelist"] else quests_done
 
 
 ## The campaign calls these when the hero walks into a dungeon and when a shrine brings him back;
@@ -672,7 +694,18 @@ func _sync_mouse_mode() -> void:
 func restart() -> void:
 	TimeManager.clear_all()
 	set_paused(false)
+	hero_held = false
 	get_tree().reload_current_scene()
+
+
+## To another scene: the island, the cave or the combat arena.
+func travel(scene: String) -> void:
+	TimeManager.clear_all()
+	set_paused(false)
+	hero_held = false
+	_mouse_blockers.clear()
+	save_wanted.emit()
+	get_tree().change_scene_to_file.call_deferred(scene)
 
 
 # ---------------------------------------------------------------- pause
@@ -689,6 +722,8 @@ func set_paused(p: bool) -> void:
 	_pause_panel.visible = p
 	_save_failed = false
 	_quit_button.text = "Save & Quit"
+	_place_button.text = "Play the story" if in_arena() else "Go to the arena"
+	_place_button.visible = kept_gear == null  # not out of a memory, with its borrowed weapon
 	if p:
 		Controls.release_all()
 
@@ -723,6 +758,10 @@ func _build_overlay() -> void:
 	_quit_button.position = Vector2(820, 668)
 	_quit_button.pressed.connect(_on_quit_pressed)
 	_pause_panel.add_child(_quit_button)
+	_place_button = HudKit.button("Play the story", 280.0)
+	_place_button.position = Vector2(820, 740)
+	_place_button.pressed.connect(func() -> void: travel("res://scenes/dusk_coast.tscn" if in_arena() else "res://scenes/main.tscn"))
+	_pause_panel.add_child(_place_button)
 
 
 ## A save that fails keeps the game open; a second click leaves without it.

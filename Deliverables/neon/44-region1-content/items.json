@@ -1,0 +1,1179 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/world-systems/plan.md sections 1-6 and 10, Deliverables/design/armor-gear/plan.md, Deliverables/design/progression/plan.md, Deliverables/design/game-bible/05-progression.md",
+		"decisions": "D5, D6, D7, D8, D59, D60, D62, D66, D67, D87, D130, D142, D146, D147, D148, D149, D157, D158, D159, D160, D161, D162, D166",
+		"notes": "Self-contained Region 1 item registry so every item id referenced by shops.json, quests.json, recipes.json and dialogue/ resolves. Armor stat blocks remain Proposals per D156/D170. Sell prices default to 25% of base_price (floor, min 1); junk and Shrine-Iron Ingot sell at full listed sell_price (D162). Quest items and Leaves are unsellable and take 0 normal bag slots (D157)."
+	},
+	"items": {
+		"pot_hp_small": {
+			"id": "pot_hp_small",
+			"name": "Small HP Potion",
+			"category": "consumable",
+			"subcategory": "potion",
+			"description": "Restores 10 HP. Shares a 10 s potion cooldown.",
+			"stack_max": 100,
+			"base_price": 4,
+			"sell_price": 1,
+			"sellable": true,
+			"usable_in_combat": true,
+			"hotkey_pinnable": true,
+			"cooldown_s": 10,
+			"effects": {
+				"heal_hp": 10
+			},
+			"icon": "res://assets/ui/items/pot_hp_small.png"
+		},
+		"pot_hp_medium": {
+			"id": "pot_hp_medium",
+			"name": "Medium HP Potion",
+			"category": "consumable",
+			"subcategory": "potion",
+			"description": "Restores 25 HP. Shares a 10 s potion cooldown.",
+			"stack_max": 100,
+			"base_price": 10,
+			"sell_price": 2,
+			"sellable": true,
+			"usable_in_combat": true,
+			"hotkey_pinnable": true,
+			"cooldown_s": 10,
+			"effects": {
+				"heal_hp": 25
+			},
+			"icon": "res://assets/ui/items/pot_hp_medium.png"
+		},
+		"pot_hp_large": {
+			"id": "pot_hp_large",
+			"name": "Large HP Potion",
+			"category": "consumable",
+			"subcategory": "potion",
+			"description": "Restores 50 HP. Shares a 10 s potion cooldown.",
+			"stack_max": 100,
+			"base_price": 20,
+			"sell_price": 5,
+			"sellable": true,
+			"usable_in_combat": true,
+			"hotkey_pinnable": true,
+			"cooldown_s": 10,
+			"effects": {
+				"heal_hp": 50
+			},
+			"icon": "res://assets/ui/items/pot_hp_large.png"
+		},
+		"pot_seafoam_draught": {
+			"id": "pot_seafoam_draught",
+			"name": "Seafoam Draught",
+			"category": "consumable",
+			"subcategory": "potion",
+			"description": "Removes Burn and restores 12 HP. Shares the 10 s potion cooldown.",
+			"stack_max": 50,
+			"base_price": 12,
+			"sell_price": 3,
+			"sellable": true,
+			"usable_in_combat": true,
+			"hotkey_pinnable": true,
+			"cooldown_s": 10,
+			"effects": {
+				"heal_hp": 12,
+				"cleanse_burn": true
+			},
+			"icon": "res://assets/ui/items/pot_seafoam_draught.png"
+		},
+		"food_salted_pine_skewer": {
+			"id": "food_salted_pine_skewer",
+			"name": "Salted Pine Skewer",
+			"category": "consumable",
+			"subcategory": "food",
+			"description": "Warm camp meal: +5 max HP for 10 minutes. Eat out of combat only.",
+			"stack_max": 50,
+			"base_price": 8,
+			"sell_price": 2,
+			"sellable": true,
+			"usable_in_combat": false,
+			"ooc_only": true,
+			"hotkey_pinnable": false,
+			"cooldown_s": 30,
+			"effects": {
+				"buff_max_hp": 5,
+				"buff_duration_s": 600
+			},
+			"icon": "res://assets/ui/items/food_salted_pine_skewer.png"
+		},
+		"food_dried_kelp_cake": {
+			"id": "food_dried_kelp_cake",
+			"name": "Dried Kelp Cake",
+			"category": "consumable",
+			"subcategory": "food",
+			"description": "Plain dockside ration: restores 15 HP out of combat over 3 s.",
+			"stack_max": 50,
+			"base_price": 5,
+			"sell_price": 1,
+			"sellable": true,
+			"usable_in_combat": false,
+			"ooc_only": true,
+			"hotkey_pinnable": false,
+			"cooldown_s": 15,
+			"effects": {
+				"heal_hp_ooc": 15,
+				"duration_s": 3
+			},
+			"icon": "res://assets/ui/items/food_dried_kelp_cake.png"
+		},
+		"item_checkpoint_scroll": {
+			"id": "item_checkpoint_scroll",
+			"name": "Checkpoint Scroll",
+			"category": "consumable",
+			"subcategory": "scroll",
+			"description": "Returns you to your last lit shrine after a 2 s cast. Blocked mid-boss.",
+			"stack_max": 20,
+			"base_price": 15,
+			"sell_price": 3,
+			"sellable": true,
+			"usable_in_combat": false,
+			"blocked_in_boss": true,
+			"cast_time_s": 2.0,
+			"cooldown_s": 30,
+			"effects": {
+				"recall_last_shrine": true
+			},
+			"icon": "res://assets/ui/items/item_checkpoint_scroll.png"
+		},
+		"mat_dusk_sage": {
+			"id": "mat_dusk_sage",
+			"name": "Dusk Sage",
+			"category": "material",
+			"subcategory": "herb",
+			"description": "Bitter silver-edged herb gathered along the meadow road and shrine pines.",
+			"stack_max": 100,
+			"base_price": 4,
+			"sell_price": 1,
+			"sellable": true,
+			"source": "gather_herb",
+			"icon": "res://assets/ui/items/mat_dusk_sage.png"
+		},
+		"mat_pine_wood": {
+			"id": "mat_pine_wood",
+			"name": "Pine Wood",
+			"category": "material",
+			"subcategory": "wood",
+			"description": "Salt-cured driftwood and fallen pine boughs for camp fires and forging.",
+			"stack_max": 100,
+			"base_price": 4,
+			"sell_price": 1,
+			"sellable": true,
+			"source": "gather_wood",
+			"icon": "res://assets/ui/items/mat_pine_wood.png"
+		},
+		"mat_basalt_ore": {
+			"id": "mat_basalt_ore",
+			"name": "Basalt Ore",
+			"category": "material",
+			"subcategory": "ore",
+			"description": "Dense volcanic iron chipped from cliffs above the Standing Stones and terraces.",
+			"stack_max": 100,
+			"base_price": 12,
+			"sell_price": 3,
+			"sellable": true,
+			"source": "gather_ore",
+			"icon": "res://assets/ui/items/mat_basalt_ore.png"
+		},
+		"mat_sea_salt_resin": {
+			"id": "mat_sea_salt_resin",
+			"name": "Sea-Salt Resin",
+			"category": "material",
+			"subcategory": "reagent",
+			"description": "Amber pine sap crusted with sea spray. Binds medium healing tonics.",
+			"stack_max": 100,
+			"base_price": 8,
+			"sell_price": 2,
+			"sellable": true,
+			"source": "gather_wood_bonus_or_cultist",
+			"icon": "res://assets/ui/items/mat_sea_salt_resin.png"
+		},
+		"mat_crab_carapace": {
+			"id": "mat_crab_carapace",
+			"name": "Crab Carapace",
+			"category": "material",
+			"subcategory": "reagent",
+			"description": "Cracked Breaker Crab shell. Brewed into Seafoam Draught or roasted on skewers.",
+			"stack_max": 100,
+			"base_price": 6,
+			"sell_price": 3,
+			"sellable": true,
+			"source": "drop_crab",
+			"icon": "res://assets/ui/items/mat_crab_carapace.png"
+		},
+		"mat_pale_ash": {
+			"id": "mat_pale_ash",
+			"name": "Pale Ash Pinch",
+			"category": "material",
+			"subcategory": "reagent",
+			"description": "Cold shrine-braziers ash carried by casters and summoners.",
+			"stack_max": 100,
+			"base_price": 8,
+			"sell_price": 2,
+			"sellable": true,
+			"source": "drop_caster_or_summoner",
+			"icon": "res://assets/ui/items/mat_pale_ash.png"
+		},
+		"mat_shrine_iron_ingot": {
+			"id": "mat_shrine_iron_ingot",
+			"name": "Shrine-Iron Ingot",
+			"category": "material",
+			"subcategory": "ingot",
+			"description": "Smelted basalt iron. Sells for 18 coins or takes 50 off a T3 reforge (max 2).",
+			"stack_max": 100,
+			"base_price": 18,
+			"sell_price": 18,
+			"sellable": true,
+			"reforge_discount_coins": 50,
+			"reforge_discount_max_qty": 2,
+			"icon": "res://assets/ui/items/mat_shrine_iron_ingot.png"
+		},
+		"junk_salt_buckle": {
+			"id": "junk_salt_buckle",
+			"name": "Salt-Worn Buckle",
+			"category": "junk",
+			"description": "Pitted iron clasp dropped by cultists. Worth a few coins to Old Haru.",
+			"stack_max": 100,
+			"base_price": 3,
+			"sell_price": 3,
+			"sellable": true,
+			"icon": "res://assets/ui/items/junk_salt_buckle.png"
+		},
+		"junk_charred_bead": {
+			"id": "junk_charred_bead",
+			"name": "Charred Bead",
+			"category": "junk",
+			"description": "Scorched prayer bead from a Tide Caster. Haru pays full value for scrap.",
+			"stack_max": 100,
+			"base_price": 4,
+			"sell_price": 4,
+			"sellable": true,
+			"icon": "res://assets/ui/items/junk_charred_bead.png"
+		},
+		"junk_censer_link": {
+			"id": "junk_censer_link",
+			"name": "Censer Link",
+			"category": "junk",
+			"description": "Heavy bronze chain link from a Tide Summoner's censer.",
+			"stack_max": 100,
+			"base_price": 4,
+			"sell_price": 4,
+			"sellable": true,
+			"icon": "res://assets/ui/items/junk_censer_link.png"
+		},
+		"junk_tide_etched_shard": {
+			"id": "junk_tide_etched_shard",
+			"name": "Tide-Etched Shard",
+			"category": "junk",
+			"description": "Carved bronze plate shard taken from a Tide Elite.",
+			"stack_max": 100,
+			"base_price": 8,
+			"sell_price": 8,
+			"sellable": true,
+			"icon": "res://assets/ui/items/junk_tide_etched_shard.png"
+		},
+		"bag_ferry_satchel": {
+			"id": "bag_ferry_satchel",
+			"name": "Ferry Satchel",
+			"category": "bag_upgrade",
+			"description": "Permanently adds 3 bag slots (20 to 23).",
+			"bag_tier": 1,
+			"bonus_slots": 3,
+			"base_price": 75,
+			"sell_price": 0,
+			"sellable": false,
+			"unique_purchase": true,
+			"icon": "res://assets/ui/items/bag_ferry_satchel.png"
+		},
+		"bag_cedar_pack": {
+			"id": "bag_cedar_pack",
+			"name": "Cedar Pack",
+			"category": "bag_upgrade",
+			"description": "Permanently adds 3 bag slots (23 to 26).",
+			"bag_tier": 2,
+			"bonus_slots": 3,
+			"base_price": 150,
+			"sell_price": 0,
+			"sellable": false,
+			"unique_purchase": true,
+			"icon": "res://assets/ui/items/bag_cedar_pack.png"
+		},
+		"bag_keepers_trunk": {
+			"id": "bag_keepers_trunk",
+			"name": "Keeper's Trunk",
+			"category": "bag_upgrade",
+			"description": "Permanently adds 3 bag slots (26 to 29).",
+			"bag_tier": 3,
+			"bonus_slots": 3,
+			"base_price": 300,
+			"sell_price": 0,
+			"sellable": false,
+			"unique_purchase": true,
+			"icon": "res://assets/ui/items/bag_keepers_trunk.png"
+		},
+		"wpn_t1_pike": {
+			"id": "wpn_t1_pike",
+			"legacy_alias": "item_t1_weapon_pike",
+			"name": "Dormant Pike (— — —)",
+			"category": "gear",
+			"slot": "weapon",
+			"tier": 1,
+			"class_filter": "guardian",
+			"story_bound": true,
+			"base_price": 60,
+			"sell_price": 0,
+			"sellable": false,
+			"max_mends": 1,
+			"element": "none",
+			"vfx_tier": "plain",
+			"stats": {
+				"weapon_hit_min": 1,
+				"weapon_hit_max": 2
+			},
+			"icon": "res://assets/ui/items/wpn_t1_pike.png"
+		},
+		"sec_t1_kite": {
+			"id": "sec_t1_kite",
+			"legacy_alias": "item_t1_shield_buckler",
+			"name": "Dormant Kite Shield",
+			"category": "gear",
+			"slot": "secondary",
+			"tier": 1,
+			"class_filter": "guardian",
+			"story_bound": true,
+			"base_price": 40,
+			"sell_price": 0,
+			"sellable": false,
+			"max_mends": 1,
+			"element": "none",
+			"vfx_tier": "plain",
+			"stats": {
+				"max_hp": 1,
+				"shield_defense": 3,
+				"guard_mult": 1.0
+			},
+			"icon": "res://assets/ui/items/sec_t1_kite.png"
+		},
+		"wpn_t1_twin_blades": {
+			"id": "wpn_t1_twin_blades",
+			"legacy_alias": "item_t1_weapon_sword",
+			"name": "Dormant Twin Blades (— — —)",
+			"category": "gear",
+			"slot": "weapon",
+			"tier": 1,
+			"class_filter": "duelist",
+			"story_bound": true,
+			"base_price": 60,
+			"sell_price": 0,
+			"sellable": false,
+			"max_mends": 1,
+			"element": "none",
+			"vfx_tier": "plain",
+			"stats": {
+				"weapon_hit_min": 1,
+				"weapon_hit_max": 2
+			},
+			"icon": "res://assets/ui/items/wpn_t1_twin_blades.png"
+		},
+		"sec_t1_driftwood_knot": {
+			"id": "sec_t1_driftwood_knot",
+			"name": "Driftwood Knot",
+			"category": "gear",
+			"slot": "secondary",
+			"tier": 1,
+			"class_filter": "duelist",
+			"base_price": 40,
+			"sell_price": 10,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 1,
+				"max_mp": 2,
+				"crit_damage": 0.05
+			},
+			"icon": "res://assets/ui/items/sec_t1_driftwood_knot.png"
+		},
+		"arm_t1_guardian_helmet": {
+			"id": "arm_t1_guardian_helmet",
+			"name": "Driftwood Iron Cap",
+			"category": "gear",
+			"slot": "helmet",
+			"tier": 1,
+			"class_filter": "guardian",
+			"base_price": 25,
+			"sell_price": 6,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 3
+			},
+			"icon": "res://assets/ui/items/arm_t1_guardian_helmet.png"
+		},
+		"arm_t1_guardian_armor": {
+			"id": "arm_t1_guardian_armor",
+			"name": "Driftwood Guard Cuirass",
+			"category": "gear",
+			"slot": "armor",
+			"tier": 1,
+			"class_filter": "guardian",
+			"base_price": 25,
+			"sell_price": 6,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 4,
+				"defense": 1
+			},
+			"icon": "res://assets/ui/items/arm_t1_guardian_armor.png"
+		},
+		"arm_t1_guardian_gloves": {
+			"id": "arm_t1_guardian_gloves",
+			"name": "Driftwood Bracers",
+			"category": "gear",
+			"slot": "gloves",
+			"tier": 1,
+			"class_filter": "guardian",
+			"base_price": 25,
+			"sell_price": 6,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 2,
+				"crit_rate": 0.01
+			},
+			"icon": "res://assets/ui/items/arm_t1_guardian_gloves.png"
+		},
+		"arm_t1_guardian_boots": {
+			"id": "arm_t1_guardian_boots",
+			"name": "Driftwood Greaves",
+			"category": "gear",
+			"slot": "boots",
+			"tier": 1,
+			"class_filter": "guardian",
+			"base_price": 25,
+			"sell_price": 6,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 2
+			},
+			"icon": "res://assets/ui/items/arm_t1_guardian_boots.png"
+		},
+		"arm_t1_duelist_helmet": {
+			"id": "arm_t1_duelist_helmet",
+			"name": "Driftwood Cloth Band",
+			"category": "gear",
+			"slot": "helmet",
+			"tier": 1,
+			"class_filter": "duelist",
+			"base_price": 25,
+			"sell_price": 6,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 1,
+				"max_mp": 3
+			},
+			"icon": "res://assets/ui/items/arm_t1_duelist_helmet.png"
+		},
+		"arm_t1_duelist_armor": {
+			"id": "arm_t1_duelist_armor",
+			"name": "Driftwood Wrap Tunic",
+			"category": "gear",
+			"slot": "armor",
+			"tier": 1,
+			"class_filter": "duelist",
+			"base_price": 25,
+			"sell_price": 6,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 2,
+				"defense": 1
+			},
+			"icon": "res://assets/ui/items/arm_t1_duelist_armor.png"
+		},
+		"arm_t1_duelist_gloves": {
+			"id": "arm_t1_duelist_gloves",
+			"name": "Driftwood Wrist Wraps",
+			"category": "gear",
+			"slot": "gloves",
+			"tier": 1,
+			"class_filter": "duelist",
+			"base_price": 25,
+			"sell_price": 6,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 1,
+				"crit_rate": 0.02
+			},
+			"icon": "res://assets/ui/items/arm_t1_duelist_gloves.png"
+		},
+		"arm_t1_duelist_boots": {
+			"id": "arm_t1_duelist_boots",
+			"name": "Driftwood Shin-Wraps",
+			"category": "gear",
+			"slot": "boots",
+			"tier": 1,
+			"class_filter": "duelist",
+			"base_price": 25,
+			"sell_price": 6,
+			"sellable": true,
+			"max_mends": 1,
+			"stats": {
+				"max_hp": 2
+			},
+			"icon": "res://assets/ui/items/arm_t1_duelist_boots.png"
+		},
+		"wpn_t2_pike": {
+			"id": "wpn_t2_pike",
+			"name": "Awakened Guardian's Pike",
+			"category": "gear",
+			"slot": "weapon",
+			"tier": 2,
+			"class_filter": "guardian",
+			"story_bound": true,
+			"base_price": 200,
+			"sell_price": 0,
+			"sellable": false,
+			"max_mends": 2,
+			"element": "none",
+			"vfx_tier": "awakened",
+			"stats": {
+				"weapon_hit_min": 2,
+				"weapon_hit_max": 4
+			},
+			"icon": "res://assets/ui/items/wpn_t2_pike.png"
+		},
+		"sec_t2_kite": {
+			"id": "sec_t2_kite",
+			"name": "Awakened Kite Shield",
+			"category": "gear",
+			"slot": "secondary",
+			"tier": 2,
+			"class_filter": "guardian",
+			"story_bound": true,
+			"base_price": 130,
+			"sell_price": 0,
+			"sellable": false,
+			"max_mends": 2,
+			"element": "none",
+			"vfx_tier": "awakened",
+			"stats": {
+				"max_hp": 3,
+				"shield_defense": 3,
+				"guard_mult": 1.1
+			},
+			"icon": "res://assets/ui/items/sec_t2_kite.png"
+		},
+		"wpn_t2_twin_blades": {
+			"id": "wpn_t2_twin_blades",
+			"name": "Awakened Twin Blades",
+			"category": "gear",
+			"slot": "weapon",
+			"tier": 2,
+			"class_filter": "duelist",
+			"story_bound": true,
+			"base_price": 200,
+			"sell_price": 0,
+			"sellable": false,
+			"max_mends": 2,
+			"element": "none",
+			"vfx_tier": "awakened",
+			"stats": {
+				"weapon_hit_min": 2,
+				"weapon_hit_max": 4
+			},
+			"icon": "res://assets/ui/items/wpn_t2_twin_blades.png"
+		},
+		"wpn_t2_rare_tidecrest": {
+			"id": "wpn_t2_rare_tidecrest",
+			"name": "Tidecrest Pike",
+			"category": "gear",
+			"slot": "weapon",
+			"tier": 2,
+			"rarity_min": "amber",
+			"class_filter": "guardian",
+			"boss_rare": true,
+			"base_price": 200,
+			"sell_price": 60,
+			"sellable": false,
+			"max_mends": 2,
+			"element": "none",
+			"vfx_tier": "azure",
+			"stats": {
+				"weapon_hit_min": 3,
+				"weapon_hit_max": 4
+			},
+			"icon": "res://assets/ui/items/wpn_t2_rare_tidecrest.png"
+		},
+		"wpn_t2_rare_frostleaf": {
+			"id": "wpn_t2_rare_frostleaf",
+			"name": "Frostleaf Twin Blades",
+			"category": "gear",
+			"slot": "weapon",
+			"tier": 2,
+			"rarity_min": "amber",
+			"class_filter": "duelist",
+			"boss_rare": true,
+			"base_price": 200,
+			"sell_price": 60,
+			"sellable": false,
+			"max_mends": 2,
+			"element": "none",
+			"vfx_tier": "azure",
+			"stats": {
+				"weapon_hit_min": 3,
+				"weapon_hit_max": 4
+			},
+			"icon": "res://assets/ui/items/wpn_t2_rare_frostleaf.png"
+		},
+		"sec_t2_cedar_seal": {
+			"id": "sec_t2_cedar_seal",
+			"name": "Cedar Seal",
+			"category": "gear",
+			"slot": "secondary",
+			"tier": 2,
+			"class_filter": "duelist",
+			"base_price": 130,
+			"sell_price": 32,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 3,
+				"max_mp": 4,
+				"crit_damage": 0.1
+			},
+			"icon": "res://assets/ui/items/sec_t2_cedar_seal.png"
+		},
+		"arm_t2_guardian_helmet": {
+			"id": "arm_t2_guardian_helmet",
+			"name": "Cedar Half-Kabuto",
+			"category": "gear",
+			"slot": "helmet",
+			"tier": 2,
+			"class_filter": "guardian",
+			"base_price": 80,
+			"sell_price": 20,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 6
+			},
+			"icon": "res://assets/ui/items/arm_t2_guardian_helmet.png"
+		},
+		"arm_t2_guardian_armor": {
+			"id": "arm_t2_guardian_armor",
+			"name": "Cedar Bastion Cuirass",
+			"category": "gear",
+			"slot": "armor",
+			"tier": 2,
+			"class_filter": "guardian",
+			"base_price": 80,
+			"sell_price": 20,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 9,
+				"defense": 2
+			},
+			"icon": "res://assets/ui/items/arm_t2_guardian_armor.png"
+		},
+		"arm_t2_guardian_gloves": {
+			"id": "arm_t2_guardian_gloves",
+			"name": "Cedar Gauntlets",
+			"category": "gear",
+			"slot": "gloves",
+			"tier": 2,
+			"class_filter": "guardian",
+			"base_price": 80,
+			"sell_price": 20,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 4,
+				"crit_rate": 0.02
+			},
+			"icon": "res://assets/ui/items/arm_t2_guardian_gloves.png"
+		},
+		"arm_t2_guardian_boots": {
+			"id": "arm_t2_guardian_boots",
+			"name": "Cedar Greaves",
+			"category": "gear",
+			"slot": "boots",
+			"tier": 2,
+			"class_filter": "guardian",
+			"base_price": 80,
+			"sell_price": 20,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 5
+			},
+			"icon": "res://assets/ui/items/arm_t2_guardian_boots.png"
+		},
+		"arm_t2_duelist_helmet": {
+			"id": "arm_t2_duelist_helmet",
+			"name": "Cedar Brow Circlet",
+			"category": "gear",
+			"slot": "helmet",
+			"tier": 2,
+			"class_filter": "duelist",
+			"base_price": 80,
+			"sell_price": 20,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 3,
+				"max_mp": 6,
+				"crit_rate": 0.01
+			},
+			"icon": "res://assets/ui/items/arm_t2_duelist_helmet.png"
+		},
+		"arm_t2_duelist_armor": {
+			"id": "arm_t2_duelist_armor",
+			"name": "Cedar Gale Vest",
+			"category": "gear",
+			"slot": "armor",
+			"tier": 2,
+			"class_filter": "duelist",
+			"base_price": 80,
+			"sell_price": 20,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 6,
+				"defense": 2
+			},
+			"icon": "res://assets/ui/items/arm_t2_duelist_armor.png"
+		},
+		"arm_t2_duelist_gloves": {
+			"id": "arm_t2_duelist_gloves",
+			"name": "Cedar Gale Wraps",
+			"category": "gear",
+			"slot": "gloves",
+			"tier": 2,
+			"class_filter": "duelist",
+			"base_price": 80,
+			"sell_price": 20,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 2,
+				"crit_rate": 0.04,
+				"crit_damage": 0.05
+			},
+			"icon": "res://assets/ui/items/arm_t2_duelist_gloves.png"
+		},
+		"arm_t2_duelist_boots": {
+			"id": "arm_t2_duelist_boots",
+			"name": "Cedar Gale Boots",
+			"category": "gear",
+			"slot": "boots",
+			"tier": 2,
+			"class_filter": "duelist",
+			"base_price": 80,
+			"sell_price": 20,
+			"sellable": true,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 4,
+				"crit_rate": 0.01
+			},
+			"icon": "res://assets/ui/items/arm_t2_duelist_boots.png"
+		},
+		"arm_t2_rare_seagate_bulwark": {
+			"id": "arm_t2_rare_seagate_bulwark",
+			"name": "Sea-Gate Bulwark",
+			"category": "gear",
+			"slot": "armor",
+			"tier": 2,
+			"rarity_min": "amber",
+			"class_filter": "guardian",
+			"boss_rare": true,
+			"base_price": 80,
+			"sell_price": 40,
+			"sellable": false,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 12,
+				"defense": 2,
+				"crit_rate": 0.01
+			},
+			"icon": "res://assets/ui/items/arm_t2_rare_seagate_bulwark.png"
+		},
+		"arm_t2_rare_tidewalker_haori": {
+			"id": "arm_t2_rare_tidewalker_haori",
+			"name": "Tidewalker Haori",
+			"category": "gear",
+			"slot": "armor",
+			"tier": 2,
+			"rarity_min": "amber",
+			"class_filter": "duelist",
+			"boss_rare": true,
+			"base_price": 80,
+			"sell_price": 40,
+			"sellable": false,
+			"max_mends": 2,
+			"stats": {
+				"max_hp": 8,
+				"defense": 2,
+				"crit_rate": 0.02
+			},
+			"icon": "res://assets/ui/items/arm_t2_rare_tidewalker_haori.png"
+		},
+		"wpn_t3_pike": {
+			"id": "wpn_t3_pike",
+			"name": "Shrine-Iron Pike",
+			"category": "gear",
+			"slot": "weapon",
+			"tier": 3,
+			"class_filter": "guardian",
+			"base_price": 600,
+			"sell_price": 150,
+			"sellable": false,
+			"max_mends": 3,
+			"element": "none",
+			"vfx_tier": "gilded",
+			"stats": {
+				"weapon_hit_min": 3,
+				"weapon_hit_max": 6
+			},
+			"icon": "res://assets/ui/items/wpn_t3_pike.png"
+		},
+		"sec_t3_kite": {
+			"id": "sec_t3_kite",
+			"name": "Shrine-Iron Kite Shield",
+			"category": "gear",
+			"slot": "secondary",
+			"tier": 3,
+			"class_filter": "guardian",
+			"base_price": 400,
+			"sell_price": 100,
+			"sellable": false,
+			"max_mends": 3,
+			"element": "none",
+			"vfx_tier": "gilded",
+			"stats": {
+				"max_hp": 5,
+				"shield_defense": 3,
+				"guard_mult": 1.2
+			},
+			"icon": "res://assets/ui/items/sec_t3_kite.png"
+		},
+		"wpn_t3_twin_blades": {
+			"id": "wpn_t3_twin_blades",
+			"name": "Shrine-Iron Twin Blades",
+			"category": "gear",
+			"slot": "weapon",
+			"tier": 3,
+			"class_filter": "duelist",
+			"base_price": 600,
+			"sell_price": 150,
+			"sellable": false,
+			"max_mends": 3,
+			"element": "none",
+			"vfx_tier": "gilded",
+			"stats": {
+				"weapon_hit_min": 3,
+				"weapon_hit_max": 6
+			},
+			"icon": "res://assets/ui/items/wpn_t3_twin_blades.png"
+		},
+		"sec_t3_shrine_iron_talisman": {
+			"id": "sec_t3_shrine_iron_talisman",
+			"name": "Shrine-Iron Talisman",
+			"category": "gear",
+			"slot": "secondary",
+			"tier": 3,
+			"class_filter": "duelist",
+			"base_price": 400,
+			"sell_price": 100,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 5,
+				"max_mp": 6,
+				"crit_damage": 0.15
+			},
+			"icon": "res://assets/ui/items/sec_t3_shrine_iron_talisman.png"
+		},
+		"arm_t3_guardian_helmet": {
+			"id": "arm_t3_guardian_helmet",
+			"name": "Shrine-Iron Kabuto",
+			"category": "gear",
+			"slot": "helmet",
+			"tier": 3,
+			"class_filter": "guardian",
+			"base_price": 250,
+			"sell_price": 62,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 10,
+				"defense": 1
+			},
+			"icon": "res://assets/ui/items/arm_t3_guardian_helmet.png"
+		},
+		"arm_t3_guardian_armor": {
+			"id": "arm_t3_guardian_armor",
+			"name": "Shrine-Iron Aegis Cuirass",
+			"category": "gear",
+			"slot": "armor",
+			"tier": 3,
+			"class_filter": "guardian",
+			"base_price": 250,
+			"sell_price": 62,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 15,
+				"defense": 2
+			},
+			"icon": "res://assets/ui/items/arm_t3_guardian_armor.png"
+		},
+		"arm_t3_guardian_gloves": {
+			"id": "arm_t3_guardian_gloves",
+			"name": "Shrine-Iron Gauntlets",
+			"category": "gear",
+			"slot": "gloves",
+			"tier": 3,
+			"class_filter": "guardian",
+			"base_price": 250,
+			"sell_price": 62,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 7,
+				"crit_rate": 0.04,
+				"crit_damage": 0.05
+			},
+			"icon": "res://assets/ui/items/arm_t3_guardian_gloves.png"
+		},
+		"arm_t3_guardian_boots": {
+			"id": "arm_t3_guardian_boots",
+			"name": "Shrine-Iron Greaves",
+			"category": "gear",
+			"slot": "boots",
+			"tier": 3,
+			"class_filter": "guardian",
+			"base_price": 250,
+			"sell_price": 62,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 8
+			},
+			"icon": "res://assets/ui/items/arm_t3_guardian_boots.png"
+		},
+		"arm_t3_duelist_helmet": {
+			"id": "arm_t3_duelist_helmet",
+			"name": "Shrine-Iron Crown",
+			"category": "gear",
+			"slot": "helmet",
+			"tier": 3,
+			"class_filter": "duelist",
+			"base_price": 250,
+			"sell_price": 62,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 5,
+				"max_mp": 10,
+				"crit_rate": 0.02,
+				"defense": 1
+			},
+			"icon": "res://assets/ui/items/arm_t3_duelist_helmet.png"
+		},
+		"arm_t3_duelist_armor": {
+			"id": "arm_t3_duelist_armor",
+			"name": "Shrine-Iron Tempest Vest",
+			"category": "gear",
+			"slot": "armor",
+			"tier": 3,
+			"class_filter": "duelist",
+			"base_price": 250,
+			"sell_price": 62,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 10,
+				"defense": 2
+			},
+			"icon": "res://assets/ui/items/arm_t3_duelist_armor.png"
+		},
+		"arm_t3_duelist_gloves": {
+			"id": "arm_t3_duelist_gloves",
+			"name": "Shrine-Iron Tempest Bracers",
+			"category": "gear",
+			"slot": "gloves",
+			"tier": 3,
+			"class_filter": "duelist",
+			"base_price": 250,
+			"sell_price": 62,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 4,
+				"crit_rate": 0.06,
+				"crit_damage": 0.1
+			},
+			"icon": "res://assets/ui/items/arm_t3_duelist_gloves.png"
+		},
+		"arm_t3_duelist_boots": {
+			"id": "arm_t3_duelist_boots",
+			"name": "Shrine-Iron Tempest Boots",
+			"category": "gear",
+			"slot": "boots",
+			"tier": 3,
+			"class_filter": "duelist",
+			"base_price": 250,
+			"sell_price": 62,
+			"sellable": true,
+			"max_mends": 3,
+			"stats": {
+				"max_hp": 6,
+				"crit_rate": 0.02
+			},
+			"icon": "res://assets/ui/items/arm_t3_duelist_boots.png"
+		},
+		"cos_pine_cape": {
+			"id": "cos_pine_cape",
+			"name": "Pine Cape",
+			"category": "cosmetic",
+			"cosmetic_slot": "cape",
+			"description": "Weathered pine-green traveller's cape with a brass clasp. Cosmetic only.",
+			"base_price": 0,
+			"sell_price": 0,
+			"sellable": false,
+			"stats": {},
+			"icon": "res://assets/ui/items/cos_pine_cape.png"
+		},
+		"cos_woven_rain_kasa": {
+			"id": "cos_woven_rain_kasa",
+			"name": "Woven Rain Kasa",
+			"category": "cosmetic",
+			"cosmetic_slot": "hat",
+			"description": "Wide bamboo sedge hat for dusk squalls. Cosmetic only.",
+			"base_price": 180,
+			"sell_price": 0,
+			"sellable": false,
+			"stats": {},
+			"icon": "res://assets/ui/items/cos_woven_rain_kasa.png"
+		},
+		"cos_dockworker_mantle": {
+			"id": "cos_dockworker_mantle",
+			"name": "Dockworker Mantle",
+			"category": "cosmetic",
+			"cosmetic_slot": "cape",
+			"description": "Salt-stiffened harbour mantle kept behind Haru's desk. Cosmetic only.",
+			"base_price": 220,
+			"sell_price": 0,
+			"sellable": false,
+			"stats": {},
+			"icon": "res://assets/ui/items/cos_dockworker_mantle.png"
+		},
+		"cos_shrine_keepers_coat": {
+			"id": "cos_shrine_keepers_coat",
+			"name": "Shrine-Keeper's Coat",
+			"category": "cosmetic",
+			"cosmetic_slot": "outfit",
+			"description": "Mended travel coat in faded shrine indigo. Cosmetic only.",
+			"base_price": 300,
+			"sell_price": 0,
+			"sellable": false,
+			"stats": {},
+			"icon": "res://assets/ui/items/cos_shrine_keepers_coat.png"
+		},
+		"item_leaf_01": {
+			"id": "item_leaf_01",
+			"name": "First Readable Leaf",
+			"category": "leaf",
+			"description": "A damp ledger slip from behind the Tide Cave torii. One line stops mid-stroke.",
+			"bag_slots": 0,
+			"sellable": false,
+			"discardable": false,
+			"stats": {},
+			"icon": "res://assets/ui/items/item_leaf_01.png"
+		},
+		"qitem_ferry_tag": {
+			"id": "qitem_ferry_tag",
+			"name": "Wooden Ferry Tag",
+			"category": "quest",
+			"quest_id": "quest_story_a1_01",
+			"description": "Blank cedar boarding tag stamped with Haru's landing mark.",
+			"bag_slots": 0,
+			"sellable": false,
+			"discardable": false,
+			"icon": "res://assets/ui/items/qitem_ferry_tag.png"
+		},
+		"qitem_cargo_crate": {
+			"id": "qitem_cargo_crate",
+			"name": "Watermarked Cargo Crate",
+			"category": "quest",
+			"quest_id": "quest_side_a1_01",
+			"description": "Salt-swollen crate planks good enough to patch a village skiff.",
+			"bag_slots": 0,
+			"sellable": false,
+			"discardable": false,
+			"icon": "res://assets/ui/items/qitem_cargo_crate.png"
+		},
+		"qitem_indigo_cloth": {
+			"id": "qitem_indigo_cloth",
+			"name": "Indigo Wave Cloth",
+			"category": "quest",
+			"quest_id": "quest_side_a1_02",
+			"description": "Yuzu's folded wave-dyed linen, still smelling of cedar ash.",
+			"bag_slots": 0,
+			"sellable": false,
+			"discardable": false,
+			"icon": "res://assets/ui/items/qitem_indigo_cloth.png"
+		},
+		"qitem_offering_bell": {
+			"id": "qitem_offering_bell",
+			"name": "Brass Offering Bell",
+			"category": "quest",
+			"quest_id": "quest_side_a1_03",
+			"description": "Small weathered brass bell once tied to Sachi's fog nets.",
+			"bag_slots": 0,
+			"sellable": false,
+			"discardable": false,
+			"icon": "res://assets/ui/items/qitem_offering_bell.png"
+		},
+		"qitem_torn_page": {
+			"id": "qitem_torn_page",
+			"name": "Torn Ledger Page",
+			"category": "quest",
+			"quest_id": "quest_side_a1_04",
+			"description": "Blue-threaded salt-tax tally torn from Haru's book. The last name fades out.",
+			"bag_slots": 0,
+			"sellable": false,
+			"discardable": false,
+			"icon": "res://assets/ui/items/qitem_torn_page.png"
+		},
+		"qitem_censer_shard": {
+			"id": "qitem_censer_shard",
+			"name": "Spent Censer Shard",
+			"category": "quest",
+			"quest_id": "quest_side_a1_07",
+			"description": "Cracked bronze bowl still warm with teal ritual ash.",
+			"bag_slots": 0,
+			"sellable": false,
+			"discardable": false,
+			"icon": "res://assets/ui/items/qitem_censer_shard.png"
+		},
+		"qitem_warden_cord": {
+			"id": "qitem_warden_cord",
+			"name": "Braided Warden Cord",
+			"category": "quest",
+			"quest_id": "quest_side_a1_08",
+			"description": "Heavy braided rope taken from the headland Tide Elite at Pack 4D.",
+			"bag_slots": 0,
+			"sellable": false,
+			"discardable": false,
+			"icon": "res://assets/ui/items/qitem_warden_cord.png"
+		}
+	}
+}

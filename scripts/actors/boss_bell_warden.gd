@@ -22,6 +22,7 @@ extends Monster
 signal phase_changed(phase: int)
 signal weapon_awakening_triggered(hero: Hero)
 signal move_started(move_id: StringName)
+signal knelt  ## at 0 HP, when `kneels`: he waits to be told
 signal move_hit_window(move_id: StringName, wave: int)
 
 const BOSS_CFG_PATH := "res://config/boss_bell_warden.cfg"
@@ -34,6 +35,8 @@ const MOVE_IDS: Array[StringName] = [
 const FULL_CLIP_MOVES: Array[StringName] = [&"claw_sweep", &"twin_reap", &"sea_gate_lunge", &"crimson_bell_slam", &"echoing_toll"]
 ## When his feet land in the walk (0-1 through the stride): left, right (config/clip_bakes, clip_tread).
 const FOOTFALLS := {0.25: "LeftToeBase", 0.75: "RightToeBase"}
+const KNEEL_LEAN := -0.42
+const KNEEL_DROP := -0.42
 const DUST := Color(0.86, 0.74, 0.62, 0.5)
 
 const VIOLET_FILL := Color(0.62, 0.22, 0.95, 0.42)
@@ -47,6 +50,11 @@ const RED_FLASH := Color(1.0, 0.92, 0.88, 0.92)
 var arena_preset := true
 ## Optional explicit HP override (e.g. --boss-hp=1800); <= 0 uses preset from config.
 var hp_override := -1.0
+## The story's first fight: at 0 HP he goes down on one knee and waits for let_go() instead of dying.
+var kneels := false
+var kneeling := false
+var damage_mult := 1.0  ## Hard's
+var returns := true  ## stands up again after he falls (the arena's), or is gone (the story's)
 
 var cfg := {"boss": {}, "moves": {}}
 var phase := 1
@@ -238,7 +246,7 @@ func reset_arena_stats() -> void:
 
 
 func can_be_hit() -> bool:
-	return state != State.DEAD and _spawn_immune <= 0.0 and _transition_invuln <= 0.0
+	return not kneeling and state != State.DEAD and _spawn_immune <= 0.0 and _transition_invuln <= 0.0
 
 
 func move_cooldown(move_id: StringName) -> float:
@@ -324,6 +332,10 @@ func force_move(move_id: StringName) -> bool:
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
 	state_time += delta
+	if kneeling:
+		_flash = maxf(_flash - delta * 4.0, 0.0)
+		_tick_breath(delta, true)
+		return
 	stunned = maxf(stunned - delta, 0.0)
 	_stagger_immune = maxf(_stagger_immune - delta, 0.0)
 	_spawn_immune = maxf(_spawn_immune - delta, 0.0)
@@ -777,6 +789,8 @@ func _deliver_boss_hit(h: Hero, m: Dictionary, source_pos: Vector3, unblockable:
 		var dmax := float(m.get("damage_max", dmin))
 		raw = dmin if is_equal_approx(dmin, dmax) else randf_range(dmin, dmax)
 
+	raw *= damage_mult
+
 	var hit := HitInfo.new()
 	hit.attacker = self
 	hit.source_pos = source_pos
@@ -885,12 +899,41 @@ func take_hit(hit: HitInfo) -> void:
 	_flash = 1.0
 	_knock = hit.knock_dir * (hit.knockback * 0.35)
 	if hp <= 0.0:
+		in_transition = false  # else its end would stand him up again
+	if hp <= 0.0 and kneels:
+		_kneel()
+		return
+	if hp <= 0.0:
 		hit.killed = true
 		_die()
 		return
 	# D113: nothing the player does staggers a boss
 	if state == State.IDLE:
 		_set_state(State.NOTICE)
+
+
+func _kneel() -> void:
+	kneeling = true
+	current_move = &""
+	_move_vel = Vector3.ZERO
+	_knock = Vector3.ZERO
+	_lunge_left = 0.0
+	_echo_pending = false
+	echo_telegraph.visible = false
+	telegraph.visible = false
+	_tele_flash = 0.0
+	_set_state(State.IDLE)
+	var t := create_tween()
+	t.tween_property(visual, "rotation:x", KNEEL_LEAN, 0.9).set_trans(Tween.TRANS_SINE)
+	t.parallel().tween_property(visual, "position:y", KNEEL_DROP, 0.9).set_trans(Tween.TRANS_SINE)
+	knelt.emit()
+
+
+## He lets go of the rope.
+func let_go() -> void:
+	if kneeling:
+		kneeling = false
+		_die()
 
 
 func _enter_phase2() -> void:
@@ -943,7 +986,10 @@ func _tick_boss_dead(_delta: float) -> void:
 		visual.set_dissolve(_dissolve)
 		blob.set_instance_shader_parameter("opacity", 1.0 - _dissolve)
 	if state_time >= float(cfg.boss.get("respawn_delay", 4.5)):
-		respawn()
+		if returns:
+			respawn()
+		else:
+			queue_free()
 
 
 func respawn() -> void:

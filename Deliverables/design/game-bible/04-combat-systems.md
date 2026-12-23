@@ -44,7 +44,7 @@ There is no timed perfect block and no parry. Any blocked hit opens Shield Bash 
 | Just after being hit | 0.8 s | **Doesn't work** |
 | Guardian's raised shield | While it holds | Works, and drains the meter |
 
-Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). The Guardian is staggered as often but only 0.6× as long: 0.19 s, and 0.27 s for the red slam (**Built**, D173). Neither has super armour in basic attacks, but no skill can be staggered (**Merging**, D185). You can evade out of the last 40% of it, but not out of a broken guard.
+Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). The Guardian is staggered as often but only 0.6× as long: 0.19 s, and 0.27 s for the red slam (**Built**, D173). Neither has super armour in basic attacks, but no skill can be staggered (**Built**, D185). You can evade out of the last 40% of it, but not out of a broken guard.
 
 ## Status effects
 
@@ -66,23 +66,23 @@ Applying one again refreshes it; it never stacks. The Burn badge is Built; icons
 
 2.1 m/s in combat. The hero reaches full speed and stops in under 0.1 s, and turns at 720° per second. No jumping. He keeps his weapon drawn for 5 s after the last action.
 
-**Combat stance: Merging** (D185). It starts when he attacks, uses a skill, blocks, uses Step Back or Quickening, or is hit. A monster coming close or winding up doesn't start it, and neither does a boss's move. The Duelist's Dash starts it only when he runs into a living monster, so he can also use it to hurry. The Wanderer's Roll never does.
+**Combat stance: Built** (D185). It starts when he attacks, uses a skill, blocks, uses Step Back or Quickening, or is hit. A monster coming close or winding up doesn't start it, and neither does a boss's move. The Duelist's Dash starts it only when he runs into a living monster, so he can also use it to hurry. The Wanderer's Roll never does.
 
 ## Monsters
 
-**In the arena today you only meet the cultist.** The `T` spawner's caster, summoner and "Dungeon Boss" are stand-ins that swipe like a cultist. The real behaviour below is coded and tested, but only tests spawn it.
+**In the arena today you only meet the cultist.** The `T` spawner's caster, summoner and "Dungeon Boss" are stand-ins that swipe like a cultist. The real behaviour below meets you on the Dusk Coast (Merging, D186), all but the cinder caster.
 
 ![Astra's Region 1 monsters: Breaker Crab, Tide Cultist, Tide Caster, Cinder Caster, Tide Summoner, Bound Shade, Tide Elite and the Bell Warden.](img/monsters.jpg)
 
 | Monster | Height | What it does | In the game |
 | --- | --- | --- | --- |
 | **Tide Cultist** | 1.15 m | Chases, crouches with a glowing raised fist, lunges | Built |
-| **Tide Caster** | 1.15 m | Violet bolt from range | Coded, tests only |
+| **Tide Caster** | 1.15 m | Violet bolt from range | Merging, on the island |
 | **Cinder Caster** | 1.15 m | An orange bolt that burns. Tide Cave rooms 3 to 5 | Coded, tests only, on the caster model |
-| **Tide Summoner** | 1.15 m | Calls Bound Shades: 2 at a time, 4 in its life | Coded, tests only |
-| **Bound Shade** | 1.15 m in Astra's model | Fast and weak. No EXP or coins | Coded, tests only, as a cultist at 0.88 size |
-| **Tide Elite** | 1.38 m | Only third hits and skills stagger it. Triple EXP | Coded, tests only, as a cultist at 1.2 size |
-| **Breaker Crab** | 0.72 m | Wide claw snap. A wild animal, so no white leaf | Model only |
+| **Tide Summoner** | 1.15 m | Calls Bound Shades: 2 at a time, 4 in its life | Merging, on the island |
+| **Bound Shade** | 1.15 m in Astra's model | Fast and weak. No EXP or coins | Merging, on the island |
+| **Tide Elite** | 1.38 m | Only third hits and skills stagger it. Triple EXP | Merging, on the island |
+| **Breaker Crab** | 0.72 m | Wide claw snap. A wild animal, so no white leaf | Merging, on the island |
 
 ### How a cultist fights
 
@@ -111,7 +111,7 @@ The body is the warning; the floor marking confirms it.
 | Bound Shade | 60 / 7 to 10 | – | 40 / 5 to 7 |
 | Elite | 280 / 17 to 21 | 70 / 5 to 6 | 190 / 12 to 15 |
 
-Only the 160 HP cultist is met in play; the spawner's stand-ins have 128 HP (caster), 160 (summoner) and 800 (boss). The test packs' cultist has 140 HP and hits for 13 to 17. The design gives the caster a flying bolt (7 m range, 8 m/s); today's build strikes instantly within 6.4 m.
+In the arena only the 160 HP cultist is met; the spawner's stand-ins have 128 HP (caster), 160 (summoner) and 800 (boss). The test packs' cultist has 140 HP and hits for 13 to 17. The design gives the caster a flying bolt (7 m range, 8 m/s); today's build strikes instantly within 6.4 m.
 
 Tier B monsters (level 5) have 50 to 70 HP and hit for 6 to 9. Tier C (level 8) have 100 to 140 HP and hit for 10 to 14.
 
@@ -140,6 +140,10 @@ Tier B monsters (level 5) have 50 to 70 HP and hit for 6 to 9. Tier C (level 8) 
 | Escaping the slam | You can't outrun it from close up. Evade through it, or block as the Guardian |
 
 He is slow, heavy and fair: every attack is readable, and none can be interrupted.
+
+### In the story
+
+**Merging** (D186, D188). At the Sea-Gate he has the campaign's HP, or on Hard 1.6 times that and 35% more damage. The first time he reaches zero he kneels instead of falling, until you tell him the boat is in ([chapter 6](06-dungeons-and-difficulty.md)). Outdoors his bell makes every walker stop and bow ([chapter 2](02-world-and-map.md)).
 
 ### Later bosses
 

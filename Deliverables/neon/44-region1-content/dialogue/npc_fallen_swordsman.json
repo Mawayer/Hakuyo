@@ -1,0 +1,162 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/01-story-and-lore.md and 03-classes-and-skills.md, Deliverables/design/lore-class-choice/lore_update.md, Deliverables/qa/lore-alignment-2026-12-21.md",
+		"decisions": "D99, D106, D116, D117, D129, D172",
+		"notes": "Branching statue dialogue and Tide Cave awakening echoes for the Fallen Swordsman (Statue D, Duelist path). Updated from lore_update.md per lore-alignment-2026-12-21.md: memorial statue with rising echo, Duelist / Twin Blades / Dash. Every line is strictly under 90 characters."
+	},
+	"npc_id": "npc_fallen_swordsman",
+	"speaker": "Fallen Swordsman's Echo",
+	"entry_rules": [
+		{"if": {"class_locked": "duelist"}, "node": "repeat_chosen"},
+		{"if": {"class_locked": "guardian"}, "node": "repeat_other_chosen"},
+		{"if": {"trial_active": "duelist"}, "node": "trial_in_progress"},
+		{"if": {"quest_active": "quest_story_a1_02", "step_active": "choose_class"}, "node": "class_offer"},
+		{"if": {}, "node": "greeting_before_courtyard"}
+	],
+	"nodes": {
+		"greeting_before_courtyard": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "A stone swordsman rests against the altar steps, twin cuts scoring the flagstone.",
+					"placeholder": false
+				},
+				{
+					"text": "Clear the masked walkers from the courtyard before waking the stone.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Step back.", "next": null}
+			]
+		},
+		"class_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "My shield split at the surf line. Turned out I was faster without the iron.",
+					"placeholder": false
+				},
+				{
+					"text": "A wall only tells them where you plan to be. Two blades leave nothing to catch.",
+					"placeholder": false
+				},
+				{
+					"text": "Test the twin blades first. Once claimed, this path stays with you for good.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Try Duelist (Free Trial Bout)", "next": null, "action": "start_class_trial:duelist"},
+				{"label": "Claim Duelist Path (Permanent)", "next": "class_claimed_done", "action": "lock_class:duelist"},
+				{"label": "Inspect the other statue first.", "next": null}
+			]
+		},
+		"trial_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "Cut three times, then slip through blows with two charges of Dash on right mouse.",
+					"placeholder": false
+				},
+				{
+					"text": "Ready to keep the twin blades, or test the pike and shield instead?",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Claim Duelist Path (Permanent)", "next": "class_claimed_done", "action": "lock_class:duelist"},
+				{"label": "End trial and inspect both.", "next": null, "action": "end_class_trial"}
+			]
+		},
+		"class_claimed_done": {
+			"state": "done",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "Take the pair if you mean to keep moving. Slip the edge and cut twice.",
+					"placeholder": false
+				},
+				{
+					"text": "The grip is blank — — — for now. Keep moving until the steel remembers.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Take up the Twin Blades.", "next": null, "action": "advance_quest:quest_story_a1_02:choose_class"}
+			]
+		},
+		"repeat_chosen": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "Only weathered stone remains on the steps. The echo waits inside both blades.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Leave the statue.", "next": null}
+			]
+		},
+		"repeat_other_chosen": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "The pale figure tilts its head in a brief salute, then fades back into stone.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Leave the statue.", "next": null}
+			]
+		},
+		"echo_tide_cave_r2": {
+			"state": "echo",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "Tight stone ahead. Short blades win narrow halls if your feet beat their swing.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"echo_tide_cave_r6": {
+			"state": "echo",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "That bell used to call ferries in. Whatever holds it grew too big for the door.",
+					"placeholder": false
+				},
+				{
+					"text": "Stay off the red ring when it drops, and keep moving through the violet.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"echo_tide_cave_r7_victory": {
+			"state": "echo",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"lines": [
+				{
+					"text": "Clean cut. The steel finally remembers what it was forged for.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		}
+	}
+}

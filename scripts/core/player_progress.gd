@@ -66,6 +66,14 @@ func gain(add_c: int, add_coins := 0) -> void:
 		leveled_up.emit(level)
 
 
+## Pays coins out. False, and nothing taken, when there aren't enough.
+func spend(n: int) -> bool:
+	if n < 0 or coins < n:
+		return false
+	coins -= n
+	return true
+
+
 ## The share of a monster's EXP, in percent, for a hero this many levels above it.
 static func gap_percent(above: int) -> int:
 	for step: Dictionary in DataDB.table(&"levels").progression.level_gap:

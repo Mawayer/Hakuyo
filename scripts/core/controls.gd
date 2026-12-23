@@ -21,6 +21,8 @@ const KEYS := {
 	"use_potion": [KEY_G],
 	"skill_window": [KEY_K],
 	"inventory": [KEY_I],
+	"interact": [KEY_F],  # talk, light, take, read
+	"quest_log": [KEY_J],
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 	"camera_toggle": [KEY_V],  # isometric / over the shoulder

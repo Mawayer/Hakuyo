@@ -1,0 +1,87 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/world-systems/plan.md section 5, Deliverables/design/game-bible/05-progression.md (Light crafting)",
+		"decisions": "D159, D160, D161",
+		"notes": "Six light crafting recipes usable at any lit Shrine brazier or Old Haru's camp pot. Zero profession levels, zero failure chance, zero coin fee, zero EXP."
+	},
+	"stations": [
+		"camp_pot",
+		"shrine_brazier"
+	],
+	"recipes": {
+		"recipe_pot_hp_small": {
+			"id": "recipe_pot_hp_small",
+			"output_id": "pot_hp_small",
+			"output_qty": 2,
+			"ingredients": [
+				{"item_id": "mat_dusk_sage", "qty": 2},
+				{"item_id": "mat_pine_wood", "qty": 1}
+			],
+			"unlock": {"quest_completed": "quest_story_a1_01"},
+			"coin_fee": 0,
+			"exp_reward": 0
+		},
+		"recipe_pot_hp_medium": {
+			"id": "recipe_pot_hp_medium",
+			"output_id": "pot_hp_medium",
+			"output_qty": 1,
+			"ingredients": [
+				{"item_id": "mat_dusk_sage", "qty": 3},
+				{"item_id": "mat_sea_salt_resin", "qty": 1}
+			],
+			"unlock": {"quest_completed": "quest_story_a1_02"},
+			"coin_fee": 0,
+			"exp_reward": 0
+		},
+		"recipe_pot_hp_large": {
+			"id": "recipe_pot_hp_large",
+			"output_id": "pot_hp_large",
+			"output_qty": 1,
+			"ingredients": [
+				{"item_id": "mat_dusk_sage", "qty": 4},
+				{"item_id": "mat_pale_ash", "qty": 2},
+				{"item_id": "mat_basalt_ore", "qty": 1}
+			],
+			"unlock": {"any_of": [{"min_level": 4}, {"dungeon_cleared": "tide_cave"}]},
+			"coin_fee": 0,
+			"exp_reward": 0
+		},
+		"recipe_seafoam_draught": {
+			"id": "recipe_seafoam_draught",
+			"output_id": "pot_seafoam_draught",
+			"output_qty": 1,
+			"ingredients": [
+				{"item_id": "mat_dusk_sage", "qty": 2},
+				{"item_id": "mat_crab_carapace", "qty": 1}
+			],
+			"unlock": {"quest_completed": "quest_story_a1_01"},
+			"coin_fee": 0,
+			"exp_reward": 0
+		},
+		"recipe_salted_pine_skewer": {
+			"id": "recipe_salted_pine_skewer",
+			"output_id": "food_salted_pine_skewer",
+			"output_qty": 2,
+			"ingredients": [
+				{"item_id": "mat_crab_carapace", "qty": 1},
+				{"item_id": "mat_dusk_sage", "qty": 1},
+				{"item_id": "mat_pine_wood", "qty": 1}
+			],
+			"unlock": {"quest_completed": "quest_story_a1_01"},
+			"coin_fee": 0,
+			"exp_reward": 0
+		},
+		"recipe_shrine_iron_ingot": {
+			"id": "recipe_shrine_iron_ingot",
+			"output_id": "mat_shrine_iron_ingot",
+			"output_qty": 1,
+			"ingredients": [
+				{"item_id": "mat_basalt_ore", "qty": 4},
+				{"item_id": "mat_pine_wood", "qty": 2}
+			],
+			"unlock": {"any_of": [{"min_level": 4}, {"dungeon_cleared": "tide_cave"}]},
+			"coin_fee": 0,
+			"exp_reward": 0
+		}
+	}
+}

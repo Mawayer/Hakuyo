@@ -1,0 +1,31 @@
+{
+	"_provenance": {
+		"source": "Deliverables/neon/44-region1-content (Old Haru's shop), Deliverables/design/world-systems/plan.md; prices are in data/items.json",
+		"decisions": "D159, D162",
+		"notes": "when is a StoryLog condition. Old Haru is the only shop. Weapons are never sold, and neither is the pine skewer."
+	},
+	"supplies": [
+		{"id": "pot_hp_small", "when": "done:q1"},
+		{"id": "pot_hp_medium", "when": "done:q2"},
+		{"id": "pot_seafoam_draught", "when": "done:q2"},
+		{"id": "pot_hp_large", "when": "done:q5"},
+		{"id": "item_checkpoint_scroll", "when": "done:q1"}
+	],
+	"gear": {"1": "done:q2", "2": "done:q5", "3": "level:7"},
+	"keepsakes": {"when": "done:q5", "ids": ["cos_woven_rain_kasa", "cos_dockworker_mantle", "cos_shrine_keepers_coat"]},
+	"reforge": {
+		"level": 7,
+		"price": {"weapon": 600, "shield": 400, "armor": 250, "helmet": 250, "gloves": 250, "boots": 250},
+		"ingot": "mat_shrine_iron_ingot", "ingot_saves": 50, "ingots_most": 2,
+		"to": {
+			"wpn_t2_pike": "wpn_t3_pike", "wpn_tidecrest_pike": "wpn_t3_pike",
+			"wpn_t2_twin_blades": "wpn_t3_twin_blades", "wpn_frostleaf": "wpn_t3_twin_blades",
+			"sec_t2_kite": "sec_t3_kite", "sec_t2_cedar_seal": "sec_t3_talisman",
+			"arm_t2_guardian_armor": "arm_t3_guardian_armor", "arm_t2_guardian_helmet": "arm_t3_guardian_helmet",
+			"arm_t2_guardian_gloves": "arm_t3_guardian_gloves", "arm_t2_guardian_boots": "arm_t3_guardian_boots",
+			"arm_t2_duelist_armor": "arm_t3_duelist_armor", "arm_t2_duelist_helmet": "arm_t3_duelist_helmet",
+			"arm_t2_duelist_gloves": "arm_t3_duelist_gloves", "arm_t2_duelist_boots": "arm_t3_duelist_boots",
+			"arm_sea_gate_bulwark": "arm_t3_guardian_armor", "arm_tidewalker_haori": "arm_t3_duelist_armor"
+		}
+	}
+}

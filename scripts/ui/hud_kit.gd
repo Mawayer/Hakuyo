@@ -193,6 +193,22 @@ static func picture(on: CanvasItem, tex: Texture2D, centre: Vector2, size: float
 	on.draw_texture_rect(tex, Rect2(centre - Vector2.ONE * size * 0.5, Vector2.ONE * size), false, tint)
 
 
+## Text broken into lines no wider than `wide`.
+static func wrap(line: String, size: int, wide: float, heavy := false) -> PackedStringArray:
+	var out := PackedStringArray()
+	for part in line.split("\n"):
+		var row := ""
+		for word in part.split(" ", false):
+			var longer := word if row == "" else row + " " + word
+			if row != "" and width(longer, size, heavy) > wide:
+				out.append(row)
+				row = word
+			else:
+				row = longer
+		out.append(row)
+	return out
+
+
 ## For the few pieces that are Labels.
 static func label(font_size: int, color := PAPER, stroke := 6, heavy := true) -> Label:
 	var l := Label.new()

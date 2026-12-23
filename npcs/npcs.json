@@ -1,0 +1,23 @@
+{
+ "haru": {"code": "N1", "name": "Old Haru", "role": "Ferryman and smith", "height": 1.12, "pos": [89.0, 1.5, -34.0], "yaw": 40, "free": false, "action": "hammer", "hits": [0.55, 1.25], "hit_at": [0.03, 0.48, 0.455],
+  "solids": [[0, 0.455, 0.42, 0.42], [-0.66, 0.3, 0.42, 0.42], [0.72, -0.08, 0.7, 0.2], [0.60, 0.44, 0.34, 0.3]], "halos": [[-0.66, 0.45, 0.30, 0.95, "ff8a3c"], [0.10, 0.47, 0.455, 0.5, "ff9a46"]],
+  "line": "Bags stitched, blades reforged. The ledger remembers what you owe; I only remember your face."},
+ "daikichi": {"code": "NEW", "name": "Daikichi", "role": "Food stall", "height": 1.22, "pos": [95.6, 1.5, -32.8], "yaw": 36, "free": false, "action": "arrange",
+  "solids": [[0, 0.53, 1.5, 0.5]], "halos": [[0.93, 1.25, 0.73, 0.8, "ffb050"]],
+  "line": "Welcome, welcome! Sit! Everybody's hungry, they just haven't noticed!"},
+ "sachi": {"code": "N2", "name": "Sachi", "role": "Fisherwoman", "height": 1.16, "pos": [82.54, 1.5, -36.86], "yaw": 57, "free": true, "action": "mend_net",
+  "solids": [[0, -0.42, 1.5, 0.15], [-0.62, -0.02, 0.4, 0.4]], "halos": [],
+  "line": "A net's only holes tied together, love. Same as this village."},
+ "ren": {"code": "N3", "name": "Ren", "role": "Boat Carpenter", "height": 1.30, "pos": [108.8, 1.5, -40.97], "yaw": 53, "free": false, "action": "mallet", "hits": [0.49, 1.14], "hit_at": [0.06, 0.52, 0.345],
+  "solids": [[0.2, 0.54, 1.5, 0.42], [-0.80, -0.25, 0.3, 0.95]], "halos": [],
+  "line": "She'll float before the lanterns go up. I just need three more crates of driftwood."},
+ "yuzu": {"code": "N4", "name": "Yuzu", "role": "Laundry Girl", "height": 0.96, "pos": [84.48, 1.5, -30.35], "yaw": 52, "free": true, "action": "laundry",
+  "solids": [[-0.78, -0.4, 0.15, 0.15], [0.78, -0.4, 0.15, 0.15]], "halos": [],
+  "line": "The wind stole my best cloth! It flew all the way to the west cliff, I saw it!"},
+ "issei": {"code": "N5", "name": "Issei", "role": "Pier Watch", "height": 1.32, "pos": [249.84, 1.551, -77.8], "yaw": 24, "free": true, "action": "signal",
+  "solids": [[0.55, -0.1, 0.28, 0.28], [-0.62, -0.12, 0.12, 0.12]], "halos": [[-0.60, 1.20, 0.09, 0.6, "ffc060"]], "lamp": {"bone": "head_end", "tint": "ff9a3e", "size": 0.8, "drop": 0.16},
+  "line": "Three swings means safe harbour. I have not swung three in a long while."},
+ "shiori": {"code": "N6", "name": "Shiori", "role": "Keeper of the place", "height": 1.20, "pos": [254.0, 1.53, -94.5], "yaw": 24, "free": true, "action": "open_gate",
+  "solids": [[0.62, 0.02, 0.26, 0.26], [-0.62, 0.02, 0.26, 0.26]], "halos": [[0.62, 0.63, 0.02, 0.62, "58d890"], [-0.62, 0.79, 0.02, 0.7, "ff5a3c"]], "lamp": {"bone": "headfront", "tint": "46d890", "size": 0.5, "drop": 0.0},
+  "line": "The tide will open for you. Choose the calm lantern, or the red one."}
+}

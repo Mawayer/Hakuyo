@@ -102,7 +102,8 @@ func load_slot(path := SLOT) -> bool:
 func snapshot() -> Dictionary:
 	var data := {"schema_version": SCHEMA}
 	data.merge(Game.story_progress.to_save())
-	data.merge(_kit(Game.story_gear, Game.story_bag, Game.story_wardrobe))
+	data.merge(_kit(Game.kept_gear if Game.kept_gear else Game.story_gear, Game.story_bag, Game.story_wardrobe))
+	data["story"] = Game.story.to_save()
 	data["arena"] = Game.arena_progress.to_save()
 	data.arena.merge(_kit(Game.arena_gear, Game.arena_bag, Game.arena_wardrobe))
 	return data
@@ -118,6 +119,7 @@ func restore(data: Dictionary) -> void:
 	Game.story_gear.from_save(PlayerProgress._dict(data.get("equipment")))
 	Game.story_bag.from_save(PlayerProgress._dict(data.get("inventory")))
 	Game.story_wardrobe.from_save(PlayerProgress._dict(data.get("cosmetics")))
+	Game.story.from_save(PlayerProgress._dict(data.get("story")))
 	var arena := PlayerProgress._dict(data.get("arena"))
 	Game.arena_progress.from_save(arena)
 	Game.reset_arena_kit()
@@ -201,6 +203,7 @@ static func _blocks_whole(data: Dictionary) -> bool:
 	for block: Array in [["quests", "completed", TYPE_ARRAY], ["dungeons", "cleared", TYPE_DICTIONARY],
 			["equipment", "owned", TYPE_ARRAY], ["equipment", "equipped", TYPE_DICTIONARY], ["equipment", "parked", TYPE_DICTIONARY],
 			["inventory", "items", TYPE_ARRAY], ["inventory", "quest_items", TYPE_DICTIONARY], ["inventory", "upgrades", TYPE_ARRAY],
+			["story", "flags", TYPE_DICTIONARY], ["story", "active", TYPE_DICTIONARY],
 			["cosmetics", "unlocked", TYPE_ARRAY], ["cosmetics", "worn", TYPE_DICTIONARY]]:
 		if not data.has(block[0]):
 			continue

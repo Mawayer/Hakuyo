@@ -1,0 +1,120 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/01-story-and-lore.md and 02-world-and-map.md, Deliverables/design/ch1-quests/design.md",
+		"decisions": "D163",
+		"notes": "Branching dialogue for Ren (NPC N3, Haru's Landing boat pier, side quest S1 Driftwood Salvage). One line notes the broken hull placeholder. Every line is strictly under 90 characters."
+	},
+	"npc_id": "npc_ren",
+	"speaker": "Ren",
+	"entry_rules": [
+		{"if": {"quest_ready": "quest_side_a1_01"}, "node": "s1_done"},
+		{"if": {"quest_active": "quest_side_a1_01"}, "node": "s1_in_progress"},
+		{"if": {"quest_completed": "quest_side_a1_01"}, "node": "repeat_done"},
+		{"if": {"quest_started_or_done": "quest_story_a1_01"}, "node": "s1_offer"},
+		{"if": {}, "node": "greeting_early"}
+	],
+	"nodes": {
+		"greeting_early": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_ren.png",
+			"lines": [
+				{
+					"text": "Watch your boots — pine shavings everywhere.",
+					"placeholder": false
+				},
+				{
+					"text": "Go square yourself with Old Haru at the desk first, then come see me.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll talk to Haru first.", "next": null}
+			]
+		},
+		"s1_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_side_a1_01",
+			"portrait": "res://assets/portraits/portrait_ren.png",
+			"lines": [
+				{
+					"text": "[OPENING PLACEHOLDER] Surf broke another skiff plank when your boat came in.",
+					"placeholder": true,
+					"placeholder_key": "story_opening_undecided",
+					"placeholder_variants": {
+						"aunt_passage": "That ferry broke hard on the shingle, and my skiffs took the swell.",
+						"broken_world": "Whatever rattled the sea split two hulls on the beach."
+					}
+				},
+				{
+					"text": "Three watermarked cargo crates washed up — one by the wreck, two in the cove.",
+					"placeholder": false
+				},
+				{
+					"text": "Haul them here before the tide pulls them out, and I'll pay fair.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Driftwood Salvage", "next": null, "action": "accept_quest:quest_side_a1_01"},
+				{"label": "Maybe later.", "next": null}
+			]
+		},
+		"s1_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_side_a1_01",
+			"portrait": "res://assets/portraits/portrait_ren.png",
+			"lines": [
+				{
+					"text": "One crate by the split hull on Shipwreck Beach, two on the south cove sand.",
+					"placeholder": false
+				},
+				{
+					"text": "No need to swim — the south edge is walkable at low dusk.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll bring them back.", "next": null}
+			]
+		},
+		"s1_done": {
+			"state": "done",
+			"quest_id": "quest_side_a1_01",
+			"portrait": "res://assets/portraits/portrait_ren.png",
+			"lines": [
+				{
+					"text": "Tight cedar grain — salt hasn't even softened the corners.",
+					"placeholder": false
+				},
+				{
+					"text": "Not that anyone's rowing far in this fog, mind you. Still feels right to mend.",
+					"placeholder": false
+				},
+				{
+					"text": "Here's twenty coins and a small potion. Saves your knuckles on the meadow road.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Driftwood Salvage", "next": null, "action": "complete_quest:quest_side_a1_01"}
+			]
+		},
+		"repeat_done": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_ren.png",
+			"lines": [
+				{
+					"text": "Skiff's patched and pitched. Haru hasn't complained once all evening.",
+					"placeholder": false
+				},
+				{
+					"text": "If you spot good pine wood inland, Haru's camp pot makes use of it too.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Keep at it, Ren.", "next": null}
+			]
+		}
+	}
+}

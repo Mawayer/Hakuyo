@@ -1,0 +1,455 @@
+extends Node
+## Plays Region 1 headless: `tools/godot.ps1 --headless res://scenes/dusk_coast.tscn '--' --story-check`.
+## The real hero walks the real land by key presses, camps wake and sleep, and the story runs from the
+## first card to the last. Exits 1 when anything is off. --only=<part> runs one part: road, camps, main,
+## side, shop or memory. The Sea-Gate has its own (scenes/sea_gate.tscn with --gate-check).
+
+var failed := 0
+var passed := 0
+var world: DuskCoast
+var hero: Hero
+var _only := ""
+
+
+func _check(ok: bool, what: String) -> void:
+	if ok:
+		passed += 1
+	else:
+		failed += 1
+		printerr("[StoryCheck] FAILED: ", what)
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	seed(7)
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			_only = arg.get_slice("=", 1)
+	for i in 30:
+		await get_tree().physics_frame
+	world = get_tree().get_first_node_in_group("story_world")
+	hero = world.hero
+	var parts := {"road": _walk_the_road, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories}
+	for id: String in parts:
+		if _only == "" or _only == id:
+			await parts[id].call()
+	print("[StoryCheck] %d passed, %d failed" % [passed, failed])
+	get_tree().quit(1 if failed else 0)
+
+
+## Holds the movement keys that take the hero towards `to`, as the camera turns them.
+func _steer(to: Vector3) -> void:
+	var d := CombatMath.flat(to - hero.global_position).normalized()
+	var x: float = d.dot(world.rig.ground_right())
+	var y: float = d.dot(world.rig.ground_up())
+	for a: Array in [["move_right", x], ["move_left", -x], ["move_up", y], ["move_down", -y]]:
+		if a[1] > 0.05:
+			Input.action_press(a[0], clampf(a[1], 0.0, 1.0))
+		else:
+			Input.action_release(a[0])
+
+
+func _walk_the_road() -> void:
+	world.camps.paused = true
+	_check(hero.is_on_floor(), "the hero stands on the beach")
+	var road: Curve3D = world.coast.get_node("Island/MainRoad").curve
+	var at := road.get_closest_offset(hero.global_position)
+	var frames := 0
+	var still := 0
+	var last := hero.global_position
+	var worst := 0.0
+	while at < road.get_baked_length() - 1.0 and still < 4:
+		if CombatMath.flat(road.sample_baked(at) - hero.global_position).length() < 1.1:
+			at += 0.5
+		_steer(road.sample_baked(at))
+		await get_tree().physics_frame
+		frames += 1
+		worst = maxf(worst, absf(hero.global_position.y - road.sample_baked(road.get_closest_offset(hero.global_position)).y))
+		if frames % 240 == 0:
+			still = still + 1 if hero.global_position.distance_to(last) < 0.6 else 0
+			last = hero.global_position
+	Controls.release_all()
+	print("[StoryCheck] road %.0f of %.0f m in %.0f s, at %s, height off by %.2f at most" % [at, road.get_baked_length(), frames / float(Engine.physics_ticks_per_second), hero.global_position, worst])
+	_check(at > road.get_baked_length() - 2.0, "the hero walks the whole road from the wreck to the cave")
+	world.camps.paused = false
+
+
+func put(p: Vector3) -> void:
+	hero.global_position = world.ground.on_floor(p + Vector3.UP * 0.5)
+	hero.reset_physics_interpolation()
+	for i in 4:
+		await get_tree().physics_frame
+
+
+func _camps() -> void:
+	hero.god_mode = true
+	var most := 0
+	for id: StringName in world.camps.camps:
+		var c: Camps.Camp = world.camps.camps[id]
+		if world.camps.retired.has(id):  # a quest's own, which comes with its quest
+			continue
+		await put(c.home)
+		for i in 120 * 30:  # the last camp may have to walk home first
+			await get_tree().physics_frame
+			most = maxi(most, world.camps.active())
+			if i > 40 and c.awake and world.camps.alive_in(id) == c.spots.size():
+				break
+		_check(c.awake and world.camps.alive_in(id) == c.spots.size(), "camp %s wakes whole (%d of %d)" % [id, world.camps.alive_in(id), c.spots.size()])
+		for m in c.beasts:
+			_check(absf(m.global_position.y - world.ground.floor_y(m.global_position)) < 0.12, "%s stands on the ground (%.2f)" % [m.get_meta("spot"), m.global_position.y - world.ground.floor_y(m.global_position)])
+	_check(most <= world.camps.active_limit, "never more than %d awake (%d)" % [world.camps.active_limit, most])
+	hero.god_mode = false
+
+
+# ---------------------------------------------------------------- the quests
+## Talks to someone and picks the answers whose words begin as given; other choices take the first one.
+func _talk(id: String, picks: Array = []) -> void:
+	var box := world.story.talk
+	if not world.story.talk_to(id):
+		_check(false, "%s has something to say" % id)
+		return
+	picks = picks.duplicate()
+	for i in 80:
+		if not box.visible:
+			break
+		if box.naming:
+			box.typed = "  Na{omi "
+			box.enter_name()
+			continue
+		box.go_on()
+		box.go_on() if not box.can_answer() and box.visible and not box.naming else null
+		if box.can_answer():
+			var at := 0
+			for c in box.choices.size():
+				if not picks.is_empty() and String(box.choices[c].say).begins_with(picks[0]):
+					at = c
+					picks.pop_front()
+					break
+			box.answer(at)
+	_check(not box.visible, "the talk with %s ends (%s)" % [id, box.node])
+	box.close()
+	_check(picks.is_empty(), "%s was asked everything (%s left)" % [id, ", ".join(picks)])
+	await get_tree().process_frame
+
+
+func _new_game() -> void:
+	Game.story.from_save({})
+	Game.story_progress.from_save({})
+	Game.story_bag.from_save({})
+	Game.reset_story_gear()
+	Game.quests_done = 0
+	hero.switch_class(Hero.Role.FISTS)
+	world.camps.paused = true
+	world.camps.sleep_all()
+	world.story._on_changed()
+
+
+func _use(spot: String) -> void:
+	_check(world.story.spots.use(spot), "F works at %s" % spot)
+	await get_tree().process_frame
+
+
+func _fell(camp: String) -> void:
+	world.story._on_cleared(StringName(camp))
+
+
+func _at_step(key: String, id: String) -> void:
+	_check(Game.story.step_id(key) == id, "%s is at %s (%s)" % [key, id, Game.story.step_id(key)])
+
+
+## The five story quests to the Sea-Gate's door.
+func _to_the_gate() -> void:
+	var s := Game.story
+	_new_game()
+	s.start("q1")
+	_talk_early()
+	await _use("note")
+	_at_step("q1", "desk")
+	await _talk("haru")
+	_check(s.hero_name == "Naomi", "the name is taken down clean (%s)" % s.hero_name)
+	_at_step("q1", "clear_1a")
+	_fell("1A")
+	_at_step("q1", "tags")
+	for i in 3:
+		world.story.give(&"qitem_ferry_tag")
+	_fell("1B")
+	_at_step("q1", "lantern")
+	await _use("light_L1")
+	await _talk("haru")
+	_check(s.is_done("q1") and Game.story_bag.count(&"qitem_ferry_tag") == 0, "Quest 1 is done and Haru has the tags")
+	if not s.is_active("q2"):
+		await _talk("haru")
+	_check(s.is_active("q2"), "Quest 2 begins")
+	_fell("1D")
+	_check(not world.camps.retired.has(&"QC"), "four walkers kneel in the courtyard")
+	_fell("QC")
+	_check(world.camps.retired.has(&"QC"), "and don't come back")
+	_at_step("q2", "memories")
+	s.set_flag("saw_knight")
+	s.set_flag("saw_swordsman")
+	_at_step("q2", "choose")
+	await _talk("knight", ["They got", "Take up"])
+	_check(hero.role == Hero.Role.LANCER and Game.has_shield() and Game.has_sword(), "a Guardian with pike and shield")
+	_check(Game.is_skill_unlocked(&"thrust", hero.role), "who can use them before the quest is handed in")
+	await _use("light_L2")
+	_fell("2C")
+	await _talk("haru")
+	_check(s.is_done("q2") and Game.story_gear.owns(&"arm_t1_guardian_boots"), "Quest 2 is done, with its boots")
+	Game.story_progress.set_level(maxi(Game.story_progress.level, 2))  # the walkers he fought on the way
+	if not s.is_active("q3"):
+		await _talk("haru")
+	_check(s.is_active("q3"), "Quest 3 begins (level %d)" % Game.story_progress.level)
+	await _use("ember")
+	for it: Array in [["3A", "T1"], ["3B", "T2"], ["3D", "T3"]]:
+		_fell(it[0])
+		await _use("light_" + it[1])
+	_at_step("q3", "return")
+	await _talk("haru")
+	_check(s.is_done("q3"), "Quest 3 is done")
+
+
+func _talk_early() -> void:
+	for id: String in ["daikichi", "sachi", "ren", "yuzu", "issei", "shiori", "knight", "swordsman"]:
+		await _talk(id)
+
+
+func _main_quests() -> void:
+	var s := Game.story
+	await _to_the_gate()
+	if Game.story_progress.level < 3:
+		await _talk("haru")
+		_check(not s.is_active("q4"), "Quest 4 waits for level 3")
+		Game.story_progress.set_level(3)
+	await _talk("haru")
+	_check(s.is_active("q4"), "Quest 4 begins")
+	for id: String in ["4A", "4B", "4C"]:
+		_fell(id)
+	await _use("light_L3")
+	await _talk("issei")
+	_at_step("q4", "return")
+	_check(world.folk.person("shiori").data.name != "Shiori", "nobody knows her name yet")
+	await _talk("shiori")
+	_check(s.is_done("q4") and s.holds("flag:met_shiori"), "Quest 4 is done")
+	_check(world.folk.person("shiori").data.name == "Shiori", "her plate has her name")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(SaveManager.snapshot()))
+	var before := JSON.stringify(s.to_save(), "", true)
+	_new_game()
+	SaveManager.restore(saved)
+	_check(JSON.stringify(s.to_save(), "", true) == before, "the story comes back from a save as it was")
+	_check(world.story.start_place() == StoryWorld.LANTERNS.L3.stand, "and he wakes at the last lantern")
+	s.start("q5")
+	for f: String in ["in_cave", "landed", "landed_told", "chest", "leaf", "quiet"]:
+		s.set_flag(f)
+	world.story.finish("q5")
+	_check(s.is_done("q5") and not world.story.rings(), "Quest 5 is done and the bell is quiet")
+	await _talk("haru")
+	await _talk("shiori", ["Rest"])
+	for id: String in ["haru", "daikichi", "sachi", "ren", "yuzu", "issei", "knight", "swordsman"]:
+		await _talk(id)
+	var total := 0
+	var all: Dictionary = DataDB.table(&"quests").quests
+	for q: Dictionary in StoryLog.table().values():
+		total += int(all[q.id].rewards.exp)
+	print("[StoryCheck] the 13 quests pay %d EXP" % total)
+
+
+func _side_quests() -> void:
+	var s := Game.story
+	await _to_the_gate()
+	Game.story_progress.set_level(3)
+	await _talk("ren")
+	_check(s.is_active("s1"), "Ren asks")
+	await _use("crate1")
+	_check(not world.story.spots.use("crate2"), "the second crate is under water")
+	world.story.toll()
+	for i in 200:
+		await get_tree().physics_frame
+	_check(world.story.sea.is_dry(), "the bell draws the sea back")
+	await put(Vector3(35, 0.4, -5.5))
+	_check(hero.global_position.y > -0.4 and hero.is_on_floor(), "the seabed can be walked (%.2f)" % hero.global_position.y)
+	await _use("crate2")
+	await _use("crate3")
+	for i in 1300:
+		await get_tree().physics_frame
+	_check(not world.story.sea.is_dry() and hero.global_position.z < -10.0, "the water comes home and puts him on the beach (%s)" % hero.global_position)
+	await _talk("ren")
+	await _talk("yuzu")
+	_check(s.is_active("s2"), "Yuzu asks")
+	world.camps.paused = false
+	await put(Vector3(24, 4.2, -84))
+	for i in 240:
+		await get_tree().physics_frame
+	var washers: Camps.Camp = world.camps.camps[&"1C"]
+	_check(washers.awake and washers.beasts.all(func(m: Monster) -> bool: return m.docile), "the washers don't mind him")
+	world.story.toll()
+	await get_tree().physics_frame
+	for i in 3:
+		await _use("peg")
+	_check(Game.story_bag.count(&"qitem_indigo_cloth") == 1, "three pegs while they bow, and the cloth is his")
+	_check(washers.beasts.all(func(m: Monster) -> bool: return m.docile), "and none of them turned round")
+	world.camps.sleep_all()
+	world.camps.paused = true
+	await _use("shirt")
+	await _talk("yuzu")
+	await _talk("sachi")
+	_check(s.is_active("s3"), "Sachi asks")
+	world.camps.paused = false
+	for id: String in ["S3A", "S3B"]:
+		await put(world.camps.camps[StringName(id)].home + Vector3(2, 0, 0))
+		for i in 200:
+			await get_tree().physics_frame
+		await _use("bell_" + id)
+	world.camps.sleep_all()
+	world.camps.paused = true
+	_fell("2B")
+	await _use("bell_2B")
+	_at_step("s3", "hang")
+	await _talk("eave", ["The heavy", "The middle", "The small"])
+	await _talk("sachi")
+	_check(s.is_done("s3"), "the bells are up")
+	for key: String in ["s4", "s5"]:
+		if not s.is_active(key):
+			s.start(key)
+		_check(s.is_active(key), "%s can be taken" % key)
+	world.story.spots.spots.page.at = SideQuests.PAGES[0]
+	await _use("page")
+	await _talk("haru")
+	_check(s.is_done("s4"), "the page is back")
+	_fell("3B")
+	await _use("stone1")
+	await _use("stone3")
+	_check(not s.holds("flag:stones"), "the wrong stone starts it again")
+	await _use("stone1")
+	await _use("stone2")
+	for i in 80:
+		var a := i / 72.0 * TAU
+		hero.global_position = SideQuests.STONES[2] + Vector3(sin(a) * 2.0, 0.1, cos(a) * 2.0)
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	_check(s.holds("flag:stones"), "round the third, and the circle opens")
+	await _talk("haru")
+	_check(s.is_done("s5"), "Haru hears of the timetable")
+	await _talk("sachi")
+	_check(s.is_active("s6"), "Sachi asks again")
+	_fell("3C")
+	await _use("brazier")
+	await _talk("sachi")
+	_check(s.is_done("s6"), "the brazier is out")
+	s.start("q4")
+	for id: String in ["4A", "4B", "4C"]:
+		_fell(id)
+	await _use("light_L3")
+	await _talk("issei")
+	await _talk("shiori")
+	await _talk("issei")
+	_check(s.is_active("s7"), "Issei asks")
+	s.flags["slain_4B3U"] = true
+	s.happen("kill:4B3U")
+	await _use("censer")
+	await _use("ash")
+	_at_step("s7", "escort")
+	for i in 4:
+		for w in 3000:
+			await get_tree().physics_frame
+			if world.story.side._waiting or s.holds("flag:relief"):
+				break
+			if world.story.side.shade:
+				hero.global_position = world.story.side.shade.global_position + Vector3(1.4, 0.05, 0)
+		if i < 3:
+			await _use("post%d" % i)
+	_check(s.holds("flag:relief"), "the shade reaches the pier (%s)" % (world.story.side.shade.global_position if world.story.side.shade else Vector3.ZERO))
+	await _talk("issei")
+	_check(s.is_done("s7"), "Issei's relief came")
+	await _talk("issei")
+	_check(s.is_active("s8"), "Issei asks for the cord")
+	world.camps.paused = false
+	await put(Vector3(281, 12.5, -170))
+	for i in 240:
+		await get_tree().physics_frame
+	var elite := world.story.side._elite()
+	_check(elite != null and elite.docile, "the watcher lets him come close")
+	if elite:
+		await put(elite.global_position + Vector3(1.6, 0, 0))
+		world.story.toll()
+		for i in 500:
+			await get_tree().physics_frame
+	_check(str(s.flag("headland")) == "spared", "standing beside him through a toll earns the cord")
+	await _talk("issei")
+	_check(s.is_done("s8") and Game.story_wardrobe.is_unlocked(&"cos_pine_cape"), "and the Pine Cape")
+	world.camps.paused = true
+
+
+func _shop() -> void:
+	_new_game()
+	_check(Shop.wares().is_empty(), "nothing for sale before Quest 1")
+	var p := Game.story_progress
+	p.complete_quest(StoryLog.quest("q1").id)
+	Game.story.flags["class"] = "guardian"
+	p.gain(0, 2000)
+	var had := p.coins
+	_check(Shop.buy(&"pot_hp_small") == "" and p.coins == had - 4 and Game.story_bag.count(&"pot_hp_small") > 0, "a potion costs 4")
+	_check(Shop.buy(&"arm_t1_guardian_armor") != "", "no armor before Quest 2")
+	_check(Shop.buy(&"bag_ferry_satchel") == "" and Game.story_bag.slots() == 23, "the satchel adds 3 slots")
+	_check(Shop.buy(&"bag_cedar_pack") == "Needs level 4", "the next bag needs level 4")
+	p.complete_quest(StoryLog.quest("q2").id)
+	_check(Shop.buy(&"arm_t1_guardian_armor") == "", "Tier 1 after Quest 2")
+	var wares := Shop.wares()
+	_check(not wares.any(func(w: Dictionary) -> bool: return ItemDB.slot(w.id) == &"weapon" or w.id == &"food_salted_pine_skewer" or ItemDB.role_of(w.id) == &"duelist"), "no weapons, no skewer, nothing of the other class")
+	had = p.coins
+	var cell := -1
+	for i in Game.story_bag.cells.size():
+		if Game.story_bag.cells[i].get("id") == &"arm_t1_guardian_armor":
+			cell = i
+	_check(Shop.sell(cell) == "" and p.coins == had + 6, "he pays a quarter")
+	for it: Array in [["q3", 0], ["q4", 0], ["q5", 0]]:
+		p.complete_quest(StoryLog.quest(it[0]).id)
+	_check(Shop.wares().any(func(w: Dictionary) -> bool: return w.id == &"sec_t2_kite") and Shop.buy(&"cos_woven_rain_kasa") == "", "Tier 2 and keepsakes after the cave")
+	Game.story_gear.grant(&"wpn_t2_pike")
+	_check(Shop.reforge(&"wpn_t2_pike") == "Needs level 7", "reforging needs level 7")
+	p.set_level(7)
+	Game.story_bag.add(&"mat_shrine_iron_ingot", 3)
+	had = p.coins
+	_check(Shop.reforge(&"wpn_t2_pike") == "" and p.coins == had - 500 and Game.story_gear.item_in(&"weapon") == &"wpn_t3_pike" and Game.story_bag.count(&"mat_shrine_iron_ingot") == 1, "600 less two ingots")
+	p.spend(p.coins)
+	_check(Shop.buy(&"pot_hp_small") == "Not enough coins", "no credit")
+	var shop := world.story.shop
+	shop.open()
+	for i in 3:
+		shop.show_tab(i)
+		await get_tree().process_frame
+	_check(shop.visible and Game.is_modal_open(), "the shop opens")
+	shop.close()
+
+
+func _memories() -> void:
+	_new_game()
+	hero.switch_class(Hero.Role.FISTS)
+	for role: String in ["guardian", "duelist"]:
+		var m := world.story.memory
+		m.begin(role)
+		_check(m.running and hero.role == (Hero.Role.LANCER if role == "guardian" else Hero.Role.SWORDSMAN) and Game.has_sword(), "%s: armed as they were" % role)
+		_check(Game.is_skill_unlocked(SkillCatalog.skill_on(&"attack", hero.role), hero.role), "%s: and can attack" % role)
+		_check(SaveManager.snapshot().equipment.owned.is_empty(), "%s: the save keeps his own gear" % role)
+		for i in 60:
+			await get_tree().physics_frame
+		_check(m.standing() > 0, "%s: walkers come (%d)" % [role, m.standing()])
+		var exp := Game.story_progress.exp_c
+		hero.hp = 5.0
+		for i in 3:
+			await get_tree().physics_frame
+		_check(hero.hp == hero.max_hp and m.running, "%s: falling starts it again" % role)
+		for i in 6000:
+			await get_tree().physics_frame
+			hero.hp = hero.max_hp
+			for b in m._camp.beasts:
+				if m._t > 0.5 and b.state != Monster.State.DEAD and b.can_be_hit():
+					b.hp = 0.0
+					b._die()
+			if not m.running:
+				break
+		_check(not m.running and hero.role == Hero.Role.FISTS and not Game.has_sword(), "%s: over, and he has his own hands back" % role)
+		_check(Game.story_progress.exp_c == exp, "%s: it pays nothing" % role)
+		_check(Game.story.holds("flag:saw_" + ("knight" if role == "guardian" else "swordsman")), "%s: seen" % role)

@@ -14,8 +14,9 @@ const EVENTS := [
 	"skill_blade_spiral", "skill_leaping_slash",
 	"monster_windup", "monster_swipe", "monster_death",
 	"boss_bell_slam", "boss_claw_sweep", "boss_echoing_toll", "boss_echo_wave", "boss_phase2_toll",
-	"crab_snap",  # ready for the Breaker Crab, which is not in the game yet
+	"crab_snap",
 	"shiori_heal", "shiori_cleanse",
+	"sea_toll", "sea_draw", "small_bell", "stone_hum", "lantern_catch",  # the story's (tools/make_story_sounds.py)
 ]
 ## Per-event volume trims (dB). The files are levelled alike, so what is not a hit or a
 ## skill sits under them here: movement, enemy cries, Shiori.
@@ -25,6 +26,7 @@ const VOLUME := {
 	"skill_crystal_flurry_cut": -7.0, "weapon_awaken": -2.0,
 	"monster_windup": -6.0, "monster_swipe": -4.0, "monster_death": -3.0, "crab_snap": -4.0,
 	"boss_claw_sweep": -2.0, "boss_echoing_toll": -1.0, "boss_echo_wave": -4.0,
+	"sea_toll": -4.0, "sea_draw": -13.0, "small_bell": -10.0, "stone_hum": -8.0, "lantern_catch": -8.0,
 	"respawn": -6.0, "shiori_heal": -4.0, "shiori_cleanse": -6.0,
 }
 
@@ -59,14 +61,15 @@ func _ready() -> void:
 
 ## One file as it is; numbered takes wrapped in a randomizer.
 func _load_event(event: String) -> AudioStream:
-	var path := DIR + event + ".ogg"
-	if ResourceLoader.exists(path):
-		return load(path)
+	for path: String in [DIR + event + ".ogg", DIR + event + ".wav"]:
+		if ResourceLoader.exists(path):
+			return load(path)
 	var takes := AudioStreamRandomizer.new()
 	var i := 1
-	while ResourceLoader.exists("%s%s_%02d.ogg" % [DIR, event, i]):
-		takes.add_stream(-1, load("%s%s_%02d.ogg" % [DIR, event, i]))
-		i += 1
+	for kind: String in ["ogg", "wav"]:
+		while ResourceLoader.exists("%s%s_%02d.%s" % [DIR, event, i, kind]):
+			takes.add_stream(-1, load("%s%s_%02d.%s" % [DIR, event, i, kind]))
+			i += 1
 	return takes if takes.streams_count > 0 else null
 
 

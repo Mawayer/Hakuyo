@@ -9,7 +9,7 @@ There are **two classes** (D115). Before the choice the hero fights bare-fisted;
 | Defence | Roll | Guard, plus Step Back | Two Dashes, no block |
 | Unlocks | Start | Quest 2, then by level | Quest 2, then by level |
 
-**The choice:** at Pine Shore Shrine in Quest 2 you try both kits in a free bout, then lock one in for the whole playthrough (D129). Quest 2 gives the weapon, the basics and the evade; the skills then open by level (D172, below), and later levels add small passives, not yet designed.
+**The choice:** at Pine Shore Shrine in Quest 2 you play both warriors' last night, each with its own kit, then lock one in for the whole playthrough (D129). Quest 2 gives the weapon, the basics and the evade; the skills then open by level (D172, below), and later levels add small passives, not yet designed.
 
 ![Astra's skill icons, on the skill bar (D144). Top row, Guardian: Thrust, Guard, Step Back, Shield Bash, Shieldquake, Breakthrough, Guardian's Roar. Bottom row, Duelist: Blade Combo, Dash, Leaping Slash, Crystal Flurry, Passing Cut, Blade Spiral, then the shared Quickening.](img/icons.jpg)
 
@@ -32,7 +32,7 @@ The key plan is D140, changed by D171. **Built** (D171).
 | K | Skill window | Skill window | Skill window |
 | I | Inventory | Inventory | Inventory |
 
-The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash. It starts the combat stance only when he runs into a monster (**Merging**, D185).
+The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash. It starts the combat stance only when he runs into a monster (**Built**, D185).
 
 ### Space, the combo button
 
@@ -157,7 +157,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 | Level 4 | Breakthrough | Passing Cut |
 | Level 5 | Guardian's Roar, Quickening | Leaping Slash, Quickening |
 
-A class skill also needs Quest 2. Region 1 ends at level 5 (D168), so the whole kit is there for the Bell Warden. The level-up banner names what just opened. The arena stays fully open; **F3 → Skill locks: By level** makes it follow the arena's own level.
+A class skill also needs the class: it opens when you take up the weapon, before Quest 2 is handed in (Merging, D188). Region 1 ends at level 5 (D168), but the Warden is usually fought at level 4, so the level 5 skills come after him. The level-up banner names what just opened. The arena stays fully open; **F3 → Skill locks: By level** makes it follow the arena's own level.
 
 **Later:** a light glyph-style layer of small tweaks per skill, such as a shorter cooldown or an extra hit.
 
@@ -166,7 +166,7 @@ A class skill also needs Quest 2. Region 1 ends at level 5 (D168), so the whole 
 | Rule | Value |
 | --- | --- |
 | Cancel a skill | The class's evade cuts short any skill in progress, if a charge is ready. So does Leaping Slash, but nothing cuts Leaping Slash short in the air |
-| Can't be staggered or pushed during | Any skill, both classes, from start to end. The damage still lands. Basic attacks can still be interrupted (**Merging**, D185) |
+| Can't be staggered or pushed during | Any skill, both classes, from start to end. The damage still lands. Basic attacks can still be interrupted (**Built**, D185) |
 | Rushes | Stop at enemies and walls. Evades pass through enemies |
 | MP | 30 in the arena, +2 per second, +1 for each basic swing that hits |
 | Aim | You swing the way you're facing. Skills go to the cursor (or crosshair) |

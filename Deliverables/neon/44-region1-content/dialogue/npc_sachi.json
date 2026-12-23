@@ -1,0 +1,178 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/01-story-and-lore.md and 02-world-and-map.md, Deliverables/design/ch1-quests/design.md",
+		"decisions": "D67, D163",
+		"notes": "Branching dialogue for Sachi (NPC N2, Haru's Landing net rack, side quests S3 Fallen Offerings and S6 Cove-Rim Watch). Every line is strictly under 90 characters."
+	},
+	"npc_id": "npc_sachi",
+	"speaker": "Sachi",
+	"entry_rules": [
+		{"if": {"quest_ready": "quest_side_a1_03"}, "node": "s3_done"},
+		{"if": {"quest_ready": "quest_side_a1_06"}, "node": "s6_done"},
+		{"if": {"quest_completed": "quest_story_a1_02", "quest_not_started": "quest_side_a1_03"}, "node": "s3_offer"},
+		{"if": {"quest_active": "quest_side_a1_03"}, "node": "s3_in_progress"},
+		{"if": {"quest_completed": "quest_side_a1_03", "quest_not_started": "quest_side_a1_06"}, "node": "s6_offer"},
+		{"if": {"quest_active": "quest_side_a1_06"}, "node": "s6_in_progress"},
+		{"if": {"quest_completed": "quest_side_a1_06"}, "node": "repeat_done"},
+		{"if": {}, "node": "greeting_early"}
+	],
+	"nodes": {
+		"greeting_early": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"lines": [
+				{
+					"text": "Mind the line — half these knots are still wet from the cove.",
+					"placeholder": false
+				},
+				{
+					"text": "If you climb up past Pine Shore Shrine later, stop back by my rack.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll check back after the hill.", "next": null}
+			]
+		},
+		"s3_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_side_a1_03",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"lines": [
+				{
+					"text": "Good — you've got steel now. Those masked walkers took my fog bells.",
+					"placeholder": false
+				},
+				{
+					"text": "Three small brass bells, carried up into the west pine slope and north clearing.",
+					"placeholder": false
+				},
+				{
+					"text": "Bring them back and I'll spare a strong tonic from my boat chest.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Fallen Offerings", "next": null, "action": "accept_quest:quest_side_a1_03"},
+				{"label": "Maybe later.", "next": null}
+			]
+		},
+		"s3_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_side_a1_03",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"lines": [
+				{
+					"text": "Two bells on the west pine slope, one past the north clearing.",
+					"placeholder": false
+				},
+				{
+					"text": "Watch for their violet casters among the trunks.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "On it.", "next": null}
+			]
+		},
+		"s3_done": {
+			"state": "done",
+			"quest_id": "quest_side_a1_03",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"lines": [
+				{
+					"text": "Listen to that thin ring. Still true, even through salt rust.",
+					"placeholder": false
+				},
+				{
+					"text": "Island went awfully quiet when folks stopped hanging names on the pier.",
+					"placeholder": false
+				},
+				{
+					"text": "Here — coins and a medium potion. Keep your footing up on the plateau.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Fallen Offerings", "next": "s6_offer", "action": "complete_quest:quest_side_a1_03"},
+				{"label": "Glad to help.", "next": null, "action": "complete_quest:quest_side_a1_03"}
+			]
+		},
+		"s6_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_side_a1_06",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"lines": [
+				{
+					"text": "One more favour, if you're bound for the Standing Stones.",
+					"placeholder": false
+				},
+				{
+					"text": "Violet sparks keep drifting down over my cove from a brazier on the south rim.",
+					"placeholder": false
+				},
+				{
+					"text": "Clear that overlook camp and douse the brazier before it spooks the last fish.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Cove-Rim Watch", "next": null, "action": "accept_quest:quest_side_a1_06"},
+				{"label": "Not right now.", "next": null}
+			]
+		},
+		"s6_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_side_a1_06",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"lines": [
+				{
+					"text": "South Cove Rim sits right above the water on the Standing Stones plateau.",
+					"placeholder": false
+				},
+				{
+					"text": "Clear the camp and tip the violet brazier cold.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Heading there.", "next": null}
+			]
+		},
+		"s6_done": {
+			"state": "done",
+			"quest_id": "quest_side_a1_06",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"lines": [
+				{
+					"text": "No more violet ash on the water. Even the crabs look calmer.",
+					"placeholder": false
+				},
+				{
+					"text": "Take this pay and another medium potion. You earned both.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Cove-Rim Watch", "next": null, "action": "complete_quest:quest_side_a1_06"}
+			]
+		},
+		"repeat_done": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"lines": [
+				{
+					"text": "Brass bells are back on the floats, and the cove water is dark and clean.",
+					"placeholder": false
+				},
+				{
+					"text": "Watch yourself down at the Sea-Gate. Tide runs fast under those stones.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Stay safe, Sachi.", "next": null}
+			]
+		}
+	}
+}

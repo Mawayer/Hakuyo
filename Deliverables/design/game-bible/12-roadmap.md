@@ -2,7 +2,7 @@
 
 ## Where the game is
 
-**Combat is ahead; the world hasn't started.** The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, coins and saving are in (D169), and the inventory, gear, potions and drops are in (D176). Quests and the island exist only as designs and previews.
+**Region 1's story can be played from start to end** (Merging, D186 to D190), with a one-room Tide Cave. The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, coins and saving are in (D169), and the inventory, gear, potions and drops are in (D176). Areas 2 and 3 exist only as designs.
 
 ## What's next
 
@@ -14,7 +14,7 @@
 | Done | **The HUD in pack 38's look** | Merged (D153) |
 | Done | **Skill window on `K`** | Merged (D154) |
 | Done | **Quickening** on Shift | Merged (D155). Still to come: its own sound |
-| Now | **World systems**, eight steps, below | Decided (D156). Steps 1 and 2 Built |
+| Now | **World systems**, eight steps, below | Decided (D156). Steps 1 and 2 Built; the chest, shop, people, quests and island Merging |
 | Later | **Glyph-style tweaks** in the skill window: small changes per skill | Decided in outline |
 
 ### World systems: the build order
@@ -25,12 +25,12 @@
 | --- | --- |
 | 1 | Levels, EXP, coins, saving, the F3 gear switch |
 | 2 | Inventory, six gear slots, cosmetics, armor on the hero |
-| 3 | Boss chest, rarity bonuses, drops on the ground. Potions and monster drops came with step 2 |
-| 4 | Haru's shop and Kintsugi mending |
-| 5 | People, dialogue, quest log, all 13 Area 1 quests |
-| 6 | The playable Dusk Coast, minimap, map, fast travel |
+| 3 | Boss chest (Merging, D189). Left: rarity bonuses, drops on the ground |
+| 4 | Haru's shop (Merging). Left: Kintsugi mending |
+| 5 | People, dialogue, quest log, all 13 Area 1 quests (Merging, D186) |
+| 6 | The playable Dusk Coast and fast travel (Merging). Left: minimap and map |
 | 7 | Gathering and light crafting |
-| 8 | The playable Tide Cave |
+| 8 | The playable Tide Cave. Its last room is Merging (D188). Left: rooms 1 to 6 |
 
 **Needed from Astra:** helmets, hats, capes, outfits, glove looks and Tier 3 armor to replace the placeholders, four portraits of islanders and two of the warriors, a painted map, then gathering icons and spots, and a boss chest model.
 
@@ -39,7 +39,7 @@ Also waiting, in no agreed order:
 | Work | State |
 | --- | --- |
 | Fuller skill effects | Astra 20 delivered |
-| Real models for the elite, shade, crab and cinder caster | Astra 16 delivered |
+| Real models for the elite, shade and crab | Merging, from Astra 16. The cinder caster waits for the cave |
 | Listening to the new sounds in the game, then music | Sounds Built, music planned |
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |

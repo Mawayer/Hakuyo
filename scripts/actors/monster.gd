@@ -23,6 +23,9 @@ enum State { IDLE, NOTICE, CHASE, WINDUP, ATTACK, RECOVERY, HURT, DEAD }
 
 const RADIUS := 0.38
 const CHEST_HEIGHT := 0.5
+const NOTICE_HEIGHT := 3.0  ## on a map: it doesn't see a hero on another level of the land
+const LOSE := 6.0  ## a hero this far past the leash is let go, even by one stuck behind a rock
+const HOME_TIME := 14.0  ## walking home longer than this, it is set down there
 
 @export var spawn_yaw_deg := 45.0
 
@@ -49,6 +52,22 @@ var threat: Dictionary = {}
 var target: Node3D
 var taunt_target: Node3D
 var taunt_time := 0.0
+## A camp's monster: where it belongs, how far from there it will chase (0 = anywhere), and its camp's name.
+## The camp wakes together, and only its own members share the attack tokens.
+var home := Vector3.ZERO
+var leash_m := 0.0
+var camp := &""
+var going_home := false
+## Doesn't mind the hero until one of its camp is hit or called (wake_camp).
+var docile := false
+## Where a docile one strolls, round and round; empty: it stands.
+var wander: Array[Vector3] = []
+const STROLL := 0.8  ## m/s
+const BOW_TIME := 3.0
+const BOW_LEAN := 0.5  ## radians
+var _bow_t := 0.0
+var _bow_to := Vector3.ZERO
+var _hesitate := 0.0
 var pack_attack_tokens := 0  ## 0 = unlimited (standalone arena); 1-2 in Tide Cave rooms (D52)
 var respawn_enabled := true  ## false for Tide Cave room waves so a cleared room stays cleared
 var archetype := &"melee"  ## &"melee", &"caster", &"summoner", &"shade", &"elite"
@@ -108,6 +127,7 @@ var debug_hits := PackedVector3Array()
 @onready var telegraph: MeshInstance3D = $Telegraph
 
 var _arena: Node
+var _world: WorldGround  ## set on a map, where the ground has heights
 var _hero: Hero
 
 ## A standing monster looks left and right (its idle clip), then holds still, so that one
@@ -144,6 +164,9 @@ func _ready() -> void:
 	add_to_group("enemy")
 	_breath_t = fposmod(float(get_instance_id()) * 0.618, BREATH_PERIOD * 2.0)  # a pack doesn't breathe in step
 	_arena = get_tree().get_first_node_in_group("arena")
+	_world = _arena as WorldGround
+	if _world:
+		WorldGround.fit(self)
 	facing_yaw = deg_to_rad(spawn_yaw_deg)
 	rotation.y = facing_yaw
 	max_hp = Game.tuning.monster_max_hp
@@ -283,7 +306,7 @@ func _attack_clip_speed() -> float:
 
 
 func can_be_hit() -> bool:
-	return state != State.DEAD and _spawn_immune <= 0.0
+	return state != State.DEAD and _spawn_immune <= 0.0 and not going_home
 
 
 func forward() -> Vector3:
@@ -346,7 +369,7 @@ func _pack_tokens_allow_attack() -> bool:
 		if e == self:
 			continue
 		var m := e as Monster
-		if m and m.is_attacking():
+		if m and m.camp == camp and m.is_attacking():
 			busy += 1
 	return busy < pack_attack_tokens
 
@@ -402,12 +425,15 @@ func _physics_process(delta: float) -> void:
 	if _knock != Vector3.ZERO:
 		_knock = _knock.move_toward(Vector3.ZERO, t.knockback_friction * delta)
 	if velocity != Vector3.ZERO:
+		if _world:
+			velocity.y -= WorldGround.PULL
 		move_and_slide()
-		var p := global_position
-		if _arena:
-			p = _arena.clamp_to_floor(p, RADIUS)
-		p.y = 0.0
-		global_position = p
+		if _world == null:
+			var p := global_position
+			if _arena:
+				p = _arena.clamp_to_floor(p, RADIUS)
+			p.y = 0.0
+			global_position = p
 	if not is_equal_approx(rotation.y, facing_yaw):
 		rotation.y = facing_yaw
 	_tick_look(delta)
@@ -515,6 +541,9 @@ func _process(delta: float) -> void:
 		visual.set_flash(_flash * Game.tuning.flash_scale)
 	_update_telegraph(delta)
 	_update_pose()
+	var lean := -BOW_LEAN if _bow_t > 0.0 else 0.0
+	if visual.rotation.x != lean and (state == State.IDLE or lean == 0.0) and leash_m > 0.0:
+		visual.rotation.x = move_toward(visual.rotation.x, lean, delta * 1.8)
 
 
 func _set_state(s: State) -> void:
@@ -589,7 +618,14 @@ func _decel(delta: float) -> void:
 func _tick_idle(delta: float) -> void:
 	if _move_vel != Vector3.ZERO:
 		_decel(delta)
+	if _bow_t > 0.0:
+		_bow_t -= delta
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(_bow_to), deg_to_rad(300.0) * delta)
+		return
 	var h := _hero_ref()
+	if docile:
+		_stroll(delta, h)
+		return
 	if h == null or h.state == Hero.State.DEAD:
 		return
 	var dx := h.global_position.x - global_position.x
@@ -600,13 +636,99 @@ func _tick_idle(delta: float) -> void:
 		if not is_equal_approx(facing_yaw, target_yaw):
 			facing_yaw = rotate_toward(facing_yaw, target_yaw, deg_to_rad(200.0) * delta)
 	var nr := Game.tuning.monster_notice_range
-	if d2 <= nr * nr:
+	if d2 <= nr * nr and absf(h.global_position.y - global_position.y) < NOTICE_HEIGHT:
 		_set_state(State.NOTICE)
+		wake_camp()
+
+
+## The great bell rings. One that isn't fighting turns to it and bows; one that is stands lost for a second,
+## unless its blow is already coming: what the player is reading never changes.
+func hear_toll(from: Vector3) -> void:
+	match state:
+		State.IDLE:
+			_bow_t = BOW_TIME
+			_bow_to = CombatMath.flat(from - global_position)
+		State.NOTICE, State.CHASE:
+			if not _summoning:
+				_hesitate = 1.0
+
+
+func is_bowing() -> bool:
+	return _bow_t > 0.0
+
+
+## A docile one walks its round, and stands and looks at a hero who comes up to it.
+func _stroll(delta: float, h: Hero) -> void:
+	if wander.is_empty():
+		return
+	var to := CombatMath.flat(wander[0] - global_position)
+	if h and h.global_position.distance_to(global_position) < 2.6:
+		_decel(delta)
+		_face_hero(delta, 200.0)
+	elif to.length() < 0.4 or state_time > 9.0:
+		wander.append(wander.pop_front())
+		state_time = 0.0
+	else:
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(to), deg_to_rad(160.0) * delta)
+		_move_vel = _move_vel.move_toward(to.normalized() * STROLL, delta * 4.0)
+	if visual.has_anims():
+		_locomote()
+
+
+## One of a camp saw the hero or was hit: the rest come too.
+func wake_camp() -> void:
+	docile = false
+	_bow_t = 0.0
+	if camp == &"":
+		return
+	for e in get_tree().get_nodes_in_group("enemy"):
+		var m := e as Monster
+		if m and m.camp == camp:
+			m.docile = false
+			m._bow_t = 0.0
+		if m and m != self and m.camp == camp and m.state == State.IDLE:
+			m._set_state(State.NOTICE)
+
+
+## Past the leash, or with the hero dead, a camp's monster walks home, can't be hurt on the way and
+## is whole again there. True while it does.
+func _tick_leash(delta: float, h: Hero) -> bool:
+	var back := CombatMath.flat(home - global_position)
+	if not going_home:
+		if h != null and h.state != Hero.State.DEAD and back.length() <= leash_m \
+				and CombatMath.flat(h.global_position - home).length() < leash_m + LOSE:
+			return false
+		going_home = true
+		_summoning = false
+		_stuck_t = 0.0
+	_stuck_t += delta
+	if back.length() < 0.5 or _stuck_t > HOME_TIME:
+		if back.length() >= 0.5 and _world:
+			global_position = _world.on_floor(home + Vector3.UP)
+			reset_physics_interpolation()
+		going_home = false
+		hp = max_hp
+		threat.clear()
+		_move_vel = Vector3.ZERO
+		hp_changed.emit(hp, max_hp)
+		_set_state(State.IDLE)
+		return true
+	facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(back), deg_to_rad(Game.tuning.monster_turn_speed_deg) * delta)
+	_move_vel = _move_vel.move_toward(back.normalized() * move_speed(), Game.tuning.acceleration * 0.5 * delta)
+	if visual.has_anims():
+		_locomote()
+	return true
 
 
 func _tick_chase(delta: float) -> void:
 	var t := Game.tuning
 	var h := _hero_ref()
+	if leash_m > 0.0 and _tick_leash(delta, h):
+		return
+	if _hesitate > 0.0:
+		_hesitate -= delta
+		_decel(delta)
+		return
 	if h == null or h.state == Hero.State.DEAD:
 		_set_state(State.IDLE)
 		return
@@ -760,7 +882,7 @@ func _tick_attack(delta: float) -> Vector3:
 		var sh := swipe_shape()
 		Fx.slash(global_position + Vector3(0, sh.height, 0), _attack_dir.rotated(Vector3.UP, deg_to_rad(sh.arc_center_deg)),
 				sh.reach, sh.arc_deg, 0.3, Fx.COLOR_VIOLET, 0.22, sh.sweep < 0.0, 0.45)
-		Sfx.play(&"monster_swipe", global_position)
+		Sfx.play(&"crab_snap" if archetype == &"crab" else &"monster_swipe", global_position)
 	if state_time >= t.monster_attack_duration:
 		_set_state(State.RECOVERY)
 	return lunge
@@ -943,6 +1065,7 @@ func take_hit(hit: HitInfo) -> void:
 		_set_state(State.HURT)
 	elif state == State.IDLE:
 		_set_state(State.NOTICE)
+	wake_camp()
 
 
 ## Every blow shows on the body, also one that doesn't stagger. Not during the strike itself: the
@@ -1018,6 +1141,7 @@ func configure_summoner(parent: Node, shade_cfg: Dictionary, arena_preset := tru
 		s.archetype = &"shade"
 		s.is_elite = false
 		s.pack_attack_tokens = pack_attack_tokens
+		s.camp = camp
 		s.respawn_enabled = false
 		s.applies_burn = false
 		s._is_pooled_shade = true
@@ -1085,7 +1209,7 @@ func _complete_summon() -> void:
 		var spot := global_position + right * (side * 1.15) + forward() * 0.55
 		if _arena and _arena.has_method("clamp_to_floor"):
 			spot = _arena.clamp_to_floor(spot, RADIUS + 0.1)
-		spot.y = 0.0
+		spot.y = _world.floor_y(spot) if _world else 0.0
 		s._activate_from_pool(spot, facing_yaw)
 		_shades_summoned += 1
 		spawned.append(s)
@@ -1106,7 +1230,29 @@ func _set_pooled_dormant(dormant: bool) -> void:
 		taunt_time = 0.0
 
 
-func _activate_from_pool(spot: Vector3, yaw: float) -> void:
+## A camp's monster while the hero is far: not drawn, not ticking, not an enemy.
+func go_dormant() -> void:
+	going_home = false
+	_set_pooled_dormant(true)
+
+
+## Back at its place, whole and calm.
+func wake_at_home() -> void:
+	_activate_from_pool(home, deg_to_rad(spawn_yaw_deg), false)
+	going_home = false
+	_set_state(State.IDLE)
+	_start_standing(0.0)
+
+
+## Its summoned shades go with it.
+func free_shades() -> void:
+	for s in _shade_pool:
+		if is_instance_valid(s):
+			s._set_pooled_dormant(true)
+	_shades_summoned = 0
+
+
+func _activate_from_pool(spot: Vector3, yaw: float, shown := true) -> void:
 	if not is_in_group("enemy"):
 		add_to_group("enemy")
 	visible = true
@@ -1134,7 +1280,8 @@ func _activate_from_pool(spot: Vector3, yaw: float) -> void:
 	reset_physics_interpolation()
 	_set_state(State.CHASE)
 	visual.cancel_blend()
-	Fx.spawn_puff(spot)
+	if shown:
+		Fx.spawn_puff(spot)
 	hp_changed.emit(hp, max_hp)
 
 
@@ -1171,7 +1318,9 @@ func respawn() -> void:
 	var hero := _hero_ref()
 	var h := t.arena_half_extent - 1.0
 	var spot := Vector3(-h, 0, -h)
-	if hero:
+	if camp != &"":
+		spot = home
+	elif hero:
 		var best := -1.0
 		for c in [Vector3(h, 0, h), Vector3(-h, 0, h), Vector3(h, 0, -h), Vector3(-h, 0, -h)]:
 			var d: float = c.distance_to(hero.global_position)
@@ -1213,6 +1362,7 @@ func _apply_telegraph_shape() -> void:
 	telegraph.rotation.y = deg_to_rad((sh.lunge_arc_max + sh.lunge_arc_min) * 0.5)
 
 
+var _stuck_t := 0.0
 var _prewarm_frames := 0
 func _update_telegraph(delta: float) -> void:
 	var t := Game.tuning

@@ -1,0 +1,760 @@
+{
+	"_provenance": {
+		"source": "data/quests.json, Deliverables/design/world-systems/plan.md sections 1, 8, 11 and 12, Deliverables/design/game-bible/02-world-and-map.md, Deliverables/design/ch1-quests/design.md, Deliverables/astra/42b-region1-perf/markers.csv",
+		"decisions": "D32, D58, D60, D67, D99, D116, D117, D129, D146, D156, D157, D167, D168, D172",
+		"notes": "Drop-in superset of data/quests.json: preserves exact quest ids, titles, kind, order (1-5 for SkillCatalog), rewards.exp and rewards.coins. Tide Cave's 975 clear EXP and 120 boss coins remain in data/dungeons.json so they are never double-paid. All objective labels stay plain and unblanked (D99). No quest grants a class weapon before quest_story_a1_02 step choose_class at Pine Shore Shrine."
+	},
+	"quests": {
+		"quest_story_a1_01": {
+			"id": "quest_story_a1_01",
+			"title": "Haru's Fine",
+			"kind": "story",
+			"order": 1,
+			"region": "region_1_dusk_coast",
+			"zone": "A1: South-West Meadow",
+			"recommended_level": 1,
+			"giver_id": "npc_old_haru",
+			"turnin_id": "npc_old_haru",
+			"summary": "Work off Old Haru's landing fine by clearing two meadow camps bare-fisted and recovering his spilled ferry tags.",
+			"unlock": {
+				"prereqs": [],
+				"prereqs_started_or_done": [],
+				"min_level": 1
+			},
+			"steps": [
+				{
+					"step_id": "clear_1a",
+					"label": "Clear Roadside South (Pack 1A)",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "1A", "count": 1}
+					],
+					"map_marker": {"spot_id": "1A", "pos": [60.0, 2.3453, -67.0]}
+				},
+				{
+					"step_id": "clear_1b_tags",
+					"label": "Clear Cove Overlook (Pack 1B) and collect 3 Wooden Ferry Tags",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "1B", "count": 1},
+						{"type": "collect", "target_id": "qitem_ferry_tag", "source_pack_id": "1B", "drop_chance": 1.0, "count": 3}
+					],
+					"map_marker": {"spot_id": "1B", "pos": [82.0, 3.5155, -83.0]}
+				},
+				{
+					"step_id": "light_haru_shrine",
+					"label": "Light Haru's Landing Shrine lantern",
+					"objectives": [
+						{"type": "interact_lantern", "target_id": "L1", "count": 1}
+					],
+					"map_marker": {"spot_id": "L1", "pos": [115.0, 1.5, -28.0]}
+				},
+				{
+					"step_id": "return_haru",
+					"label": "Return the ferry tags to Old Haru",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_old_haru", "count": 1}
+					],
+					"map_marker": {"spot_id": "N1", "pos": [89.0, 1.5, -34.0]}
+				}
+			],
+			"rewards": {
+				"exp": 345,
+				"coins": 30,
+				"items": [
+					{"item_id": "pot_hp_small", "qty": 2}
+				],
+				"class_items": {},
+				"unlocks": [
+					"shop_old_haru",
+					"crafting_camp_pot",
+					"warp_L1"
+				]
+			}
+		},
+		"quest_story_a1_02": {
+			"id": "quest_story_a1_02",
+			"title": "The Ruined Shrine",
+			"kind": "story",
+			"order": 2,
+			"region": "region_1_dusk_coast",
+			"zone": "Pine Shore Shrine & A2: Shrine Forest",
+			"recommended_level": 2,
+			"giver_id": "npc_old_haru",
+			"turnin_id": "npc_old_haru",
+			"summary": "Clear the cultists from Pine Shore Shrine bare-fisted, try both fallen warriors' paths, lock your class, relight the shrine, and test your weapon on the east trail.",
+			"unlock": {
+				"prereqs": ["quest_story_a1_01"],
+				"prereqs_started_or_done": [],
+				"min_level": 1
+			},
+			"steps": [
+				{
+					"step_id": "clear_1d",
+					"label": "Clear Lower Shrine Stairs (Pack 1D)",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "1D", "count": 1}
+					],
+					"map_marker": {"spot_id": "1D", "pos": [66.0, 4.5, -108.0]}
+				},
+				{
+					"step_id": "clear_courtyard",
+					"label": "Defeat the cultists in Pine Shore Shrine courtyard",
+					"objectives": [
+						{"type": "kill_encounter", "target_id": "shrine_courtyard_wave", "archetype": "melee", "count": 4}
+					],
+					"map_marker": {"spot_id": "Q2", "pos": [92.0, 12.5, -148.0]}
+				},
+				{
+					"step_id": "choose_class",
+					"label": "Inspect the two statues, try both kits, and choose Guardian or Duelist",
+					"objectives": [
+						{"type": "class_choice", "target_id": "Q2", "statue_ids": ["npc_fallen_knight", "npc_fallen_swordsman"], "count": 1}
+					],
+					"step_grants": {
+						"guardian": [
+							{"item_id": "wpn_t1_pike", "qty": 1, "equip": true},
+							{"item_id": "sec_t1_kite", "qty": 1, "equip": true}
+						],
+						"duelist": [
+							{"item_id": "wpn_t1_twin_blades", "qty": 1, "equip": true}
+						]
+					},
+					"map_marker": {"spot_id": "Q2", "pos": [92.0, 12.5, -148.0]}
+				},
+				{
+					"step_id": "relight_pine_shrine",
+					"label": "Relight Pine Shore Shrine lantern",
+					"objectives": [
+						{"type": "interact_lantern", "target_id": "L2", "count": 1}
+					],
+					"map_marker": {"spot_id": "L2", "pos": [99.0, 12.5, -148.0]}
+				},
+				{
+					"step_id": "clear_2c",
+					"label": "Test your new weapon at East Pine Trail (Pack 2C)",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "2C", "count": 1}
+					],
+					"map_marker": {"spot_id": "2C", "pos": [134.0, 12.5, -153.0]}
+				},
+				{
+					"step_id": "return_haru",
+					"label": "Report back to Old Haru at Haru's Landing",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_old_haru", "count": 1}
+					],
+					"map_marker": {"spot_id": "N1", "pos": [89.0, 1.5, -34.0]}
+				}
+			],
+			"rewards": {
+				"exp": 355,
+				"coins": 30,
+				"items": [],
+				"class_items": {
+					"guardian": [
+						{"item_id": "arm_t1_guardian_boots", "qty": 1, "rarity": "verdant"}
+					],
+					"duelist": [
+						{"item_id": "arm_t1_duelist_boots", "qty": 1, "rarity": "verdant"}
+					]
+				},
+				"unlocks": [
+					"warp_L2",
+					"shop_old_haru_gear_t1",
+					"class_skills_gate_q2",
+					"hub_warmth_1"
+				]
+			}
+		},
+		"quest_story_a1_03": {
+			"id": "quest_story_a1_03",
+			"title": "Lantern Circuits",
+			"kind": "story",
+			"order": 3,
+			"region": "region_1_dusk_coast",
+			"zone": "A3: Standing Stones Plateau",
+			"recommended_level": 3,
+			"giver_id": "npc_old_haru",
+			"turnin_id": "npc_old_haru",
+			"summary": "Clear three Standing Stones camps — including the first Tide Elite at East Lantern Crossing — and relight all three trail lanterns.",
+			"unlock": {
+				"prereqs": ["quest_story_a1_02"],
+				"prereqs_started_or_done": [],
+				"min_level": 2
+			},
+			"steps": [
+				{
+					"step_id": "lantern_3a",
+					"label": "Clear West Menhirs (Pack 3A) and relight Trail Lantern 1",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "3A", "count": 1},
+						{"type": "interact_prop", "target_id": "trail_lantern_3a", "count": 1}
+					],
+					"map_marker": {"spot_id": "3A", "pos": [163.0, 12.5, -161.0]}
+				},
+				{
+					"step_id": "lantern_3b",
+					"label": "Clear Central Stone Circle (Pack 3B) and relight Trail Lantern 2",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "3B", "count": 1},
+						{"type": "interact_prop", "target_id": "trail_lantern_3b", "count": 1}
+					],
+					"map_marker": {"spot_id": "3B", "pos": [193.0, 12.5, -158.0]}
+				},
+				{
+					"step_id": "lantern_3d",
+					"label": "Clear East Lantern Crossing (Pack 3D) and relight Trail Lantern 3",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "3D", "count": 1},
+						{"type": "interact_prop", "target_id": "trail_lantern_3d", "count": 1}
+					],
+					"map_marker": {"spot_id": "3D", "pos": [216.0, 12.5, -181.0]}
+				},
+				{
+					"step_id": "return_haru",
+					"label": "Report to Old Haru at Haru's Landing",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_old_haru", "count": 1}
+					],
+					"map_marker": {"spot_id": "N1", "pos": [89.0, 1.5, -34.0]}
+				}
+			],
+			"rewards": {
+				"exp": 365,
+				"coins": 30,
+				"items": [
+					{"item_id": "pot_hp_small", "qty": 2}
+				],
+				"class_items": {
+					"guardian": [
+						{"item_id": "arm_t1_guardian_gloves", "qty": 1, "rarity": "verdant"}
+					],
+					"duelist": [
+						{"item_id": "arm_t1_duelist_gloves", "qty": 1, "rarity": "verdant"}
+					]
+				},
+				"unlocks": [
+					"shop_old_haru_basalt_ore"
+				]
+			}
+		},
+		"quest_story_a1_04": {
+			"id": "quest_story_a1_04",
+			"title": "The Sea-Gate Watch",
+			"kind": "story",
+			"order": 4,
+			"region": "region_1_dusk_coast",
+			"zone": "A4: Volcanic Terraces & Sea-Gate",
+			"recommended_level": 4,
+			"giver_id": "npc_old_haru",
+			"turnin_id": "npc_shiori",
+			"summary": "Break the cultist watch down the Volcanic Terraces, relight the Sea-Gate warp lantern, and meet Issei and Shiori at the water's edge.",
+			"unlock": {
+				"prereqs": ["quest_story_a1_03"],
+				"prereqs_started_or_done": [],
+				"min_level": 3
+			},
+			"steps": [
+				{
+					"step_id": "clear_4a",
+					"label": "Clear Upper Basalt Rim (Pack 4A)",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "4A", "count": 1}
+					],
+					"map_marker": {"spot_id": "4A", "pos": [227.0, 12.5, -152.0]}
+				},
+				{
+					"step_id": "clear_4b",
+					"label": "Break the summoner camp at Mid Terrace Steps (Pack 4B)",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "4B", "count": 1}
+					],
+					"map_marker": {"spot_id": "4B", "pos": [255.0, 8.5, -141.0]}
+				},
+				{
+					"step_id": "clear_4c",
+					"label": "Clear Lower Sea Stairs (Pack 4C)",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "4C", "count": 1}
+					],
+					"map_marker": {"spot_id": "4C", "pos": [249.0, 5.0, -114.0]}
+				},
+				{
+					"step_id": "light_seagate_lantern",
+					"label": "Light the Sea-Gate warp lantern",
+					"objectives": [
+						{"type": "interact_lantern", "target_id": "L3", "count": 1}
+					],
+					"map_marker": {"spot_id": "L3", "pos": [258.0, 1.53, -91.0]}
+				},
+				{
+					"step_id": "talk_issei",
+					"label": "Speak with Issei on the outer stone pier",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_issei", "count": 1}
+					],
+					"map_marker": {"spot_id": "N5", "pos": [249.84, 1.551, -77.8]}
+				},
+				{
+					"step_id": "talk_shiori",
+					"label": "Speak with Shiori beside the Tide Cave crates",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_shiori", "count": 1}
+					],
+					"map_marker": {"spot_id": "N6", "pos": [255.0, 1.53, -94.0]}
+				}
+			],
+			"rewards": {
+				"exp": 375,
+				"coins": 30,
+				"items": [
+					{"item_id": "item_checkpoint_scroll", "qty": 1}
+				],
+				"class_items": {},
+				"unlocks": [
+					"warp_L3",
+					"dungeon_tide_cave_easy"
+				]
+			}
+		},
+		"quest_story_a1_05": {
+			"id": "quest_story_a1_05",
+			"title": "Tide Cave",
+			"kind": "story",
+			"order": 5,
+			"region": "region_1_dusk_coast",
+			"zone": "Dungeon 1: Tide Cave (R1-R7)",
+			"recommended_level": 4,
+			"soft_min_level": 3,
+			"giver_id": "npc_shiori",
+			"turnin_id": "npc_shiori",
+			"summary": "Enter Tide Cave with Shiori, defeat the Bell Warden to awaken your class weapon, claim the First Readable Leaf behind the north torii, and unseal the headland road.",
+			"unlock": {
+				"prereqs": ["quest_story_a1_04"],
+				"prereqs_started_or_done": [],
+				"min_level": 3
+			},
+			"steps": [
+				{
+					"step_id": "enter_tide_cave",
+					"label": "Enter Tide Cave (Easy) with Shiori",
+					"objectives": [
+						{"type": "enter_dungeon", "target_id": "tide_cave", "difficulty": "easy", "count": 1}
+					],
+					"map_marker": {"spot_id": "TC", "pos": [255.0, 1.53, -94.0]}
+				},
+				{
+					"step_id": "defeat_bell_warden",
+					"label": "Clear Tide Cave and defeat the Bell Warden (awakens class weapon at 45% HP)",
+					"objectives": [
+						{"type": "kill_boss", "target_id": "boss_bell_warden", "dungeon_id": "tide_cave", "count": 1}
+					],
+					"step_grants": {
+						"guardian": [
+							{"item_id": "wpn_t2_pike", "qty": 1, "replaces": "wpn_t1_pike", "carry_mends": true},
+							{"item_id": "sec_t2_kite", "qty": 1, "replaces": "sec_t1_kite", "carry_mends": true}
+						],
+						"duelist": [
+							{"item_id": "wpn_t2_twin_blades", "qty": 1, "replaces": "wpn_t1_twin_blades", "carry_mends": true}
+						]
+					},
+					"map_marker": {"spot_id": "TC", "pos": [255.0, 1.53, -94.0], "dungeon_room": "room_7"}
+				},
+				{
+					"step_id": "collect_leaf_01",
+					"label": "Collect the First Readable Leaf behind the north torii",
+					"objectives": [
+						{"type": "collect", "target_id": "item_leaf_01", "dungeon_room": "room_7", "count": 1}
+					],
+					"map_marker": {"spot_id": "TC", "pos": [255.0, 1.53, -94.0], "dungeon_room": "room_7"}
+				},
+				{
+					"step_id": "return_shiori",
+					"label": "Return to Shiori at the Sea-Gate landing",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_shiori", "count": 1}
+					],
+					"map_marker": {"spot_id": "N6", "pos": [255.0, 1.53, -94.0]}
+				}
+			],
+			"rewards": {
+				"exp": 385,
+				"coins": 32,
+				"dungeon_clear_ref": "tide_cave",
+				"items": [
+					{"item_id": "item_leaf_01", "qty": 1, "granted_in_step": "collect_leaf_01"}
+				],
+				"class_items": {},
+				"unlocks": [
+					"dungeon_tide_cave_hard",
+					"unseal_X2_headland",
+					"shop_old_haru_gear_t2",
+					"shop_old_haru_keepsakes",
+					"shop_old_haru_pot_large",
+					"hub_warmth_2"
+				]
+			}
+		},
+		"quest_side_a1_01": {
+			"id": "quest_side_a1_01",
+			"title": "Driftwood Salvage",
+			"kind": "side",
+			"region": "region_1_dusk_coast",
+			"zone": "Shipwreck Beach & South Cove",
+			"recommended_level": 1,
+			"giver_id": "npc_ren",
+			"turnin_id": "npc_ren",
+			"summary": "Gather 3 watermarked cargo crates along Shipwreck Beach and the south cove shore so Ren can patch the landing skiffs.",
+			"unlock": {
+				"prereqs": [],
+				"prereqs_started_or_done": ["quest_story_a1_01"],
+				"min_level": 1
+			},
+			"steps": [
+				{
+					"step_id": "collect_crates",
+					"label": "Recover 3 Watermarked Cargo Crates on Shipwreck Beach and the south cove",
+					"objectives": [
+						{"type": "collect", "target_id": "qitem_cargo_crate", "world_pickups": ["crate_beach_01", "crate_cove_02", "crate_cove_03"], "count": 3}
+					],
+					"map_marker": {"spot_id": "B0", "pos": [43.6, 0.9, -26.0]}
+				},
+				{
+					"step_id": "return_ren",
+					"label": "Deliver the cargo crates to Ren at the pier",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_ren", "count": 1}
+					],
+					"map_marker": {"spot_id": "N3", "pos": [108.8, 1.5, -40.97]}
+				}
+			],
+			"rewards": {
+				"exp": 145,
+				"coins": 20,
+				"items": [
+					{"item_id": "pot_hp_small", "qty": 1}
+				],
+				"class_items": {},
+				"unlocks": []
+			}
+		},
+		"quest_side_a1_02": {
+			"id": "quest_side_a1_02",
+			"title": "West Cliff Tent Raid",
+			"kind": "side",
+			"region": "region_1_dusk_coast",
+			"zone": "A1: South-West Meadow",
+			"recommended_level": 1,
+			"giver_id": "npc_yuzu",
+			"turnin_id": "npc_yuzu",
+			"summary": "Clear the cultist tent on the western cliff, recover Yuzu's windblown indigo wave cloth, and burn the cultists' damp banner.",
+			"unlock": {
+				"prereqs": [],
+				"prereqs_started_or_done": ["quest_story_a1_01"],
+				"min_level": 1
+			},
+			"steps": [
+				{
+					"step_id": "raid_1c",
+					"label": "Clear West Cliff Tent (Pack 1C), recover Yuzu's cloth, and burn the banner",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "1C", "count": 1},
+						{"type": "collect", "target_id": "qitem_indigo_cloth", "source_pack_id": "1C", "drop_chance": 1.0, "count": 1},
+						{"type": "interact_prop", "target_id": "cult_banner_1c", "count": 1}
+					],
+					"map_marker": {"spot_id": "1C", "pos": [24.0, 4.188, -94.0]}
+				},
+				{
+					"step_id": "return_yuzu",
+					"label": "Return the Indigo Wave Cloth to Yuzu",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_yuzu", "count": 1}
+					],
+					"map_marker": {"spot_id": "N4", "pos": [84.48, 1.5, -30.35]}
+				}
+			],
+			"rewards": {
+				"exp": 150,
+				"coins": 20,
+				"items": [
+					{"item_id": "pot_hp_small", "qty": 1}
+				],
+				"class_items": {},
+				"unlocks": []
+			}
+		},
+		"quest_side_a1_03": {
+			"id": "quest_side_a1_03",
+			"title": "Fallen Offerings",
+			"kind": "side",
+			"region": "region_1_dusk_coast",
+			"zone": "A2: Shrine Forest",
+			"recommended_level": 2,
+			"giver_id": "npc_sachi",
+			"turnin_id": "npc_sachi",
+			"summary": "Clear two pine forest camps behind Pine Shore Shrine and reclaim Sachi's 3 brass fog-net offering bells.",
+			"unlock": {
+				"prereqs": ["quest_story_a1_02"],
+				"prereqs_started_or_done": [],
+				"min_level": 2
+			},
+			"steps": [
+				{
+					"step_id": "bells_2a",
+					"label": "Clear West Pine Slope (Pack 2A) and recover 2 Brass Offering Bells",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "2A", "count": 1},
+						{"type": "collect", "target_id": "qitem_offering_bell", "source_pack_id": "2A", "drop_chance": 1.0, "count": 2}
+					],
+					"map_marker": {"spot_id": "2A", "pos": [51.0, 12.5, -154.0]}
+				},
+				{
+					"step_id": "bells_2b",
+					"label": "Clear North Timber Clearing (Pack 2B) and recover the 3rd Brass Offering Bell",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "2B", "count": 1},
+						{"type": "collect", "target_id": "qitem_offering_bell", "source_pack_id": "2B", "drop_chance": 1.0, "count": 1}
+					],
+					"map_marker": {"spot_id": "2B", "pos": [95.0, 12.5, -181.0]}
+				},
+				{
+					"step_id": "return_sachi",
+					"label": "Return the 3 Brass Offering Bells to Sachi",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_sachi", "count": 1}
+					],
+					"map_marker": {"spot_id": "N2", "pos": [82.54, 1.5, -36.86]}
+				}
+			],
+			"rewards": {
+				"exp": 155,
+				"coins": 20,
+				"items": [
+					{"item_id": "pot_hp_medium", "qty": 1}
+				],
+				"class_items": {},
+				"unlocks": []
+			}
+		},
+		"quest_side_a1_04": {
+			"id": "quest_side_a1_04",
+			"title": "Haru's Torn Page",
+			"kind": "side",
+			"region": "region_1_dusk_coast",
+			"zone": "A2: Shrine Forest",
+			"recommended_level": 2,
+			"giver_id": "npc_old_haru",
+			"turnin_id": "npc_old_haru",
+			"summary": "Find the loose blue-thread ledger page blown into the pine brush north of Pack 2B and return it to Old Haru.",
+			"unlock": {
+				"prereqs": ["quest_story_a1_02"],
+				"prereqs_started_or_done": [],
+				"min_level": 2
+			},
+			"steps": [
+				{
+					"step_id": "find_torn_page",
+					"label": "Search the pine brush north of North Timber Clearing (Pack 2B) for Haru's Torn Page",
+					"objectives": [
+						{"type": "collect", "target_id": "qitem_torn_page", "world_pickups": ["torn_page_2b_north"], "count": 1}
+					],
+					"map_marker": {"spot_id": "2B", "pos": [95.0, 12.5, -181.0]}
+				},
+				{
+					"step_id": "return_haru",
+					"label": "Bring the Torn Ledger Page back to Old Haru",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_old_haru", "count": 1}
+					],
+					"map_marker": {"spot_id": "N1", "pos": [89.0, 1.5, -34.0]}
+				}
+			],
+			"rewards": {
+				"exp": 155,
+				"coins": 20,
+				"items": [
+					{"item_id": "item_checkpoint_scroll", "qty": 1}
+				],
+				"class_items": {},
+				"unlocks": []
+			}
+		},
+		"quest_side_a1_05": {
+			"id": "quest_side_a1_05",
+			"title": "The Bowed Circuit",
+			"kind": "side",
+			"region": "region_1_dusk_coast",
+			"zone": "A3: Standing Stones Plateau",
+			"recommended_level": 3,
+			"giver_id": "npc_old_haru",
+			"turnin_id": "npc_old_haru",
+			"summary": "Clear the twin-caster pack at the Central Stone Circle and inspect the 3 inscribed menhirs clockwise.",
+			"unlock": {
+				"prereqs": ["quest_story_a1_02"],
+				"prereqs_started_or_done": ["quest_story_a1_03"],
+				"min_level": 2
+			},
+			"steps": [
+				{
+					"step_id": "clear_and_read_3b",
+					"label": "Clear Central Stone Circle (Pack 3B) and inspect the 3 menhirs clockwise",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "3B", "count": 1},
+						{"type": "interact_sequence", "target_id": "menhir_circuit_3b", "sequence": ["menhir_3b_n", "menhir_3b_e", "menhir_3b_sw"], "count": 3}
+					],
+					"map_marker": {"spot_id": "3B", "pos": [193.0, 12.5, -158.0]}
+				},
+				{
+					"step_id": "return_haru",
+					"label": "Report the inscriptions to Old Haru",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_old_haru", "count": 1}
+					],
+					"map_marker": {"spot_id": "N1", "pos": [89.0, 1.5, -34.0]}
+				}
+			],
+			"rewards": {
+				"exp": 160,
+				"coins": 20,
+				"items": [
+					{"item_id": "pot_hp_medium", "qty": 1}
+				],
+				"class_items": {},
+				"unlocks": []
+			}
+		},
+		"quest_side_a1_06": {
+			"id": "quest_side_a1_06",
+			"title": "Cove-Rim Watch",
+			"kind": "side",
+			"region": "region_1_dusk_coast",
+			"zone": "A3: Standing Stones Plateau",
+			"recommended_level": 3,
+			"giver_id": "npc_sachi",
+			"turnin_id": "npc_sachi",
+			"summary": "Drive the cultists off South Cove Rim and douse the violet signal brazier overlooking Sachi's fishing cove.",
+			"unlock": {
+				"prereqs": ["quest_side_a1_03"],
+				"prereqs_started_or_done": [],
+				"min_level": 2
+			},
+			"steps": [
+				{
+					"step_id": "clear_and_douse_3c",
+					"label": "Clear South Cove Rim (Pack 3C) and douse the violet brazier",
+					"objectives": [
+						{"type": "clear_pack", "target_id": "3C", "count": 1},
+						{"type": "interact_prop", "target_id": "violet_brazier_3c", "count": 1}
+					],
+					"map_marker": {"spot_id": "3C", "pos": [182.0, 12.5, -131.0]}
+				},
+				{
+					"step_id": "return_sachi",
+					"label": "Tell Sachi the cove rim is clear",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_sachi", "count": 1}
+					],
+					"map_marker": {"spot_id": "N2", "pos": [82.54, 1.5, -36.86]}
+				}
+			],
+			"rewards": {
+				"exp": 165,
+				"coins": 20,
+				"items": [
+					{"item_id": "pot_hp_medium", "qty": 1}
+				],
+				"class_items": {},
+				"unlocks": []
+			}
+		},
+		"quest_side_a1_07": {
+			"id": "quest_side_a1_07",
+			"title": "Cinder Circle",
+			"kind": "side",
+			"region": "region_1_dusk_coast",
+			"zone": "A4: Volcanic Terraces",
+			"recommended_level": 4,
+			"giver_id": "npc_issei",
+			"turnin_id": "npc_issei",
+			"summary": "Defeat the Tide Summoner on the Mid Terrace Steps, take its Spent Censer Shard, and scatter the ritual ash circle.",
+			"unlock": {
+				"prereqs": ["quest_story_a1_04"],
+				"prereqs_started_or_done": [],
+				"min_level": 3
+			},
+			"steps": [
+				{
+					"step_id": "stop_summoner_4b",
+					"label": "Defeat the Tide Summoner at Mid Terrace Steps (Pack 4B), take the shard, and scatter the ash",
+					"objectives": [
+						{"type": "kill_pack_member", "target_id": "4B3U", "pack_id": "4B", "archetype": "summoner", "count": 1},
+						{"type": "collect", "target_id": "qitem_censer_shard", "source_pack_id": "4B", "drop_chance": 1.0, "count": 1},
+						{"type": "interact_prop", "target_id": "ash_circle_4b", "count": 1}
+					],
+					"map_marker": {"spot_id": "4B", "pos": [255.0, 8.5, -141.0]}
+				},
+				{
+					"step_id": "return_issei",
+					"label": "Return the Spent Censer Shard to Issei",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_issei", "count": 1}
+					],
+					"map_marker": {"spot_id": "N5", "pos": [249.84, 1.551, -77.8]}
+				}
+			],
+			"rewards": {
+				"exp": 170,
+				"coins": 21,
+				"items": [
+					{"item_id": "pot_hp_small", "qty": 2}
+				],
+				"class_items": {},
+				"unlocks": []
+			}
+		},
+		"quest_side_a1_08": {
+			"id": "quest_side_a1_08",
+			"title": "Headland Warden",
+			"kind": "side",
+			"region": "region_1_dusk_coast",
+			"zone": "A4: Volcanic Terraces (NE Headland)",
+			"recommended_level": 4,
+			"giver_id": "npc_issei",
+			"turnin_id": "npc_issei",
+			"summary": "Defeat the Tide Elite patrolling the north-east headland (Pack 4D only — Pack 3D does not count) and bring its Braided Warden Cord to Issei.",
+			"unlock": {
+				"prereqs": ["quest_side_a1_07"],
+				"prereqs_started_or_done": [],
+				"min_level": 3
+			},
+			"steps": [
+				{
+					"step_id": "defeat_headland_elite",
+					"label": "Defeat the Tide Elite at NE Headland (Pack 4D) and take the Braided Warden Cord",
+					"objectives": [
+						{"type": "kill_pack_member", "target_id": "4D1E", "pack_id": "4D", "exclude_pack_ids": ["3D"], "archetype": "elite", "count": 1},
+						{"type": "collect", "target_id": "qitem_warden_cord", "source_pack_id": "4D", "drop_chance": 1.0, "count": 1}
+					],
+					"map_marker": {"spot_id": "4D", "pos": [281.0, 12.5, -176.0]}
+				},
+				{
+					"step_id": "return_issei",
+					"label": "Bring the Braided Warden Cord to Issei at the Sea-Gate pier",
+					"objectives": [
+						{"type": "talk_npc", "target_id": "npc_issei", "count": 1}
+					],
+					"map_marker": {"spot_id": "N5", "pos": [249.84, 1.551, -77.8]}
+				}
+			],
+			"rewards": {
+				"exp": 175,
+				"coins": 21,
+				"items": [
+					{"item_id": "cos_pine_cape", "qty": 1},
+					{"item_id": "item_checkpoint_scroll", "qty": 1}
+				],
+				"class_items": {},
+				"unlocks": []
+			}
+		}
+	}
+}

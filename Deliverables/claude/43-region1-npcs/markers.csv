@@ -1,0 +1,8 @@
+code,node,group,x,y,z,metadata,pack43_x,pack43_y,pack43_z,pack43_yaw,npc_id
+N1,NPC/Haru,npc,89.0,1.5,-34.0,"{""model"":""old_haru"",""role"":""shop""}",89.0,1.5,-34.0,40,haru
+N7,NPC/Daikichi,npc,95.6,1.5,-32.8,"{""model"": ""daikichi"", ""proposed"": true}",95.6,1.5,-32.8,36,daikichi
+N2,NPC/Sachi,npc,82.54,1.5,-36.86,"{""model"":""sachi""}",82.54,1.5,-36.86,57,sachi
+N3,NPC/Ren,npc,108.8,1.5,-40.97,"{""model"":""ren""}",108.8,1.5,-40.97,53,ren
+N4,NPC/Yuzu,npc,84.48,1.5,-30.35,"{""model"":""yuzu""}",84.48,1.5,-30.35,52,yuzu
+N5,NPC/Issei,npc,249.84,1.551,-77.8,"{""model"":""issei""}",249.84,1.551,-77.8,24,issei
+N6,NPC/Shiori,npc,255.0,1.53,-94.0,"{""model"":""shrine_maiden"",""role"":""DungeonGateNPC""}",254.0,1.53,-94.5,24,shiori
