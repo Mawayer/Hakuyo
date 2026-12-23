@@ -10,7 +10,7 @@ Up the stairs at Haru's Landing, an old ferryman fines him for landing without a
 
 **Merging** (D186, a proposal for Lior to confirm). It joins the two older versions: the castaway of D116 and the aunt of D15 to D17.
 
-1. Four short cards: you turned eighteen, she was dead by supper, and she had left a note and a paid crossing.
+1. A few short cards: you turned eighteen, she was dead by supper, and she had left a note and a paid crossing.
 2. The boat breaks up. You wake on Shipwreck Beach at dusk with your fists. A bell rings somewhere, the sea draws back, and someone unnamed says *"Not this page. Get up."*
 3. The note is in the wreck: *"When I'm gone, take the crossing. Don't be afraid of the water. — — — will — — — you in."* The two blanks fill in at the end of the region.
 4. Old Haru fines you, opens his book and asks your name. You type it. The page already has it, 19 years old, in your aunt's hand, with one word after it: *Returning*.

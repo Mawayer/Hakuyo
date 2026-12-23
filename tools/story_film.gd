@@ -1,6 +1,7 @@
 extends Node
 ## Pictures of Region 1 as the player sees it, in both cameras:
-## `tools/godot.ps1 res://scenes/dusk_coast.tscn '--' --story-film [--out=<folder>] [--low] [--only=<name>]`. --only=story takes the scenes and windows instead.
+## `tools/godot.ps1 res://scenes/dusk_coast.tscn '--' --story-film [--out=<folder>] [--low] [--only=<name>]`. --only=story takes the scenes and windows instead,
+## and --only=perf takes no pictures but times every spot on Low at 1080p, about a minute (docs/PERF_BUDGET.md).
 
 const SPOTS := {
 	"wreck": Vector3(43.6, 0.9, -26), "harbor": Vector3(91, 1.5, -31), "camp_1a": Vector3(60, 2.35, -61),
@@ -28,6 +29,10 @@ func _run() -> void:
 		await get_tree().process_frame
 	world = get_tree().get_first_node_in_group("story_world")
 	world.hero.god_mode = true
+	if only == "perf":
+		await _perf()
+		get_tree().quit()
+		return
 	for spot: String in SPOTS:
 		if only != "" and only != spot:
 			continue
@@ -46,6 +51,55 @@ func _run() -> void:
 	if only == "gate":
 		await _gate()
 	get_tree().quit()
+
+
+## Frame times with the camps awake and hunting him: a second to settle, then three measured, at each spot.
+func _perf() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(Vector2i(1920, 1080))
+	DisplayServer.window_set_position(Vector2i.ZERO)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0
+	Game.set_quality(Game.Quality.LOW)
+	await world._prime()  # a player's start draws everything once behind the loading card
+	for ots in [false, true]:
+		var all: Array[float] = []
+		var draws := 0
+		var tris := 0
+		for spot: String in SPOTS:
+			world.rig.set_mode(1 if ots else 0, false)
+			world.hero.global_position = world.ground.on_floor(SPOTS[spot] + Vector3.UP * 0.5)
+			world.hero.reset_physics_interpolation()
+			await get_tree().create_timer(1.0, true, false, true).timeout
+			var times: Array[float] = []
+			var from := Time.get_ticks_usec()
+			var last := from
+			var d := 0
+			var t := 0
+			while last - from < 3000000:
+				await get_tree().process_frame
+				var now := Time.get_ticks_usec()
+				times.append((now - last) / 1000.0)
+				last = now
+				d = maxi(d, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+				t = maxi(t, int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+			print("[StoryPerf] %s %s: %s, %d draws, %d triangles, %d awake" % ["ots" if ots else "iso", spot, _fps(times), d, t, world.camps.active()])
+			all.append_array(times)
+			draws = maxi(draws, d)
+			tris = maxi(tris, t)
+		print("[StoryPerf] %s all: %s, most %d draws, %d triangles, window %s" % ["ots" if ots else "iso", _fps(all), draws, tris, DisplayServer.window_get_size()])
+
+
+func _fps(times: Array[float]) -> String:
+	times.sort()
+	var sum := 0.0
+	for ms in times:
+		sum += ms
+	var tail := maxi(1, times.size() / 100)
+	var slow := 0.0
+	for ms: float in times.slice(-tail):
+		slow += ms
+	return "%d FPS, %d at the 1%% low, worst %.1f ms" % [1000.0 * times.size() / sum, 1000.0 * tail / slow, times[-1]]
 
 
 ## The Sea-Gate, from the first toll to the open chest.

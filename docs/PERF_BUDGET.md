@@ -107,3 +107,16 @@ Optional savings, free and not needed now:
 - **hero:** 21 of its 44 clips (about half of its animation keys) are named in neither `assets.cfg` nor `config/hero_moves/*.cfg`. They only feed the F1 Lab pickers.
 - **caster and summoner:** each carries the other's cast clip and an unused `cast_alt`. Drop them when wiring in.
 - **Textures:** importing as VRAM-compressed would cut each 1024² from about 4 MB to under 1 MB. Texture memory peaked at 78 MB, so check the look before changing it.
+
+## The Dusk Coast (Dec 23)
+
+Eight spots on the island with their camps awake and hunting the hero, Low, 1080p, same PC, other programs open. A second to settle and three measured at each (`tools/godot.ps1 res://scenes/dusk_coast.tscn '--' --story-film --only=perf`, about a minute):
+
+| Camera | Average / 1% low FPS | Worst frame | Most draws / triangles |
+| --- | --- | --- | --- |
+| Isometric | 87 / 34 | 59 ms, the first camp waking | 72 / 43k |
+| Over the shoulder | 83 / 38 | 27 ms | 122 / 73k |
+
+- Every spot but one averaged over 60. The crab cove over the shoulder (9 enemies) gave 51 in one run while other programs filled the processor, 65 in another, and 71 to 88 in four rounds of its own; with its camps asleep it gave 109 to 114.
+- **The 1% low is under 60 where a camp fights.** Nine enemies cost about 4 ms a frame there, more than the arena's 0.13 ms each.
+- Without the loading card's warm-up, the first camp's waking took 463 ms.
