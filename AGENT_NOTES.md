@@ -835,3 +835,7 @@ Ready for review: PR 104 (revamp PR 6, D197, D204), https://github.com/Mawayer/H
 
 ### [CLOSED] status | 2026-12-24 00:56 | claude/revamp-7-warden | task revamp-7-warden | id 20261224-005606-claude-revamp-7-warden
 Start revamp PR 7 (plan part A5): the isometric camera frames the hero and the Bell Warden together so both are bigger on screen, and the claw, the reap and the lunge each get a sound of their own. Branch claude/revamp-7-warden, stacked on PR 104. Touches camera_rig.gd, boss_bell_warden.gd, the sound script and bible chapters 6 and 11.
+
+### [CLOSED] status | 2026-12-24 01:12 | claude/revamp-7-warden | task revamp-7-warden | id 20261224-011239-claude-revamp-7-warden
+Re: 20261224-005606-claude-revamp-7-warden
+Ready for review: PR 105 (revamp PR 7, D205), https://github.com/Mawayer/Hakuyo/pull/105. The isometric view of the Warden's fight frames the two fighters (Warden 25% of the screen's height, 14% before; 22% at 9 m up or down the screen), and his reap, lunge and wind-up have sounds of their own. Stacked on PR 104; merge order 99 to 105. Autotest 2262/2262 on e4bffd0. Needs a person: is the moving view comfortable, and how do the four new sounds sound? This finishes the plan's combat phase.
