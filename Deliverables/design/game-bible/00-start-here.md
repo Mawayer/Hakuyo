@@ -96,7 +96,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | Blade Spiral | `twin_spin` |
 | Leaping Slash / Shield Bash | `twin_leap` / `knight_bash` |
 | Q / E / R actions | `crescent` / `counter` / `skill_r` |
-| Class attack action | `class_skill` |
+| Combo button, Shield Bash, Leaping Slash actions | `combo` / `shield_bash` / `leaping_slash` |
 
 ## Sources and upkeep
 

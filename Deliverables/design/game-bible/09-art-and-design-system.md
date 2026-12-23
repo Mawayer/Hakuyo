@@ -110,7 +110,7 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 | Skill belt, bottom centre | 80 px tiles, see below |
 | EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (D169) |
 | Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (D169) |
-| Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP and MP under it, and the skills it opened (D172) (D169) |
+| Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP and MP under it, and the skills it opened (D169, D172) |
 | Combo counter, left | 64 px gold number, "HITS" |
 | Keys worth knowing | Bottom corners, as keycaps |
 | Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |

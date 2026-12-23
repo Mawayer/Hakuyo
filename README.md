@@ -126,7 +126,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 
 **Saving** (D169; `scripts/core/save_manager.gd`): one slot, `%APPDATA%\Godot\app_userdata\ChibiValley\save_slot_1.json`, written at level-ups, boss clears, quests, deaths and on closing the game. It is written to `.tmp` first and the last good save stays as `.bak`; a damaged slot is kept as `.broken` and the backup loads. Automated runs never touch it. To start over, delete the `save_slot_1.json*` files.
 
-**Skill window** (`K`, D154; `scripts/ui/skill_window.gd`): every skill of the current class with its key, cooldown and a sentence; locked ones are grey under a padlock with what unlocks them. `Esc` or `K` closes it; the game doesn't pause. Skills, their text and their unlock rules are one table, `scripts/core/skill_catalog.gd`. The arena has everything unlocked; **F3 → Skill locks: Preview** locks two skills per class to see how it looks.
+**Skill window** (`K`, D154; `scripts/ui/skill_window.gd`): every skill of the current class with its key, cooldown and a sentence; locked ones are grey under a padlock with what unlocks them. `Esc` or `K` closes it; the game doesn't pause. Skills, their text and their unlock rules are one table, `scripts/core/skill_catalog.gd`. The arena has everything unlocked; **F3 → Skill locks: By level** makes it follow the arena's own level instead (D172).
 
 ### What cancels what
 
