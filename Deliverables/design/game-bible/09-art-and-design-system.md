@@ -44,6 +44,10 @@
 | Scarf | A thick wrap and two flat tails down the back. The longer one carries a small stitched Hakuyō leaf; what it means is left to the story |
 | Cost | 10,622 triangles, one mesh, one material, one 1024 px texture, 24 bones |
 
+**In the shade his skin stays warm and his hair silver-blue**, where both used to turn violet. **Merging** (D206). Shaded skin sits near hue 16° and must stay between 5° and 40°; the clothes keep the violet shade of everything else. The model marks which of its parts are skin and hair, so a new head needs `tools/hero_rebuild/mark.py` run on it. Other people and Shiori still have the violet shade.
+
+![The hero in the shade, before above and after below: on Dusk Coast in both cameras, from the side, and in the cave.](img/warm-shade.jpg)
+
 Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. New armor is painted in body coordinates with `tools/hero_rebuild/`, never by hand on the texture sheet.
 
 ## Character colours
@@ -284,7 +288,7 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 | 3D scale | 75% | 100% |
 | Measured on Intel UHD | 200 FPS average, 118 at the 1% low | 111, and 40 at the 1% low |
 
-- Two to three light bands, a soft rim light, blob shadows, one warm light from the upper left, violet-tinted shade.
+- Two to three light bands, a soft rim light, blob shadows, one warm light from the upper left, violet-tinted shade. The hero's skin and hair have their own shade, see "The Ward's model".
 - Every blob shadow is drawn in one call, however many actors there are: give an actor a `GroundShadow` node, never a mesh of its own. **Merging** (D199).
 - Whatever a fight shows for the first time (a monster kind, an effect, a letter size) is drawn once behind the loading card, or it freezes the frame it first appears in. New effects go into `Fx.warm()` or `Hero.warm_effects()`, new HUD text into `HudKit.FIGHT_TEXT`. **Merging** (D199).
 - Floors stay clean and low-noise so bodies and warnings read.
