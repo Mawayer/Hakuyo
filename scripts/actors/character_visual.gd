@@ -253,6 +253,7 @@ var _shield_center_local := Vector3.ZERO
 var _shield_normal_local := Vector3.ZERO  ## face direction, in the shield holder's space
 var _hips := -1
 var _head_end := -1
+var _head := -1
 var _hurt_radius := 0.3
 var _hurt_below := 0.3
 var _hurt_above := 0.02
@@ -386,6 +387,29 @@ func _glow_weapon() -> void:
 func lend_aura(on: bool) -> void:
 	if not _geoms.is_empty():
 		_geoms[0].material_overlay = _aura if on else null
+
+
+static var _through := {}  # colour -> material
+var _shown_through := false
+
+
+## His edge shows in `color` where the hero stands in front of him (shaders/seen_through.gdshader). Not for the hero.
+func show_through_hero(on: bool, color := Color.WHITE) -> void:
+	if on == _shown_through:
+		return
+	_shown_through = on
+	if on and not _through.has(color):
+		var fill := ShaderMaterial.new()
+		fill.shader = preload("res://shaders/seen_through.gdshader")
+		fill.set_shader_parameter("color", Color(color, 0.25))
+		var line := fill.duplicate() as ShaderMaterial
+		line.set_shader_parameter("color", Color(color, 0.95))
+		line.set_shader_parameter("grow", 0.028)
+		line.render_priority = 1  # after the fill
+		fill.next_pass = line
+		_through[color] = fill
+	for g in _geoms:
+		g.material_overlay = _through[color] if on else null
 
 
 ## Dithers the model away (0 solid): the OTS camera does it when pushed into the hero.
@@ -530,15 +554,23 @@ func can_walk_backward() -> bool:
 	return has_clip(&"walk") and anim_player.has_animation(String(_clips[&"walk"].clip) + "_back")
 
 
+func walks_backward() -> bool:
+	return _walk_back
+
+
 func set_walk_backward(on: bool, blend := 0.15) -> void:
 	if on == _walk_back or _loco == null:
 		return
+	var names := []
 	for point in [1, 2]:
-		var clip_name: String = _clips.get(&"walk" if point == 1 else &"run", {}).get("clip", "") + ("_back" if on else "")
-		if not anim_player.has_animation(clip_name):
+		var now := String((_loco.get_blend_point_node(point) as AnimationNodeAnimation).animation).trim_suffix("_back")
+		names.append(now + ("_back" if on else ""))
+		if not anim_player.has_animation(names[-1]):
 			return
-		(_loco.get_blend_point_node(point) as AnimationNodeAnimation).animation = clip_name
+	for point in [1, 2]:
+		(_loco.get_blend_point_node(point) as AnimationNodeAnimation).animation = names[point - 1]
 	_walk_back = on
+	_sync_gait()
 	# the same moment of the stride, seen from the other end
 	_gait_phase = 1.0 - _gait_phase
 	tree.set("parameters/loco_seek/seek_request", _gait_phase * gait_cycle)
@@ -552,6 +584,8 @@ func set_walk_backward(on: bool, blend := 0.15) -> void:
 ## idle plays on), because the pose is rebuilt every tick.
 const TWIST_BACK := {"Spine02": 0.4, "Spine01": 0.25, "Spine": 0.2, "neck": 0.1, "Head": 0.05}
 var travel_twist := 0.0
+## How much of that turn the chest goes along with (0 = none). The head never does.
+var twist_keep := 0.0
 ## Set by an actor that uses travel_twist: keeps this node ticking while it walks.
 var turns_hips := false
 var _twist_bones := {}  # bone -> its share of TWIST_BACK
@@ -563,12 +597,18 @@ func _apply_travel_twist() -> void:
 	if absf(travel_twist) < 0.001 or skeleton == null or _hips < 0:
 		return
 	_turn_bone_yaw(_hips, travel_twist)
+	if twist_keep > 0.0:  # and the hips' sway with them, or it slides the planted foot
+		var up := (skeleton.global_basis.inverse() * Vector3.UP).normalized()
+		var rest := skeleton.get_bone_rest(_hips).origin
+		skeleton.set_bone_pose_position(_hips, rest + (skeleton.get_bone_pose_position(_hips) - rest).rotated(up, travel_twist))
 	if _twist_bones.is_empty():
 		for bone: String in TWIST_BACK:
 			_twist_bones[skeleton.find_bone(bone)] = float(TWIST_BACK[bone])
 		_twist_bones.erase(-1)
 	for b: int in _twist_bones:
-		_turn_bone_yaw(b, -travel_twist * float(_twist_bones[b]))
+		_turn_bone_yaw(b, -travel_twist * float(_twist_bones[b]) * (1.0 - twist_keep))
+	if twist_keep > 0.0 and _head >= 0:
+		_turn_bone_yaw(_head, -travel_twist * twist_keep)
 
 
 ## Turns a bone (and what hangs on it) about the world's up axis.
@@ -675,6 +715,8 @@ func _apply_pose_blend(delta: float) -> void:
 func set_loco_clip(point: int, anim_name: String) -> void:
 	if _loco == null or not anim_player.has_animation(anim_name):
 		return
+	if point > 0 and _walk_back and anim_player.has_animation(anim_name + "_back"):
+		anim_name += "_back"
 	var a := anim_player.get_animation(anim_name)
 	a.loop_mode = Animation.LOOP_LINEAR
 	_strip_root_motion(a)
@@ -837,8 +879,13 @@ func _sync_gait() -> void:
 	_walk_start_phase = float(AssetConfig.get_value(config_section, "walk_start_phase", -1.0))
 	_walk_start_blend = float(AssetConfig.get_value(config_section, "walk_start_blend", WALK_START_BLEND))
 	var phases: Dictionary = AssetConfig.get_value(config_section, "loco_phase", {})
-	var wp: float = phases.get(String(w.animation), 0.0)
-	var rp: float = phases.get(String(r.animation), wp)
+	var wp: float = phases.get(String(w.animation).trim_suffix("_back"), 0.0)
+	var rp: float = phases.get(String(r.animation).trim_suffix("_back"), wp)
+	if _walk_back:  # the same stride from its other end
+		wp = 1.0 - wp
+		rp = 1.0 - rp
+		if _walk_start_phase >= 0.0:
+			_walk_start_phase = 1.0 - _walk_start_phase
 	_footfall_phase = wp
 	_gait_scale = [1.0, wl / gait_cycle, rl / gait_cycle]
 	for e in [[w, wl, 0.0], [r, rl, fposmod(rp - wp, 1.0)]]:
@@ -1193,6 +1240,7 @@ func _setup_hitbox_bones() -> void:
 	if skeleton == null:
 		return
 	_hips = skeleton.find_bone("Hips")
+	_head = skeleton.find_bone("Head")
 	_head_end = skeleton.find_bone("head_end")
 	if _head_end < 0:
 		_head_end = skeleton.find_bone("Head")
@@ -1493,7 +1541,7 @@ func _apply_toon(root: Node) -> void:
 				col = (src as BaseMaterial3D).albedo_color
 			var key := [tex, col]
 			if not cache.has(key):
-				cache[key] = Game.make_toon_material(tex, col)
+				cache[key] = Game.make_toon_material(tex, col, config_section == "hero")
 			mi.set_surface_override_material(s, cache[key])
 		_geoms.append(mi)
 

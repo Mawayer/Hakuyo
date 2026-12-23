@@ -49,9 +49,14 @@ var ots_yaw := 0.0
 var ots_pitch := 0.0
 ## The player's own OTS zoom (m), before the boss arena's extra distance.
 var ots_distance := 0.0
+## The same for the fight view, once the player has scrolled in a fight (0 = not yet).
+var ots_fight_distance := 0.0
 var _ots_dist := 0.0  ## eased toward the zoom, before walls
 var _ots_cam_dist := 0.0  ## after walls
 var _ots_shoulder := 0.0
+var _ots_height := 0.0
+## 0 = the quiet view over the shoulder, 1 = the fight view.
+var fight := 0.0
 var _ots_pivot := Vector3.ZERO
 var _skip_motion := false
 var _probe := SphereShape3D.new()
@@ -83,6 +88,7 @@ func _ready() -> void:
 	var t := Game.tuning
 	ots_distance = clampf(float(cfg.get_value("camera", "ots_distance", t.ots_distance_default)),
 			t.ots_distance_min, t.ots_distance_max)
+	ots_fight_distance = minf(float(cfg.get_value("camera", "ots_fight_distance", 0.0)), t.ots_distance_max)
 	_background = camera.get_node_or_null("Background") as MeshInstance3D
 	if _background and _background.mesh is QuadMesh:
 		_background_size = (_background.mesh as QuadMesh).size
@@ -350,9 +356,10 @@ func set_mode(next: Mode, remember := true) -> void:
 		ots_yaw = atan2(-f.x, -f.z)
 		ots_pitch = deg_to_rad(Game.tuning.ots_pitch_default_deg)
 		apply_settings()
+		fight = 1.0 if _fighting() else 0.0
 		_ots_dist = _ots_zoom_distance()
 		_ots_cam_dist = _ots_dist
-		_ots_shoulder = Game.tuning.ots_shoulder_x
+		_ots_shoulder = _ots_shoulder_goal()
 		if target:
 			_ots_pivot = _ots_pivot_goal()
 		_process_ots(0.0)
@@ -388,34 +395,60 @@ func look(pixels: Vector2) -> void:
 
 func ots_zoom_by(steps: float) -> void:
 	var t := Game.tuning
-	ots_distance = clampf(ots_distance - steps * t.ots_zoom_step, t.ots_distance_min, t.ots_distance_max)
+	var name := "ots_fight_distance" if _fighting() else "ots_distance"
+	var now := _fight_distance() if _fighting() else ots_distance
+	set(name, clampf(now - steps * t.ots_zoom_step, t.ots_distance_min, t.ots_distance_max))
 	if not Game.automated:
 		var cfg := _settings_cfg()
-		cfg.set_value("camera", "ots_distance", ots_distance)
+		cfg.set_value("camera", name, get(name))
 		cfg.save(SETTINGS)
 
 
-## The player's zoom, pulled back further in the boss arena.
+func _fight_distance() -> float:
+	return ots_fight_distance if ots_fight_distance > 0.0 else maxf(ots_distance, Game.tuning.ots_fight_distance)
+
+
+## The player's zoom, pulled back further in the boss arena. A fight never pulls it back twice.
 func _ots_zoom_distance() -> float:
 	var t := Game.tuning
-	return ots_distance + (t.ots_boss_distance_bonus if _arena_extent > t.arena_half_extent else 0.0)
+	var quiet := ots_distance + (t.ots_boss_distance_bonus if _arena_extent > t.arena_half_extent else 0.0)
+	return lerpf(quiet, _fight_distance() if ots_fight_distance > 0.0 else maxf(quiet, t.ots_fight_distance), smoothstep(0.0, 1.0, fight))
 
 
+func _ots_shoulder_goal() -> float:
+	return lerpf(Game.tuning.ots_shoulder_x, Game.tuning.ots_fight_shoulder_x, smoothstep(0.0, 1.0, fight))
+
+
+## Above the hero's feet. A low ceiling keeps the fight view under it.
 func _ots_pivot_goal() -> Vector3:
-	return target.get_global_transform_interpolated().origin + Vector3.UP * Game.tuning.ots_pivot_height
+	var t := Game.tuning
+	var at := target.get_global_transform_interpolated().origin + Vector3.UP * t.ots_pivot_height
+	var up := Vector3.UP * (t.ots_fight_pivot_height - t.ots_pivot_height) * smoothstep(0.0, 1.0, fight)
+	if up != Vector3.ZERO:
+		_probe.radius = t.ots_collision_radius
+		up = _probe_travel(at, up)
+	_ots_height = t.ots_pivot_height + up.y
+	return at + up
+
+
+func _fighting() -> bool:
+	var hero := target as Hero
+	return Game.fight_camera and hero != null and hero.in_combat()
 
 
 func _process_ots(real_dt: float) -> void:
 	if target == null:
 		return
 	var t := Game.tuning
+	var on := _fighting()
+	fight = move_toward(fight, 1.0 if on else 0.0, real_dt / maxf(t.ots_fight_ease_in if on else t.ots_fight_ease_out, 0.01))
 	_ots_pivot = _ots_pivot.lerp(_ots_pivot_goal(), 1.0 - exp(-t.ots_follow_smoothing * real_dt))
 	global_position = _ots_pivot
 	var b := Basis.from_euler(Vector3(ots_pitch, ots_yaw, 0.0))
 	# the shoulder step, then back: walls stop both, so the camera stays inside them
 	_probe.radius = t.ots_collision_radius
-	var side := _probe_travel(_ots_pivot, b.x * t.ots_shoulder_x)
-	_ots_shoulder = minf(side.length(), move_toward(_ots_shoulder, t.ots_shoulder_x, 2.0 * real_dt))
+	var side := _probe_travel(_ots_pivot, b.x * _ots_shoulder_goal())
+	_ots_shoulder = minf(side.length(), move_toward(_ots_shoulder, _ots_shoulder_goal(), 2.0 * real_dt))
 	var anchor := _ots_pivot + b.x * _ots_shoulder
 	_ots_dist = lerpf(_ots_dist, _ots_zoom_distance(), 1.0 - exp(-12.0 * real_dt))
 	var free := _probe_travel(anchor, b.z * _ots_dist).length() if t.ots_wall_collision else _ots_dist
@@ -424,7 +457,7 @@ func _process_ots(real_dt: float) -> void:
 	else:
 		_ots_cam_dist = move_toward(_ots_cam_dist, free, t.ots_collision_pull_out_speed * real_dt)
 	var at := anchor + b.z * _ots_cam_dist
-	at.y = maxf(at.y, (_ots_pivot.y - t.ots_pivot_height if roams else 0.0) + FLOOR_CLEARANCE)
+	at.y = maxf(at.y, (_ots_pivot.y - _ots_height if roams else 0.0) + FLOOR_CLEARANCE)
 	camera.global_transform = Transform3D(b, at)
 	# the lens that shows everything as much larger as the isometric view's smaller size does
 	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(t.ots_fov_deg) * 0.5) * (1.0 - _zoom)))

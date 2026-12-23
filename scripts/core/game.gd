@@ -45,6 +45,10 @@ const CHAIN_PROMPT_MODES: Array[String] = ["hero", "bar", "off"]
 const SETTINGS := "user://settings.cfg"
 var chain_prompt_mode := "hero"
 var camera_shake := 1.0  ## see set_camera_shake
+var fight_camera := true  ## see set_fight_camera
+## The toon shader that also marks its pixels in the stencil buffer. The hero wears it, so an enemy winding up
+## behind him can show through him and nothing else (shaders/seen_through.gdshader).
+var hero_toon_shader := _marked(TOON_SHADER)
 
 ## The class the arena starts on: 1 fists (default), 2 Lancer (`--pike`), 3 Swordsman.
 var start_class := 1
@@ -168,6 +172,7 @@ func _ready() -> void:
 		var saved := str(cfg.get_value("ui", "chain_prompt_mode", "hero"))
 		chain_prompt_mode = saved if saved in CHAIN_PROMPT_MODES else "hero"
 		camera_shake = clampf(float(cfg.get_value("camera", "shake", 1.0)), 0.0, 1.0)
+		fight_camera = bool(cfg.get_value("camera", "fight_view", true))
 	get_tree().root.size_changed.connect(_apply_render_scale)
 	_apply_quality()
 	if _cli_screenshot_path != "":
@@ -182,6 +187,16 @@ func set_camera_shake(amount: float) -> void:
 		var cfg := ConfigFile.new()
 		cfg.load(SETTINGS)
 		cfg.set_value("camera", "shake", camera_shake)
+		cfg.save(SETTINGS)
+
+
+## Whether the view over the shoulder steps back in a fight (D197). Saved like the shake.
+func set_fight_camera(on: bool) -> void:
+	fight_camera = on
+	if not automated:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS)
+		cfg.set_value("camera", "fight_view", on)
 		cfg.save(SETTINGS)
 
 
@@ -217,15 +232,21 @@ func reload_tuning() -> void:
 
 # ---------------------------------------------------------------- materials
 ## Creates a per-actor toon material. Flash/dissolve are per-instance uniforms.
-func make_toon_material(albedo: Texture2D = null, color := Color.WHITE) -> ShaderMaterial:
+func make_toon_material(albedo: Texture2D = null, color := Color.WHITE, hero := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = TOON_SHADER
+	mat.shader = hero_toon_shader if hero else TOON_SHADER
 	mat.set_shader_parameter("albedo_color", color)
 	if albedo:
 		mat.set_shader_parameter("albedo_texture", albedo)
 	mat.next_pass = outline_material if quality != Quality.LOW else null
 	_toon_materials.append(weakref(mat))
 	return mat
+
+
+static func _marked(shader: Shader) -> Shader:
+	var out := Shader.new()
+	out.code = shader.code.replace("render_mode ", "stencil_mode write, compare_always, 1;\nrender_mode ")
+	return out
 
 
 # ---------------------------------------------------------------- quality

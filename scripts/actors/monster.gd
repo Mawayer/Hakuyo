@@ -546,6 +546,7 @@ func _start_standing(blend: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_telegraph(delta)
+	_update_seen_through()
 	_update_pose()
 	var lean := -BOW_LEAN if _bow_t > 0.0 else 0.0
 	if visual.rotation.x != lean and (state == State.IDLE or lean == 0.0) and leash_m > 0.0:
@@ -1257,6 +1258,7 @@ func show_once(at: Vector3) -> void:
 	reset_physics_interpolation()
 	visible = true
 	telegraph.visible = true
+	visual.show_through_hero(true)
 	if _hand_glow:
 		_hand_glow.visible = true
 
@@ -1264,6 +1266,7 @@ func show_once(at: Vector3) -> void:
 func shown() -> void:
 	visible = false
 	telegraph.visible = false
+	visual.show_through_hero(false)
 	if _hand_glow:
 		_hand_glow.visible = false
 	global_position = home
@@ -1447,6 +1450,26 @@ func _update_telegraph(delta: float) -> void:
 		telegraph.set_instance_shader_parameter("progress", 1.0)
 		_tele_flash = maxf(_tele_flash - delta * 6.0, 0.001)
 		telegraph.set_instance_shader_parameter("flash", _tele_flash)
+
+
+## Over the shoulder, an enemy winding up behind the hero shows his edge through him, in his warning's colour (D197).
+func _update_seen_through() -> void:
+	var on := telegraph.visible and _prewarm_frames == 0 and _behind_hero()
+	var c: Variant = (telegraph.material_override as ShaderMaterial).get_shader_parameter("edge_color") if on else null
+	visual.show_through_hero(on, Color(c, 1.0) if c is Color else Color(0.85, 0.35, 1.0))
+
+
+## Further from the camera than the hero, and close to the line through both.
+func _behind_hero() -> bool:
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	var h := _hero_ref()
+	if rig == null or h == null or not rig.is_ots():
+		return false
+	var eye: Vector3 = rig.camera.global_position
+	var to_me := CombatMath.flat(global_position - eye)
+	var to_hero := CombatMath.flat(h.global_position - eye)
+	var way := to_me.normalized()
+	return to_hero.dot(way) < to_me.length() and absf(to_hero.cross(way).y) < 0.5 + hit_radius()
 
 
 # ================================================================ placeholder animation

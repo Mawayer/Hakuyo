@@ -124,12 +124,13 @@ func _source_clip(lib: AnimationLibrary, section: String, clip: String) -> Anima
 	return lib.get_animation(clip) if lib.has_animation(clip) else _visual(section).anim_player.get_animation(clip)
 
 
-func _reversed(a: Animation) -> Animation:
+static func _reversed(a: Animation) -> Animation:
 	var out := a.duplicate(true) as Animation
 	for t in a.get_track_count():
-		var n := a.track_get_key_count(t)
-		for k in n:
-			out.track_set_key_value(t, k, a.track_get_key_value(t, n - 1 - k))
+		for k in a.track_get_key_count(t):
+			out.track_remove_key(t, 0)
+		for k in a.track_get_key_count(t):
+			out.track_insert_key(t, maxf(a.length - a.track_get_key_time(t, k), 0.0), a.track_get_key_value(t, k))
 	return out
 
 
