@@ -620,8 +620,12 @@ func _tide_cave_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node, base_
 			"Tide Cave Room 3 spawns 4-enemy Tier A+ pack including a Burn Caster (count=%d)" % spawned.size())
 	if caster != null:
 		caster.target = hero
-		caster._fire_caster_bolt()
-		await _ticks(2)
+		caster._attack_dir = CombatMath.flat(hero.global_position - caster.global_position).normalized()
+		caster._throw_bolt()
+		for i in Engine.physics_ticks_per_second:
+			if Fx.bolts.flying.is_empty():
+				break
+			await get_tree().physics_frame
 		var burned := hero.has_burn()
 		if hud:
 			hud._process(0.016)
@@ -845,8 +849,9 @@ func _bolt_and_skill_tag_tests(arena: Node, hero: Hero) -> void:
 	caster._set_state(Monster.State.ATTACK)
 	caster.state_time = Game.tuning.monster_attack_active_start
 	var hp_0 := hero.hp
-	hero._iframes = 0.05
-	await _sec(Game.tuning.monster_attack_duration + 0.1)
+	caster._attack_dir = Vector3.BACK
+	hero._iframes = 0.45  # until just after it has reached him
+	await _sec(1.2)
 	_check(results == [&"evaded"] and hero.hp >= hp_0,
 			"An evaded caster bolt fires once per attack (results=%s, hp %.1f -> %.1f)" % [str(results), hp_0, hero.hp])
 

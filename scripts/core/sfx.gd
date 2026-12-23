@@ -17,6 +17,7 @@ const EVENTS := [
 	"monster_windup", "monster_swipe", "monster_death",
 	"boss_bell_slam", "boss_claw_sweep", "boss_echoing_toll", "boss_echo_wave", "boss_phase2_toll",
 	"crab_snap",
+	"caster_windup", "summoner_windup", "shade_windup", "elite_windup", "crab_windup", "bolt_throw",  # tools/make_story_sounds.py
 	"shiori_heal", "shiori_cleanse",
 	"sea_toll", "sea_draw", "small_bell", "stone_hum", "lantern_catch",  # the story's (tools/make_story_sounds.py)
 ]
@@ -33,7 +34,7 @@ const VOLUME := {
 }
 
 ## The hero's and monsters' cries: F3 "Voices" mutes them (until the game closes).
-const VOICES := ["hurt", "hero_death", "monster_windup", "monster_death"]
+const VOICES := ["hurt", "hero_death", "monster_windup", "elite_windup", "shade_windup", "monster_death"]
 
 var voices_on := true
 var _streams := {}
