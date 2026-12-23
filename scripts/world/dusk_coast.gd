@@ -67,7 +67,9 @@ func _prime() -> void:
 	get_tree().paused = true
 	var mode: int = rig.mode
 	var cam := get_viewport().get_camera_3d()
-	await hero.warm_effects(cam.global_position - cam.global_basis.z * 6.0)  # first: the graphics driver goes on working on them for a while
+	# first: the graphics driver goes on working on them for a while. Past the near edge, which the isometric
+	# view has far from the camera: what lies before it isn't drawn at all
+	await hero.warm_effects(cam.global_position - cam.global_basis.z * (cam.near + 5.0))
 	await camps.build_all()
 	await folk.warm()
 	var here := hero.global_position

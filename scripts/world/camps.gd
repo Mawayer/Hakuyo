@@ -207,7 +207,7 @@ func show_kinds(cam: Camera3D) -> void:
 				seen[m.visual.config_section] = m
 	var row := seen.values()
 	for i in row.size():
-		(row[i] as Monster).show_once(cam.global_position - cam.global_basis.z * 7.0 - cam.global_basis.y
+		(row[i] as Monster).show_once(cam.global_position - cam.global_basis.z * (cam.near + 6.0) - cam.global_basis.y
 				+ cam.global_basis.x * (i - (row.size() - 1) * 0.5) * 0.9)
 	for i in 4:  # not frame_post_draw: without a screen (the tests) it never comes
 		await get_tree().process_frame
