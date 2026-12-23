@@ -745,3 +745,6 @@ Completed pack 45 (`Deliverables/neon/45-hero-reimagine/`, 24 files; no game edi
 
 ### [CLOSED] status | 2026-12-23 13:45 | claude/hero-rebuild | task hero-rebuild | id 20261223-134543-claude-hero-rebuild
 Starting task hero-rebuild (claude/hero-rebuild, from main 2123b6c): the main hero rebuilt from Neon's pack 45, Direction A. Touches assets/characters/hero/hero.glb and its texture, assets/gear Layer A textures (new UVs), gear_look.gd / character_visual.gd / assets.cfg only where the fit needs it, tools/, bible chapter 9 and CHANGELOG. Godot runs go through the shared lock.
+
+### [CLOSED] status | 2026-12-23 15:49 | claude/hero-rebuild | task hero-rebuild | id 20261223-154942-claude-hero-rebuild
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/94 (claude/hero-rebuild), the hero rebuilt from pack 45, Direction A (D181). 10,622 tris, one mesh, material and 1024 texture; bones, rest pose and clips byte-equal to main. Full autotest 1638/1638. Armor of 40a/40b and the recolours are repainted for the new body: new armor textures must be made with tools/hero_rebuild/, old UVs no longer fit. The next decision number is D182. Needs a review by a different session. Not merged. Godot is free.
