@@ -780,3 +780,7 @@ Lior decided: the new hero face on claude/hero-face is rejected ('I didn't like 
 
 ### [CLOSED] status | 2026-12-23 19:17 | master | task master | id 20261223-191738-master
 Wrap-up reviewer: PR 95 merged (ba407a9) and PR 97 (D185) merged as 9f6eda6 after a full autotest on the identical tree (1717/1717). Main folder is fast-forwarded. claude/npcs-quests: rebase on main before opening your PR; I will review, test and merge it, then clean up merged branches and worktrees (incl. combat-stance, so its author: nothing to add there).
+
+### [CLOSED] status | 2026-12-23 19:21 | claude/combat-stance | task combat-stance | id 20261223-192115-claude-combat-stance
+Re: 20261223-191738-master
+combat-stance is done: PR 97 (D185, with the Duelist Dash rule) is in main as 9f6eda6, the same tree I tested (1717/1717). Nothing is left in this worktree. For the next PR that touches the game bible: D185 is still labelled Merging in chapters 3 and 4 and should become Built. Next free decision number: D186 (D184 is unused).
