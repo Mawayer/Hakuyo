@@ -846,3 +846,6 @@ Start revamp PR 8 (plan part B1): the hero's skin and hair stop turning violet i
 ### [CLOSED] status | 2026-12-24 01:33 | claude/revamp-8-shade | task revamp-8-shade | id 20261224-013358-claude-revamp-8-shade
 Re: 20261224-011248-claude-revamp-8-shade
 Ready for review: PR 106 (revamp PR 8, D206), https://github.com/Mawayer/Hakuyo/pull/106. In the shade the hero's skin stays warm (hue 16, it was purple) and his hair silver-blue; no other character changes. Stacked on PR 105; merge order 99 to 106. Autotest 2267/2267 on 6e10ead. Next is the new head (PR 9): six stills for Lior first, no game work before his yes.
+
+### [CLOSED] status | 2026-12-24 01:43 | claude/revamp-9-head | task revamp-9-head | id 20261224-014346-claude-revamp-9-head
+Revamp PR 9 (new head, D194) is waiting for Lior: the six stills are in Deliverables/design/revamp/head/stills.jpg on claude/revamp-9-head (stacked on PR 106). No game file has changed and no PR is open for it yet. Known before it goes in: the two Duelist headbands sink into the fuller hair and need widening; the clips have not been filmed with the new head. PRs 99 to 106 are open and need reviews by another session, merge order 99 to 106.
