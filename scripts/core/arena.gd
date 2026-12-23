@@ -164,6 +164,9 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 		Fx.spawn_puff(bspot)
 		if hud and hud.has_method("set_target"):
 			hud.set_target(boss)
+		var rig := get_tree().get_first_node_in_group("camera_rig")
+		if rig and rig.has_method("frame_fight"):
+			rig.frame_fight(boss)
 		if is_instance_valid(_shiori) and hero:
 			var sspot: Vector3 = boss.shiori_entry_pos()
 			sspot.y = 0.0

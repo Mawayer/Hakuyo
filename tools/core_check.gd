@@ -95,7 +95,7 @@ func _sound_tests() -> void:
 			silent.append(e)
 		else:
 			takes += (s as AudioStreamRandomizer).streams_count if s is AudioStreamRandomizer else 1
-	_check(silent.is_empty() and takes == 68, "every sound event loads, 68 files in all (%d, missing %s)" % [takes, silent])
+	_check(silent.is_empty() and takes == 72, "every sound event loads, 72 files in all (%d, missing %s)" % [takes, silent])
 	var packed: Array[String] = []
 	for e: String in Sfx.EVENTS:
 		var s: AudioStream = Sfx._streams.get(e)
