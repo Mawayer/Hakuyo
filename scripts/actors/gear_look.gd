@@ -17,6 +17,8 @@ const LEAVES := {
 
 const PAINTED_MOST := 6
 static var _painted := {}  ## patch names -> the body wearing them: the hero and the window's share it
+static var _waiting := {}  ## patch names -> the looks that asked for them while they are being painted
+static var _tasks := {}
 
 var pieces := {}  ## what hangs on him now, for the tests: key ("head", "cape", a pad's name) -> prop name
 var patches: Array[String] = []  ## and what is painted on
@@ -40,6 +42,7 @@ func _init(visual: CharacterVisual) -> void:
 	_body = visual._hand_meshes[0][0]
 	_mat = _body.get_surface_override_material(0)
 	_base = _mat.get_shader_parameter("albedo_texture")
+	_image(_base)  # read back now, while the game loads
 
 
 ## gear and looks: slot -> item id. Only what changed is rebuilt.
@@ -84,19 +87,41 @@ func _paint(names: Array[String]) -> void:
 	if _painted.has(key):
 		_mat.set_shader_parameter("albedo_texture", _painted[key])
 		return
-	var img := _image(_base)
-	if img == null:
+	var bare := _image(_base)
+	if bare == null:
 		return  # headless: textures have no pixels to read
-	img = img.duplicate()
+	if _waiting.has(key):
+		_waiting[key].append(self)
+		return
+	_waiting[key] = [self]
+	_tasks[key] = WorkerThreadPool.add_task(_mix.bind(bare, names.duplicate(), key))
+
+
+## On a worker thread: blending two megapixel pictures in a frame would stop a fight. He keeps his old
+## clothes for the few frames it takes.
+static func _mix(bare: Image, names: Array[String], key: String) -> void:
+	var img: Image = bare.duplicate()
 	for n in names:
-		var layer := _image(load("res://assets/gear/%s.png" % n))
+		var layer: Image = load("res://assets/gear/%s.png" % n)
 		if layer:
+			if layer.get_format() != Image.FORMAT_RGBA8:
+				layer = layer.duplicate()
+				layer.convert(Image.FORMAT_RGBA8)
 			img.blend_rect(layer, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
 	img.generate_mipmaps()
+	_mixed.call_deferred(img, key)
+
+
+static func _mixed(img: Image, key: String) -> void:
+	WorkerThreadPool.wait_for_task_completion(_tasks[key])
+	_tasks.erase(key)
 	if _painted.size() >= PAINTED_MOST:
 		_painted.erase(_painted.keys()[0])
 	_painted[key] = ImageTexture.create_from_image(img)
-	_mat.set_shader_parameter("albedo_texture", _painted[key])
+	for look: GearLook in _waiting[key]:
+		if "|".join(look.patches) == key:  # he may have changed again meanwhile
+			look._mat.set_shader_parameter("albedo_texture", _painted[key])
+	_waiting.erase(key)
 
 
 static func _image(tex: Texture2D) -> Image:

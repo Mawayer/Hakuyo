@@ -53,10 +53,38 @@ func _ready() -> void:
 	tip.window = self
 	_sheet.add_child(tip)
 	visible = false
+	_warm.call_deferred()
 
 
 func _exit_tree() -> void:
 	Game.register_mouse_blocker(GROUP, false)
+
+
+## While the game loads: builds the hero's model and draws the window once, too faint to see, so that its
+## art and letters are ready. Done at the first opening it stopped a fight for 0.4 s.
+func _warm() -> void:
+	_hero = get_tree().get_first_node_in_group("hero") as Hero
+	if _hero == null or visible:
+		return
+	preview.warm(_hero)
+	set_process(false)
+	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_scrim.modulate.a = 0.01
+	for which: Tab in [Tab.LOOKS, Tab.QUEST, Tab.BAG]:
+		page.tab = which
+		page.refresh(_hero)
+		if which == Tab.BAG:
+			var full := page.spots.filter(func(s: Dictionary) -> bool: return s.has("id"))
+			page.hot = full[0] if not full.is_empty() else {}
+			tip.refresh(Vector2(860, 330))
+		visible = true
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	page.hot = {}
+	visible = false
+	_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	set_process(true)
 
 
 func toggle() -> void:

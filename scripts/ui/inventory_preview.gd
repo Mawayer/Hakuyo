@@ -1,7 +1,7 @@
 class_name InventoryPreview
 extends TextureRect
 ## The hero himself on the window's evening deck, in what he wears now. A second model in a little world
-## of its own, built the first time the window opens and drawn only while it is open. Dragging turns him.
+## of its own, built while the game loads and drawn only while the window is open. Dragging turns him.
 
 const AT := InventoryPage.STAGE_RECT
 
@@ -32,6 +32,14 @@ func show_hero(hero: Hero) -> void:
 	turn(0.0)
 	_role = -1
 	dress(hero)
+
+
+## Builds the model and draws it once out of sight, so the first opening doesn't stop a fight for it.
+func warm(hero: Hero) -> void:
+	if _view == null:
+		show_hero(hero)
+		_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		visual.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 ## The window is shut: nothing here runs or draws.

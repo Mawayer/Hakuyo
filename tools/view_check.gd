@@ -68,6 +68,7 @@ func _run() -> void:
 	await _hud_tests(hero, rig, cam)
 	await _window_tests(rig, "skill_window", "the skill window")
 	await _window_tests(rig, "inventory_window", "the inventory")
+	await _paint_tests(hero)
 	_finish()
 
 
@@ -160,6 +161,32 @@ func _window_tests(rig: Node, group: String, called: String) -> void:
 		await _seconds(0.1)
 		_check(Game.mouse_look_wanted() == looked and hud._reticle.visible == (mode == 1), "%s: and back" % where)
 	rig.set_mode(was, false)
+
+
+## Armor is painted on a worker thread, so it reaches the model some frames after he puts it on; the
+## window's hero shares the picture. Headless runs have no pixels and can't see this.
+func _paint_tests(hero: Hero) -> void:
+	var was := hero.role
+	hero.switch_class(Hero.Role.LANCER)
+	var bag := Game.arena_bag
+	var at := -1
+	for i in bag.cells.size():
+		if bag.cells[i].get("id") == &"arm_t1_guardian_armor":
+			at = i
+	var inv := get_tree().get_first_node_in_group("inventory_window") as InventoryWindow
+	inv.open()
+	var body := func(visual: CharacterVisual) -> Texture2D: return visual.gear_look._mat.get_shader_parameter("albedo_texture")
+	var bare: Texture2D = body.call(hero.visual)
+	var problem := Game.equip_cell(at)
+	await _seconds(0.8)
+	var worn: Texture2D = body.call(hero.visual)
+	_check(problem == "" and worn != bare and worn is ImageTexture, "put on, the armor's cloth reaches the hero (%s)" % problem)
+	_check(body.call(inv.preview.visual) == worn, "and the window's hero wears the same picture")
+	Game.take_off(&"armor")
+	await _seconds(0.1)
+	_check(body.call(hero.visual) == bare, "taken off, his own clothes are back")
+	inv.close()
+	hero.switch_class(was)
 
 
 ## Where the combo prompt lands (D141): inside its safe rect by the hero in the isometric view,
