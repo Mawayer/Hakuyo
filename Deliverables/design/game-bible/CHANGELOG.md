@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 23, 2026
 
+- The caster's split hood and the summoner's bell frame, bolts that fly and can be stepped aside, a wind-up sound per kind, and each monster its own floor warning, labelled Merging (D196, D203): chapters 4, 9, 11, 12 and 13.
 - Astra's painted effects for every skill, sparks that grow with the hit, and marks on the ground after Q, labelled Merging (D202): chapters 3, 9 and 12.
 - Three strengths of hit, a push that is the same in both cameras, and a settings page with a camera shake slider, labelled Merging (D201): chapters 4, 8, 10, 12 and 13.
 - Q is the strongest thing a class does, damage grows with level and weapon, and the story's Warden has 2,900 HP, labelled Merging (D192, D193, D200): chapters 3 to 6, 12 and 13.

@@ -39,7 +39,7 @@ Leave the PC alone while these two run. Anything else that draws (a browser, a c
 - **One mesh, one material, one texture** per character. Each extra material is at least one more draw call per copy on screen.
 - **24 bones**, the shared rig's names and hierarchy (decision D12).
 - **Clips** cost file size and memory, not frame time. Ship the clips the game plays.
-- Cultist variants share one body mesh. Casters and summoners get their own heads, built into each model inside its 8,000 triangles (D196, not built yet).
+- Cultist variants share one body mesh. Casters and summoners get their own heads, built into each model inside its 8,000 triangles (D196): `tools/make_cultist_heads.py` frees what a head takes (520 and 702) from the robe, moving it by 4.2 mm at most.
 
 ## Per scene
 
@@ -87,8 +87,8 @@ The new ones are from PR #13. "GPU texture" is memory with the current lossless 
 | monster (cultist) | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.1 MB | 6 (11) |
 | boss_dungeon_1 | 11,000 | 11,000 | 1024² (4 MB) | 1 | 24 | 3.1 MB | 8 (20) |
 | boss_bell_warden (2.40 m) | 7,215 | 5,793 | 512² (1 MB) | 1 | 24 | 1.3 MB | 10 (18) |
-| cultist_caster | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
-| cultist_summoner | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
+| cultist_caster | 8,000 | 6,109 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
+| cultist_summoner | 8,000 | 6,242 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
 | shrine_maiden | 9,000 | 10,809 | 1024² (4 MB) | 1 | 24 | 3.0 MB | 4 (17) |
 | old_haru | 8,000 | 10,026 | 1024² (4 MB) | 1 | 24 | 3.1 MB | 4 (24) |
 | cultist_staff | 1,478 | 1,173 | 512² (1 MB) | 1 | 0 | 0.6 MB | 0 |

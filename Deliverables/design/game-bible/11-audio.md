@@ -4,7 +4,7 @@
 
 | | |
 | --- | --- |
-| Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139) |
+| Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139). Six more **Merging** (D203) |
 | Footsteps | Built, for the hero |
 | Voice acting | None, by design. Text blips are Decided, not built |
 | Music | **None in the game.** Six tracks are planned with ready prompts |
@@ -24,6 +24,19 @@ Each fighter owns a material. You should know who struck with your eyes closed.
 | **Weapon awakening** | Molten gold and a warm shrine tone |
 
 The Breaker Crab snaps its pincers when it strikes.
+
+**Every kind winds up with a sound of its own** (**Merging**, D203), loudest as the blow comes, so you know who is about to strike without seeing him:
+
+| Kind | Winds up with |
+| --- | --- |
+| Cultist | His drawn breath, as before |
+| Caster | A glassy hum that climbs and trembles. The bolt leaves with a short falling cry |
+| Summoner | Dry iron rattled quicker and quicker. No ring: a bell's ring stays the Warden's |
+| Bound Shade | A hollow breath drawn in |
+| Tide Elite | A deep growl |
+| Breaker Crab | Claws clacking quicker and quicker |
+
+They are made by `tools/make_story_sounds.py`. They were levelled by measurement; nobody has listened to them in the game yet.
 
 **The toll outdoors** (D188): the Warden's bronze from far away, then the sea drawing back. Sachi's small bells are dry and brassy, so they can't be taken for his bronze or Shiori's glass. No sound at all belongs to the last whisper.
 
