@@ -96,6 +96,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 
 - Shield Bash's chance is used up by a thrust, Q, E or R, or by a broken guard. A Step Back or being hit doesn't use it up.
 - The Roar turns enemies to face you, except one already winding up, so a warning you're watching never moves.
+- Every skill's effect shows its real reach, and Shieldquake leaves cracks in the ground for 1.5 s, **Merging** (D202). [Chapter 9](09-art-and-design-system.md) shows them all.
 - Timing: the Roar's shout comes at 0.59 s. Shieldquake lands at 0.74 s when slow. Shield Bash strikes at 0.19 and 0.53 s.
 - A hit staggers the Guardian for 40% less time than the Duelist (D173); see [chapter 4](04-combat-systems.md).
 - No Guardian skill costs MP.
@@ -116,6 +117,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 - Flurry's cuts were 2 each until D173: with 1 defence off every hit, each one showed as 1. A cast now takes 50.25 off an enemy with 1 defence, up from 30.25.
 - Flurry's fan comes after a wind-up of 0.40 s, or 0.24 s when Q is fast.
 - Blade Spiral costs 9 MP and is the only skill that costs any. The push comes with its last hit.
+- Crystal Flurry leaves frost on the ground for 1.5 s where the fan burst, **Merging** (D202).
 
 ## Quickening
 

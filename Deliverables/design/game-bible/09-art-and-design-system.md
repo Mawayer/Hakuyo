@@ -98,9 +98,25 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 - **Warnings stay on top.** An effect may never hide a telegraph.
 - A cultist dissolves into violet motes.
 - Effects should get brighter as the weapon grows; see [chapter 5](05-progression.md).
-- Astra's limits per skill: 4 draw calls and 4,000 triangles.
+- Limits per skill: 4 draw calls and 4,000 triangles. `tools/perf/effects_probe.gd` measures and photographs every one.
 
-Astra's fuller skill effects (pack 20) are approved as a direction but not in the game.
+**Merging** (D202): Astra's painted effects (pack 20) are in the game for every skill of both classes, and drawn the same way in both cameras.
+
+![The skills' effects on the coast. Top row, Guardian: Shieldquake as it lands and a third of a second later, Guardian's Roar over the shoulder, Shield Bash. Bottom row, Duelist: Crystal Flurry's fan, Blade Spiral, Leaping Slash's landing over the shoulder, Passing Cut.](img/effects.jpg)
+
+| Skill | What you see |
+| --- | --- |
+| Thrust, Blade Combo | A glint along the pike. The blades' own wakes, and an X on the last hit |
+| Shieldquake | A flash on the floor, cracks of gold light, a ring at the real reach, then dark cracks |
+| Breakthrough, Passing Cut | A low wake and dust behind the run. Chevrons on the pike's hits; the two real cuts of the blades |
+| Guardian's Roar | A ghost knight at the hero's back and rings that run out to the real reach |
+| Shield Bash, broken guard | The shield's crest thrown forward. The crest in pieces |
+| Crystal Flurry | A needle of ice per cut, then the wide crystal fan and its frost |
+| Blade Spiral, Leaping Slash | The blades' rings, ice for the right hand and blue for the left. A ring of ice at the landing |
+
+- **Sparks grow with the hit:** 8 for a light one, 20 for a heavy one, 26 for an explosive one. Heavy and explosive hits also raise dust.
+- **The ground remembers only the explosive skills:** Shieldquake's cracks and Crystal Flurry's frost stay for 1.5 s. Marks always lie under the enemies' warnings.
+- Rings and marks stop at walls, and end where the hit ends.
 
 ## Interface
 
