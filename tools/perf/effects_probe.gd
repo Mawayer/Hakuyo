@@ -1,6 +1,7 @@
 extends SceneTree
-## What every skill's effect costs, and what it looks like, on three standing targets in the arena, in both cameras.
-##   godot --path . --fixed-fps 60 -s tools/perf/effects_probe.gd -- --role=2|3 --out=<csv> [--shots=<folder>] [--only=<move>] [--every=3]
+## What every skill's effect costs, and what it looks like, on three standing targets, in both cameras: in the
+## arena, or with --coast=<metres along its road> on Dusk Coast's uneven ground.
+##   godot --path . --fixed-fps 60 -s tools/perf/effects_probe.gd -- --role=2|3 --out=<csv> [--shots=<folder>] [--only=<move>] [--every=3] [--coast=40]
 ## draws counts the effect nodes on screen (skill mesh, ground mark, hit sparks, blade trails, rings, slashes),
 ## triangles all of theirs, build_us the slowest build of the skill mesh. ok: 4 draws and 4,000 triangles at most.
 
@@ -13,6 +14,8 @@ const MOST_TRIANGLES := 4000
 var hero: Node3D
 var foes: Array[Node3D] = []
 var rig: Node
+var _coast: Node  # null in the arena
+var _from := Vector3.ZERO  # where he stands
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -30,18 +33,28 @@ func _run() -> void:
 	game.automated = true
 	game.start_class = role
 	game.mouse_facing = true
-	root.add_child(load("res://scenes/main.tscn").instantiate())
+	var on_coast := _arg("--coast=", "")
+	var place := (load("res://scenes/dusk_coast.tscn" if on_coast != "" else "res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(place)
 	for i in 40: await physics_frame
 	hero = get_first_node_in_group("hero")
 	rig = get_first_node_in_group("camera_rig")
 	hero.god_mode = true
 	hero.crit_rate = 0.0
-	var first: Node3D = get_first_node_in_group("enemy")
-	foes.append(first)
-	for i in 2:
-		var other := (load(first.scene_file_path) as PackedScene).instantiate() as Node3D
-		first.get_parent().add_child(other)
-		foes.append(other)
+	if on_coast != "":
+		_coast = place
+		var road: Path3D = place.coast.get_node("Island/MainRoad")
+		_from = road.to_global(road.curve.sample_baked(float(on_coast)))
+		for id: StringName in load("res://scripts/core/skill_catalog.gd").SKILLS: game.skill_unlock_overrides[id] = true
+		hero.switch_class(role)
+		await place._prime()
+	var first := get_first_node_in_group("enemy") as Node3D if _coast == null else null
+	for i in 3:
+		var foe := first if i == 0 else null
+		if foe == null:
+			foe = (load("res://scenes/monster.tscn") as PackedScene).instantiate() as Node3D
+			hero.get_parent().add_child(foe)
+		foes.append(foe)
 	for i in 10: await physics_frame
 	for f in foes:
 		f.passive = true
@@ -69,10 +82,15 @@ func _count(n: Node, tally: Array) -> void:
 	var index: Variant = arrays[Mesh.ARRAY_INDEX]
 	tally[1] += (index.size() if index != null and not index.is_empty() else arrays[Mesh.ARRAY_VERTEX].size()) / 3
 
+## A point `off` from where he stands, on the ground.
+func _spot(off: Vector3) -> Vector3:
+	var p := _from + off
+	return _coast.ground.on_floor(p) if _coast else p
+
 func _one(test: Array, ots: bool, out: FileAccess) -> void:
 	var fx := root.get_node("Fx")
 	for a in ["attack", "crescent", "counter", "skill_r", "shield_bash", "leaping_slash", "block"]: Input.action_release(a)
-	hero.global_position = Vector3.ZERO
+	hero.global_position = _spot(Vector3.ZERO)
 	hero.facing_yaw = 0.0
 	hero.rotation.y = 0.0
 	hero.reset_physics_interpolation()
@@ -80,10 +98,10 @@ func _one(test: Array, ots: bool, out: FileAccess) -> void:
 	for i in 3:
 		foes[i].hp = 1e9
 		foes[i].set_physics_process(false)
-		foes[i].global_position = Vector3((i - 1) * 0.75 * (1.0 if i != 1 else 0.0), 0, -ahead + (0.25 if i != 1 else 0.0))
+		foes[i].global_position = _spot(Vector3((i - 1) * 0.75, 0, -ahead + (0.25 if i != 1 else 0.0)))
 		foes[i].reset_physics_interpolation()
 	hero.aim_override_on = true
-	hero.aim_override = Vector3(0, 0, -6)
+	hero.aim_override = _from + Vector3(0, 0, -6)
 	if ots: rig.ots_yaw = 0.0
 	for v in ["rush_cd", "crescent_cd", "r_cd", "bash_cd", "leap_cd", "counter_cd"]:
 		if v in hero: hero.set(v, 0.0)
