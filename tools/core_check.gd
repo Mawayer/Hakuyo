@@ -2133,6 +2133,7 @@ func _progress_tests(hero: Hero) -> void:
 	panel.set_gear_tier(3)
 	_check(panel._gear_button.text == "Gear: Tier 3 (fists: T0)", "bare fists say which tier they wear (%s)" % panel._gear_button.text)
 	# a restart builds a new panel over the edits it kept: each class wears its own row, never another's
+	panel.set_process(false)  # only the new panel may put the row on
 	for row: Array in [[Hero.Role.LANCER, 130.0, "the same class keeps its manual edit"], [Hero.Role.FISTS, 0.0, "another class gets its own row"]]:
 		_use(hero, Hero.Role.LANCER)
 		panel.set_gear_tier(2)
@@ -2147,6 +2148,7 @@ func _progress_tests(hero: Hero) -> void:
 			want = float(DataDB.table(&"gear_presets").duelist[0].max_hp)
 		_check(hero.max_hp == want, "after a restart %s (%d HP, want %d)" % [row[2], hero.max_hp, want])
 		again.free()
+	panel.set_process(true)
 	panel.set_gear_tier(-1)
 	_use(hero, Hero.Role.LANCER)
 	panel.set_gear_tier(-1)
