@@ -4,7 +4,7 @@ Everything here is **Built** in the arena unless marked.
 
 ## Damage
 
-**Damage = weapon hit × attack multiplier × crit − defence**, never below 1. In the arena the hero's and monsters' hits are fixed; only the boss rolls. A whole-number roll on every hit is Decided for the campaign (D48).
+**Damage = the hit's number × growth × crit − defence**, never below 1. The hero's and monsters' hits are fixed; only the boss rolls. The roll on every hit that D48 planned for the campaign is dropped, **Merging** (D200).
 
 | Value | Hero | Monster |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ A potion heals at once, and all of them share a 10 s wait (**Built**, D178). The
 
 Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits. That is why Flurry's rapid cuts of 2 showed as 1 each; they deal 5 now, 4 after defence (D192, **Merging**).
 
-The hero's damage is the skill's number times his growth from level and weapon (D193, **Merging**, [chapter 5](05-progression.md)), then crit, then defence. Combo hits it takes to fell a cultist of your own level:
+Growth comes from the hero's level and weapon (D193, **Merging**, [chapter 5](05-progression.md)). Combo hits it takes to fell a cultist of your own level:
 
 | Level | Cultist HP | Guardian | Duelist | One Shieldquake |
 | --- | --- | --- | --- | --- |

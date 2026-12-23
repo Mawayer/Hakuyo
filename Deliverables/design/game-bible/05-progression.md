@@ -35,7 +35,7 @@ Skills are shown in the skill window (`K`), which greys out what you haven't unl
 | 7 | 177% | 200% | 208% | 223% |
 | 10 | 200% | 223% | 231% | 246% |
 
-- A hit doesn't roll between the two numbers: the middle counts, so the same hit always deals the same.
+- A hit doesn't roll between the two numbers: the middle counts, so the same hit always deals the same (D200, which replaces D48).
 - The arena stays at level 1, so its fights stay comparable. A better weapon does count there.
 - The Tier 4 trial pair hits like Tier 3 until it has numbers of its own.
 
