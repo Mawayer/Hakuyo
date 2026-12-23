@@ -28,6 +28,7 @@ const VOLUME := {
 	"dash": -5.0, "step_back": -4.0, "footstep": -15.0,
 	"skill_crystal_flurry_cut": -7.0, "weapon_awaken": -2.0,
 	"monster_windup": -6.0, "monster_swipe": -4.0, "monster_death": -3.0, "crab_snap": -4.0,
+	"caster_windup": -7.5, "summoner_windup": -1.5, "shade_windup": -7.5, "elite_windup": -3.0, "crab_windup": -0.5, "bolt_throw": -3.5,
 	"boss_claw_sweep": -2.0, "boss_echoing_toll": -1.0, "boss_echo_wave": -4.0,
 	"sea_toll": -4.0, "sea_draw": -13.0, "small_bell": -10.0, "stone_hum": -8.0, "lantern_catch": -8.0,
 	"respawn": -6.0, "shiori_heal": -4.0, "shiori_cleanse": -6.0,
