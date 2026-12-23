@@ -121,7 +121,7 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, fishing
 | Setting | Target | Measured |
 | --- | --- | --- |
 | Low, integrated graphics, 1080p, the arena | 60 FPS | 155 average with 12 cultists, 93 at the 1% low (Dec 13) |
-| The same, walking and fighting on the Dusk Coast | 60 FPS at the 1% low | 122 to 132 average, 82 to 92 at the 1% low, no frame over 16.7 ms (D199, Merging). 57 to 60 in the first ten seconds after loading |
+| The same, walking and fighting on the Dusk Coast | 60 FPS at the 1% low | 99 to 111 average, 62 to 69 at the 1% low, no frame over 33 ms (D199, Merging). 45 at the 1% low in the first ten seconds after loading |
 | Medium, entry-level graphics card | 60 FPS | Not measured |
 
 Both cameras. `docs/PERF_BUDGET.md` has the tables and how to repeat them.

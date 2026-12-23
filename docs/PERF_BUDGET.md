@@ -128,18 +128,20 @@ Eight spots on the island with their camps awake and hunting the hero, Low, 1080
 
 ## The stutter, before and after (D199, Dec 23)
 
-`tools/perf/walk_test.gd`: 40 m of the coast road, two camps on the way, the hero killing what he meets, Low, 1080p, VSync off, same PC, nothing else running. Before is `main` at e618cc9. Each run walks in one camera, then the other; the first pass pays for whatever is new.
+`tools/perf/walk_test.gd`: 40 m of the coast road, two camps on the way, the hero killing what he meets, Low, 1080p, VSync off, same PC, nothing else running. Before is `main` at e618cc9. The two versions took turns, a fresh start for every walk, two walks each per camera, 22 seconds a walk.
 
-| Camera | Before: average / 1% low | Worst frame | Over 16.7 ms | After: average / 1% low | Worst frame | Over 16.7 ms |
-| --- | --- | --- | --- | --- | --- | --- |
-| Isometric, first pass | 130 / 64 | 56.6 ms | 9 | 132 / 92 | 14.5 ms | **0** |
-| Over the shoulder, first pass | 124 / 57 | 50.7 ms | 9 | 122 / 82 | 14.2 ms | **0** |
-| Isometric, second pass | 128 / 80 | 22.3 ms | 1 | 129 / 88 | 13.7 ms | **0** |
-| Over the shoulder, second pass | 125 / 79 | 20.9 ms | 2 | 128 / 90 | 12.4 ms | **0** |
+| Camera | Before: average / 1% low | Worst frame | Over 16.7 ms | Over 33 | After: average / 1% low | Worst frame | Over 16.7 ms | Over 33 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Isometric | 109 / 42, 99 / 39 | 74, 73 ms | 15, 36 | 4, 3 | 111 / **69**, 100 / **62** | 24, 25 ms | **1, 4** | **0** |
+| Over the shoulder | 105 / 38, 103 / 44 | 77, 67 ms | 19, 17 | 4, 3 | 105 / **65**, 99 / **66** | 21, 21 ms | **2, 1** | **0** |
+| Isometric, 1.5 s after loading | 94 / 27 | 101 ms | 12 | 3 | 104 / 45 | 37 ms | 8 | 1 |
+| Over the shoulder, 1.5 s after loading | 97 / 29 | 88 ms | 18 | 3 | 99 / 45 | 40 ms | 9 | 1 |
 
-What the slow frames were: a camp's monsters being made as the hero came near (45 to 51 ms in one tick), pictures that came 10 to 14 ms late in the second camp's fight (gone since the effects and letters are drawn beforehand), and ticks that were slow all along (character movement on the island's collision, and sounds starting). A usual frame's ticks went from 2.0 to 1.5 ms.
+The PC runs faster or slower from hour to hour: an earlier round gave 124 to 130 on average for both versions, `main` 57 and 64 at the 1% low. Compare only walks that took turns.
 
-- **The first ten seconds after loading are the weak spot left:** 57 to 60 at the 1% low with a worst frame of 28 ms (44 and 68 ms before). The new shaders cause some of it, for a few seconds after they are first drawn.
+What the slow frames were: a camp's monsters being made as the hero came near (45 to 71 ms in one tick), pictures that came 10 to 20 ms late in the second camp's fight (fewer since the effects and letters are drawn beforehand; most of the late frames left are these), and ticks that were slow all along (character movement on the island's collision, and sounds starting). A usual frame's ticks went from 2.0 to 1.5 ms.
+
+- **The first ten seconds after loading are the weak spot left:** 45 at the 1% low with a worst frame of 40 ms (27 and 101 ms before). Probably the graphics driver, still working on the new shaders for a few seconds after they are first drawn; not proven.
 - The averages barely move: this was about single frames, not about load.
 - The loading card takes 1.2 s (0.3 before) and the game holds 206 MB (148).
 
