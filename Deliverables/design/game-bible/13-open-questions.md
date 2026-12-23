@@ -54,7 +54,7 @@ The last column is what this bible uses.
 | Red slam | `boss-1/design.md` and the quest texts call it unblockable | The Guardian blocks it (D113) |
 | Boss size and arena | `boss-1/design.md` says 1.9 m, 12 × 12 m and a 3.5 m slam; Astra's room 7 is also 12 × 12 | 2.40 m, 16 × 16 m, 4.42 m (D119, D128) |
 | Boss stagger | The old design staggers it for 0.3 s | Never (D113) |
-| Boss camera | D119 says 14.02 m, for the earlier 15.16 m arena | 14.8 m, from the code |
+| Boss camera | D119 says 14.02 m, for the earlier 15.16 m arena | The player's own zoom, up to 14.8 m when the fight needs it (D205, **Merging**) |
 | Cultist's reach | The design doc says 1.2 m; it is 0.93 m since D138 | 0.93 m |
 | Caster's bolt | D50 designs it at 8 m/s; the approved revamp plan says 9 | 9 m/s, 7 m range (D203) |
 | Combo prompts | The plan assumes a 3 s Shield Bash cooldown; D140 makes it 6 s | 6 s. A block in the first 3 s after a Shield Bash never lights the prompt up in time; a later one does |
