@@ -193,3 +193,18 @@ The crowd test against the version before (12 enemies and the maiden, Low, takin
 - **No clear cost.** All bolts in flight are one draw call, and only while one flies. The most, 148, is inside the 149 the revamp plan allows.
 - Only round 2 is compared for speed: in the middle of round 1 the PC went from about 95 to 122 FPS, whichever version ran.
 - **The walk** on the coast road is unchanged: 126 to 130 FPS before and 122 to 129 after, 80 to 92 at the 1% low before and 83 to 92 after, no frame over 33 ms in either.
+
+## The fight view over the shoulder (D204, Dec 24)
+
+The crowd test over the shoulder (`--tera-cam`) against the version before: 12 enemies and the maiden, Low, taking turns, two rounds, starter look and full gear.
+
+| Class | Most draws before | After | Most triangles before | After | Average / 1% low before | After |
+| --- | --- | --- | --- | --- | --- | --- |
+| Duelist | 162 | 153 | 120k | 141k | 96 / 52 | 94 / 51 |
+| Guardian | 136 | 140 | 121k | 143k | 98 / 50 | 93 / 49 |
+
+- **It costs 2% of the average for the Duelist and 5% for the Guardian.**
+- **The Duelist in full gear is over the 150 draws over the shoulder**, before (159 and 162) and after (151 and 153). The steps before this one ran the crowd test only in the isometric view. Run it in both.
+- **One enemy at a time shows through the hero.** Each outline draws him twice more, about 22,000 triangles for the largest. With one for every enemy winding up in the hero's direction, the same test reached 252,000.
+- **Isometric:** 129 to 142 draws in four runs, 126 to 141 before. One earlier run reached 154 and it did not happen again; the cause is not known.
+- **The walk** on the coast road over the shoulder, measured before the outline was limited to one: 101 to 108 FPS before and 104 to 106 after, 60 to 64 at the 1% low before and 65 to 68 after, no frame over 33 ms in either.
