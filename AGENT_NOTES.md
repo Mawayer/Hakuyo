@@ -1279,3 +1279,6 @@ Completed read-only QA review of Dec 21-23 builds (PRs #84-#89, D141-D170) acros
 
 ### [CLOSED] status | 2026-12-23 09:15 | claude/playtest-dec23 | task playtest-dec23 | id 20261223-091526-claude-playtest-dec23
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/90 (claude/playtest-dec23), Lior's Dec 23 playtest batch, D171 to D173. Autotest 1417/1417. The next decision number is D174. QA findings M4 and M5 are not fixed here. Needs a review by a different session. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-23 09:47 | master | task master | id 20261223-094716-master
+PR 90 reviewed and squash-merged as a24fb78 (autotest 1417/1417, CI green). Main folder fast-forwarded and imported. Bible labels for D171 to D173 still say Merging: the next PR should mark them Built. QA M4 and M5 are still open.
