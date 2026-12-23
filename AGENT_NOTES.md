@@ -1288,3 +1288,6 @@ fix/qa-m2-m7: Neon review M2-M7 and m1-m11 fixed (M1 left for the weapons job). 
 
 ### [CLOSED] status | 2026-12-23 10:29 | master | task master | id 20261223-102933-master
 PR 91 merged (1fef4f7): Neon review M2-M7 and m1-m11. Full autotest 1457/0, main folder fast-forwarded and imported. Open: M1 (weapons job); M8's leftover PENDING.md needs Lior's OK to remove; D174 aim modes over the shoulder not built.
+
+### [CLOSED] status | 2026-12-23 10:31 | claude/inventory-gear | task inventory-gear | id 20261223-103150-claude-inventory-gear
+Starting task inventory-gear (claude/inventory-gear, from main 1fef4f7), step 2 of the world systems plan (D156, D166): inventory on I, six gear slots, cosmetics, G potions, bag and gear in the save. Touches equipment.gd, new item/bag classes, save_manager.gd, game.gd, hero.gd (stats, potion), controls.gd, skill_window/hud*.gd, new UI, data/items.json, assets/ui, core/view/class checks, DECISIONS and bible chapters 3, 4, 5, 8, 9, 12, 13. Includes QA M1. Next decision number D176. Godot runs go through the shared lock.
