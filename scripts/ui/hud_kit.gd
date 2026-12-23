@@ -50,6 +50,14 @@ const FRAMES := {
 const WEIGHT_AXIS := 2003265652  # "wght"
 const MIN_TEXT := 15  ## shrunk text stops here, then loses letters: 10 px on a 720p screen
 
+## What names, numbers and prompts are written with.
+const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 +-×!?.,:'%/()"
+const DIGITS := "0123456789+,./s"
+## Text that first appears in a fight: [size, stroke, what is written in it], all heavy.
+const FIGHT_TEXT := [[64, 12, DIGITS], [25, 8, "HITS" + DIGITS], [29, 8, DIGITS], [18, 8, DIGITS], [22, 7, DIGITS],
+		[20, 6, LETTERS], [18, 6, LETTERS], [18, 5, LETTERS], [16, 5, LETTERS], [19, 0, LETTERS], [18, 0, LETTERS],
+		[50, 10, LETTERS], [21, 6, LETTERS]]
+
 static var body := _font(600.0)
 static var bold := _font(790.0)
 static var _boxes := {}
@@ -126,6 +134,19 @@ static func text(on: CanvasItem, line: String, at: Vector2, size: int, color := 
 	var words := Words.new()
 	words.add(line, at, size, color, align, heavy, stroke, limit)
 	words.draw(on)
+
+
+## Paints the letters of FIGHT_TEXT once, off the screen, and goes. A letter in a new size or outline is
+## drawn and sent to the graphics card the first time it is used: 3 to 6 ms on the frame of a hit.
+class Warm extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		position = Vector2(-9000, -9000)
+
+	func _draw() -> void:
+		for row: Array in FIGHT_TEXT:
+			HudKit.text(self, row[2], Vector2.ZERO, row[0], PAPER, 0, true, row[1])
+		get_tree().process_frame.connect(queue_free, CONNECT_ONE_SHOT)
 
 
 ## 1310 reads as "1,310".

@@ -1245,6 +1245,24 @@ func wake_at_home() -> void:
 	_start_standing(0.0)
 
 
+## Asleep, but drawn at `at` with everything a fight shows of it, until shown() (Camps.show_kinds).
+func show_once(at: Vector3) -> void:
+	global_position = at
+	reset_physics_interpolation()
+	visible = true
+	telegraph.visible = true
+	if _hand_glow:
+		_hand_glow.visible = true
+
+
+func shown() -> void:
+	visible = false
+	telegraph.visible = false
+	if _hand_glow:
+		_hand_glow.visible = false
+	global_position = home
+
+
 ## Its summoned shades go with it.
 func free_shades() -> void:
 	for s in _shade_pool:

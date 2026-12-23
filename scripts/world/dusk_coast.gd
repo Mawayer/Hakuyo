@@ -53,7 +53,8 @@ func _build_filter() -> void:
 	Game.quality_changed.connect(func(q: int) -> void: soften.visible = q == Game.Quality.LOW)
 
 
-## Behind a card, everything the island shows is drawn once in both cameras, so nothing stutters in later.
+## Behind a card, the camps' monsters are made and everything the island shows is drawn once in both cameras,
+## the fights included, so nothing stutters in later.
 func _prime() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 50
@@ -65,6 +66,7 @@ func _prime() -> void:
 	add_child(layer)
 	get_tree().paused = true
 	var mode: int = rig.mode
+	await camps.build_all()
 	await folk.warm()
 	var here := hero.global_position
 	for m: int in [0, 1]:
@@ -75,6 +77,9 @@ func _prime() -> void:
 			coast.walker = hero
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
+		var cam := get_viewport().get_camera_3d()
+		await camps.show_kinds(cam)
+		await hero.warm_effects(cam.global_position - cam.global_basis.z * 6.0)
 	hero.global_position = here
 	hero.reset_physics_interpolation()
 	rig.set_mode(mode, false)

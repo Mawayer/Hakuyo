@@ -1,7 +1,7 @@
 class_name Camps
 extends Node3D
 ## The island's monster camps, built from the map's own markers (groups r1_camp and r1_spawn).
-## A camp's monsters are made the first time the hero comes near, sleep when he is far, never pass
+## A camp's monsters are made behind the loading card, wake when the hero comes near, sleep when he is far, never pass
 ## active_limit together, and come back a while after the whole camp has fallen.
 
 signal cleared(camp: StringName)
@@ -37,7 +37,7 @@ var paused := false  ## no camp wakes (a cutscene, or the hero is in the cave)
 var hero: Hero
 var coast: Node3D
 var table := {}
-var _making: Array = []  ## [camp, spot] still to be built, one a frame
+var _making: Array = []  ## [camp, spot] still to be built, one a tick (build_all makes them all beforehand)
 
 
 func _ready() -> void:
@@ -180,6 +180,39 @@ func sleep_all() -> void:
 	for c: Camp in camps.values():
 		if c.awake:
 			_sleep(c)
+
+
+## Makes every camp's monsters and puts them to sleep. Await it behind the loading card: making one takes
+## 16 to 70 ms. Without it (the tests), a camp makes its own when the hero first comes near.
+func build_all() -> void:
+	var since := Time.get_ticks_msec()
+	for c: Camp in camps.values():
+		if c.awake or not c.beasts.is_empty():
+			continue
+		for spot in _wanted(c):
+			_build(c, spot)
+			c.beasts[-1].go_dormant()
+			if Time.get_ticks_msec() - since > 50:
+				await get_tree().process_frame
+				since = Time.get_ticks_msec()
+
+
+## One monster of each kind with its warning and its glowing hand, side by side in front of `cam` for a few
+## frames, so that their shaders and textures are ready before the first fight. Only while all are asleep.
+func show_kinds(cam: Camera3D) -> void:
+	var seen := {}
+	for c: Camp in camps.values():
+		for m in c.beasts:
+			if not seen.has(m.visual.config_section):
+				seen[m.visual.config_section] = m
+	var row := seen.values()
+	for i in row.size():
+		(row[i] as Monster).show_once(cam.global_position - cam.global_basis.z * 7.0 - cam.global_basis.y
+				+ cam.global_basis.x * (i - (row.size() - 1) * 0.5) * 0.9)
+	for i in 4:  # not frame_post_draw: without a screen (the tests) it never comes
+		await get_tree().process_frame
+	for m: Monster in row:
+		m.shown()
 
 
 func _build(c: Camp, spot: Marker3D) -> void:

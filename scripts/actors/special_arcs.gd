@@ -983,6 +983,14 @@ func _over() -> bool:
 
 ## Runs once after all of a late frame's ticks. Building on the ticks themselves (up to 8 in one frame,
 ## all but the last never seen) made a late frame later still.
+## Three small sparks of its material at `at` until surface is cleared, for the loading card (Hero.warm_effects).
+func show_once(at: Vector3) -> void:
+	_n = 0
+	for i in 3:
+		_spark(at, _dir(i * TAU / 3) * 0.2, 0.05, GOLD, 1.0)
+	_upload()
+
+
 func _process(_delta: float) -> void:
 	if not _stale or mode == &"" or _since < BUILD_EVERY: return
 	_build()
@@ -1008,10 +1016,14 @@ func _build() -> void:
 		&"leap": _leap()
 		&"ready": _ready_glint()
 	_bursts()
+	_upload()
+	age = next_age
+
+
+func _upload() -> void:
 	if _n > 0:  # a late frame can have nothing left to draw, and an empty surface is an engine error
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = _points.slice(0, _n)
 		arrays[Mesh.ARRAY_COLOR] = _colors.slice(0, _n)
 		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	age = next_age
