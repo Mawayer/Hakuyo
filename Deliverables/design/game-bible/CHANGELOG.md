@@ -7,6 +7,7 @@ Newest first. One line per change, with the decision or approval behind it.
 - The Duelist's Dash starts the combat stance only when he runs into a monster, as Lior asked, labelled Merging (D185): chapters 3 and 4.
 - No skill can be staggered, and only his own actions or a hit start the combat stance, as Lior asked, labelled Merging (D185): chapters 3 and 4.
 - PR 96 merged: the weapons' looks and Quickening's glow on the weapon are now Built (D182, D183): chapters 3, 5, 9 and 12.
+- PR 97 merged: no stagger in a skill and the combat stance rule are now Built (D185): chapters 3 and 4.
 - Region 1's story, people, quests, shop, chest and the Sea-Gate, labelled Merging (D186 to D190): chapters 0 to 9 and 11 to 13. The story's own answers are proposals until Lior confirms them.
 - Quickening lights only the weapon, no longer the whole hero, as Lior asked, labelled Merging (D183): chapters 3 and 9.
 - Weapon and shield looks from Astra's pack 39, leaves from Verdant up and a new back carry, labelled Merging (D182): chapters 5, 9, 12 and 13.
