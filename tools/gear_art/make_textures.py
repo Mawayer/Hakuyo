@@ -45,7 +45,7 @@ def outfit(name, cream, navy, leather, trim):
     r, g, b = base[..., 0], base[..., 1], base[..., 2]
     light = lum(base)
     is_navy = (b > r + 12)
-    is_leather = (r > b + 45) & (light < 150)
+    is_leather = ((r > b + 45) & (light < 150)) | ((r > b) & (light < 70))
     out = np.zeros_like(base)
     for where, color, mean in ((~is_navy & ~is_leather, cream, 226.0), (is_navy, navy, 58.0), (is_leather, leather, 92.0)):
         k = np.clip(light / mean, 0.45, 1.5)[..., None] ** 0.9
