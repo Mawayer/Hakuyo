@@ -32,7 +32,7 @@ The key plan is D140, changed by D171. **Built** (D171).
 | K | Skill window | Skill window | Skill window |
 | I | Inventory | Inventory | Inventory |
 
-The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash.
+The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash. It starts the combat stance only when he runs into a monster (**Merging**, D185).
 
 ### Space, the combo button
 

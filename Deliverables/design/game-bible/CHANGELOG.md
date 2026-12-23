@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 23, 2026
 
+- The Duelist's Dash starts the combat stance only when he runs into a monster, as Lior asked, labelled Merging (D185): chapters 3 and 4.
 - No skill can be staggered, and only his own actions or a hit start the combat stance, as Lior asked, labelled Merging (D185): chapters 3 and 4.
 - PR 96 merged: the weapons' looks and Quickening's glow on the weapon are now Built (D182, D183): chapters 3, 5, 9 and 12.
 - Quickening lights only the weapon, no longer the whole hero, as Lior asked, labelled Merging (D183): chapters 3 and 9.

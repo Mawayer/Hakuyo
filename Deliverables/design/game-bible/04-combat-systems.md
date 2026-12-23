@@ -66,7 +66,7 @@ Applying one again refreshes it; it never stacks. The Burn badge is Built; icons
 
 2.1 m/s in combat. The hero reaches full speed and stops in under 0.1 s, and turns at 720° per second. No jumping. He keeps his weapon drawn for 5 s after the last action.
 
-**Combat stance: Merging** (D185). It starts when he attacks, uses a skill, blocks, uses Step Back or Quickening, or is hit. A monster coming close or winding up doesn't start it, and neither does a boss's move. The Duelist's Dash and the Wanderer's Roll don't either.
+**Combat stance: Merging** (D185). It starts when he attacks, uses a skill, blocks, uses Step Back or Quickening, or is hit. A monster coming close or winding up doesn't start it, and neither does a boss's move. The Duelist's Dash starts it only when he runs into a living monster, so he can also use it to hurry. The Wanderer's Roll never does.
 
 ## Monsters
 

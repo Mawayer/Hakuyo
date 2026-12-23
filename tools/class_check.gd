@@ -2157,6 +2157,20 @@ func _stance_checks() -> void:
 		await _until_free()
 		await _sec(0.5)
 		_assert(h.in_combat() and h.visual.weapon_drawn and h.visual.idle_mix() == 1.0, who + ": ends in the stance, weapon in hand")
+	# the Duelist's Dash: only running into a living monster starts it (D185)
+	for row: Array in [["into a monster", Vector3(0, 0, -1.2), true], ["with nobody near", null, false], ["past one, not touching", Vector3(1.6, 0, -1.0), false],
+			["away from one at his back", Vector3(0, 0, 0.8), false], ["through a dead one", Vector3(0, 0, -1.2), false]]:
+		await _place(true, false, [] if row[1] == null else [row[1]])
+		await _calm()
+		var was := foes[0].state
+		if row[0] == "through a dead one": foes[0].state = Monster.State.DEAD
+		var hp := foes[0].hp
+		await _tap("dash")
+		_assert(h.state == Hero.State.DASH and not h.in_combat(), "Dash %s: the start of it leaves him calm" % row[0])
+		await _until_free()
+		foes[0].state = was
+		_assert(h.position.z < -1.3 and foes[0].hp == hp, "Dash %s: the whole roll, no damage %s" % [row[0], h.position])
+		_assert(h.in_combat() == row[2] and h.visual.weapon_drawn == row[2], "Dash %s: stance %s" % [row[0], "on, swords in hand" if row[2] else "off, swords on his back"])
 	# all of Crystal Flurry, slow entry: a hit at any moment of it leaves the ten cuts and the fan
 	await _place(true, false, [Vector3(0, 0, -1.0)])
 	await _tap("crescent")
