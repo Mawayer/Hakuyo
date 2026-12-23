@@ -1,0 +1,74 @@
+﻿Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[StoryPerf] iso wreck: 115 FPS, 43 at the 1% low, worst 35.5 ms, 54 draws, 25662 triangles, 0 awake
+[StoryPerf] iso harbor: 107 FPS, 59 at the 1% low, worst 19.6 ms, 62 draws, 31746 triangles, 0 awake
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] breaker_crab: rigged model, height 0.11 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[StoryPerf] iso camp_1a: 121 FPS, 48 at the 1% low, worst 22.1 ms, 57 draws, 26560 triangles, 6 awake
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[StoryPerf] iso crab_1b: 110 FPS, 61 at the 1% low, worst 16.3 ms, 63 draws, 30241 triangles, 9 awake
+[StoryPerf] iso shrine: 136 FPS, 95 at the 1% low, worst 11.1 ms, 57 draws, 18476 triangles, 0 awake
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] tide_elite: rigged model, height 1.33 m (from bones)
+[Visual] cultist_caster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] cultist_caster: rigged model, height 1.10 m (from bones)
+[StoryPerf] iso elite_3d: 107 FPS, 58 at the 1% low, worst 17.8 ms, 71 draws, 36755 triangles, 8 awake
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] cultist_summoner: rigged model, height 1.10 m (from bones)
+[Visual] bound_shade: rigged model, height 1.11 m (from bones)
+[Visual] bound_shade: rigged model, height 1.11 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] cultist_caster: rigged model, height 1.10 m (from bones)
+[Visual] cultist_caster: rigged model, height 1.10 m (from bones)
+[StoryPerf] iso summoner_4b: 105 FPS, 58 at the 1% low, worst 18.8 ms, 72 draws, 43002 triangles, 10 awake
+[StoryPerf] iso gate: 109 FPS, 68 at the 1% low, worst 14.8 ms, 68 draws, 31722 triangles, 5 awake
+[StoryPerf] iso all: 114 FPS, 56 at the 1% low, worst 35.5 ms, most 72 draws, 43002 triangles, window (1920, 1080)
+[StoryPerf] ots wreck: 135 FPS, 90 at the 1% low, worst 11.8 ms, 79 draws, 31764 triangles, 0 awake
+[StoryPerf] ots harbor: 125 FPS, 82 at the 1% low, worst 12.6 ms, 90 draws, 36704 triangles, 0 awake
+[StoryPerf] ots camp_1a: 111 FPS, 63 at the 1% low, worst 15.9 ms, 106 draws, 52575 triangles, 6 awake
+[StoryPerf] ots crab_1b: 101 FPS, 57 at the 1% low, worst 17.9 ms, 98 draws, 51293 triangles, 9 awake
+[StoryPerf] ots shrine: 134 FPS, 85 at the 1% low, worst 13.2 ms, 107 draws, 34091 triangles, 0 awake
+[StoryPerf] ots elite_3d: 111 FPS, 60 at the 1% low, worst 16.7 ms, 108 draws, 48498 triangles, 8 awake
+[StoryPerf] ots summoner_4b: 115 FPS, 67 at the 1% low, worst 15.4 ms, 110 draws, 72902 triangles, 8 awake
+[StoryPerf] ots gate: 119 FPS, 70 at the 1% low, worst 14.9 ms, 122 draws, 49979 triangles, 5 awake
+[StoryPerf] ots all: 119 FPS, 61 at the 1% low, worst 17.9 ms, most 122 draws, 72902 triangles, window (1920, 1080)

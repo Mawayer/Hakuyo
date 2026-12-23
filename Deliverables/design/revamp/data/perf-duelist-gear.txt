@@ -1,0 +1,54 @@
+﻿Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] maiden: rigged model, height 1.10 m (from bones)
+[stress] GPU Intel(R) UHD Graphics, window (1920, 1080)
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[stress] first wpn_t2_twin_blades: 82.3 ms to put on
+[stress] first wpn_frostleaf: 61.4 ms to put on
+[stress] first wpn_t3_twin_blades: 57.9 ms to put on
+[stress] first wpn_cinder_gale: 158.5 ms to put on
+[stress] first sec_t1_driftwood_knot: 0.4 ms to put on
+[stress] first sec_t2_cedar_seal: 0.2 ms to put on
+[stress] first sec_t3_talisman: 0.2 ms to put on
+[stress] swordsman starter look | 12 enemies | Low avg 130.5 FPS | 1% low 70.0 FPS | draws 149 | tris 112118
+[stress] swordsman full gear | 12 enemies | Low avg 128.0 FPS | 1% low 72.5 FPS | draws 154 | tris 112860
+[stress] swordsman full gear against the starter look: -1.9%

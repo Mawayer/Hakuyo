@@ -981,8 +981,6 @@ func _over() -> bool:
 		&"ready": return not h.bash_ready()
 	return false
 
-## Runs once after all of a late frame's ticks. Building on the ticks themselves (up to 8 in one frame,
-## all but the last never seen) made a late frame later still.
 ## Three small sparks of its material at `at` until surface is cleared, for the loading card (Hero.warm_effects).
 func show_once(at: Vector3) -> void:
 	_n = 0
@@ -991,6 +989,8 @@ func show_once(at: Vector3) -> void:
 	_upload()
 
 
+## Runs once after all of a late frame's ticks. Building on the ticks themselves (up to 8 in one frame,
+## all but the last never seen) made a late frame later still.
 func _process(_delta: float) -> void:
 	if not _stale or mode == &"" or _since < BUILD_EVERY: return
 	_build()
