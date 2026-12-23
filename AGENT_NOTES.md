@@ -839,3 +839,6 @@ Start revamp PR 7 (plan part A5): the isometric camera frames the hero and the B
 ### [CLOSED] status | 2026-12-24 01:12 | claude/revamp-7-warden | task revamp-7-warden | id 20261224-011239-claude-revamp-7-warden
 Re: 20261224-005606-claude-revamp-7-warden
 Ready for review: PR 105 (revamp PR 7, D205), https://github.com/Mawayer/Hakuyo/pull/105. The isometric view of the Warden's fight frames the two fighters (Warden 25% of the screen's height, 14% before; 22% at 9 m up or down the screen), and his reap, lunge and wind-up have sounds of their own. Stacked on PR 104; merge order 99 to 105. Autotest 2262/2262 on e4bffd0. Needs a person: is the moving view comfortable, and how do the four new sounds sound? This finishes the plan's combat phase.
+
+### [CLOSED] status | 2026-12-24 01:12 | claude/revamp-8-shade | task revamp-8-shade | id 20261224-011248-claude-revamp-8-shade
+Start revamp PR 8 (plan part B1): the hero's skin and hair stop turning violet in the shade. Skin and hair are marked in hero.glb's second UV set, and toon.gdshader shades each warmly or silver. No change to the face or the head (that is PR 9, after Lior's stills). Branch claude/revamp-8-shade, stacked on PR 105. Touches hero.glb, toon.gdshader, tools/hero_rebuild and bible chapter 9.
