@@ -93,6 +93,17 @@ func _sound_tests() -> void:
 		else:
 			takes += (s as AudioStreamRandomizer).streams_count if s is AudioStreamRandomizer else 1
 	_check(silent.is_empty() and takes == 62, "every sound event loads, 62 files in all (%d, missing %s)" % [takes, silent])
+	var packed: Array[String] = []
+	for e: String in Sfx.EVENTS:
+		var s: AudioStream = Sfx._streams.get(e)
+		var files: Array[AudioStream] = [s]
+		if s is AudioStreamRandomizer:
+			files.clear()
+			for i in (s as AudioStreamRandomizer).streams_count:
+				files.append((s as AudioStreamRandomizer).get_stream(i))
+		if files.any(func(f: AudioStream) -> bool: return not f is AudioStreamWAV):
+			packed.append(e)
+	_check(packed.is_empty(), "every sound is a WAV: starting an OGG costs half a millisecond, and a hit starts three (%s)" % [packed])
 	var code := ""
 	for folder in ["res://scripts/actors", "res://scripts/ui", "res://scripts/story"]:
 		for f in DirAccess.get_files_at(folder):
@@ -869,8 +880,13 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	await _send_key(KEY_2)
 	_check(spawner.kind_index == 1, "2 picks the Caster")
 	spawner.set_count(3)
+	var stood := hero.global_position
+	hero.global_position = Vector3(0, stood.y, 0)  # where a new body is before it is put in its place
+	await _ticks(20)
+	var there := hero.global_position
 	var made: int = spawner.spawn()
 	await _ticks(3)
+	_check(hero.global_position.distance_to(there) < 0.001, "what spawns never shoves him (%.3f m)" % hero.global_position.distance_to(there))
 	_check(made == 3 and get_tree().get_nodes_in_group("enemy").size() == enemies0 + 3, "spawns 3 of the picked type")
 	var casters := 0
 	for m in spawner.spawned:
@@ -879,6 +895,7 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 		_check(m.hp == Game.tuning.monster_max_hp * 0.8 and m.global_position.distance_to(hero.global_position) > 3.0
 				and absf(m.global_position.x) <= Game.tuning.arena_half_extent, "spawned caster: 80%% HP, away from the hero, on the floor")
 	_check(casters == 3, "all three spawned are casters with their own model section")
+	hero.global_position = stood
 	await _send_key(KEY_1)
 	spawner.set_count(1)
 	_check(spawner.spawn() == 1 and spawner.spawned[3].visual.config_section == "monster", "a single Hooded Cultist spawns")

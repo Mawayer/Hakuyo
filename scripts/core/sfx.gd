@@ -1,8 +1,10 @@
 extends Node
-## Sound effects by event name (autoload "Sfx"). Files: assets/sfx/<event>.ogg, or
-## <event>_01.ogg, _02.ogg... for takes picked at random (never the same one twice
+## Sound effects by event name (autoload "Sfx"). Files: assets/sfx/<event>.wav, or
+## <event>_01.wav, _02.wav... for takes picked at random (never the same one twice
 ## running); replace any file to change the sound. A missing event plays nothing (one
 ## warning). Pooled players on the "SFX" bus, small random pitch variation.
+## WAV, not OGG: an OGG sets up a decoder each time it starts, 0.55 ms on the very tick of a hit
+## (tools/ogg_to_wav.gd converts one).
 
 const DIR := "res://assets/sfx/"
 const POOL := 14
@@ -61,12 +63,12 @@ func _ready() -> void:
 
 ## One file as it is; numbered takes wrapped in a randomizer.
 func _load_event(event: String) -> AudioStream:
-	for path: String in [DIR + event + ".ogg", DIR + event + ".wav"]:
+	for path: String in [DIR + event + ".wav", DIR + event + ".ogg"]:
 		if ResourceLoader.exists(path):
 			return load(path)
 	var takes := AudioStreamRandomizer.new()
 	var i := 1
-	for kind: String in ["ogg", "wav"]:
+	for kind: String in ["wav", "ogg"]:
 		while ResourceLoader.exists("%s%s_%02d.%s" % [DIR, event, i, kind]):
 			takes.add_stream(-1, load("%s%s_%02d.%s" % [DIR, event, i, kind]))
 			i += 1
@@ -79,7 +81,7 @@ func play(event: StringName, _at := Vector3.ZERO, volume_db := 0.0, pitch_var :=
 	if s == null:
 		if not _warned.has(event):
 			_warned[event] = true
-			push_warning("[Sfx] no sound for '%s' (expected %s%s.ogg)" % [event, DIR, event])
+			push_warning("[Sfx] no sound for '%s' (expected %s%s.wav)" % [event, DIR, event])
 		return
 	if not voices_on and String(event) in VOICES:
 		return
