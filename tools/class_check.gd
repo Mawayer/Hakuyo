@@ -2439,10 +2439,9 @@ func _binding_checks() -> void:
 		h.mouse_locked = false
 		InputMap.action_erase_events(row[1])
 		for ev in was: InputMap.action_add_event(row[1], ev)
-	# the start look: the plain sword; the blue pair stays in the project for later
+	# the start look: the plain sword
 	var plain := [String(AssetConfig.get_value(&"prop_sword", "model", "")), String(AssetConfig.get_value(&"prop_sword", "twin_model", ""))]
 	_assert(plain == ["res://assets/props/sword/sword.glb", "res://assets/props/sword/sword_dual.glb"], "the Duelist starts with the plain sword " + str(plain))
-	_assert(ResourceLoader.exists("res://assets/props/frostleaf/frostleaf.glb") and ResourceLoader.exists("res://assets/props/frostleaf/frostleaf_dual.glb"), "the Frostleaf pair is kept")
 
 func _voice_checks() -> void:
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
