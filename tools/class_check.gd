@@ -25,7 +25,7 @@ func _damaged(_hit: HitInfo, i: int) -> void:
 func _place(sword: bool, shield: bool, spots: Array) -> void:
 	TimeManager.clear_all()
 	h.switch_class(2 if shield else (3 if sword else 1))
-	for key in ["attack","block","counter","crescent","dash","roll","step_back","skill_r","class_skill"]: Input.action_release(key)
+	for key in ["attack","block","counter","crescent","dash","roll","step_back","skill_r","shield_bash","leaping_slash","combo"]: Input.action_release(key)
 	h._enter_move()
 	h._move_vel = Vector3.ZERO
 	h._knock = Vector3.ZERO
@@ -189,6 +189,8 @@ func _run() -> void:
 	await _late_frame_checks()
 	await _cross_feel_checks()
 	await _prompt_checks()
+	await _combo_key_checks()
+	await _defence_checks()
 	await _cover_tests()
 	await _switch_checks()
 	await _tuning_checks()
@@ -223,7 +225,7 @@ func _tuning_checks() -> void:
 	while h.state == Hero.State.ATTACK:
 		await _ticks(1)
 	await _tap("dash")
-	await _sec(0.45)
+	await _sec(0.65)
 	await _tap("attack")
 	_assert(h.state == Hero.State.ATTACK and h.combo_index == 0, "a roll drops the combo")
 	await _sec(0.8)
@@ -398,7 +400,7 @@ func _basic_checks() -> void:
 			if h.combo_index == i: break
 			await _ticks(1)
 		_assert(h.combo_index == i, "buffer links to twin cut " + str(i + 1))
-	await _sec(0.8)
+	await _sec(0.55)
 	_assert(h.combo_entries().size() == 3 and h._combo_rest > 0 and samples == {0:3}, "3 impacts and finisher pause " + str(samples))
 
 ## Tight basic-attack boundary checks for all three classes: just inside reach hits,
@@ -465,7 +467,7 @@ func _roll_checks() -> void:
 	await _ticks(2)
 	_assert(h.state == Hero.State.MOVE and h.position.z < -1.45, "roll ends at 0.40 s, past the enemy " + str(h.position))
 	await _sec(0.6)
-	_assert(h.state == Hero.State.MOVE and h.rolls == 0, "holding Space does not roll again")
+	_assert(h.state == Hero.State.MOVE and h.rolls == 0, "holding the button does not roll again")
 	Input.action_release("dash")
 	await _tap("dash")
 	_assert(h.state != Hero.State.DASH, "no second fists roll before the refill")
@@ -481,13 +483,13 @@ func _roll_checks() -> void:
 	await _place(true, false, [])
 	await _tap("dash")
 	_assert(h.rolls == 1, "first sword roll")
-	await _sec(0.40)
+	await _sec(0.60)
 	await _tap("dash")
-	_assert(h.state == Hero.State.DASH and h.rolls == 0, "second roll at 0.40 s")
-	await _sec(0.45)
+	_assert(h.state == Hero.State.DASH and h.rolls == 0, "second roll at 0.60 s")
+	await _sec(0.65)
 	await _tap("dash")
 	_assert(h.state == Hero.State.MOVE and h.rolls == 0, "third roll refused")
-	await _sec(3.55)
+	await _sec(3.15)
 	_assert(h.rolls == 0, "nothing back just before 4.5 s")
 	await _sec(0.12)
 	_assert(h.rolls == 1, "one charge back at 4.5 s")
@@ -508,14 +510,14 @@ func _roll_checks() -> void:
 	_assert(h.visual.weapon_drawn, "swords stay in hand in the roll")
 	await _sec(0.05)
 	await _tap("attack")
-	await _sec(0.40)
+	await _sec(0.60)
 	_assert(h.state == Hero.State.ATTACK and h.visual.weapon_drawn, "buffered cut follows the roll with swords out")
 	# terrain
 	await _place(true, false, [])
 	var wall := _wall(Vector3(0,0.8,-0.8), Vector3(2,1.6,0.04))
 	await _ticks(3)
 	await _tap("dash")
-	await _sec(0.45)
+	await _sec(0.65)
 	_assert(h.position.z > -0.55, "a wall stops the roll " + str(h.position))
 	wall.queue_free()
 	await _ticks(3)
@@ -525,10 +527,10 @@ func _roll_checks() -> void:
 	await _tap("dash")
 	Input.action_release("move_right")
 	_assert(h.rolls == 0 and h.visual.current_clip() == &"knight_step", "Lancer backstep")
-	await _sec(0.55)
-	_assert(h.state == Hero.State.MOVE and not h.is_invulnerable(), "Step Back: over by 0.55 s")
-	_assert(h.position.dot(_right()) < -1.35 and absf(h.position.dot(_right().cross(Vector3.UP))) < 0.05, "backstep goes back from the WASD facing " + str(h.position))
-	await _sec(4.25)
+	await _sec(0.72)
+	_assert(h.state == Hero.State.MOVE and not h.is_invulnerable(), "Step Back: over by 0.72 s")
+	_assert(absf(h.position.dot(_right()) + 1.7) < 0.08 and absf(h.position.dot(_right().cross(Vector3.UP))) < 0.05, "backstep goes back from the WASD facing " + str(h.position))
+	await _sec(4.08)
 	_assert(h.rolls == 0, "backstep not ready before 5 s")
 	await _sec(0.3)
 	_assert(h.rolls == 1, "backstep ready at 5 s")
@@ -629,7 +631,7 @@ func _skill_window_tests() -> void:
 		for ev: InputEvent in was[id]:
 			InputMap.action_add_event(id, ev)
 	# locked: greyed with its condition, padlocked on the bar, not castable, not prompted
-	for row: Array in [[2, &"breakthrough", KEY_E], [2, &"shieldquake", KEY_Q], [3, &"blade_spiral", KEY_R], [3, &"dash", -1]]:
+	for row: Array in [[2, &"breakthrough", KEY_E, "Reach level 4"], [2, &"shieldquake", KEY_Q, "Reach level 2"], [3, &"blade_spiral", KEY_R, "Reach level 3"], [3, &"dash", -1, "Complete Quest 2"]]:
 		for locked: bool in [true, false]:
 			await _place(true, row[0] == 2, [])
 			h.reserve.mp = Hero.MP_MAX
@@ -643,7 +645,7 @@ func _skill_window_tests() -> void:
 			_assert(cast[0] != locked, "%s %s" % [row[1], "locked: its key does nothing" if locked else "unlocked: casts"])
 			win.page.refresh(h)
 			var shown := _window_row(win, row[1])
-			_assert(shown.locked == locked and (shown.note == "Complete Quest 2") == locked, "%s: its row says so (%s)" % [row[1], shown.note])
+			_assert(shown.locked == locked and (shown.note == row[3]) == locked, "%s: its row says so (%s)" % [row[1], shown.note])
 			hud._process(0.016)
 			_assert(hud._skill_bar.slot(row[1]).locked == locked, "%s: and its tile" % row[1])
 	# a locked key leaves the press before it alone
@@ -666,11 +668,42 @@ func _skill_window_tests() -> void:
 	_assert(not Game.is_skill_unlocked(&"thrust", 2) and Game.is_skill_unlocked(&"fist_combo", 1), "a new story: only the bare fists")
 	Game.quests_done = 1
 	_assert(not Game.is_skill_unlocked(&"thrust", 2), "Quest 1 doesn't open the class")
+	Game.story_progress.set_level(5)
+	_assert(not Game.is_skill_unlocked(&"shieldquake", 2), "nor do levels without Quest 2")
 	Game.quests_done = 2
-	_assert(Game.is_skill_unlocked(&"thrust", 2) and Game.is_skill_unlocked(&"quickening", 3) and not Game.is_skill_unlocked(&"quickening", 1),
-			"Quest 2 opens the class's whole kit")
+	for level in range(1, 7):
+		Game.story_progress.set_level(level)
+		_assert_opened(level, "story")
+	Game.story_progress.set_level(1)
 	Game.quests_done = 0
 	arena.add_to_group("combat_arena")
+	# F3's "Skill locks: By level" opens them the same way by the arena's own level
+	var was_level := Game.arena_progress.level
+	var locks: Button = get_tree().get_first_node_in_group("arena_stats_panel").find_child("SkillLocks", true, false)
+	_assert(not Game.arena_skill_locks and locks.text.contains("Off"), "the arena starts with every skill open")
+	locks.pressed.emit()
+	_assert(Game.arena_skill_locks and locks.text.contains("By level"), "the F3 button turns the levels on " + locks.text)
+	for level in range(1, 7):
+		Game.arena_progress.set_level(level)
+		_assert_opened(level, "arena")
+	Game.arena_progress.set_level(3)
+	await _place(true, true, [])
+	hud._process(0.016)
+	var bar: SkillBar = hud._skill_bar
+	_assert(bar.slot(&"breakthrough").locked and bar.slot(&"breakthrough").opens_at == "Lv 4" and not bar.slot(&"shield_bash").locked and bar.slot(&"shield_bash").opens_at == "",
+			"at level 3 E is padlocked with Lv 4 on it, Shield Bash is open")
+	win.page.refresh(h)
+	_assert(_window_row(win, &"breakthrough").locked and _window_row(win, &"breakthrough").note == "Reach level 4" and not _window_row(win, &"shield_bash").locked, "and the K window says the same")
+	Game.arena_progress.set_level(4)
+	hud._on_hero_leveled(4)
+	_assert(hud._level_banner.detail.contains("Breakthrough"), "the level banner names what it opened: " + hud._level_banner.detail)
+	await _press(KEY_E)
+	_assert(h.state == Hero.State.RUSH, "and E works from then on")
+	locks.pressed.emit()
+	hud._on_hero_leveled(4)
+	_assert(not Game.arena_skill_locks and not hud._level_banner.detail.contains("Breakthrough"), "with the locks off it names none")
+	hud._level_banner._t = 0.0
+	Game.arena_progress.set_level(was_level)
 	# with it open: no skill casts, Esc closes it and doesn't pause, death closes it
 	await _place(true, false, [])
 	await _press(KEY_K)
@@ -716,6 +749,19 @@ func _skill_window_tests() -> void:
 	await get_tree().process_frame
 	_assert(not win.visible and not Game.is_mouse_locked(), "it closes when he dies")
 	h.state = state
+
+
+## The unlock order (D172): which of the two classes' skills are open at a level.
+func _assert_opened(level: int, where: String) -> void:
+	var want := {
+		2: {&"thrust": 1, &"guard": 1, &"step_back": 1, &"shieldquake": 2, &"shield_bash": 3, &"breakthrough": 4, &"guardians_roar": 5, &"quickening": 5},
+		3: {&"blade_combo": 1, &"dash": 1, &"crystal_flurry": 2, &"blade_spiral": 3, &"passing_cut": 4, &"leaping_slash": 5, &"quickening": 5},
+	}
+	for role: int in want:
+		var wrong := []
+		for id: StringName in want[role]:
+			if Game.is_skill_unlocked(id, role) != (level >= int(want[role][id])): wrong.append(id)
+		_assert(wrong.is_empty(), "%s, class %d at level %d: the right skills are open (wrong: %s)" % [where, role, level, wrong])
 
 
 ## Seconds from the key to the end of a cast, the seconds at which it hit, and the damage of each.
@@ -765,7 +811,7 @@ func _quickening_checks() -> void:
 	var prev_crit := h.crit_rate
 	var prev_max := (foes[0] as Monster).max_hp
 	for row: Array in [[2, &"thrust", 3], [2, &"shieldquake", 1], [2, &"breakthrough", 3], [2, &"guardians_roar", 1], [2, &"shield_bash", 2],
-			[3, &"blade_combo", 3], [3, &"crystal_flurry", 11], [3, &"passing_cut", 2], [3, &"blade_spiral", 4], [3, &"leaping_slash", 2]]:
+			[3, &"blade_combo", 3], [3, &"crystal_flurry", 11], [3, &"passing_cut", 2], [3, &"blade_spiral", 4]]:
 		var primes := [false, true] if row[1] in [&"shieldquake", &"crystal_flurry"] else [false]
 		for primed: bool in primes:
 			var slow := await _timed_cast(row[0], row[1], false, primed)
@@ -779,6 +825,10 @@ func _quickening_checks() -> void:
 			for i in mini(slow.hits.size(), fast.hits.size()): late = maxf(late, absf(slow.hits[i] - 1.3 * fast.hits[i]))
 			_assert(late <= 1.3 * tick * (3.0 if row[2] == 3 and row[1] in [&"thrust", &"blade_combo"] else 1.5) + 0.02 * fast.time, "%s: every blow keeps its place in the move (off by %.3f s)" % [name, late])
 			_assert(slow.hits.size() == row[2] and fast.damage == slow.damage, "%s: the same %d hits and damage (%s / %s)" % [name, row[2], slow.damage, fast.damage])
+	# Leaping Slash is an evade as well: the same to the tick (D173)
+	var leaps := [await _timed_cast(3, &"leaping_slash", false, false), await _timed_cast(3, &"leaping_slash", true, false)]
+	_assert(absf(leaps[0].time - leaps[1].time) < tick * 1.5 and leaps[0].hits.size() == 2 and leaps[0].damage == leaps[1].damage
+			and absf(leaps[0].hits[0] - leaps[1].hits[0]) < tick * 1.5, "Quickening leaves Leaping Slash alone (%.3f s / %.3f s)" % [leaps[0].time, leaps[1].time])
 	h.crit_rate = prev_crit
 	foes[0].max_hp = prev_max
 	# with nobody in the way: the same ground covered, sooner
@@ -845,16 +895,39 @@ func _quickening_checks() -> void:
 			h._buffer_age = 0.0
 			await _ticks(2)
 			var n := 0
-			while h.state == Hero.State.DASH and n < 200:
+			var clip := 0.0  # how far into its clip he is, 15 ticks on
+			while h.state == Hero.State.DASH and h.is_invulnerable() and n < 200:
 				n += 1
+				if n == 15: clip = h.visual.current_time()
 				await get_tree().physics_frame
 			h._arm_q_fast_entry()
 			var w := 0
 			while h.combo_q_ready() and w < 200:
 				w += 1
 				await get_tree().physics_frame
-			times.append([n, w])
-		_assert(times[0] == times[1] and times[0][0] > 5, "class %d: the evade and the 0.8 s window last as long (%s ticks)" % [role, times])
+			times.append([n, w, snappedf(clip, 0.001)])
+		_assert(times[0] == times[1] and times[0][0] > 5 and times[0][2] > 0.02, "class %d: the evade, its i-frames and the 0.8 s window last as long (%s ticks)" % [role, times])
+	# the block: raised as fast, held as firmly
+	var raised := []
+	for quick: bool in [false, true]:
+		await _place(true, true, [Vector3(0,0,-1.0)])
+		h.reset_quickening()
+		if quick: h.try_quickening()
+		Input.action_press("block")
+		var n := 0
+		while h.state != Hero.State.BLOCK and n < 60:
+			n += 1
+			await get_tree().physics_frame
+		await _ticks(6)
+		var into := snappedf(h.visual.current_time(), 0.001)
+		var meter := h.guard_meter
+		h.god_mode = false
+		var got := _hit(foes[0])
+		h.god_mode = true
+		raised.append([n, into, snappedf(meter - h.guard_meter, 0.01), got])
+		Input.action_release("block")
+		await _ticks(4)
+	_assert(raised[0] == raised[1] and raised[0][0] < 60 and raised[0][2] > 0.0 and raised[0][3] == &"blocked", "Quickening leaves the block alone (%s)" % [raised])
 	# its end, and what resets it
 	h.try_quickening()
 	h.quickening_left = tick * 1.5
@@ -929,11 +1002,12 @@ func _slot_keys(bar: SkillBar) -> Array:
 	return bar.slots.map(func(x: SkillBar.Slot) -> String: return "%s %s" % [x.id, x.key_text])
 
 
-## The skill bar's cooldowns and the combo prompt (D141).
+## The skill bar's cooldowns and the combo hint (D141, D171).
 func _prompt_checks() -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	var bar: SkillBar = hud._skill_bar
 	var prompt: ChainPrompt = hud._chain_prompt
+	var card: ChainPrompt = hud._combo_card
 	var taken: Array[StringName] = []
 	var note := func(id: StringName) -> void: taken.append(id)
 	h.chain_taken.connect(note)
@@ -951,13 +1025,14 @@ func _prompt_checks() -> void:
 	await get_tree().process_frame
 	_assert(prompt.visible and prompt.skill == &"shieldquake" and prompt.cd_left == 0.0, "the prompt pops up with it")
 	_assert(prompt.skill in HudKit.ICON_ORDER, "with its icon")
+	_assert(card.visible and card.skill == &"shieldquake" and card._key == "Q" and card._combo_key == "SPACE" and card.lit(), "and the card over the bar, with Q and Space (%s, %s)" % [card._key, card._combo_key])
 	await _sec(h.attack_times(2)[3] + 0.9)
 	await get_tree().process_frame
 	_assert(h.chain_skill() == &"" and (prompt.skill == &"" or prompt.leaving != ChainPrompt.Leave.NONE), "and goes when the window runs out %s %s %s %.2f" % [h.chain_skill(), prompt.skill, prompt.leaving, h._q_window])
 
-	# E -> Q, both classes
+	# E -> Q for the Guardian, E -> R for the Duelist; his Q comes out fast there too, unprompted
 	for shield in [true, false]:
-		var q: StringName = &"shieldquake" if shield else &"crystal_flurry"
+		var q: StringName = &"shieldquake" if shield else &"blade_spiral"
 		await _place(true, shield, [Vector3(0,0,-1.6)])
 		await _tap("counter")
 		for i in 240:
@@ -970,37 +1045,42 @@ func _prompt_checks() -> void:
 			await _ticks(1)
 		h._arm_q_fast_entry()
 		await _tap("crescent")
-		_assert(taken == [q] and h.q_entry_frame > 0.0 and h.chain_skill() == &"", "Q takes it, fast " + str(taken))
+		_assert(taken == ([q] if shield else []) and h.q_entry_frame > 0.0 and h.chain_skill() == &"", "Q comes out fast; it takes the hint only where the hint named it " + str(taken))
 
 	# the Duelist's third cut
 	await _place(true, false, [Vector3(0,0,-0.7)])
 	h._start_attack(2)
 	await _sec(h.attack_times(2)[0] + 0.05)
-	_assert(h.chain_skill() == &"crystal_flurry", "Cut 3 offers Crystal Flurry")
+	_assert(h.chain_skill() == &"blade_spiral", "Cut 3 offers Blade Spiral, never Crystal Flurry")
 
-	# on cooldown: still shown, with the seconds, and R beside it at half cooldown
+	# on cooldown: still shown, with the seconds, and nothing else beside it
 	await _place(true, false, [])
-	h.crescent_cd = 2.0
+	h.r_cd = 2.0
 	h._arm_q_fast_entry()
 	await get_tree().process_frame
 	hud._process(0.016)
-	_assert(prompt.skill == &"crystal_flurry" and prompt.cd_left > 1.8, "shown while cooling, %.2f s left" % prompt.cd_left)
-	_assert(h.chain_secondary() == &"blade_spiral" and prompt.secondary == &"blade_spiral", "with Blade Spiral beside it")
-	var flurry := bar.slot(&"crystal_flurry")
-	_assert(flurry.cd_left > 1.8, "the bar counts the same cooldown")
-	h.r_cd = 4.0
-	_assert(h.chain_secondary() == &"", "no second tile while R cools too")
+	_assert(prompt.skill == &"blade_spiral" and prompt.cd_left > 1.8 and not card.lit(), "shown while cooling, %.2f s left" % prompt.cd_left)
+	_assert(bar.slot(&"blade_spiral").cd_left > 1.8, "the bar counts the same cooldown")
 	h.r_cd = 0.0
 	h.reserve.mp = 0.0
-	_assert(h.chain_secondary() == &"" and not h.skill_usable(&"blade_spiral"), "nor without the MP")
+	hud._process(0.016)
+	_assert(card.skill == &"blade_spiral" and card.blocked == "Low MP" and not card.lit(), "without the MP it says so")
 	h.reserve.mp = 30.0
 	taken.clear()
 	await _tap("skill_r")
-	_assert(taken == [&"blade_spiral"], "R in the window counts as taken " + str(taken))
-	await _place(true, true, [])
-	h.counter_cd = 2.0
-	h._arm_q_fast_entry()
-	_assert(h.chain_secondary() == &"guardians_roar", "the Guardian's second tile is the Roar")
+	await _sec(0.25)
+	_assert(taken == [&"blade_spiral"] and h.r_cd > 3.5 and h.r_cd <= 4.0, "R takes it, at half the cooldown %s %.2f" % [taken, h.r_cd])
+	# the Roar is no combo: not suggested, not marked on the bar, even with Shieldquake cooling
+	for wait: float in [0.0, 2.0]:
+		await _place(true, true, [])
+		h.counter_cd = wait
+		h._arm_q_fast_entry()
+		hud._process(0.016)
+		_assert(h.chain_skill() == &"shieldquake" and prompt.skill == &"shieldquake" and card.skill == &"shieldquake" and not bar.slot(&"guardians_roar").ready_now,
+				"the Roar is never offered (Shieldquake back in %.0f s)" % wait)
+	taken.clear()
+	await _tap("skill_r")
+	_assert(h.state == Hero.State.ROAR and taken.is_empty() and h.r_cd <= 4.0, "R there still roars at its short cooldown, and takes no hint " + str(taken))
 
 	# the sweep runs down from the whole cooldown
 	await _place(true, true, [])
@@ -1031,7 +1111,7 @@ func _prompt_checks() -> void:
 	# Shield Bash -> fast Shieldquake
 	taken.clear()
 	Input.action_release("block")
-	await _tap("class_skill")
+	await _press(KEY_SPACE)
 	_assert(h.state == Hero.State.BASH and taken == [&"shield_bash"], "Space takes it")
 	for i in 120:
 		if h.chain_skill() == &"shieldquake": break
@@ -1046,7 +1126,7 @@ func _prompt_checks() -> void:
 
 	# Leaping Slash leads nowhere
 	await _place(true, false, [Vector3(0,0,-1.0)])
-	await _tap("class_skill")
+	await _tap("leaping_slash")
 	await _sec(0.9)
 	_assert(h.chain_skill() == &"", "no prompt after Leaping Slash")
 
@@ -1065,12 +1145,12 @@ func _prompt_checks() -> void:
 	h._arm_q_fast_entry()
 	await get_tree().process_frame
 	hud._process(0.016)
-	_assert(not prompt.visible and prompt.skill == &"", "Off hides it")
+	_assert(not prompt.visible and prompt.skill == &"" and not card.visible, "Off hides both")
 	Game.chain_prompt_mode = "bar"
 	h._arm_q_fast_entry()
 	await get_tree().process_frame
 	hud._process(0.016)
-	_assert(prompt.visible and prompt.centre().is_equal_approx(ChainPrompt.BAR_AT), "Bar puts it over the skill bar " + str(prompt.centre()))
+	_assert(card.visible and card.centre().is_equal_approx(ChainPrompt.CARD_AT) and not prompt.visible, "Bar keeps only the card over the skill bar " + str(card.centre()))
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	var button: Button = panel.find_child("ComboPrompts", true, false)
 	button.pressed.emit()
@@ -1082,6 +1162,119 @@ func _prompt_checks() -> void:
 	h.crit_rate = prev_crit
 	Game.chain_prompt_mode = mode
 	Input.action_release("block")
+
+
+## The combo button (D171), by its real key: it casts what the hint shows and nothing else.
+func _combo_key_checks() -> void:
+	var taken: Array[StringName] = []
+	var note := func(id: StringName) -> void: taken.append(id)
+	h.chain_taken.connect(note)
+	# [class, what opens the combo, the skill, its state]
+	for row: Array in [[2, "last hit", &"shieldquake", Hero.State.COUNTER], [2, "e", &"shieldquake", Hero.State.COUNTER], [2, "block", &"shield_bash", Hero.State.BASH],
+			[3, "last hit", &"blade_spiral", Hero.State.CRESCENT], [3, "e", &"blade_spiral", Hero.State.CRESCENT]]:
+		await _place(true, row[0] == 2, [Vector3(0,0,-1.0)])
+		match row[1]:
+			"last hit":
+				h._start_attack(2)
+				while h.state == Hero.State.ATTACK: await _ticks(1)
+			"e":
+				await _tap("counter")
+				while h.state == Hero.State.RUSH: await _ticks(1)
+			"block":
+				await _block()
+				Input.action_release("block")
+				await _ticks(3)
+		taken.clear()
+		_assert(h.chain_skill() == row[2], "class %d, %s: suggests %s (%s)" % [row[0], row[1], row[2], h.chain_skill()])
+		await _press(KEY_SPACE)
+		_assert(h.state == row[3] and taken == [row[2]], "and Space casts it (state %s, %s)" % [Hero.State.keys()[h.state], taken])
+		if row[2] == &"shieldquake": _assert(h.q_entry_frame > 0.0, "fast, as with Q")
+		if row[2] == &"blade_spiral": _assert(h.r_cd <= 4.0 and h.crescent_cd == 0.0, "at half its cooldown, as with R")
+		await _sec(1.3)
+	# nothing suggested: nothing happens, for any class, and a hit already pressed is kept
+	for role: int in [1, 2, 3]:
+		await _place(role > 1, role == 2, [])
+		await _press(KEY_SPACE)
+		await _sec(0.3)
+		_assert(h.state == Hero.State.MOVE and h.rolls == h.max_rolls() and h.leap_cd == 0.0 and h.bash_cd == 0.0, "class %d: Space alone does nothing" % role)
+	await _place(true, false, [])
+	h._combo_rest = 0.2
+	h._buffer = &"attack"
+	h._buffer_age = 0.0
+	await _press(KEY_SPACE)
+	_assert(h._buffer == &"attack" or h.state == Hero.State.ATTACK, "it doesn't lose a hit pressed before it")
+	# a moment early: it waits for the suggestion, but not for long
+	for early: float in [0.12, 0.60]:
+		await _place(true, true, [])
+		await _press(KEY_SPACE)
+		await _sec(early - 6.0 / Engine.physics_ticks_per_second)
+		h._arm_q_fast_entry()
+		await _ticks(4)
+		_assert((h.state == Hero.State.COUNTER) == (early < 0.2), "pressed %.2f s early: %s" % [early, "still casts" if early < 0.2 else "forgotten"])
+	# in the middle of the swing that opens it
+	await _place(true, false, [Vector3(0,0,-0.7)])
+	h._start_attack(2)
+	await _sec(h.attack_times(2)[0] + 0.03)
+	await _press(KEY_SPACE)
+	await _sec(0.4)
+	_assert(h.state == Hero.State.CRESCENT, "pressed as the last cut lands: Blade Spiral follows it")
+	# rebound: the new key casts, the old one doesn't, and the card shows it
+	var was := InputMap.action_get_events(&"combo")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_J
+	InputMap.action_erase_events(&"combo")
+	InputMap.action_add_event(&"combo", key)
+	await _place(true, true, [])
+	h._q_window = 0.8
+	await _press(KEY_SPACE)
+	_assert(h.state == Hero.State.MOVE, "rebound: Space does nothing")
+	h._q_window = 0.8
+	var hud := get_tree().get_first_node_in_group("hud")
+	hud._process(0.016)
+	_assert(hud._combo_card._combo_key == "J", "the card shows the new key " + hud._combo_card._combo_key)
+	await _press(KEY_J)
+	_assert(h.state == Hero.State.COUNTER, "and it casts")
+	InputMap.action_erase_events(&"combo")
+	for ev in was: InputMap.action_add_event(&"combo", ev)
+	h.chain_taken.disconnect(note)
+
+
+## D173: how long each evade keeps him safe and how far it goes, and how long a hit staggers him.
+func _defence_checks() -> void:
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	for row: Array in [[1, 0.40, 1.5, 0.12], [2, 0.68, 1.7, 0.06], [3, 0.60, 1.9, 0.14]]:
+		await _place(row[0] > 1, row[0] == 2, [])
+		var from := h.global_position
+		h._buffer = &"dash"
+		h._buffer_age = 0.0
+		while h.state != Hero.State.DASH: await _ticks(1)
+		var safe := 0.0
+		var hit_late: StringName = &""
+		while h.state == Hero.State.DASH and h.is_invulnerable() and safe < 2.0:
+			if hit_late == &"" and h.state_time > float(row[1]) - 0.04: hit_late = _hit(foes[0])
+			safe = h.state_time
+			await _ticks(1)
+		var went := h.global_position.distance_to(from)
+		_assert(absf(safe - float(row[1])) < tick * 2.5 and hit_late == &"evaded", "class %d: the evade is safe for %.2f s, to its end (%.3f, %s)" % [row[0], row[1], safe, hit_late])
+		_assert(absf(went - float(row[2])) < float(row[3]), "class %d: and covers %.1f m (%.2f)" % [row[0], row[2], went])
+		_assert(not h.is_invulnerable() and _hit(foes[0]) != &"evaded", "class %d: and no longer" % row[0])
+		await _sec(0.6)
+	for row: Array in [[2, 0.32, 0.192], [2, 0.45, 0.27], [3, 0.32, 0.32], [3, 0.45, 0.45], [1, 0.32, 0.32]]:
+		await _place(row[0] > 1, row[0] == 2, [])
+		var info := HitInfo.new()
+		info.attacker = foes[0]
+		info.source_pos = Vector3(0, 0, -1)
+		info.kind = &"monster"
+		info.raw_damage = 12.0
+		info.stagger = row[1]
+		info.knock_dir = Vector3.BACK
+		_assert(h.receive_hit(info) == &"hit" and h.state == Hero.State.HURT, "class %d: a hit still staggers him" % row[0])
+		var out := 0.0
+		while h.state == Hero.State.HURT and out < 2.0:
+			out = h.state_time
+			await _ticks(1)
+		_assert(absf(out - float(row[2])) < tick * 2.5, "class %d: a %.2f s stagger holds him %.3f s (%.3f)" % [row[0], row[1], row[2], out])
+		await _sec(0.5)
 
 
 func _block(n := 1) -> void:
@@ -1196,7 +1389,7 @@ func _hit_times(i: int, n: int, limit := 200) -> Array:
 	TimeManager.clear_all()
 	return at
 
-## D136 and D140, Duelist Space: Leaping Slash.
+## D136 and D140, the Duelist's wheel click: Leaping Slash.
 func _leap_checks() -> void:
 	var prev_crit := h.crit_rate
 	h.crit_rate = 0.0  # the F3 reset put it back; a crit would change the damage
@@ -1208,8 +1401,8 @@ func _leap_checks() -> void:
 		await _ticks(1)
 	# straight up and down: the slash in the air for those the blades reach, the landing for all around
 	await _place(true, false, [Vector3(0,0,-0.95), Vector3(0.9,0,0.4), Vector3(-1.6,0,0.8), Vector3(0,0,-2.4)])
-	await _press(KEY_SPACE)
-	_assert(h.state == Hero.State.LEAP and h.visual.current_clip() == &"twin_leap" and h.leap_cd > 9.8 and h.rolls == 2, "Space leaps: 10 s cooldown, no dash charge spent")
+	await _click(MOUSE_BUTTON_MIDDLE)
+	_assert(h.state == Hero.State.LEAP and h.visual.current_clip() == &"twin_leap" and h.leap_cd > 9.8 and h.rolls == 2, "the wheel's click leaps: 10 s cooldown, no dash charge spent")
 	var at := await _hit_times(0, 1)
 	_assert(at.size() == 1 and at[0] >= 0.532 and at[0] < 0.558 and h.airborne(), "the slash hits in the air, 0.53 s " + str(at))
 	_assert(samples == {0:1, 1:1} and is_equal_approx(foes[0].hp, 489.0), "in front and behind, within the blades: 12 damage (1 DEF) %s %.2f HP" % [samples, foes[0].hp])
@@ -1225,14 +1418,14 @@ func _leap_checks() -> void:
 	_assert(h.state == Hero.State.LEAP and not h.is_invulnerable() and _hit(foes[0]) != &"evaded", "the end of the landing can be hit")
 	await _sec(0.4)
 	_assert(samples == {0:2, 1:2, 2:1} and h.state == Hero.State.MOVE, "over by 1.2 s, no more hits " + str(samples))
-	await _tap("class_skill")
+	await _tap("leaping_slash")
 	_assert(h.state == Hero.State.MOVE, "refused on cooldown")
 	# the i-frames follow the jump itself: at any speed, and with the slider at nothing
 	for rate in [0.4, 1.5]:
 		await _place(true, false, [])
 		h.flow.leap_rate = rate
 		h.flow.leap_iframes = 0.0
-		await _tap("class_skill")
+		await _tap("leaping_slash")
 		var safe := h.airborne()
 		var ticks := 0
 		while h.airborne():
@@ -1246,7 +1439,7 @@ func _leap_checks() -> void:
 	var hips := h.visual.skeleton.find_bone("Hips")
 	var ground := (h.visual.skeleton.global_transform * h.visual.skeleton.get_bone_global_pose(hips)).origin.y
 	var peak := 0.0
-	await _tap("class_skill")
+	await _tap("leaping_slash")
 	while h.airborne():
 		peak = maxf(peak, (h.visual.skeleton.global_transform * h.visual.skeleton.get_bone_global_pose(hips)).origin.y - ground)
 		await _ticks(1)
@@ -1254,7 +1447,7 @@ func _leap_checks() -> void:
 	# holding a direction doesn't carry it off
 	await _place(true, false, [])
 	h.leap_cd = 0.0
-	await _tap("class_skill")
+	await _tap("leaping_slash")
 	Input.action_press("move_up")
 	await _sec(0.5)
 	var drift := CombatMath.flat(h.position).length()
@@ -1262,7 +1455,7 @@ func _leap_checks() -> void:
 	_assert(drift < 0.02, "a held direction doesn't move the leap (%.2f m)" % drift)
 	# the air can't be cut short; the roll then comes out of the landing, after the hit
 	await _place(true, false, [Vector3(0,0,-1.5)])
-	await _tap("class_skill")
+	await _tap("leaping_slash")
 	await _sec(0.3)
 	await _tap("dash")
 	await _sec(0.33)
@@ -1271,7 +1464,7 @@ func _leap_checks() -> void:
 	await _ticks(4)
 	_assert(at.size() == 1 and h.state == Hero.State.DASH, "the buffered dash comes out after the landing hit")
 	await _place(true, false, [Vector3(0,0,-1.5)])
-	await _tap("class_skill")
+	await _tap("leaping_slash")
 	await _sec(0.4)
 	await _tap("attack")
 	await _sec(0.62)
@@ -1280,38 +1473,38 @@ func _leap_checks() -> void:
 	await _place(true, false, [])
 	h._start_attack(0)
 	await _ticks(4)
-	await _tap("class_skill")
+	await _tap("leaping_slash")
 	_assert(h.state == Hero.State.LEAP, "the leap cancels a cut's wind-up")
 	# a wall covers whoever is behind it
 	await _place(true, false, [Vector3(0,0,-1.3)])
 	var wall := _wall(Vector3(0,0.6,-0.7), Vector3(6,1.2,0.2))
 	await _ticks(3)
-	await _tap("class_skill")
+	await _tap("leaping_slash")
 	await _sec(0.9)
 	_assert(samples.is_empty(), "a wall stops both hits " + str(samples))
 	wall.queue_free()
 	await _ticks(3)
 	for role in 2:
 		await _place(role == 1, role == 1, [])
-		await _tap("class_skill")
+		await _tap("leaping_slash")
 		_assert(h.state == Hero.State.MOVE, "no leap for the other classes")
 	h.crit_rate = prev_crit
 
-## D136 and D140, Guardian Space: Shield Bash, only as the first attack within 3 s of a block.
+## D136 and D140, Guardian X: Shield Bash, only as the first attack within 3 s of a block.
 func _bash_checks() -> void:
 	var prev_crit := h.crit_rate
 	h.crit_rate = 0.0
 	await _place(true, true, [Vector3(0,0,-1.0)])
-	await _tap("class_skill")
+	await _tap("shield_bash")
 	_assert(h.state == Hero.State.MOVE and not h.bash_ready(), "no Shield Bash without a block")
 	Input.action_press("block")
 	await _ticks(20)
-	await _tap("class_skill")
+	await _tap("shield_bash")
 	_assert(h.state == Hero.State.BLOCK and samples.is_empty(), "nor from a guard that has stopped nothing")
 	_assert(_hit(foes[0]) == &"blocked" and h.bash_ready(), "a blocked hit opens the window")
 	await _ticks(4)
-	await _tap("class_skill")
-	_assert(h.state == Hero.State.BASH and h.visual.current_clip() == &"knight_bash" and h.bash_cd > 5.9 and h.bash_cd <= 6.0 and not h.bash_ready(), "Space answers the block, 6 s cooldown")
+	await _tap("shield_bash")
+	_assert(h.state == Hero.State.BASH and h.visual.current_clip() == &"knight_bash" and h.bash_cd > 5.9 and h.bash_cd <= 6.0 and not h.bash_ready(), "X answers the block, 6 s cooldown")
 	var at := await _hit_times(0, 1)
 	_assert(at.size() == 1 and at[0] >= 0.193 and at[0] < 0.217 and is_equal_approx(foes[0].hp, 489.0), "the shield first: 0.19 s, 12 damage (1 DEF) %s %.2f HP" % [at, foes[0].hp])
 	_hit(foes[0])
@@ -1321,7 +1514,7 @@ func _bash_checks() -> void:
 	await _sec(0.22)
 	_assert(h.state == Hero.State.BLOCK and samples == {0:2}, "still holding guard: back behind the shield, two hits only")
 	_hit(foes[0])
-	await _tap("class_skill")
+	await _tap("shield_bash")
 	_assert(h.state == Hero.State.BLOCK, "refused on cooldown")
 	# the window closes by itself, and with the guard
 	await _place(true, true, [Vector3(0,0,-1.0)])
@@ -1329,7 +1522,7 @@ func _bash_checks() -> void:
 	await _sec(2.9 - 2.0 / 120.0)
 	_assert(h.bash_ready(), "still open at 2.9 s")
 	await _sec(0.12)
-	await _tap("class_skill")
+	await _tap("shield_bash")
 	_assert(not h.bash_ready() and h.state == Hero.State.BLOCK, "closed after 3 s")
 	_hit(foes[0])
 	h._break_guard(Vector3.FORWARD)
@@ -1350,30 +1543,30 @@ func _bash_checks() -> void:
 		await _tap(key)
 		_assert(h.state != Hero.State.MOVE and not h.bash_ready() and h._bash_window == 0.0, "another attack first closes it: " + key)
 		while h.state != Hero.State.MOVE: await _ticks(1)
-		await _tap("class_skill")
-		_assert(h.state == Hero.State.MOVE, "and Space does nothing after " + key)
+		await _tap("shield_bash")
+		_assert(h.state == Hero.State.MOVE, "and X does nothing after " + key)
 	await _place(true, true, [Vector3(0,0,-1.0)])
 	await _block()
 	Input.action_release("block")
 	await _tap("dash")
 	_assert(h.state == Hero.State.DASH and h.bash_ready(), "a Step Back keeps it open")
-	await _sec(0.55)
+	await _sec(0.75)
 	h._iframes = 0.0
 	_assert(_hit(foes[0]) == &"hit" and h.state == Hero.State.HURT and h.bash_ready(), "and so does being hit")
 	await _sec(0.6)
-	await _tap("class_skill")
-	_assert(h.state == Hero.State.BASH, "Space still answers after both")
+	await _tap("shield_bash")
+	_assert(h.state == Hero.State.BASH, "X still answers after both")
 	# it goes at whoever was blocked, not past them
 	await _place(true, true, [Vector3(0.75,0,-0.9)])
 	await _block()
-	await _tap("class_skill")
+	await _tap("shield_bash")
 	_assert(h._cast_direction.angle_to(Vector3(0.75,0,-0.9).normalized()) < 0.05, "turns to the enemy it blocked")
 	await _sec(0.65)
 	_assert(samples == {0:2}, "and lands both hits " + str(samples))
 	# the steps stop at a body
 	await _place(true, true, [Vector3(0,0,-1.3)])
 	await _block()
-	await _tap("class_skill")
+	await _tap("shield_bash")
 	await _sec(0.65)
 	TimeManager.clear_all()
 	var gap := CombatMath.flat(h.global_position - foes[0].global_position).length() - Hero.RADIUS - foes[0].hit_radius()
@@ -1582,7 +1775,7 @@ func _pace_checks() -> void:
 	var contact := []
 	for i in n: contact.append(snappedf(hits[i] - starts[i], 0.001))
 	print("[06] Duelist pace: %d cuts, first-hit time in each cut %s s, one combo to the next %.3f s, %.1f damage, %.1f DPS" % [n, str(contact), cycle, dealt, dealt / cycle])
-	_assert(n == 3 and hits.size() >= 3 and contact.max() < 0.35 and cycle > 1.65 and cycle < 1.80, "Duelist combo: three cuts, about 1.7 s from one combo to the next (%.3f s)" % cycle)
+	_assert(n == 3 and hits.size() >= 3 and contact.max() < 0.27 and cycle > 1.30 and cycle < 1.45, "Duelist combo: three cuts, about 1.35 s from one combo to the next (%.3f s)" % cycle)
 	for i in n: print("[06]   cut %d: %s (contact, chain, move cancel, end; s)" % [i + 1, str(h.attack_times(i))])
 	await _sec(1.5)
 	var casts := []
@@ -2009,7 +2202,7 @@ func _burst_builds(hit: Callable) -> Array[int]:
 		out.append(h._special.builds - built)
 	return out
 
-## Crystal Flurry feel: 11 hits (37 raw, the last one 17 of them), zero stop/shake on the 10 rapid hits,
+## Crystal Flurry feel: 11 hits (57 raw: ten of 4 and a last one of 17), zero stop/shake on the 10 rapid hits,
 ## the heavy hit-stop and shake on the F56 crystal fan only, which always crits; the rapid ones roll.
 func _cross_feel_checks() -> void:
 	await _place(true, false, [Vector3(0,0,-1.0)])
@@ -2043,8 +2236,8 @@ func _cross_feel_checks() -> void:
 	foes[0].damaged.disconnect(log_hit)
 	var raw := 0.0
 	for one: Array in log: raw += one[0]
-	_assert(samples == {0:11} and is_equal_approx(raw, 37.0) and is_equal_approx(log[-1][0], 17.0) and absf(lost - 30.25) < 0.15,
-			"Duelist Crystal Flurry: 11 hits, 37 raw as before, 17 of it in the last; 30.25 off a 1 DEF foe with its crit (hits=%s, raw=%.2f, lost=%.2f)" % [samples, raw, lost])
+	_assert(samples == {0:11} and is_equal_approx(raw, 57.0) and is_equal_approx(log[-1][0], 17.0) and absf(lost - 50.25) < 0.15,
+			"Duelist Crystal Flurry: 11 hits, 57 raw, 17 of it in the last; 3 a cut, 50.25 in all off a 1 DEF foe with its crit (hits=%s, raw=%.2f, lost=%.2f)" % [samples, raw, lost])
 	_assert(log.slice(0, 10).all(func(one: Array) -> bool: return not one[1]) and log[-1][1], "Duelist Crystal Flurry: the last hit crits at 0% crit rate, the others don't")
 	var gap: float = log[10][2] - log[9][2]
 	_assert(gap > 0.36 and gap < 0.44, "Duelist Crystal Flurry: the last hit winds up for 0.40 s when slow (%.3f s)" % gap)
@@ -2085,28 +2278,28 @@ func _panel_checks() -> void:
 			"H controls panel shows Crystal Flurry")
 	_assert(h_text.contains("Guardian's Roar") and h_text.contains("Shiori"),
 			"H controls panel shows Guardian's Roar and Shiori (N)")
-	for line in ["Guardian  Space Shield Bash", "Guardian  Wheel Step Back", "Duelist  Space Leaping Slash", "Duelist  RMB Roll", "Wanderer  Space Roll"]:
+	for line in ["Guardian  X Shield Bash", "Guardian  Wheel Step Back", "Duelist  Wheel Leaping Slash", "Duelist  RMB Roll", "Wanderer  RMB Roll", "combo Combo:"]:
 		_assert(h_text.contains(line), "H controls panel: " + line)
 	var help: Node = get_tree().get_first_node_in_group("controls_panel")
 	var need: Vector2 = help._panel.get_combined_minimum_size()
 	_assert(need.x <= 1900.0 and need.y <= 900.0, "H controls panel fits a 16:9 screen " + str(need))
 	_assert(_bound(KEY_C) == [&"camera_turn"], "C belongs to the camera alone " + str(_bound(KEY_C)))
-	_assert(_bound(KEY_SPACE) == [&"class_skill", &"dash"], "Space is the Wanderer's roll and the class attack " + str(_bound(KEY_SPACE)))
+	_assert(_bound(KEY_SPACE) == [&"combo"] and _bound(KEY_X) == [&"shield_bash"], "Space is the combo button alone, X Shield Bash %s %s" % [_bound(KEY_SPACE), _bound(KEY_X)])
 	var hud := get_tree().get_first_node_in_group("hud")
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	var was_role := h.role
 	h.switch_class(Hero.Role.SWORDSMAN)
 	hud._process(0.016)
 	var bar: SkillBar = hud._skill_bar
-	_assert(_slot_keys(bar) == ["blade_combo LMB", "dash RMB", "crystal_flurry Q", "passing_cut E", "blade_spiral R", "leaping_slash SPACE", "quickening SHIFT"],
+	_assert(_slot_keys(bar) == ["blade_combo LMB", "dash RMB", "crystal_flurry Q", "passing_cut E", "blade_spiral R", "leaping_slash MMB", "quickening SHIFT"],
 			"the Duelist's skill bar: icons and keys " + str(_slot_keys(bar)))
 	h.switch_class(Hero.Role.LANCER)
 	hud._process(0.016)
-	_assert(_slot_keys(bar) == ["thrust LMB", "guard RMB", "step_back MMB", "shieldquake Q", "breakthrough E", "guardians_roar R", "shield_bash SPACE", "quickening SHIFT"],
+	_assert(_slot_keys(bar) == ["thrust LMB", "guard RMB", "step_back MMB", "shieldquake Q", "breakthrough E", "guardians_roar R", "shield_bash X", "quickening SHIFT"],
 			"the Guardian's skill bar: icons and keys " + str(_slot_keys(bar)))
 	h.switch_class(Hero.Role.FISTS)
 	hud._process(0.016)
-	_assert(_slot_keys(bar) == ["fist_combo LMB", "wanderer_roll SPACE"], "the Wanderer's skill bar has his two " + str(_slot_keys(bar)))
+	_assert(_slot_keys(bar) == ["fist_combo LMB", "wanderer_roll RMB"], "the Wanderer's skill bar has his two " + str(_slot_keys(bar)))
 	_hud_frame_tests(h, hud)
 	var f3_labels := ""
 	for row: Array in panel.HERO_ROWS:
@@ -2144,7 +2337,7 @@ func _binding_checks() -> void:
 	var dodge := Hero.State.DASH
 	var still := Hero.State.MOVE
 	# [class, [Space, right button, wheel click] -> state]
-	for row: Array in [[1, dodge, still, still], [2, still, Hero.State.BLOCK, dodge], [3, Hero.State.LEAP, dodge, still]]:
+	for row: Array in [[1, still, dodge, still], [2, still, Hero.State.BLOCK, dodge], [3, still, dodge, Hero.State.LEAP]]:
 		for k in 3:
 			await _place(row[0] > 1, row[0] == 2, [])
 			var seen := [h.state]
@@ -2161,17 +2354,17 @@ func _binding_checks() -> void:
 	await _click(MOUSE_BUTTON_MIDDLE)
 	_assert(is_equal_approx(rig.zoom_target, zoom), "the wheel's click doesn't zoom")
 	# a click on a panel is the panel's; the same evade on a key still works there
-	for row: Array in [[2, &"step_back", MOUSE_BUTTON_MIDDLE], [3, &"roll", MOUSE_BUTTON_RIGHT]]:
-		await _place(true, row[0] == 2, [])
+	for row: Array in [[1, &"dash", MOUSE_BUTTON_RIGHT], [2, &"step_back", MOUSE_BUTTON_MIDDLE], [3, &"roll", MOUSE_BUTTON_RIGHT]]:
+		await _place(row[0] > 1, row[0] == 2, [])
 		h.mouse_locked = true
 		await _click(row[2])
 		_assert(h.state == still, "class %d: an evade click over a panel does nothing" % row[0])
 		var was := InputMap.action_get_events(row[1])
 		var key := InputEventKey.new()
-		key.physical_keycode = KEY_X
+		key.physical_keycode = KEY_J
 		InputMap.action_erase_events(row[1])
 		InputMap.action_add_event(row[1], key)
-		await _press(KEY_X)
+		await _press(KEY_J)
 		_assert(h.state == dodge, "class %d: the evade rebound to a key works, over a panel too" % row[0])
 		h.mouse_locked = false
 		InputMap.action_erase_events(row[1])

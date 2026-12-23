@@ -5,6 +5,7 @@ extends Node
 ## Bigger than the screen works too: the window is borderless.
 
 const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain", "bar_prompt",
+		"combo_shieldquake", "combo_spiral", "combo_spiral_mp", "bar_locked",
 		"crowd", "boss", "help", "pause", "death", "stats", "spawner", "quick_guardian", "quick_duelist",
 		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked",
 		"exp_gain", "level_up", "exp_max"]
@@ -85,7 +86,7 @@ func _reset() -> void:
 		if panel.visible:
 			panel.toggle()
 	get_tree().get_first_node_in_group("skill_window").close()
-	Game.skill_unlock_overrides.clear()
+	Game.arena_skill_locks = false
 	hero.cleanse_burn()
 	hero.reset_quickening()
 	hero.reset_weapon_awakening()
@@ -96,7 +97,7 @@ func _pose(shot: String) -> void:
 	var role := Hero.Role.LANCER
 	if shot in ["wanderer", "skills_wanderer"]:
 		role = Hero.Role.FISTS
-	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist", "quick_duelist"]:
+	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist", "quick_duelist", "combo_spiral", "combo_spiral_mp"]:
 		role = Hero.Role.SWORDSMAN
 	hero.switch_class(role)
 	hero.global_position = Vector3.ZERO
@@ -150,6 +151,15 @@ func _pose(shot: String) -> void:
 		"chain":
 			hero.counter_cd = 2.4
 			hero._q_window = 2.0
+		"bar_locked":
+			Game.arena_skill_locks = true
+			_set_exp(2, 675, 442)
+		"combo_shieldquake":
+			hero._q_window = 0.65
+		"combo_spiral", "combo_spiral_mp":
+			hero._q_window = 0.65
+			if shot == "combo_spiral_mp":
+				hero.reserve.mp = 2.0
 		"help":
 			get_tree().get_first_node_in_group("controls_panel").toggle()
 		"quick_guardian", "quick_duelist":
@@ -168,7 +178,8 @@ func _pose(shot: String) -> void:
 			Game.note_posted.emit("Spawned 3 x Hooded Cultist")
 		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked":
 			if shot == "skills_locked":
-				Game.skill_unlock_overrides = {&"breakthrough": false, &"guardians_roar": false}
+				Game.arena_skill_locks = true
+				_set_exp(2, 675, 442)
 			get_tree().get_first_node_in_group("skill_window").open()
 		"pause":
 			Game.set_paused(true)
@@ -176,6 +187,7 @@ func _pose(shot: String) -> void:
 			Game.arena_progress.gain(34500, 30)
 			await _sec(0.02)
 		"level_up":
+			Game.arena_skill_locks = true
 			Game.arena_progress.gain(97500, 120)
 			await _sec(0.75)
 		"exp_max":

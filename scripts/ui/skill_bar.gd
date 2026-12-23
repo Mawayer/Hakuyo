@@ -39,10 +39,10 @@ func slot(id: StringName) -> Slot:
 func tick(hero: Hero, dt := 0.0) -> void:
 	if hero.role != _role:
 		_rebuild(hero.role)
-	var next: Array[StringName] = [hero.chain_skill(), hero.chain_secondary()]
+	var next := hero.chain_skill()
 	var changed := false
 	for s in slots:
-		changed = s.refresh(hero, s.id in next, dt) or changed
+		changed = s.refresh(hero, s.id == next, dt) or changed
 	if changed:
 		queue_redraw()
 
@@ -132,7 +132,8 @@ class Slot extends Control:
 	## What is drawn now; the tests read these.
 	var cd_left := 0.0
 	var usable := true
-	var locked := false  ## not learned yet: a padlock; the skill window (K) says what opens it
+	var locked := false  ## not learned yet: a padlock and its level; the skill window (K) says the rest
+	var opens_at := ""  ## "Lv 3" on a locked tile, when a level opens it
 	var ready_now := false  ## the next skill of an open chain, ready to press
 	var active := 0.0  ## Quickening: the share of its time still running
 	var charges := -1  ## the Duelist's rolls, else -1
@@ -153,6 +154,7 @@ class Slot extends Control:
 	## True when it has to be drawn again.
 	func refresh(hero: Hero, chained: bool, dt: float) -> bool:
 		locked = not Game.is_skill_unlocked(id, hero.role)
+		opens_at = "Lv %d" % SkillCatalog.unlock_level(id) if locked and SkillCatalog.unlock_level(id) > 1 else ""
 		var left := hero.skill_cd_left(id)
 		active = hero.quickening_frac() if id == &"quickening" else 0.0
 		# the sweep is measured against what the cooldown was when it started
@@ -170,7 +172,7 @@ class Slot extends Control:
 		pressed = not locked and Input.is_action_pressed(action)
 		key_text = Controls.key_label(action)
 		_clock = fmod(_clock + dt, 1.0) if ready_now else 0.0
-		var state := [roundi(_frac * 90.0), ceili(cd_left * 10.0), usable, locked, note, charges, _max_charges, roundi(_recharge * 40.0),
+		var state := [roundi(_frac * 90.0), ceili(cd_left * 10.0), usable, locked, opens_at, note, charges, _max_charges, roundi(_recharge * 40.0),
 				key_text, pressed, roundi(_flash * 12.0), roundi(active * 76.0), roundi(_pulse() * 12.0) if ready_now else -1]
 		var changed := state != _drawn
 		_drawn = state
@@ -216,6 +218,8 @@ class Slot extends Control:
 			words.add(SkillBar.seconds_text(cd_left), mid, 29, HudKit.PAPER, 1, true, 8)
 		elif note != "":
 			HudKit.tag(on, mid, size.x - 4.0, note, HudKit.AQUA if id == &"blade_spiral" else HudKit.MUTED, 18, words)
+		if opens_at != "":
+			HudKit.tag(on, position + Vector2(size.x * 0.5, 0.0), 52.0, opens_at, HudKit.GOLD, 15, words)
 		if active > 0.0:  # what is left of it, over the tile; the sweep is its cooldown
 			var left := Rect2(position.x + 2.0, position.y - 13.0, size.x - 4.0, 6.0)
 			on.draw_rect(left.grow(2.0), HudKit.DARK)

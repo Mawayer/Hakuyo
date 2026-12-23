@@ -85,7 +85,7 @@ func _run() -> void:
 
 func _take(role: int,id: String,n: int) -> void:
 	TimeManager.clear_all()
-	for a in ["block","attack","counter","crescent","skill_r","class_skill","move_down","move_right","move_up","move_left","dash","roll","step_back"]:
+	for a in ["block","attack","counter","crescent","skill_r","shield_bash","leaping_slash","move_down","move_right","move_up","move_left","dash","roll","step_back"]:
 		Input.action_release(a)
 	h.switch_class(role)
 	dir = Vector3(0.97,0,0.22).normalized()
@@ -171,13 +171,13 @@ func _take(role: int,id: String,n: int) -> void:
 			if id in ["dash","backstep","roll"]: Input.action_press(h.evade_action())
 			if id=="crosscut": Input.action_press("crescent")
 			if id=="spin": Input.action_press("skill_r")
-			if id=="leap": Input.action_press("class_skill")
+			if id=="leap": Input.action_press("leaping_slash")
 			if id=="bash": Input.action_press("block")
 			if id=="aegis": Input.action_press("block")
 			if id in ["return","rush"]: Input.action_press("counter")
 			if id in ["guard","block"]: Input.action_press("block")
 		if i==9:
-			for a in ["dash","roll","step_back","crescent","counter","skill_r","class_skill"]: Input.action_release(a)
+			for a in ["dash","roll","step_back","crescent","counter","skill_r","shield_bash","leaping_slash"]: Input.action_release(a)
 		if (id in ["aegis","bash"] and i==(12 if id=="aegis" else 20)) or (id=="guard" and i==29):
 			var hit := HitInfo.new()
 			hit.attacker = m
@@ -189,8 +189,8 @@ func _take(role: int,id: String,n: int) -> void:
 			print("[06] ",id," ",h.receive_hit(hit))
 		if id=="combo-q" and i==82: Input.action_press("crescent") # held over from the last cut: the fast Flurry
 		if id=="combo-q" and i==85: Input.action_release("crescent")
-		if id=="bash" and i==26: Input.action_press("class_skill")
-		if id=="bash" and i==28: Input.action_release("class_skill")
+		if id=="bash" and i==26: Input.action_press("shield_bash")
+		if id=="bash" and i==28: Input.action_release("shield_bash")
 		if id=="aegis" and i==18: Input.action_press("crescent")
 		if id=="aegis" and i==21:
 			Input.action_release("crescent")

@@ -3,19 +3,20 @@ extends Node
 ## on any keyboard layout (e.g. Hebrew). An action already defined in
 ## Project Settings > Input Map is left alone, so you can rebind there.
 ##
-## Each class has its own evade action (Hero.evade_action), so Space can be the Wanderer's roll and
-## the other two's class attack, and each stays rebindable by itself.
+## Each class has its own evade and class attack actions (Hero.evade_action), so two classes can share
+## a button and each stays rebindable by itself. Space is the combo button for all of them: it casts
+## whatever the combo hint shows (Hero.chain_skill).
 
 const KEYS := {
 	"move_up": [KEY_W, KEY_UP],
 	"move_down": [KEY_S, KEY_DOWN],
 	"move_left": [KEY_A, KEY_LEFT],
 	"move_right": [KEY_D, KEY_RIGHT],
-	"dash": [KEY_SPACE],  # Wanderer roll
+	"combo": [KEY_SPACE],  # the skill the combo hint shows
 	"crescent": [KEY_Q],
 	"counter": [KEY_E],
 	"skill_r": [KEY_R],  # Swordsman Spin Sweep (class arena only)
-	"class_skill": [KEY_SPACE],  # Duelist Leaping Slash, Guardian Shield Bash
+	"shield_bash": [KEY_X],  # Guardian
 	"speed_burst": [KEY_SHIFT],  # Quickening: faster attacks (D122)
 	"skill_window": [KEY_K],
 	"pause": [KEY_ESCAPE],
@@ -30,8 +31,10 @@ const KEYS := {
 const MOUSE := {
 	"attack": MOUSE_BUTTON_LEFT,
 	"block": MOUSE_BUTTON_RIGHT,  # Guardian
+	"dash": MOUSE_BUTTON_RIGHT,  # Wanderer roll
 	"roll": MOUSE_BUTTON_RIGHT,  # Duelist
 	"step_back": MOUSE_BUTTON_MIDDLE,  # Guardian; the wheel's scroll still zooms
+	"leaping_slash": MOUSE_BUTTON_MIDDLE,  # Duelist
 	"camera_turn": MOUSE_BUTTON_XBUTTON1,  # the side button does the same as the key
 }
 

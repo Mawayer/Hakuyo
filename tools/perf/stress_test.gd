@@ -163,7 +163,7 @@ func _force_shiori_line() -> void:
 	(panel.get_node("Line") as Label).text = "Violet is borrowed shrine craft — block it. Red is older. Step clear."
 
 
-## The C attack once a second, whatever its cooldown; as if a hit had just been blocked.
+## Shield Bash or Leaping Slash once a second, whatever its cooldown; as if a hit had just been blocked.
 func _cast_class_skill() -> void:
 	var hero: Node = get_first_node_in_group("hero")  # typed as Hero, this script would compile it before the autoloads
 	if hero == null or Engine.get_physics_frames() % Engine.physics_ticks_per_second != 0:
@@ -171,7 +171,7 @@ func _cast_class_skill() -> void:
 	hero.leap_cd = 0.0
 	hero.bash_cd = 0.0
 	hero._bash_window = 0.5
-	hero._buffer = &"class_skill"
+	hero._buffer = &"shield_bash" if hero.role == 2 else &"leaping_slash"
 	hero._buffer_age = 0.0
 
 

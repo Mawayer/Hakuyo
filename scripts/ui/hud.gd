@@ -30,7 +30,8 @@ var _mon_panel: BossPanel
 var _mon_bar: Bar
 var _mon_name: Label
 var _skill_bar: SkillBar
-var _chain_prompt: ChainPrompt
+var _chain_prompt: ChainPrompt  ## beside the hero
+var _combo_card: ChainPrompt  ## "Available combos", over the skill bar
 var _exp_belt: ExpBelt
 var _level_banner: LevelBanner
 var _combo: ComboCount
@@ -69,6 +70,8 @@ func _ready() -> void:
 	_exp_belt = ExpBelt.new()
 	_exp_belt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_exp_belt)
+	_combo_card = ChainPrompt.new(true)
+	root.add_child(_combo_card)
 	_chain_prompt = ChainPrompt.new()
 	root.add_child(_chain_prompt)
 	_hints = KeyHints.new()
@@ -186,6 +189,7 @@ func _bind() -> void:
 		hero.weapon_awakened_changed.connect(_on_weapon_awakened)
 		hero.status_changed.connect(_update_burn_badge)
 		hero.chain_taken.connect(_chain_prompt.taken)
+		hero.chain_taken.connect(_combo_card.taken)
 		_hp_bar.snap(hero.hp / hero.max_hp)
 		_update_burn_badge()
 	set_target(get_tree().get_first_node_in_group("boss") as Monster)
@@ -218,10 +222,17 @@ func _on_weapon_awakened(awakened: bool) -> void:
 		_awaken_banner.modulate.a = 0.0
 
 
-## In the arena a level changes no stats, so the banner names none.
+## What the level brings: HP and MP (not in the arena, where a level changes no stats) and the skills it opens.
 func _on_hero_leveled(level: int) -> void:
 	var row := PlayerProgress.row(level)
-	_level_banner.show_level(level, "" if Game.in_arena() else "HP %d   ·   MP %d" % [row.base_hp, row.base_mp])
+	var what: Array[String] = []
+	if not Game.in_arena():
+		what.append("HP %d   ·   MP %d" % [row.base_hp, row.base_mp])
+	if hero and (not Game.in_arena() or Game.arena_skill_locks):
+		var fresh := SkillCatalog.opens_at(level, hero.role).filter(func(id: StringName) -> bool: return Game.is_skill_unlocked(id, hero.role))
+		if not fresh.is_empty():
+			what.append("New: " + ", ".join(fresh.map(func(id: StringName) -> String: return SkillCatalog.skill_name(id))))
+	_level_banner.show_level(level, "   ·   ".join(what))
 
 
 func _process(delta: float) -> void:
@@ -287,6 +298,7 @@ func _update_hero(dt: float) -> void:
 	_skill_bar.tick(hero, dt)
 	_skill_bar.visible = not dead
 	_chain_prompt.tick(hero, dt, _debug_panel_open())
+	_combo_card.tick(hero, dt, _debug_panel_open())
 	_hints.visible = not dead and not _f3_open()
 	if dead:
 		_combo.set_count(0)

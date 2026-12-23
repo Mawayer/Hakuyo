@@ -455,7 +455,7 @@ func _red_slam_contract_tests(boss: Variant, hero: Hero) -> void:
 		var ecb := func(r: StringName) -> void: ev_res.append(r)
 		boss.attack_landed.connect(ecb)
 		boss.force_move(&"crimson_bell_slam")
-		# Trigger Space right before the impact so i-frames cover the 0.12 s active window
+		# Evade right before the impact so i-frames cover the 0.12 s active window
 		await _seconds(float(boss.move_config(&"crimson_bell_slam").get("windup", 1.3)) - 0.10)
 		Input.action_press(hero.evade_action())
 		await _ticks(2)
@@ -465,7 +465,7 @@ func _red_slam_contract_tests(boss: Variant, hero: Hero) -> void:
 		await _ticks(3)
 
 		_check(is_equal_approx(hero.hp, hero.max_hp) and ev_res == [&"evaded"],
-				"%s Space evade vs RED crimson_bell_slam: hp=%.1f/%.1f, results=%s (want [&'evaded'])" % [
+				"%s evade vs RED crimson_bell_slam: hp=%.1f/%.1f, results=%s (want [&'evaded'])" % [
 					cname, hero.hp, hero.max_hp, str(ev_res)])
 
 
@@ -528,7 +528,7 @@ func _walk_out_tests(boss: Variant, hero: Hero) -> void:
 		await _seconds(1.6)
 		boss._set_state(Monster.State.IDLE)
 		hero.hp = hero.max_hp
-	# 4d. The same start, but with the class's Space move (Wanderer roll, Guardian Step Back, Duelist
+	# 4d. The same start, but with the class's own safe move (Wanderer roll, Guardian Step Back, Duelist
 	# roll/Dash), pressed press_t seconds after the wind-up begins (walking away too). Hard assert: a
 	# press at REACT_T (a reasonable reaction to the telegraph) must not be hit. Prints the window of
 	# press times that survive; the margin is the latest safe press minus REACT_T.
@@ -551,7 +551,7 @@ func _walk_out_tests(boss: Variant, hero: Hero) -> void:
 		print("[boss] space-escape %s: safe presses %.2f..%.2f s after wind-up start (%d of %d tried), reaction margin %.2f s over the %.2f s reaction" % [
 				cname2, lo, hi, safe_times.size(), int(windup / 0.05) + 1, hi - REACT_T, REACT_T])
 		_check(react_ok,
-				"%s clears the %.2f m slam ring with its Space move pressed %.2f s into the wind-up (safe window %.2f..%.2f s, margin %.2f s)" % [
+				"%s clears the %.2f m slam ring with its safe move pressed %.2f s into the wind-up (safe window %.2f..%.2f s, margin %.2f s)" % [
 					cname2, ring, REACT_T, lo, hi, hi - REACT_T])
 	TimeManager.clear_all()
 	hero.velocity = Vector3.ZERO
@@ -562,10 +562,10 @@ func _walk_out_tests(boss: Variant, hero: Hero) -> void:
 	await _ticks(10)
 
 
-const REACT_T := 0.35  ## s into the slam wind-up a player is assumed to press Space (reaction to the red ring)
+const REACT_T := 0.35  ## s into the slam wind-up a player is assumed to evade (reaction to the red ring)
 
 
-## One slam, hero at melee range walking away, Space pressed at press_t. True if the slam did not hit.
+## One slam, hero at melee range walking away, the evade pressed at press_t. True if the slam did not hit.
 func _space_trial(boss: Variant, hero: Hero, role_id: int, away: Vector3, d0: float, windup: float, press_t: float) -> bool:
 	TimeManager.clear_all()
 	hero.switch_class(role_id)
