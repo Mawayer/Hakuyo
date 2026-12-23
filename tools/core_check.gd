@@ -1922,6 +1922,15 @@ func _reward_tests() -> void:
 	_check(run.exp_c - from == 9900, "a level 5 hero earns 99 kill EXP from a Hard run (%.2f)" % ((run.exp_c - from) / 100.0))
 	TideCaveConfig.set_rewards(monster, false)
 	_check(monster.reward_tier == &"A" and monster.kill_exp_mult == 1.0 and not monster.hard_mode, "Easy: tier A, x1")
+	var room := Node3D.new()
+	add_child(room)
+	for hard: bool in [true, false]:
+		var pack := TideCaveConfig.new().spawn_pack(room, 1, 0, true, Vector3(0, 0, 20), hard)
+		_check(not pack.is_empty() and pack.all(func(m: Monster) -> bool: return m.hard_mode == hard and m.reward_tier == (&"A+" if hard else &"A")),
+				"a spawned pack pays by its difficulty (hard %s)" % hard)
+		for m: Monster in pack:
+			m.free()
+	room.free()
 
 	_check(PlayerProgress.kill_reward(&"A", &"crab", 2, 0.0) == Array([200, 2], TYPE_INT, &"", null), "a Breaker Crab pays like a melee monster")
 
@@ -2123,6 +2132,21 @@ func _progress_tests(hero: Hero) -> void:
 	_use(hero, Hero.Role.FISTS)
 	panel.set_gear_tier(3)
 	_check(panel._gear_button.text == "Gear: Tier 3 (fists: T0)", "bare fists say which tier they wear (%s)" % panel._gear_button.text)
+	# a restart builds a new panel over the edits it kept: each class wears its own row, never another's
+	for row: Array in [[Hero.Role.LANCER, 130.0, "the same class keeps its manual edit"], [Hero.Role.FISTS, 0.0, "another class gets its own row"]]:
+		_use(hero, Hero.Role.LANCER)
+		panel.set_gear_tier(2)
+		panel.set_stat("hero", "max_hp", 130.0)
+		_use(hero, row[0])
+		var again: Node = panel.get_script().new()
+		add_child(again)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var want: float = row[1]
+		if want == 0.0:
+			want = float(DataDB.table(&"gear_presets").duelist[0].max_hp)
+		_check(hero.max_hp == want, "after a restart %s (%d HP, want %d)" % [row[2], hero.max_hp, want])
+		again.free()
 	panel.set_gear_tier(-1)
 	_use(hero, Hero.Role.LANCER)
 	panel.set_gear_tier(-1)

@@ -89,7 +89,7 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, fishing
 ### How a change reaches the game
 
 1. One task, one branch, one worktree, started from the latest `main`.
-2. The automatic tests pass (`tools/run_autotest.ps1`; 1,453 checks for the Dec 23 QA fixes).
+2. The automatic tests pass (`tools/run_autotest.ps1`; 1,457 checks for the Dec 23 QA fixes).
 3. A different session reviews it and posts the review on the pull request.
 4. Lior merges.
 

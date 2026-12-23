@@ -118,9 +118,10 @@ func _ready() -> void:
 	_build()
 	visible = false
 	apply_overrides()
-	# a restart keeps the gear switch: the edits made on top of it are on the hero already
+	# a restart keeps the gear switch. The same class keeps the edits made on top of it; another class
+	# gets its own row on the first frame (_process)
 	if hero and Game.arena_gear_tier >= 0:
-		_gear_role = hero.role
+		_gear_role = Game.arena_gear_role
 		_label_gear()
 	# the actors reload tuning first (they connected first); then the edits go back on
 	Game.tuning_reloaded.connect(apply_overrides, CONNECT_DEFERRED)
@@ -203,6 +204,7 @@ func _apply_slot(actor: Node, slot: String) -> void:
 func set_gear_tier(tier: int) -> void:
 	Game.arena_gear_tier = tier
 	_gear_role = hero.role
+	Game.arena_gear_role = hero.role
 	var kept: Dictionary = Game.arena_stats.get("hero", {})
 	for stat: String in GEAR_STATS:
 		kept.erase(stat)

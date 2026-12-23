@@ -86,12 +86,13 @@ func load_slot(path := SLOT) -> bool:
 			return false
 		"tmp":
 			_set_aside(path)
-			DirAccess.rename_absolute(path + ".tmp", path)  # it takes the slot's name, so none is left behind
+			DirAccess.rename_absolute(path + ".tmp", path)  # it takes the slot's name; if it can't, it stays
 			notice = "The last save was damaged. Loaded the backup"
 		"bak":
 			_set_aside(path)
 			notice = "The last save was damaged. Loaded the backup"
-	_remove(path + ".tmp")  # a leftover from a save that failed must never pass a later backup
+	if found.from != "tmp":  # a leftover from a failed save must never pass a later backup
+		_remove(path + ".tmp")
 	restore(found.data)
 	return true
 

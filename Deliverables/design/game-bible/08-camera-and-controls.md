@@ -22,7 +22,7 @@
 
 ## Aim modes
 
-`F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views.
+`F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Decided**, not built.
 
 | Mode | Basic attacks | Skills |
 | --- | --- | --- |
