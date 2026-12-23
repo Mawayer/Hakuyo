@@ -12,6 +12,7 @@ signal gained(exp_c: int, coins: int)
 
 var exp_c := 0
 var level := 1
+var level_before := 1  ## the level the last level-up started from: one kill can be worth several
 var coins := 0
 var quests: Array[String] = []  ## ids of the finished quests
 var clears := {}  ## dungeon id -> ["easy", "hard"], the difficulties cleared
@@ -61,6 +62,7 @@ func gain(add_c: int, add_coins := 0) -> void:
 	if exp_c > before or add_coins > 0:
 		gained.emit(exp_c - before, add_coins)  # what was taken: nothing at the cap
 	if level > was:
+		level_before = was
 		leveled_up.emit(level)
 
 

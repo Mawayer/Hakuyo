@@ -32,6 +32,10 @@ func _run() -> void:
 		Game.tuning.set(name, PackedFloat32Array([0.0, 0.0, 0.0]))
 	Game.tuning.monster_hitstop = 0.0
 	hero.load_combat_stats()
+	if "--only-bag" in OS.get_cmdline_user_args():  # while working on the inventory
+		await preload("res://tools/inventory_tests.gd").new().run(self, hero)
+		_finish()
+		return
 	_asset_tests()
 	_sound_tests()
 	_data_tests()
@@ -46,6 +50,7 @@ func _run() -> void:
 	await _swipe_tests(hero, rig.camera)
 	await _death_tests(hero)
 	await _progress_tests(hero)
+	await preload("res://tools/inventory_tests.gd").new().run(self, hero)
 	await _body_tests(hero)
 	await _attack_tests(hero)
 	await _ui_tests(hero)

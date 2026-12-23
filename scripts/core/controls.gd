@@ -18,7 +18,9 @@ const KEYS := {
 	"skill_r": [KEY_R],  # Swordsman Spin Sweep (class arena only)
 	"shield_bash": [KEY_X],  # Guardian
 	"speed_burst": [KEY_SHIFT],  # Quickening: faster attacks (D122)
+	"use_potion": [KEY_G],
 	"skill_window": [KEY_K],
+	"inventory": [KEY_I],
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 	"camera_toggle": [KEY_V],  # isometric / over the shoulder

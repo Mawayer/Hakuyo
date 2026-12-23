@@ -12,6 +12,11 @@ signal note_posted(text: String)
 signal hero_leveled(level: int)
 ## Something worth keeping happened: SaveManager writes the slot.
 signal save_wanted
+## The hero where the player is now changed a worn piece or a look.
+signal gear_changed
+## A kill put this in his bag, or would have if there were room.
+signal looted(id: StringName, n: int)
+signal bag_full(id: StringName)
 
 enum Quality { LOW, MEDIUM }
 
@@ -52,11 +57,16 @@ var start_shiori := false
 ## until the game closes, across restarts.
 var arena_stats := {}
 var arena_stats_open := false
-## The story hero's gear: nothing at a new game (D82), filled by grant_item(). Memory only
-## until there is a save game.
+## The story hero's gear: nothing at a new game (D82), filled by grant_item().
 var story_gear := Equipment.new()
 ## The combat arena's own gear (D81): both equipped, and nothing done here reaches the story.
 var arena_gear := Equipment.new()
+## Bags and looks, split the same way.
+var story_bag := Inventory.new()
+var arena_bag := Inventory.new()
+var story_wardrobe := Wardrobe.new()
+var arena_wardrobe := Wardrobe.new()
+var loot_rng := RandomNumberGenerator.new()
 ## Level, EXP and coins, split like the gear: the story hero's, and the arena's own (D81).
 var story_progress := PlayerProgress.new()
 var arena_progress := PlayerProgress.new()
@@ -90,9 +100,12 @@ func _ready() -> void:
 		if arg in ["--mouse-aim", "--measure-hits", "--gait-check", "--benchmark", "--autopilot"]:
 			mouse_facing = true
 	_load_tuning()
-	arena_gear.grant(Equipment.SWORD)
-	arena_gear.grant(Equipment.PIKE, false)  # the Guardian's weapon (switch_class equips it)
-	arena_gear.grant(Equipment.BUCKLER)
+	arena_wardrobe.all_open = true
+	reset_arena_kit()
+	for w: Wardrobe in [story_wardrobe, arena_wardrobe]:
+		w.changed.connect(func() -> void:
+			if w == wardrobe():
+				gear_changed.emit())
 	for p: PlayerProgress in [story_progress, arena_progress]:
 		p.leveled_up.connect(_on_leveled_up.bind(p))
 	outline_material = ShaderMaterial.new()
@@ -123,7 +136,7 @@ func _ready() -> void:
 			var bm: Node = load("res://scripts/core/benchmark.gd").new()
 			bm.set("measure", arg == "--benchmark")
 			add_child.call_deferred(bm)
-		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check", "--shiori-check", "--hud-film"]:
+		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check", "--shiori-check", "--hud-film", "--gear-film"]:
 			automated = true
 			var runner := "res://tools/%s.gd" % arg.trim_prefix("--").replace("-", "_")
 			add_child.call_deferred(load(runner).new())
@@ -256,9 +269,134 @@ func equip_item(id: StringName) -> bool:
 	return gear().equip(id)
 
 
-## A new game: nothing owned, both slots empty.
+## A new game: nothing owned, every slot empty.
 func reset_story_gear() -> void:
 	story_gear = Equipment.new()
+
+
+func bag() -> Inventory:
+	return arena_bag if in_arena() else story_bag
+
+
+func wardrobe() -> Wardrobe:
+	return arena_wardrobe if in_arena() else story_wardrobe
+
+
+## The class as the item table spells it; bare fists are "".
+static func role_name(role: int) -> StringName:
+	return {Hero.Role.LANCER: &"guardian", Hero.Role.SWORDSMAN: &"duelist"}.get(role, &"")
+
+
+func hero_role() -> StringName:
+	var hero := get_tree().get_first_node_in_group("hero") as Hero
+	return role_name(hero.role) if hero else &""
+
+
+## What the worn gear gives. shield_defense is the whole bonus of a carried shield. In the arena the
+## lent first weapon and shield are part of its fixed 100 HP and DEF 5 (D90), so there the shield gives
+## no HP, and its defense makes room for the armor's until the plan's totals (D151) are met. The F3 gear
+## switch stands for a whole set, so it leaves what is worn out.
+func gear_totals() -> Dictionary:
+	if not in_arena():
+		return ItemDB.total(gear().worn())
+	var out := ItemDB.total(gear().worn() if arena_gear_tier < 0 else [])
+	if arena_gear_tier < 0 and gear().item_in(Equipment.SHIELD) == Equipment.BUCKLER:
+		out.hp -= float(ItemDB.stats(Equipment.BUCKLER).hp)
+	out.shield_defense = maxf(out.shield_defense, tuning.hero_shield_defense_bonus - out.defense)
+	return out
+
+
+## Why the hero can't wear this now, or "" when he can. Levels don't count in the arena.
+func wear_problem(id: StringName) -> String:
+	var role := ItemDB.role_of(id)
+	if role != &"" and role != hero_role():
+		return "Only for the %s" % String(role).capitalize()
+	if not in_arena() and progress().level < int(ItemDB.row(id).get("level", 1)):
+		return "Needs level %d" % int(ItemDB.row(id).level)
+	return ""
+
+
+## Wears the piece in a bag cell; what it replaces takes that cell. Returns why not, or "".
+func equip_cell(at: int) -> String:
+	var b := bag()
+	if at < 0 or at >= b.cells.size() or b.cells[at].is_empty():
+		return "Nothing there"
+	var id: StringName = b.cells[at].id
+	if not Equipment.is_gear(id):
+		return "Can't be worn"
+	var problem := wear_problem(id)
+	if problem != "":
+		return problem
+	var old := gear().put_on(id)
+	b.cells[at] = {} if old == &"" else {"id": old, "n": 1}
+	b.changed.emit()
+	gear_changed.emit()
+	return ""
+
+
+## Takes a worn piece off into the bag: into cell `to` when it is free, or in trade for a piece of the
+## same slot lying there. A class never lets go of its weapon, nor the Guardian of his shield.
+func take_off(slot: StringName, to := -1) -> String:
+	var id := gear().item_in(slot)
+	if id == &"":
+		return "Nothing there"
+	var b := bag()
+	if to >= 0 and to < b.cells.size() and not b.cells[to].is_empty():
+		if ItemDB.slot(b.cells[to].id) == slot and Equipment.is_gear(b.cells[to].id):
+			return equip_cell(to)
+		to = -1
+	if slot == Equipment.WEAPON or (slot == Equipment.SHIELD and ItemDB.role_of(id) == &"guardian"):
+		return "Swap it for another, he never goes without"
+	if to < 0 or to >= b.slots():
+		to = b.first_free()
+	if to < 0:
+		return "Your bag is full"
+	b.cells[to] = {"id": gear().take_off(slot), "n": 1}
+	b.changed.emit()
+	gear_changed.emit()
+	return ""
+
+
+## Opens a look for the story hero: a boss's, a request's or the shop's.
+func unlock_cosmetic(id: StringName) -> bool:
+	if not story_wardrobe.unlock(id):
+		return false
+	save_wanted.emit()
+	return true
+
+
+## The arena's own things at a new game: both classes' first weapons and Tier 1 sets, and supplies.
+func reset_arena_kit() -> void:
+	arena_gear.from_save({})
+	arena_gear.grant(Equipment.SWORD)
+	arena_gear.grant(Equipment.PIKE, false)  # the Guardian's weapon (switch_class equips it)
+	arena_gear.grant(Equipment.BUCKLER)
+	arena_wardrobe.from_save({})
+	arena_bag.from_save({})
+	for it: Array in [[&"pot_hp_small", 10], [&"pot_hp_medium", 5], [&"pot_hp_large", 3], [&"pot_seafoam_draught", 5], [&"food_salted_pine_skewer", 3]]:
+		arena_bag.add(it[0], it[1])
+	for role: String in ["guardian", "duelist"]:
+		for slot: String in ["helmet", "armor", "gloves", "boots"]:
+			arena_bag.add(StringName("arm_t1_%s_%s" % [role, slot]))
+	arena_bag.add(&"sec_t1_driftwood_knot")
+	arena_bag.sort()
+
+
+## F3 "Arena supplies": every bag upgrade, full supplies, and the class's Tier 2 set with its rare armor.
+func arena_supplies() -> void:
+	for up: Dictionary in DataDB.table(&"items").bag.upgrades:
+		arena_bag.add_upgrade(up.id)
+	for it: Array in [[&"pot_hp_small", 20], [&"pot_hp_medium", 20], [&"pot_hp_large", 10], [&"pot_seafoam_draught", 10], [&"food_salted_pine_skewer", 5]]:
+		arena_bag.add(it[0], maxi(it[1] - arena_bag.count(it[0]), 0))
+	var role := hero_role()
+	if role != &"":
+		var pieces := Loot.gear_pool(2, role)
+		pieces.append(&"arm_sea_gate_bulwark" if role == &"guardian" else &"arm_tidewalker_haori")
+		for id in pieces:
+			if arena_bag.count(id) == 0 and not arena_gear.owns(id) and arena_bag.add(id) > 0:
+				note_posted.emit("Your bag is full")
+				return
+	note_posted.emit("Arena supplies added")
 
 
 # ---------------------------------------------------------------- level, EXP and coins
@@ -288,9 +426,20 @@ func on_monster_killed(m: Monster) -> void:
 		save_wanted.emit()
 	else:
 		p.reward_kill(m.reward_tier, m.reward_kind(), randf(), m.kill_exp_mult)
+		for drop in Loot.roll(m.reward_tier, m.reward_kind(), hero_role(), loot_rng):
+			pick_up(drop.id, drop.n)
 	var got := p.exp_c - had.x
 	if got > 0:
 		Fx.text(m.global_position + Vector3(0, 0.75, 0), "+%s EXP" % exp_text(got), HudKit.GOLD, 0.8, 1.1)
+
+
+## Puts found things in the bag. What doesn't fit is lost until there are drops on the ground.
+func pick_up(id: StringName, n := 1) -> void:
+	var left := bag().add(id, n)
+	if left < n:
+		looted.emit(id, n - left)
+	if left > 0:
+		bag_full.emit(id)
 
 
 ## Hands a quest's EXP and coins over, once. The story's quests also open skills.
@@ -356,11 +505,17 @@ func is_mouse_locked() -> bool:
 	return not _mouse_blockers.is_empty()
 
 
-## A screen over the whole view (today the K window) takes the skill keys too; a panel under the
-## mouse takes only the mouse buttons.
+## A screen over the whole view (the skill window or the inventory) takes the skill keys too; a panel
+## under the mouse takes only the mouse buttons.
 func is_modal_open() -> bool:
-	var skills := get_tree().get_first_node_in_group("skill_window")
-	return skills != null and skills.visible
+	return get_tree().get_nodes_in_group("modal_window").any(func(w: Node) -> bool: return w.visible)
+
+
+## One screen at a time: closes every other one.
+func close_modals(but: Node = null) -> void:
+	for w in get_tree().get_nodes_in_group("modal_window"):
+		if w != but and w.visible:
+			w.close()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -465,8 +620,7 @@ func toggle_camera() -> void:
 func mouse_look_wanted() -> bool:
 	if not is_ots() or get_tree().paused or Input.is_action_pressed("free_cursor"):
 		return false
-	var skills := get_tree().get_first_node_in_group("skill_window")
-	if skills and skills.visible:
+	if is_modal_open():
 		return false  # it covers the view: nothing to turn
 	if Input.is_action_pressed("camera_turn"):
 		return true
