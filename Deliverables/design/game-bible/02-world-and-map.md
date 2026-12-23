@@ -112,7 +112,7 @@ Times are design estimates. Old Haru gives the first four; Shiori gives the fift
 | S7 | Cinder Circle | Issei | Stop the summoner at 4B | 170 | 21 | 2 small potions |
 | S8 | Headland Warden | Issei | Beat the elite at 4D. The one at 3D doesn't count | 175 | 21 | Pine Cape (fashion), Checkpoint Scroll |
 
-**Quest items (D157).** Their tab in the inventory is Merging (D176); the quests that need them aren't built. They have their own tab, take no bag slots, can't be sold, and drop every time while the quest is active.
+**Quest items (D157).** Their tab in the inventory is Built (D176); the quests that need them aren't built. They have their own tab, take no bag slots, can't be sold, and drop every time while the quest is active.
 
 | Quest | Item | From |
 | --- | --- | --- |

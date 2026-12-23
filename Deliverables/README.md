@@ -1,41 +1,14 @@
-# Hakuyō Deliverables Index
+# Deliverables
 
-> **Cleanup, 2026-12-15:** under the Deliverables lifecycle rule (AGENTS.md) every deliverable listed here was already applied or settled, so the files were removed from the tree. They stay in Git history (git log -- Deliverables/<file>, or git show 92f0199:Deliverables/<file>). This folder now holds only work still waiting for a decision.
-> **2026-12-15, brief 02:** `astra/02-anim-polish/` was applied in #35 and removed from the tree; read it with `git show 1881e40:Deliverables/astra/02-anim-polish/<file>`.
+A waiting room: work that still waits for a decision or for a pull request. Git history is the archive (`AGENTS.md`, "Deliverables lifecycle").
 
-**Status, 2026-12-15:** the Wave 1 and Wave 2 files in the table below were reviewed and their decisions recorded in `AntigravityInbox/04_decisions.md` and `09_open_questions_settled.md`. The `Needs Claude review` column is the state when each row was written (2026-12-13) and is kept as the record. Newer files are listed under "Later deliverables" at the end.
-
-All assistant outputs live in this folder for Claude's review. Nothing here has been moved into the game folders. All code references target **`HEAD 104a2b3` (Revision 4)**.
-
-| Deliverable | Task | Description | Status |
-| --- | --- | --- | --- |
-| `01_understanding.md` | Task 1 (revised) | 10-line game summary, `HEAD 104a2b3` built vs. designed table, feel-only `tuning.tres`, `world.json`, exact `104a2b3` line numbers, and `Decided (04_decisions D1–D10)` values/resolutions (R1). | Needs Claude review |
-| `conflicts.md` | Task 1 (revised) | Three sections against `HEAD 104a2b3`: Planned Changes (with D2 hit 3 re-bake), Real Divergences (D1 rulings), Doc Housekeeping (`Decided (04_decisions D3/D4)` quest EXP `6,300 / 4,620 / 3,225 / 15,655` and questing rates `26.6 / 30.6 / 34.6`, Area 3 `43.4%`; R2). | Needs Claude review |
-| `questions.md` | Task 1 (revised) | 21 questions — Decided (`04_decisions`): Q1 (D1), Q5 (D9), Q13 (D5), Q14 (D6), Q17 (D7), Q18 IDs and Dungeon 1 reward (D8); Partly decided: Q3 finisher (D2), Q7 totals (D3 / D4), Q16 fashion sources (D7); Closed (doc wording note): Q19; Proposal: Q2, Q4, Q6, Q8–Q12, Q15, Q20, Q21 (R3, N1). | Needs Claude review |
-| `data_schema.md` | Task 2 (revised) | JSON format (`Decided (04_decisions D10)`) + 4 Godot JSON rules (`_provenance`, int casting, export preset, F6 reload), 13 tables (`world.json`), deduplicated fields, full `HEAD 104a2b3` `CombatTuning` split, `Decided (04_decisions D1/D3/D5–D9)` labels and examples (R4). | Needs Claude review |
-| `tools/balance_model.py`, `tools/balance_inputs.json`, `balance_report.md` | Task 3 (revised) | Stdlib Python model (`python -I`, no-BOM report) reproducing L1–10 (`15,260`), `Decided (04_decisions D3)` quest/dungeon EXP (`6,300 / 4,620 / 3,225 / 15,655`), `Decided (04_decisions D5)` 6-slot Chapter 1 subset (N2), computed questing EXP/min (`26.6 / 30.6 / 34.6`, Area 3 `43.4%`, dynamic R5 housekeeping note), Area 1/3 margin checks, Q15 coin splits, worst-case death note, and Options A–D. | Needs Claude review |
-| `constants_inventory.md` | Task 4 (revised) | Hard-coded gameplay constants across `scripts/` with exact `HEAD 104a2b3` line numbers mapped to `data_schema.md` or feel-only `tuning.tres`, with `Decided (04_decisions D1)` labels (R4). | Needs Claude review |
-| `command_layer_design.md`, `proposals/command.gd.txt`, `proposals/player_input.gd.txt` | Task 5 (revised) | Input-from-simulation split for `HEAD 104a2b3` (`KEY_Q`, `[`/`]`, D1 uninterruptible roll buffering, `autotest.gd` + `benchmark.gd` + `qa_run.gd` + `measure_hits.gd` producers, `_mouse_on_panel()` preserved, 7-step green migration keeping `aim_override`/`mouse_locked` bridge until Step 6, unified `actor_command.gd` & `apply_command`, 18-check `#1–#18` smoke block; C1–C4). | Needs Claude review |
-| `block_gauge_spec.md` | Task 6 (revised) | Gauge-only block spec (`hero_combat.block_chip_mult`, D1 standing-still block & shield-disc hit test, D5 shield HP bonus, `Decided (Lior, Dec 13, 07_wave2_review Q1)` 3 s first refill & usable at 15%, Kintsugi `0.15 × (1 + 0.10 × n)` formula, held-button auto-raise & rising-edge empty shake `Proposal`, fixed Check 7, 8 autotest checks; B1–B4). | Needs Claude review |
-| `autotest_phase1_plan.md` | Task 7 (revised) | Static audit of all 123 checks in `autotest.gd` at `HEAD 104a2b3` (`110 unchanged`, `4 new expected value`, `9 rewritten` incl. #114) + §2b moved-`CombatTuning` script-load grep audit + **20** new Phase 1 checks (**143** total, Row 8 suite run gate, `Decided (04_decisions D1)` labels, `export_presets.cfg` check + manual PCK release gate; A1–A5). | Needs Claude review |
-| `data_draft/` (10 JSON tables + `README.md`) & `tools/validate_data.py` | Task 8 (revised) | 10 draft JSON tables (`world.json`, `_provenance` per file, deduplicated schema) + hardened stdlib validator (`python -I`, R6 `_provenance` coverage enforcement, R7 Decided D5–D9 checks, FK & design invariants, generates `data_draft/README.md`). | Needs Claude review |
-| `content/area1_quests.md` | Task 9 (revised) | Area 1 outline: 5 story steps + 8 side requests (~156 min, all givers `npc_old_haru` in `world.json`, Maiden appears on Dungeon 1 entry, single currency `coins` D7, no free mend D6, `item_leaf_01` first & only readable Leaf D8, `Decided (04_decisions D3)` EXP `1,830` story + `975` D1 clear, `Proposal (Q15)` `314` coin split, `Proposal` fashion/dialogue labels, Boss 1 Tall Bell-Cloak Warden Q3; Q1–Q6). | Needs Claude review |
-| `asset_briefs.md` | Task 10 (revised) | Approval-ready briefs (zero generation, zero credits spent) for Caster/Summoner (rig reuse + Summoner prompt), Dungeon 1 Boss (`Decided Q2` shared 24-bone rig family & `Decided Q3` Tall Bell-Cloak Warden, brief only; Route 2 alt costed), Shrine Maiden Spirit, Old Haru (merchant `Proposal`), dusk floor/backdrop, itemised Meshy & Nano Banana (`TBD`) totals, `Proposal` tri budgets & 3.5 m slam (S1–S5). | Needs Claude review |
-
----
-
-## Changelog
-
-- **2026-12-13 (Wave 2 fixes C1–C4, B1–B4, A1–A5, Q1–Q6, S1–S5 + Lior Q1–Q3 from `07_wave2_review.md`):** Applied all review fixes across Tasks 5, 6, 7, 9, and 10 plus Lior's Dec 13 decisions Q1 (3 s first refill, usable at 15%), Q2 (new Dungeon 1 boss mesh on same 24-bone Meshy skeleton counts as shared rig family), and Q3 (Tall Bell-Cloak Warden brief only). Verified `balance_model.py` and `validate_data.py` pass (`python -B -I`). Marked Tasks 5, 6, 7, 9, and 10 `Needs Claude review`.
-- **2026-12-13 (Wave 1 last fixes N1–N2 from `06_r1_r7_review.md`):** Fixed `questions.md` row in `Deliverables/README.md` to accurately list Decided, Partly decided, Closed (Q19 wording note), and Proposal (incl. Q2, Q15, Q20) statuses (N1); relabelled the 6-slot Chapter 1 subset in `Deliverables/tools/balance_model.py:348` to `Decided (04_decisions D5)` and regenerated `Deliverables/balance_report.md` (N2). Marked N1 & N2 `Needs Claude review`.
-- **2026-12-13 (Wave 1 fixes R1–R7 from `05_wave1_fixes_review.md`):** Applied R1 (`01_understanding.md`), R2 (`conflicts.md`), R3 (`questions.md`), R4 (`data_schema.md`, `block_gauge_spec.md`, `command_layer_design.md`, `constants_inventory.md`, `README.md`), R5 (dynamic housekeeping note in `balance_model.py` + regenerated no-BOM `balance_report.md`), and R6/R7 (`validate_data.py` `_provenance` coverage + Decided D5–D9 checks + regenerated `data_draft/README.md`); verified both scripts pass (`python -B -I`) plus 16/16 R6/R7 negative tests. All deliverables marked `Needs Claude review`.
-- **2026-12-13 (`04_decisions.md` D1–D10 + Wave 1 fixes + Wave 2 complete):** Applied all `03_wave1_review.md` fixes and user decisions `D1`–`D10` (`04_decisions.md`) across Tasks 1, 2, 3, 4, and 8 against `HEAD 104a2b3`; completed cleared Wave 2 Tasks 5, 6, 7, 9, and 10; marked every deliverable `Needs Claude review`.
-
-## Later deliverables (after 2026-12-13)
-
-| File | What it is |
+| Folder | What goes there |
 | --- | --- |
-| `content/story_consistency_check.md`, `content/area1_plan_v2.md`, `content/fresh_eyes_review.md` | Story and Area 1 review documents. |
-| `design/creative_review_assessment.md`, `design/boss_differentiation.md`, `design/playtest_fixes_spec.md`, `design/quest_rework.md`, `design/one_handed_pike_plan.md` | Design write-ups and implementor plans; decisions from earlier docs are in `docs/Hakuyo-game-design.md`. `one_handed_pike_plan.md` awaits orchestrator dispatch. |
-| `qa/sword_combat_qa.md`, `qa/sword_combat_recheck.md`, `qa/project_audit_2026-12-15.md` | Neon's QA reports. The audit's fixes are in the PR from `claude/align-fixes`. Screenshots stay untracked. |
-| `astra/` | Output of Astra (ChatGPT) for the briefs in `AstraInbox/`; each folder has a `NOTES.md`. |
+| `astra/NN-name/` | Astra's animation, models, maps and icons. Its tasks are in `AstraInbox/`. |
+| `neon/NN-name/` | Neon's content and armor packs. |
+| `claude/NN-name/` | Asset packs made by a Claude session. |
+| `code/` | Code drafts that are not in the game yet. |
+| `design/` | Plans, and the game bible (`design/game-bible/`, part of the repo). |
+| `qa/`, `review/` | Test and review reports. |
+
+Older files that left the tree are still in Git: `git log -- Deliverables/<path>`.

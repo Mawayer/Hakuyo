@@ -107,7 +107,6 @@ The last column is what this bible uses.
 | --- | --- |
 | `docs/Hakuyo-game-design.md` | Says the camera is fixed. Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds |
 | `docs/Hakuyo-project-plan.md` | Its "current state" table and sound checklist |
-| `PLAYTEST.txt` | Says voices are muted. They're on (D139) |
 | `docs/QA_REPORT.md`, `docs/V2-*.md` | History only |
 | Tide Cave clear times | Calculated before D135 and D140 |
 | Meshy spend | 136 credits in the plan, 301 in the README. Check the account |

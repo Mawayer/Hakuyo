@@ -16,7 +16,7 @@ This is the reference for the whole game. Read this page, then the chapter you n
 | Tone | Eerie and grieving, with dry humour. Never grim-dark |
 | Engine | Godot 4.8, GL Compatibility renderer, GDScript, mouse and keyboard only |
 | What you can play today | The combat arena: both classes, the melee cultist, melee stand-ins for the caster and summoner, the first boss and the healer |
-| What doesn't exist yet | The island, dungeon scenes, quests, shops, boss chests, music. Levels, coins and saving are in (D169); the inventory, gear and potions are Merging (D176) |
+| What doesn't exist yet | The island, dungeon scenes, quests, shops, boss chests, music. Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
 
 ## The six pillars
 
@@ -107,7 +107,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 23, 2026. `main` at `1fef4f7` (PR 91, decision D175), plus the inventory (D176 to D180, Merging). Of the world systems (D156 to D168) step 1 is built and step 2 is Merging, with the potions and monster drops of step 3.
+**Snapshot:** Dec 23, 2026. `main` at `d3d3cd2` (PR 92, decision D180). Of the world systems (D156 to D168) steps 1 and 2 are built, with the potions and monster drops of step 3.
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 
