@@ -76,7 +76,7 @@ The new ones are from PR #13. "GPU texture" is memory with the current lossless 
 
 | Model | Triangles | Vertices | Texture (GPU) | Materials | Bones | Files | Clips (seconds) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| hero | 12,000 | 10,369 | 1024² (4 MB) | 1 | 24 | 4.5 MB | 44 (128) |
+| hero (D181) | 10,622 | 7,112 | 1024² (4 MB) | 1 | 24 | 5.2 MB | 44 (128) |
 | monster (cultist) | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.1 MB | 6 (11) |
 | boss_dungeon_1 | 11,000 | 11,000 | 1024² (4 MB) | 1 | 24 | 3.1 MB | 8 (20) |
 | boss_bell_warden (2.40 m) | 7,215 | 5,793 | 512² (1 MB) | 1 | 24 | 1.3 MB | 10 (18) |
