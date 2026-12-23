@@ -180,3 +180,16 @@ A skill's mesh is drawn anew at most 60 times a second. The slowest single drawi
 - **No clear cost.** The averages differ by 1 to 3%. The PC itself slowed by about 10% during the second round, for both versions, and single runs of the Duelist differed by up to 11%.
 - The most draws, 144, are inside the 148 the revamp plan allowed after this step.
 - **The walk** on the coast road is unchanged: 102 to 108 FPS before and 105 to 111 after, 61 to 66 at the 1% low before and 64 to 69 after, no frame over 33 ms in either.
+
+## Enemy heads and flying bolts (D203, Dec 24)
+
+The crowd test against the version before (12 enemies and the maiden, Low, taking turns, two rounds). The caster and summoner now throw bolts in it; before, they swiped.
+
+| Class | Most draws before | After | Average / 1% low before, round 2 | After |
+| --- | --- | --- | --- | --- |
+| Duelist | 149 | 148 | 124 / 69 | 124 / 69 |
+| Guardian | 131 | 135 | 122 / 68 | 119 / 65 |
+
+- **No clear cost.** All bolts in flight are one draw call, and only while one flies. The most, 148, is inside the 149 the revamp plan allows.
+- Only round 2 is compared for speed: in the middle of round 1 the PC went from about 95 to 122 FPS, whichever version ran.
+- **The walk** on the coast road is unchanged: 126 to 130 FPS before and 122 to 129 after, 80 to 92 at the 1% low before and 83 to 92 after, no frame over 33 ms in either.
