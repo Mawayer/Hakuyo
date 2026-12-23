@@ -832,3 +832,6 @@ Start revamp PR 6 (plan part A4, D197): the over-the-shoulder camera pulls back 
 ### [CLOSED] status | 2026-12-24 00:55 | claude/revamp-6-tera | task revamp-6-tera | id 20261224-005544-claude-revamp-6-tera
 Re: 20261224-000605-claude-revamp-6-tera
 Ready for review: PR 104 (revamp PR 6, D197, D204), https://github.com/Mawayer/Hakuyo/pull/104. Over the shoulder, a fight moves the camera back, the hero walks eight ways while he watches the crosshair, and an enemy winding up behind him shows through him. Stacked on PR 103; merge order 99 to 104. Autotest 2255/2255 on 8d57ea5. Needs a person: does the camera's easing in and out feel comfortable? Known: the Duelist in full gear is at 151 to 153 draws over the shoulder (budget 150; 159 to 162 before).
+
+### [CLOSED] status | 2026-12-24 00:56 | claude/revamp-7-warden | task revamp-7-warden | id 20261224-005606-claude-revamp-7-warden
+Start revamp PR 7 (plan part A5): the isometric camera frames the hero and the Bell Warden together so both are bigger on screen, and the claw, the reap and the lunge each get a sound of their own. Branch claude/revamp-7-warden, stacked on PR 104. Touches camera_rig.gd, boss_bell_warden.gd, the sound script and bible chapters 6 and 11.
