@@ -1,5 +1,5 @@
 extends RefCounted
-## The bag, worn gear, looks, potions, drops and their save, for core_check.gd: rules only, no screen.
+## The bag, worn gear, looks, potions, drops, their save and the inventory window, for core_check.gd.
 
 const Equip := preload("res://scripts/core/equipment.gd")
 const TEST_SAVE := "user://core_check_bag.json"
@@ -19,6 +19,8 @@ func run(host: Node, hero: Hero) -> void:
 	SaveManager.restore({})
 	await _arena_gear(host, hero)
 	_potions(hero)
+	await _looks(host, hero)
+	await _window(host, hero)
 	arena.remove_from_group("combat_arena")
 	_story_gear(hero)
 	arena.add_to_group("combat_arena")
@@ -282,6 +284,196 @@ func _potions(hero: Hero) -> void:
 	hero._tick_supplies(601.0)
 	_check.call(hero.max_hp == 100.0 and hero.meal == &"", "and then it is over")
 	_check.call(hero.use_item(&"item_checkpoint_scroll") != "", "the scroll waits for its shrines")
+
+
+## What hangs on the model for what he wears.
+func _looks(host: Node, hero: Hero) -> void:
+	Game.reset_arena_kit()
+	hero.switch_class(Hero.Role.LANCER)
+	var b := Game.arena_bag
+	var look: GearLook = hero.visual.gear_look
+	var w := Game.arena_wardrobe
+	Game.equip_cell(_find(b, &"arm_t1_guardian_helmet"))
+	Game.equip_cell(_find(b, &"arm_t1_guardian_armor"))
+	await host.get_tree().process_frame
+	_check.call(look.pieces.size() == 3 and look.patches.size() == 1, "a helmet, two shoulder pads and the armor's patch show (%d pieces, %d patches)" % [look.pieces.size(), look.patches.size()])
+	w.set_show_helmet(false)
+	_check.call(look.pieces.size() == 2, "the switch hides the helmet only")
+	w.wear(&"cos_ferry_hat")
+	_check.call(look.pieces.size() == 3, "a hat still shows with the helmet hidden")
+	w.set_show_helmet(true)
+	_check.call(look.pieces.size() == 3, "and stands in for the helmet when it is shown")
+	w.wear(&"cos_pine_cape")
+	_check.call(look.pieces.size() == 2, "a cape lies over the shoulder pads (%s)" % [look.pieces])
+	w.take_off(&"cape")
+	w.wear(&"cos_dusk_outfit")
+	_check.call(look.pieces.size() == 1 and look.patches.size() == 1, "an outfit covers the armor and its pads")
+	w.wear(&"cos_seam_weapon_skin")
+	_check.call(not look.skin.is_empty(), "the weapon takes the skin")
+	for slot in ItemDB.COSMETIC_SLOTS:
+		w.take_off(slot)
+	_check.call(look.pieces.size() == 3 and look.skin.is_empty(), "with every look off, the gear shows again")
+
+
+func _mouse(win: InventoryWindow, at: Vector2, button: int, down: bool, twice := false) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button as MouseButton
+	e.pressed = down
+	e.double_click = twice
+	e.position = at
+	win._on_gui_input(e)
+
+
+func _middle(win: InventoryWindow, kind: String, key: Variant = null) -> Vector2:
+	win.page.refresh(win.hero())
+	return (win.page.spot(kind, key).rect as Rect2).get_center()
+
+
+func _right(win: InventoryWindow, kind: String, key: Variant = null) -> void:
+	_mouse(win, _middle(win, kind, key), MOUSE_BUTTON_RIGHT, true)
+
+
+func _left(win: InventoryWindow, kind: String, key: Variant = null) -> void:
+	var at := _middle(win, kind, key)
+	_mouse(win, at, MOUSE_BUTTON_LEFT, true)
+	_mouse(win, at, MOUSE_BUTTON_LEFT, false)
+	win.page.refresh(win.hero())
+
+
+func _drag(win: InventoryWindow, from: Vector2, to: Vector2) -> void:
+	_mouse(win, from, MOUSE_BUTTON_LEFT, true)
+	var m := InputEventMouseMotion.new()
+	m.position = to
+	m.relative = to - from
+	win._on_gui_input(m)
+	_mouse(win, to, MOUSE_BUTTON_LEFT, false)
+	win.page.refresh(win.hero())
+
+
+func _window(host: Node, hero: Hero) -> void:
+	Game.reset_arena_kit()
+	hero.switch_class(Hero.Role.LANCER)
+	hero.potion_cd = 0.0
+	var tree := host.get_tree()
+	var win := tree.get_first_node_in_group("inventory_window") as InventoryWindow
+	var skills := tree.get_first_node_in_group("skill_window") as SkillWindow
+	var b := Game.arena_bag
+	var gear := Game.gear()
+	var saves := [0]
+	var count := func() -> void: saves[0] += 1
+	Game.save_wanted.connect(count)
+	skills.open()
+	host._send_key(KEY_I)
+	await tree.process_frame
+	await tree.process_frame
+	_check.call(win.visible and not skills.visible and Game.is_modal_open() and not tree.paused, "I opens the inventory over a running game and shuts the skill window")
+	host._send_key(KEY_ESCAPE)
+	await tree.process_frame
+	await tree.process_frame
+	_check.call(not win.visible and not Game.is_modal_open() and not tree.paused and saves[0] == 0, "Esc shuts it without pausing, and nothing changed, so nothing is saved")
+	win.open()
+	var helmet := _find(b, &"arm_t1_guardian_helmet")
+	_mouse(win, _middle(win, "cell", helmet), MOUSE_BUTTON_LEFT, true, true)
+	_mouse(win, _middle(win, "cell", helmet), MOUSE_BUTTON_LEFT, false)
+	_check.call(gear.item_in(&"helmet") == &"arm_t1_guardian_helmet" and b.cells[helmet].is_empty(), "a double click wears a helmet")
+	_right(win, "cell", _find(b, &"arm_t1_guardian_armor"))
+	_check.call(gear.item_in(&"armor") == &"arm_t1_guardian_armor", "a right click wears armor")
+	var gloves := _find(b, &"arm_t1_guardian_gloves")
+	_drag(win, _middle(win, "cell", gloves), _middle(win, "gear", &"boots"))
+	_check.call(gear.item_in(&"gloves") == &"" and gear.item_in(&"boots") == &"" and win.page.message == "That goes in Gloves", "gloves don't go on his feet (%s)" % win.page.message)
+	_drag(win, _middle(win, "cell", gloves), _middle(win, "gear", &"gloves"))
+	_check.call(gear.item_in(&"gloves") == &"arm_t1_guardian_gloves", "dragged onto their slot they go on")
+	_drag(win, _middle(win, "cell", _find(b, &"arm_t1_guardian_boots")), _middle(win, "stage"))
+	_check.call(gear.item_in(&"boots") == &"arm_t1_guardian_boots", "boots dropped on the hero go on")
+	_right(win, "cell", _find(b, &"arm_t1_duelist_armor"))
+	_check.call(gear.item_in(&"armor") == &"arm_t1_guardian_armor" and win.page.message != "", "the Duelist's armor stays in the bag and says why (%s)" % win.page.message)
+	_drag(win, _middle(win, "gear", &"boots"), _middle(win, "cell", 17))
+	_check.call(gear.item_in(&"boots") == &"" and b.cells[17].get("id") == &"arm_t1_guardian_boots", "a worn piece goes to the slot it is dragged to")
+	_right(win, "gear", &"weapon")
+	_check.call(gear.item_in(&"weapon") != &"", "the weapon can't be taken off")
+	var potion := _find(b, &"pot_hp_small")
+	_drag(win, _middle(win, "cell", potion), _middle(win, "cell", 18))
+	_check.call(b.cells[18].get("id") == &"pot_hp_small" and b.cells[potion].is_empty(), "a stack moves to an empty slot")
+	win.page.hot = win.page.spot("cell", 18)
+	hero.hp = hero.max_hp - 10.0
+	win._pin()
+	_check.call(b.potion_pin == &"pot_hp_small" and b.count(&"pot_hp_small") == 10, "the potion key over a potion keeps it on the key and drinks nothing")
+	win.page.hot = win.page.spot("cell", 18)
+	win._pin()
+	_check.call(b.potion_pin == &"", "and again lets it go")
+	_right(win, "cell", 18)
+	_check.call(b.count(&"pot_hp_small") == 9 and hero.hp == hero.max_hp and hero.potion_cd > 9.0, "a right click drinks one")
+	_drag(win, _middle(win, "cell", 18), Vector2(40, 700))
+	_check.call(win.asking.get("n") == 9 and b.count(&"pot_hp_small") == 9, "dragged out of the window it asks first")
+	_left(win, "no")
+	_check.call(win.asking.is_empty() and b.count(&"pot_hp_small") == 9, "Keep keeps it")
+	_drag(win, _middle(win, "cell", 18), Vector2(40, 700))
+	_left(win, "yes")
+	_check.call(b.count(&"pot_hp_small") == 0, "Throw away does")
+	_left(win, "sort")
+	var gap := false
+	var tidy := true
+	for c in b.cells:
+		tidy = tidy and (c.is_empty() or not gap)
+		gap = gap or c.is_empty()
+	_check.call(tidy and ItemDB.type(b.cells[0].id) == "gear", "Sort puts gear first and closes the gaps")
+	b.add(&"qitem_ferry_tag", 2)
+	b.add(&"mat_crab_carapace", 4)
+	_left(win, "tab", InventoryWindow.Tab.MATERIALS)
+	_check.call(win.page.spots.filter(func(s: Dictionary) -> bool: return s.kind == "cell").all(func(s: Dictionary) -> bool: return ItemDB.type(s.id) in ["material", "salvage"]), "Materials shows only materials and salvage")
+	_left(win, "tab", InventoryWindow.Tab.QUEST)
+	_check.call(win.page.spot("quest", &"qitem_ferry_tag").get("n") == 2, "Quest items shows the two tags")
+	_left(win, "tab", InventoryWindow.Tab.LOOKS)
+	_right(win, "card", &"cos_ferry_hat")
+	_check.call(Game.wardrobe().item_in(&"hat") == &"cos_ferry_hat", "a right click wears a look")
+	_drag(win, _middle(win, "card", &"cos_pine_cape"), _middle(win, "stage"))
+	_check.call(Game.wardrobe().item_in(&"cape") == &"cos_pine_cape", "so does dragging it onto the hero")
+	_right(win, "look", &"hat")
+	_check.call(Game.wardrobe().item_in(&"hat") == &"", "and a right click on its slot takes it off")
+	_left(win, "eye")
+	_check.call(not Game.wardrobe().show_helmet, "the helmet's switch hides it")
+	_left(win, "tab", InventoryWindow.Tab.BAG)
+	b.add(&"arm_sea_gate_bulwark")
+	win.page.refresh(hero)
+	var told := InventoryTip.describe(win.page.spot("cell", _find(b, &"arm_sea_gate_bulwark")))
+	var hp_line: Array = told.filter(func(l: Dictionary) -> bool: return l.get("stat") == "HP")
+	_check.call(hp_line.size() == 1 and hp_line[0].value == "+12" and hp_line[0].diff == "+8", "the card compares it with the worn piece (%s)" % [hp_line])
+	win.page.tab = InventoryWindow.Tab.LOOKS
+	win.page.queue_redraw()
+	await tree.process_frame
+	win.page.tab = InventoryWindow.Tab.BAG
+	win.close()
+	_check.call(saves[0] == 1, "closing after changes saves once (%d)" % saves[0])
+	win.open()
+	tree.get_first_node_in_group("monster_spawner").toggle()
+	_check.call(not win.visible, "the spawner shuts it")
+	win.open()
+	_check.call(win.visible and not tree.get_first_node_in_group("monster_spawner").visible, "and it shuts the spawner")
+	hero.state = Hero.State.DEAD
+	await tree.process_frame
+	await tree.process_frame
+	_check.call(not win.visible, "it shuts when he falls")
+	win.open()
+	_check.call(not win.visible, "and doesn't open while he is down")
+	hero.state = Hero.State.MOVE
+	Game.save_wanted.disconnect(count)
+	# the HUD's part
+	var hud := tree.get_first_node_in_group("hud")
+	hud._pickups.lines.clear()
+	Game.pick_up(&"mat_crab_carapace", 2)
+	Game.pick_up(&"mat_crab_carapace", 1)
+	Game.pick_up(&"arm_t1_guardian_boots")
+	_check.call(hud._pickups.lines.size() == 2 and hud._pickups.lines[0].n == 3, "what he picks up shows, the same thing on one line")
+	while b.first_free() >= 0:
+		b.add(&"arm_t1_guardian_boots")
+	Game.pick_up(&"arm_t1_guardian_boots")
+	_check.call(hud._pickups.lines[-1].lost, "a full bag says what stayed behind")
+	b.from_save({})
+	hud._potion_slot.tick(hero, Rect2(500, 904, 800, 124), 0.0)
+	_check.call(hud._potion_slot.count == 0 and hud._potion_slot.id == &"", "no potions: the slot is empty")
+	b.add(&"pot_hp_medium", 3)
+	hud._potion_slot.tick(hero, Rect2(500, 904, 800, 124), 0.0)
+	_check.call(hud._potion_slot.count == 3 and hud._potion_slot.id == &"pot_hp_medium" and hud._potion_slot.key_text == "G", "three medium potions wait on G")
 
 
 func _story_gear(hero: Hero) -> void:

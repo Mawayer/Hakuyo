@@ -57,10 +57,8 @@ func _exit_tree() -> void:
 
 
 func toggle() -> void:
-	if not visible:  # the skill window is a page of its own: one at a time
-		var skills := get_tree().get_first_node_in_group("skill_window") as SkillWindow
-		if skills:
-			skills.close()
+	if not visible:  # the skill window and the inventory are pages of their own: one at a time
+		Game.close_modals()
 	visible = not visible
 	if not visible:
 		Game.register_mouse_blocker(&"monster_spawner", false)

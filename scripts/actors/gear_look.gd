@@ -59,7 +59,8 @@ func dress(gear: Dictionary, looks: Dictionary, show_helmet := true) -> void:
 		head = gear.get(&"helmet", &"")
 	want["head"] = ItemDB.look(head).get("prop", "")
 	want["cape"] = ItemDB.look(looks.get(&"cape", &"")).get("prop", "")
-	for pad: String in ItemDB.look(armor).get("pads", []):
+	# a cape lies over the shoulders, so the pads go: never more than three pieces at once (D150)
+	for pad: String in ItemDB.look(armor).get("pads", []) if want["cape"] == "" else []:
 		want["pad_l" if pad.ends_with("_l") else "pad_r"] = pad
 	for key: String in ["head", "cape", "pad_l", "pad_r"]:
 		_hang(key, want.get(key, ""))
