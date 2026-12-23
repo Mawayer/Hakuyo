@@ -56,8 +56,8 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Shift | Quickening: faster attacks (Guardian, Duelist) | Built (D155) |
 | M | Island map; click a lit lantern to travel | Decided, not built |
 | F | Talk, use, gather, pick up | Decided, not built |
-| **G** | Drink a potion. Over a potion in the inventory: keep that one on the key | Merging (D178) |
-| **I** | **Inventory**, gear and looks. The game runs on behind it, in both cameras | Merging (D176) |
+| **G** | Drink a potion. Over a potion in the inventory: keep that one on the key | Built (D178) |
+| **I** | **Inventory**, gear and looks. The game runs on behind it, in both cameras | Built (D176) |
 | J | Quest log and Leaf archive | Decided, not built |
 
 `G` and `X` are used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.

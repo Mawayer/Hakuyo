@@ -2,24 +2,24 @@
 
 ## Where the game is
 
-**Combat is ahead; the world hasn't started.** The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, coins and saving are in (D169), and the inventory, gear, potions and drops are Merging (D176). Quests and the island exist only as designs and previews.
+**Combat is ahead; the world hasn't started.** The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, coins and saving are in (D169), and the inventory, gear, potions and drops are in (D176). Quests and the island exist only as designs and previews.
 
 ## What's next
 
 | Order | Work | State |
 | --- | --- | --- |
 | Done | **Playtest pass, D140:** new keys, heavier Guardian, stronger Duelist finishers | Merged Dec 22 in [PR 82](https://github.com/Mawayer/Hakuyo/pull/82). Needs Lior's playtest |
-| Now | **Dec 23 playtest batch:** the combo button on Space, unlocks by level, longer evades, faster Blade Combo, stronger Flurry | Built (D171 to D173). Needs Lior's playtest |
+| Done | **Dec 23 playtest batch:** the combo button on Space, unlocks by level, longer evades, faster Blade Combo, stronger Flurry | Merged (D171 to D173). Needs Lior's playtest |
 | Done | **Skill-bar icons and combo prompts** | Merged (D141, D144) |
 | Done | **The HUD in pack 38's look** | Merged (D153) |
 | Done | **Skill window on `K`** | Merged (D154) |
 | Done | **Quickening** on Shift | Merged (D155). Still to come: its own sound |
-| Now | **World systems**, eight steps, below | Decided (D156). Step 1 Built, step 2 Merging |
+| Now | **World systems**, eight steps, below | Decided (D156). Steps 1 and 2 Built |
 | Later | **Glyph-style tweaks** in the skill window: small changes per skill | Decided in outline |
 
 ### World systems: the build order
 
-**Decided** (D156); step 1 is **Built** (D169, D170), step 2 is **Merging** (D176 to D180), the rest not built. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
+**Decided** (D156); steps 1 and 2 are **Built** (D169, D170, D176 to D180), the rest not built. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
 
 | Step | What it adds |
 | --- | --- |
@@ -45,8 +45,7 @@ Also waiting, in no agreed order:
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
 | Weapon ladder, rare drops and the boss chest with visible odds | Decided. World systems step 3 |
-| Armor, gloves and cosmetics (D146 to D152) | Merging (D176, D177, D180), with placeholder helmets and looks |
-| Tier 0 to 3 gear switch on the F3 panel (D151) | Built (D170), with the armor plan's proposed stats |
+| Armor, gloves and cosmetics (D146 to D152) | Built (D176, D177, D180), with placeholder helmets and looks |
 
 ### Reported from the Dec 22 call
 
@@ -65,8 +64,8 @@ From the project plan. A phase starts when the previous gate passes. In practice
 | 0 | Combat proof | One hero, one enemy | Lior's hands-on check | Built; hands-on checks still open |
 | 1 | Foundation | Commands, data tables, stable IDs, level 1 numbers | Tests pass, feel unchanged | Guard meter done; data tables started with levels, monsters, quests and dungeons |
 | 2 | Dark look | Dusk palette, painted floor and backdrop | Matches the target at 60 FPS on Low | Not started |
-| 3 | Combat depth | Packs, casters, skills, status effects, potions, boss | 6 enemies fun and smooth | Mostly built. Potions Merging; status icons missing |
-| 4 | Systems | Levels, loot, coins, shop, shrines, saves, screens | Fight, loot, level, save, reload | Levels, coins and the save slot Built. Inventory and loot Merging. The rest not started |
+| 3 | Combat depth | Packs, casters, skills, status effects, potions, boss | 6 enemies fun and smooth | Mostly built. Potions Built; status icons missing |
+| 4 | Systems | Levels, loot, coins, shop, shrines, saves, screens | Fight, loot, level, save, reload | Levels, coins and the save slot Built. Inventory and loot Built. The rest not started |
 | 5 | Area 1 slice | Hub, Area 1, Tide Cave, levels 1 to 5 | Start to first boss in about 2.6 hours | Designed, previewed |
 | 6 | Areas 2 and 3 | Two more areas, dungeons and bosses | Whole chapter in 8 to 9 hours | Framework only |
 | 7 | Polish | Audio, accessibility, testing, title check | Release candidate | Not started |

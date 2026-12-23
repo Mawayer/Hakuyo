@@ -111,9 +111,9 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 | EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (D169) |
 | Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (D169) |
 | Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP and MP under it, and the skills it opened (D169, D172) |
-| Potion slot, left of the skill belt | The potion `G` would drink now, how many, and the wait as a sweep with seconds. Its key is gold when the potion is pinned (Merging, D178) |
-| Meal | A pill under the hero panel: the food, *Max HP +5*, the time left (Merging) |
-| Finds, lower right | Up to five lines with icon and name, gear in its rarity's colour; a full bag says *left behind* in `#FFAB91` (Merging, D179) |
+| Potion slot, left of the skill belt | The potion `G` would drink now, how many, and the wait as a sweep with seconds. Its key is gold when the potion is pinned (Built, D178) |
+| Meal | A pill under the hero panel: the food, *Max HP +5*, the time left (Built) |
+| Finds, lower right | Up to five lines with icon and name, gear in its rarity's colour; a full bag says *left behind* in `#FFAB91` (Built, D179) |
 | Combo counter, left | 64 px gold number, "HITS" |
 | Keys worth knowing | Bottom corners, as keycaps |
 | Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |
@@ -185,7 +185,7 @@ To see the locked look in the arena: **F3 → Skill locks: By level**, and set t
 
 ### Inventory (I)
 
-**Merging** (D176). Dark planks, a red cloth banner and cloth tabs inside pack 38's bronze frame. Item icons are Astra's pack 41.
+**Built** (D176). Dark planks, a red cloth banner and cloth tabs inside pack 38's bronze frame. Item icons are Astra's pack 41.
 
 | Part | Rule |
 | --- | --- |
@@ -212,7 +212,7 @@ Also a dialogue box with portraits, and settings with remapping, text at 100 / 1
 
 ## Armor on the hero
 
-**Merging** (D150, D180). Armor uses the hero's own model, in two layers:
+**Built** (D150, D180). Armor uses the hero's own model, in two layers:
 
 | Layer | Used for | Limit |
 | --- | --- | --- |

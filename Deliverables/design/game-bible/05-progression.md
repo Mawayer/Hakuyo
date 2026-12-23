@@ -1,6 +1,6 @@
 # 5. Progression
 
-**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Merging** (D176 to D180). The rest is not built. Numbers are Decided first-model values unless marked.
+**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180). The rest is not built. Numbers are Decided first-model values unless marked.
 
 ## Levels
 
@@ -61,16 +61,16 @@ The tiers count as level 2, 5 and 8. Tide Cave Hard's monsters are tier **A+**: 
 - **The arena has its own level and coins** (Lior, D169). You level up there, but nothing you earn reaches the story (D81). Its stats stay at 100 HP and 30 MP at every level, so fights stay comparable (*pick*).
 - **In the story** a level raises HP and MP. Mid-fight too, you get only the new HP and MP: **no full heal** (Lior, D169).
 - The weapon hit column is in the data, but combat doesn't use it yet: attacks still use the arena's damage.
-- For now a kill puts its coins straight into your purse (Lior, D169), and its drops straight into your bag (Merging, D179).
+- For now a kill puts its coins straight into your purse (Lior, D169), and its drops straight into your bag (Built, D179).
 - All numbers are in `data/*.json`: `levels`, `monsters`, `quests`, `dungeons`.
 
 ### Saving
 
-**Built** (D169). One slot, `save_slot_1.json`, with the story hero and, apart from it, the arena's level and coins. The bag, worn gear and looks of both are in it too (Merging, D177); a save from before them still loads.
+**Built** (D169). One slot, `save_slot_1.json`, with the story hero and, apart from it, the arena's level and coins. The bag, worn gear and looks of both are in it too (Built, D177); a save from before them still loads.
 
 | | |
 | --- | --- |
-| Saves by itself | Level-up, quest, dungeon clear, death, closing the inventory after a change (Merging), closing the game |
+| Saves by itself | Level-up, quest, dungeon clear, death, closing the inventory after a change, closing the game |
 | By hand | **Save & Quit** on the pause card |
 | Safe writing | Into a second file first, checked, then swapped in. The save before it stays as a backup |
 | A damaged save | The backup loads and the game says so. The damaged file is kept beside it |
@@ -148,7 +148,7 @@ A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look
 
 ## Gear
 
-**Merging** (D146, D177). Chapter 1 has six slots:
+**Built** (D146, D177). Chapter 1 has six slots:
 
 | Slot | What it is |
 | --- | --- |
@@ -187,7 +187,7 @@ The design doc also prices Tier 1 and 2 weapons (60 and 200) and shields. The st
 
 ### Rarity
 
-Each rarity gets the Hakuyō leaf effects (D152). Pack 40b's drifting leaves on Amber and better are **Merging** as a proposal (D180). The bonuses in the table don't roll yet.
+Each rarity gets the Hakuyō leaf effects (D152). Pack 40b's drifting leaves on Amber and better are in the game as a proposal (D180). The bonuses in the table don't roll yet.
 
 | Rarity | Colour | Bonuses |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Bonuses: +2 max HP, +1 to the weapon's high hit, +3% crit chance, +2 HP per poti
 
 ### Drops
 
-**Merging** (D158, D179) for monsters; the chests are not built. Finds go straight into the bag; with a full bag they are lost, and the screen says so. Dropped gear is Blank only for now. Gear drops only for your class. Bound Shades drop nothing, and crabs drop no gear.
+**Built** (D158, D179) for monsters; the chests are not built. Finds go straight into the bag; with a full bag they are lost, and the screen says so. Dropped gear is Blank only for now. Gear drops only for your class. Bound Shades drop nothing, and crabs drop no gear.
 
 | Drop | Chance |
 | --- | --- |
@@ -254,14 +254,14 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 | Bags: Ferry Satchel / Cedar Pack / Keeper's Trunk (+3 slots each) | 75 / 150 / 300 |
 | Selling back | 25% of the price; junk and ingots at full value |
 
-- **Merging** (D159, D178): potions share a 10 s cooldown, stack to 100 and are drunk with `G`. It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. No MP potions. The skewer's bonus doesn't stack and ends on death.
-- **Merging** (D166, D176): the bag holds 20 slots, 29 with all three bags. Materials share it; quest items and cosmetics take no slots.
+- **Built** (D159, D178): potions share a 10 s cooldown, stack to 100 and are drunk with `G`. It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. No MP potions. The skewer's bonus doesn't stack and ends on death.
+- **Built** (D166, D176): the bag holds 20 slots, 29 with all three bags. Materials share it; quest items and cosmetics take no slots.
 - **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). Tabs: Supplies, Bags, Gear, Reforge, and Keepsakes after Boss 1.
 - Coins are picked up by walking over them, items with `F`.
 
 ## Fashion
 
-**Merging** (D149, D180): wearing them works. Ways to earn them in the story are not built; the arena has them all to try. Cosmetics are separate from gear and have no stats.
+**Built** (D149, D180): wearing them works. Ways to earn them in the story are not built; the arena has them all to try. Cosmetics are separate from gear and have no stats.
 
 - **Where they come from:** bosses, Old Haru's coin shop and quests. Monsters never drop them.
 - **How they show:** always over your gear. Take one off and it returns to the inventory, and the gear shows again.
