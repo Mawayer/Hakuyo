@@ -32,7 +32,7 @@ The key plan is D140, changed by D171. **Built** (D171).
 | K | Skill window | Skill window | Skill window |
 | I | Inventory | Inventory | Inventory |
 
-The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash. It starts the combat stance only when he runs into a monster (**Merging**, D185).
+The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash. It starts the combat stance only when he runs into a monster (**Built**, D185).
 
 ### Space, the combo button
 
@@ -166,7 +166,7 @@ A class skill also needs the class: it opens when you take up the weapon, before
 | Rule | Value |
 | --- | --- |
 | Cancel a skill | The class's evade cuts short any skill in progress, if a charge is ready. So does Leaping Slash, but nothing cuts Leaping Slash short in the air |
-| Can't be staggered or pushed during | Any skill, both classes, from start to end. The damage still lands. Basic attacks can still be interrupted (**Merging**, D185) |
+| Can't be staggered or pushed during | Any skill, both classes, from start to end. The damage still lands. Basic attacks can still be interrupted (**Built**, D185) |
 | Rushes | Stop at enemies and walls. Evades pass through enemies |
 | MP | 30 in the arena, +2 per second, +1 for each basic swing that hits |
 | Aim | You swing the way you're facing. Skills go to the cursor (or crosshair) |
