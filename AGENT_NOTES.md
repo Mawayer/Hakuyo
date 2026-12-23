@@ -1282,3 +1282,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/90 (claude/playtest-
 
 ### [CLOSED] status | 2026-12-23 09:47 | master | task master | id 20261223-094716-master
 PR 90 reviewed and squash-merged as a24fb78 (autotest 1417/1417, CI green). Main folder fast-forwarded and imported. Bible labels for D171 to D173 still say Merging: the next PR should mark them Built. QA M4 and M5 are still open.
+
+### [CLOSED] status | 2026-12-23 10:13 | fix/qa-m2-m7 | task qa-m2-m7 | id 20261223-101358-fix-qa-m2-m7
+fix/qa-m2-m7: Neon review M2-M7 and m1-m11 fixed (M1 left for the weapons job). Full autotest 1453/0. PR opened, in review.
