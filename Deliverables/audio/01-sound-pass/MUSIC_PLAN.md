@@ -1,143 +1,197 @@
-# Hakuyō Music Plan — The Dusk Coast
+# Hakuyō music plan, v2 (Region 1 MVP)
 
-Plan date: 2026-12-22 · Deliverable: `Deliverables/audio/01-sound-pass/MUSIC_PLAN.md`
+Rewritten Dec 23, 2026. The first version is beside this file as `MUSIC_PLAN_v1.md`.
+Scope: from waking on the beach to beating the Bell Warden. Music only; sound effects and ambience are separate (see "Not in the music").
 
-## Why Text Prompts Instead of Synthesized Tracks?
+## Before you press Generate
 
-Following the task's rule (*"Make loopable tracks only if you can do it well yourself or find CC0 ones. Otherwise write a ready-to-use text prompt for a music generator for each track"*), this pass delivers **music production specs and copy-paste-ready generator prompts** rather than Python-synthesized music loops. Procedural NumPy/SciPy synthesis excels at crisp impacts, bells, whooshes, and chimes, but cannot yet match the expressive bow/pluck nuances of shamisen, koto, shakuhachi, and taiko needed for Hakuyō's permanent soundtrack.
+| | |
+| --- | --- |
+| Plan | Free: 50 credits a month, about 12 full-mix generations. Unused credits don't roll over |
+| Licence | The pricing page lists "Commercial license" for Free (checked Dec 23, 2026). Save that page as a PDF into `Deliverables/audio/music/licence/` on the day you generate |
+| Mode | **Full mix**, not Multi-track. Full mix sends your prompt to the model as written, and Multi-track costs more |
+| Length | Set the "generate" length given for each track (or the next preset up). It is longer than the loop on purpose |
+| Download | Export, **Mixdown** (WAV) |
+| Looping | **The tool doesn't make real loops.** "seamless loop" in a prompt only steers the style. A later session cuts the loop |
+| Credits | After the first generation, look at the counter to see what one take really costs |
+| Honesty rule | Stability's terms forbid presenting output as human-made. Credit it: "Music generated with Stable Audio". A Steam release must also declare AI content |
 
-No third-party tracks with unclear licences were downloaded.
+**The budget:** 12 generations are 12 takes, not 12 finished tracks. Tracks 1 to 8 are the MVP. Treat the other 4 takes as retakes, and make tracks 9 to 12 only with what is left.
 
----
+## One identity
 
-## Overall Musical Identity & Production Pillars
+- Every prompt opens the same way: **Japanese coastal fantasy game score at dusk**.
+- Core sound everywhere: **koto, shakuhachi, low taiko, soft glassy synth pad**. Shamisen joins only when there is a fight.
+- Every prompt is in **D minor**, except track 1, which is in D major (Lior, Dec 23). The model may not obey key or tempo exactly, so judge by ear.
+- After take 1, listen before spending more. If `dusk_coast_loop` doesn't sound like Hakuyō, fix that prompt first, because it sets the bar for the rest.
+- If a later track drifts in style, use **audio-to-audio**: give it `dusk_coast_loop.wav` as the seed with the new prompt.
 
-- **World tone:** *Dusk Coast* — a Japanese-inspired coastal island of shrines, torii gates, sea caves, and grieving spirits, blended with a **clean futuristic MMORPG** atmosphere (luminous synth pads, subtle crystalline arpeggios, crisp sub-bass discipline).
-- **Acoustic core:** Shamisen, koto, shakuhachi, taiko, bronze *bonshō* temple bell, glass *fūrin* chimes.
-- **Scale language:**
-  - **D / A In-sen** (D–E♭–G–A–C) for eerie caves, cultists, and the Bell Warden.
-  - **D Hirajōshi** (D–E–F–A–B♭) for poised combat focus and tender Shiori spirit moments.
-- **Combat SFX headroom:** Keep the **1.2 kHz – 4.2 kHz** midrange uncluttered in combat tracks so sword/pike strikes, blocks, and boss bell telegraphs cut straight through.
-- **Format & mastering targets (when generated and exported):**
-  - `44,100 Hz`, stereo `.ogg` (Ogg Vorbis, quality 6 / ~192 kbps)
-  - Integrated loudness: **`-16 LUFS`** (combat/boss tracks `-14.5 LUFS`, Shiori/cave tracks `-17.5 LUFS`)
-  - True peak: **`-1.0 dBFS`**
-  - Seamless loop tails (export a natural reverb tail trimmed and crossfaded into the intro, or use Godot's `loop_offset`).
-- **Strictly instrumental:** No vocals, no choir lyrics, no spoken word (aligned with Hakuyō's "no voice acting" design rule).
+## Tracks in priority order
 
----
+| # | File | Plays | Loop | Generate | BPM | Needed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `dusk_coast_loop.wav` | Overland, out of combat | 1:29 (32 bars) | 1:45 | 86 | MVP |
+| 2 | `overland_combat_loop.wav` | Any pack fight, outdoors and in the cave | 1:00 (32 bars) | 1:15 | 128 | MVP |
+| 3 | `village_loop.wav` | Haru's Landing | 1:36 (32 bars) | 1:50 | 80 | MVP |
+| 4 | `boss_warden_p1_loop.wav` | Bell Warden, 100% to 45% HP | 1:27 (48 bars) | 1:40 | 132 | MVP |
+| 5 | `boss_warden_p2_loop.wav` | Bell Warden, below 45% HP | 1:27 (48 bars) | 1:40 | 132 | MVP |
+| 6 | `tide_cave_loop.wav` | Tide Cave, out of combat | 1:47 (32 bars) | 2:00 | 72 | MVP |
+| 7 | `shiori_theme_loop.wav` | Shiori finds you on the shore, the cave shrine, after the boss | 1:05 (24 bars of 3/4) | 1:20 | 66 | MVP |
+| 8 | `pine_shrine_loop.wav` | Pine Shore Shrine: the two fallen warriors and the class choice | 1:04 (16 bars) | 1:20 | 60 | MVP |
+| 9 | `shipwreck_loop.wav` | Waking alone, before Shiori arrives | 1:04 (16 bars) | 1:15 | 60 | If credits are left |
+| 10 | `cave_combat_loop.wav` | Its own fight music for the cave | 1:00 (32 bars) | 1:15 | 128 | If credits are left |
+| 11 | `victory_sting.wav` | Boss down, first Leaf (no loop) | 0:12 | 0:30 | 66 | If credits are left |
+| 12 | `title_loop.wav` | Title screen (none is designed yet) | 1:36 | 1:50 | 80 | If credits are left |
 
-## Track-by-Track Plan
+Until 9 to 12 exist: the beach plays only surf and then track 7, cave fights use track 2, the win fades to track 7, and there is no title music.
 
-### 1. Combat Arena (`bgm_arena.ogg`)
+**Later (not MVP):** short stings for death, level up, quest done and shrine relit (the game's sound effects cover these for now), the test arena (it can reuse track 2), Areas 2 and 3, Dungeons 2 and 3.
 
-| Property | Spec |
-|---|---|
-| **Where** | Permanent combat test arena (`D81`, `scenes/main.tscn`) |
-| **Mood** | Focused, poised, kinetic, training-ground elegance with a futuristic-shrine pulse |
-| **Tempo / Meter** | **118 BPM**, 4/4 |
-| **Key / Mode** | **D Hirajōshi** |
-| **Instruments** | Tight shamisen rhythmic ostinato, crisp wooden *hyōshigi* / rim clicks, restrained low taiko groove, clean futuristic holographic pluck arpeggiator, warm sub-bass pulse, airy koto flourishes |
-| **Loop Length** | **1:05** (32 bars at 118 BPM = 65.08 s) |
-| **Transition** | Fade in 0.8 s on arena load; stays energetic without becoming exhausting during long tuning sessions |
+## Prompts
 
-**Ready-to-Use Generator Prompt:**
-> Strictly instrumental video game action RPG training arena theme, 118 BPM, 4/4 time, D Hirajoshi Japanese minor pentatonic scale. Mood: focused, kinetic, poised, crisp futuristic shrine aesthetic. Instruments: tight rhythmic shamisen pluck ostinato, clean wooden hyoshigi clicks and restrained deep taiko groove, subtle shimmering sci-fi holographic synth arpeggio in the background, warm tight sub-bass pulse, delicate koto counter-phrases. Clean modern MMORPG production, spacious midrange so combat sound effects stay clear, steady energy without chaotic buildup, no drums dropping out completely, designed to loop seamlessly after 32 bars (about 1 minute 5 seconds). Mastered warm and balanced, zero vocals, no singing, no spoken word, no heavy electric guitar.
+Paste the whole block.
 
----
+### 1. `dusk_coast_loop.wav`
+Calm, warm and low: a safe seaside village mood (Lior, Dec 23). Set the length to 1:45. No drums, no tension, D major.
 
-### 2. Open World — Dusk Coast (`bgm_dusk_coast.ogg`)
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk, calm seaside village exploration theme, warm and mellow, relaxed and open, peaceful, low register, soft koto melody in the mid-low range, warm cello, soft alto flute, deep warm pad, gentle rolled-off highs, no shrill high notes, no drums, no tension, no bells, no ambience, D major, 86 BPM, seamless loop
+```
 
-| Property | Spec |
-|---|---|
-| **Where** | Haru's Landing (hub shrine) & Area 1: Pine Shore |
-| **Mood** | Wistful twilight beauty, eerie stillness laced with quiet warmth and dry solitude |
-| **Tempo / Meter** | **86 BPM**, 4/4 |
-| **Key / Mode** | **A In-sen / Aeolian** |
-| **Instruments** | Intimate solo shamisen melody, breathy distant shakuhachi phrases, gentle coastal wind and soft tide drone, sparse glass koto harmonics, glowing translucent futuristic ambient pad, occasional soft frame drum |
-| **Loop Length** | **1:52** (40 bars at 86 BPM = 111.63 s) |
-| **Transition** | 2.0 s crossfade from arena/menu; low-pass gently near shrines for extra warmth |
+### 2. `overland_combat_loop.wav`
+Urgent but light; it repeats all the time, so it must not tire. Shamisen riff, taiko, wooden clappers, low pulse bass.
 
-**Ready-to-Use Generator Prompt:**
-> Strictly instrumental Japanese coastal fantasy MMORPG exploration music, Dusk Coast twilight atmosphere, 86 BPM, 4/4 time, A minor / In-sen scale. Mood: wistful, serene yet subtly eerie, grieving dusk warmth with quiet wonder. Instruments: intimate plucked shamisen theme, breathy soulful shakuhachi flute melody with long silences, delicate koto harmonics, soft atmospheric ocean breeze and distant surf ambience woven into a warm futuristic crystalline synth pad, very gentle sparse low drum pulse. Polished modern indie action RPG score reminiscent of an empty seaside shrine at sunset, airy spacious mix with lots of breathing room, seamless loop structure around 40 bars (about 1 minute 52 seconds), zero vocals, no humming, no choir, no abrupt ending.
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Action combat theme with a tight driving shamisen riff, punchy low taiko, dry wooden clapper accents, a warm pulsing synth bass and short koto flourishes. Focused, agile and tense, a skirmish rather than a war. Steady energy with no intro build and no breakdown, lean clean mix with open midrange, D minor, 128 BPM, seamless loop, instrumental, no vocals
+```
 
----
+### 3. `village_loop.wav`
+Safety, lamplight, dry humour. Koto and shakuhachi, soft hand drum, no tension.
 
-### 3. Tide Cave — Dungeon 1 (`bgm_tide_cave.ogg`)
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Calm fishing village theme with a relaxed lilting koto melody, soft warm shakuhachi, light hand drum and wooden taps, a mellow synth pad. Homely, safe and gently humorous, lanterns lit in a small harbour as evening settles, with a touch of nostalgia. Close warm acoustic mix, unhurried and even, D minor, 80 BPM, seamless loop, instrumental, no vocals
+```
 
-| Property | Spec |
-|---|---|
-| **Where** | Tide Cave (7-room dungeon prior to Bell Warden chamber) |
-| **Mood** | Submerged sea-cavern dread, damp echoing stone, ancient forgotten sanctuary |
-| **Tempo / Meter** | **74 BPM**, 4/4 |
-| **Key / Mode** | **D In-sen** |
-| **Instruments** | Deep bowed contrabass/cello drone, echoing water-drop & cavern wind ambience, sparse reverberant koto notes, muffled distant bronze *bonshō* bell swells, muted heartbeat taiko pulse, subtle cold futuristic shimmer texture |
-| **Loop Length** | **1:44** (32 bars at 74 BPM = 103.78 s) |
-| **Transition** | Crossfade 2.0 s on dungeon entry; fades out quickly over 1.2 s when entering Boss 1 chamber |
+### 4. `boss_warden_p1_loop.wav`
+Heavy ritual, controlled. **No bells:** the bell is the Warden's attack warning.
 
-**Ready-to-Use Generator Prompt:**
-> Strictly instrumental dark dungeon ambience and exploration music for a flooded Japanese sea cave shrine, 74 BPM, 4/4 time, D In-sen scale. Mood: submerged dread, cavernous mystery, ancient and hollow with quiet tension. Instruments: deep resonant low bowed drone, subtle reverberant water droplets and hollow cave tide wind, sparse echoing plucked koto motifs, muffled distant bronze temple bell tolls, faint slow subterranean taiko heartbeat, delicate icy futuristic synth shimmer. Cinematic action RPG dungeon underscore, dark yet crisp mix, steady atmospheric momentum without jump-scares, designed to loop seamlessly around 32 bars (about 1 minute 44 seconds), strictly no vocals, no chanting, no melodramatic orchestra hits.
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Boss battle theme with a heavy taiko ensemble, a relentless low shamisen ostinato, dark pulsing synth bass, short low string stabs and grim shakuhachi calls. Solemn, towering ritual menace in a flooded sea shrine, disciplined and inescapable. Deep powerful low end, clear open midrange, constant drive, D minor, 132 BPM, seamless loop, instrumental, no vocals
+```
 
----
+### 5. `boss_warden_p2_loop.wav`
+The weapon wakes: the same fight, brighter and sadder. **Make it with audio-to-audio from the finished take of track 4** so the rhythm and notes stay related. Start the noise level at 0.6; raise it if it sounds too alike.
 
-### 4. Boss Phase 1 — The Bell Warden (`bgm_boss_warden_p1.ogg`)
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Final phase boss battle theme with fast double time taiko, blazing shamisen runs, a soaring shakuhachi melody, a bright glassy synth lead and driving sub bass. Heroic golden awakening mixed with tragedy, more intense and more luminous than before. Huge but clean mix, constant forward drive, D minor, 132 BPM, seamless loop, instrumental, no vocals
+```
 
-| Property | Spec |
-|---|---|
-| **Where** | Tide Cave boss chamber (`boss_bell_warden.gd`, 100% → 45% HP) |
-| **Mood** | Solemn, imposing, menacing ritual combat — heavy, disciplined, inescapable |
-| **Tempo / Meter** | **132 BPM**, 4/4 |
-| **Key / Mode** | **D In-sen / Phrygian** |
-| **Instruments** | Heavy synchronized taiko ensemble, aggressive driving shamisen riff, ominous low bronze *bonshō* bell downbeats, dark pulsing futuristic bass synth, taut low strings staccato, sparse biting shakuhachi accents |
-| **Loop Length** | **1:27** (48 bars at 132 BPM = 87.27 s) |
-| **Transition** | Hard-start or 0.4 s fade on boss aggro; **beat-matched crossfade into Phase 2** at 45% HP (`phase_changed(2)`) |
+### 6. `tide_cave_loop.wav`
+**Generated (Dec 23):** the kept take is the first take of the old track 1 prompt; it sounded like a dungeon.
 
-**Ready-to-Use Generator Prompt:**
-> Strictly instrumental action RPG boss battle music, Phase 1, 132 BPM, 4/4 time, D In-sen / Phrygian minor scale. Mood: solemn, towering, menacing Japanese shrine ritual combat, heavy and disciplined. Instruments: thunderous synchronized taiko war drums, relentless aggressive shamisen ostinato riff, ominous deep bronze bonsho temple bell strikes on key downbeats, tight pulsing dark futuristic bass synth, tense low staccato strings, eerie low shakuhachi warning swells. Crisp modern Japanese action RPG boss score, punchy low end, clear midrange room for weapon clashes and bell telegraphs, consistent intense drive ready to transition seamlessly into a higher-energy phase 2, 48-bar loop structure (about 1 minute 27 seconds). Zero vocals, no chanting, no choir, no lyrics, no cartoon chiptune.
+**Used:**
 
----
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Slow exploration theme with a plucked koto melody, breathy shakuhachi phrases that answer it, a soft glassy synth pad and a sparse low taiko pulse. Wistful, lonely and quietly warm with a faint unease, like walking past abandoned shrines at sunset. Spacious airy mix, gentle and steady from start to end, D minor, 86 BPM, seamless loop, instrumental, no vocals
+```
 
-### 5. Boss Phase 2 — The Bell Warden Awakened (`bgm_boss_warden_p2.ogg`)
+**Not used** (the original cave prompt, for a retake):
 
-| Property | Spec |
-|---|---|
-| **Where** | Tide Cave boss chamber (`boss_bell_warden.gd`, < 45% HP after Weapon Awakening) |
-| **Mood** | Tragic grandeur colliding with heroic Kintsugi gold awakening — faster, brighter, heartbroken |
-| **Tempo / Meter** | **132 BPM**, 4/4 *(locked to Phase 1 for seamless crossfade!)* |
-| **Key / Mode** | **D In-sen / Minor** *(locked to Phase 1!)* |
-| **Instruments** | Relentless double-time taiko + crisp hybrid electronic percussion, blazing fast shamisen runs, soaring tragic shakuhachi melody, bright crystalline futuristic synth lead counter-melody (Kintsugi gold motif), roaring sub-bass, resonant ringing bronze temple bells |
-| **Loop Length** | **1:27** (48 bars at 132 BPM = 87.27 s) |
-| **Transition** | Beat-matched 0.8 s crossfade from Phase 1 on `phase_changed(2)`; fades out 2.5 s into Track 6 (Shiori) after boss defeat |
+Submerged, hollow, patient. Low drone, sparse koto, slow taiko heartbeat.
 
-**Ready-to-Use Generator Prompt:**
-> Strictly instrumental action RPG final phase boss battle music, Phase 2 climax, EXACT 132 BPM, 4/4 time, D minor / In-sen scale. Mood: tragic grandeur, desperate heroic awakening, emotional yet ferocious, golden light breaking through dark sea cave storm. Instruments: relentless fast double-time taiko drums layered with tight modern hybrid percussion, blistering rhythmic shamisen arpeggios, soaring emotional shakuhachi lead melody, luminous crystalline futuristic synth counter-melody evoking molten gold, driving deep sub-bass, dramatic ringing bronze temple bell accents. High-impact modern Japanese MMORPG boss production, crisp separation, intense forward drive throughout, seamless 48-bar loop (about 1 minute 27 seconds). Zero vocals, no choir, no chanting, no screeching distortion guitars.
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Dark dungeon theme for a flooded sea cave shrine, with a deep bowed cello drone, sparse echoing koto notes, a low distant shakuhachi, a slow muffled taiko heartbeat and a cold glassy synth pad. Submerged, ancient and tense but restrained, long reverb, lots of space, even level with no sudden hits, D minor, 72 BPM, seamless loop, instrumental, no vocals
+```
 
----
+### 7. `shiori_theme_loop.wav`
+Calm, brief, kind, and long dead. Solo koto and shakuhachi, no drums.
 
-### 6. Shiori Moments (`bgm_shiori.ogg`)
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Tender theme for a gentle shrine maiden spirit, with a solo koto playing slow arpeggios, a soft breathy shakuhachi melody and a very quiet warm synth pad. Fragile, kind and bittersweet, like lantern light on still water. Intimate close mix, drumless and bassless, 3/4 waltz time, D minor, 66 BPM, seamless loop, instrumental, no vocals
+```
 
-| Property | Spec |
-|---|---|
-| **Where** | Tide Cave shrine interludes, Shiori healing cutscenes, post-Bell Warden reflection line (`D97`) |
-| **Mood** | Fragile, grieving, luminous spirit tenderness — bittersweet peace |
-| **Tempo / Meter** | **68 BPM**, 3/4 (gentle waltz sway) |
-| **Key / Mode** | **D Hirajōshi** |
-| **Instruments** | Intimate solo koto fingerpicking, delicate glass *fūrin* wind chimes, breathy tender shakuhachi solo motif, ethereal warm futuristic ambient pad, faint coastal breeze |
-| **Loop Length** | **1:11** (20 bars of 3/4 at 68 BPM = 52.94 s, or 26 bars ≈ 1:09) |
-| **Transition** | Gentle 2.5 s crossfade; low volume (`-3 dB` trim vs open world) so dialogue text blips remain soft and clear |
+### 8. `pine_shrine_loop.wav`
+Two warriors who died holding their stance. Still, grave, respectful.
 
-**Ready-to-Use Generator Prompt:**
-> Strictly instrumental tender Japanese spirit shrine maiden theme, 68 BPM, gentle 3/4 waltz feel, D Hirajoshi minor pentatonic scale. Mood: fragile, grieving, bittersweet, luminous and comforting like lantern light on quiet water. Instruments: intimate delicate solo koto arpeggios, subtle sparkling glass furin wind chimes, soft breathy emotional shakuhachi flute melody, warm airy ethereal futuristic ambient synth pad, faint whisper of distant dusk sea breeze. Minimalist modern indie RPG emotional interlude, pure acoustic-electronic intimacy, NO drums, NO heavy bass, seamless gentle loop around 1 minute 10 seconds, zero vocals, no humming, no music box clichés.
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Solemn ruined shrine theme with slow single koto notes, a long low shakuhachi melody, one soft deep taiko stroke every few bars and a faint glassy synth pad. Reverent, grave and still, honouring fallen warriors, with a quiet sense of a choice being offered. Very sparse, wide reverb, D minor, 60 BPM, seamless loop, instrumental, no vocals
+```
 
----
+### 9. `shipwreck_loop.wav`
 
-## Godot 4.8 BGM Integration Blueprint (for Claude)
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Very sparse awakening theme with a lone shakuhachi, occasional single koto notes and a thin cold synth pad. A castaway alone on a grey shore with nothing, disoriented, quiet and uncertain. Mostly space, drumless, D minor, 60 BPM, seamless loop, instrumental, no vocals
+```
 
-When the generated `.ogg` tracks are imported into `res://assets/music/`:
-1. **Bus setup:** Add a `"Music"` bus sending to `"Master"` at **`-6.0 dB`** (keep `"SFX"` at **`-4.0 dB`** so combat always stays foregrounded).
-2. **Import settings:** For each `.ogg`, enable `loop = true` and set `loop_offset` inside the `.ogg.import` file (or via `AudioStreamOggVorbis.loop = true` at load time).
-3. **Dual-player crossfader autoload (`Music`):**
-   - Two `AudioStreamPlayer` nodes (`_a`, `_b`) on bus `"Music"`.
-   - `play_track(id: StringName, fade_s := 1.5, sync_pos := false)`.
-   - On `boss_bell_warden.phase_changed` (`phase == 2`), call `Music.play_track(&"boss_warden_p2", 0.8, true)` so Phase 2 starts at the **exact same playback position** (`_a.get_playback_position()`) as Phase 1 — seamless 132 BPM beat-matched escalation.
-   - Optional: duck `"Music"` bus by `-3 dB` while the game is paused (`Esc`) or during `hero_death` slow-motion (`0.3×`).
+### 10. `cave_combat_loop.wav`
+
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Underground combat theme with a tense low shamisen riff, muffled heavy taiko, a dark pulsing synth bass, low cello stabs and cold glassy accents. Claustrophobic and urgent in a flooded cavern, darker than a field skirmish, steady energy, D minor, 128 BPM, seamless loop, instrumental, no vocals
+```
+
+### 11. `victory_sting.wav`
+
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Short victory and remembrance cue: a single taiko stroke, a rising koto phrase, a warm shakuhachi resolving note and a glowing synth pad that fades out. Relief mixed with grief, D minor resolving to D major, 66 BPM, short ending, instrumental, no vocals
+```
+
+### 12. `title_loop.wav`
+
+```
+TrackType: Music, Japanese coastal fantasy game score at dusk. Main theme with a memorable slow koto melody, an expressive shakuhachi, soft low taiko swells, warm low strings and a glassy synth pad. Mysterious, beautiful and mournful with a thread of hope, D minor, 80 BPM, seamless loop, instrumental, no vocals
+```
+
+## Choosing a take
+
+Keep a take if all of these are true:
+
+- No voices or choir-like sounds.
+- No bell or chime (bells mean the Warden; a glass chime means Shiori healing).
+- No wave, wind or water noise baked in.
+- The middle stays at an even energy for at least the loop length.
+- A combat or boss track doesn't bury a hit sound played over it.
+
+## Files and the licence trail
+
+- Folder: `Deliverables/audio/music/`. It has a `.gdignore`, so Godot doesn't import the raw files.
+- Save the take you keep under the file name above. Other takes worth keeping: `village_loop_t2.wav`.
+- Never edit or overwrite a downloaded WAV. Processed copies are made elsewhere.
+- `Deliverables/audio/music/SOURCES.md` has a ready line per track with tool, prompt and licence. For each file, fill in the date, the length set and the session share link. If you changed the prompt, paste the one you really used. Add a new line for every extra take you keep.
+- The WAVs are large (about 10 MB a minute). Proposal: back them up outside Git and commit only the finished OGG files and `SOURCES.md`.
+
+## Not in the music
+
+- **Ambience** (surf, wind, cave drips, village life) comes from the Sonniss GDC 2026 bundle as separate loops, so it can change by place and never fights the music.
+- **The toll that stirs the sea** is a sound effect placed by the story (the game already has `boss_echoing_toll`). Heard far off on the shore, it sets up the boss without any music.
+
+## Later session: loops, volume, wiring in Godot
+
+This is for Claude, on a `claude/<task>` branch.
+
+**Prepare each file**
+1. Measure the real tempo. Cut a whole number of bars from the steady middle, dropping the model's intro and ending.
+2. Crossfade the material just after the cut into the head (about one beat), so the end flows into the start. Listen to the join three times in a row.
+3. Match loudness: exploration and village −16 LUFS, combat and boss −14.5, cave, shrine and Shiori −17.5, true peak −1 dBFS.
+4. Export stereo OGG (quality 6) to `assets/music/`, set `loop` on import (not for the sting), and copy the `SOURCES.md` lines into `assets/SOURCES.md`.
+
+**Volume**
+- Add a `Music` bus to Master at −6 dB, as `scripts/core/sfx.gd` does for `SFX` (−4 dB). Add a music slider with the settings.
+- Turn music down about 6 dB under dialogue and pause, and during the death slow motion.
+
+**Wiring**
+- One `Music` autoload that knows the current place and state. Godot's `AudioStreamInteractive` can switch on the next beat or bar; check that it behaves in 4.8 before building a hand-made two-player crossfade.
+
+| Trigger | Change | Fade |
+| --- | --- | --- |
+| Enter the village, coast, shrine or cave | That place's loop | 2 s |
+| `Hero.in_combat()` turns true | Combat loop, on the next beat | 0.5 s |
+| Out of combat for 4 s | Back to the place's loop | 2 s |
+| Boss fight starts | Boss phase 1 (the combat loop never plays here) | 0.4 s |
+| `phase_changed(2)` from the Bell Warden | Phase 2 **from its start**, on the next bar | one beat |
+| `phase_changed(1)` (fight reset) | Boss off, cave loop | 1 s |
+| Boss dies | Sting if it exists, then Shiori | 2.5 s |
+
+Don't start phase 2 at phase 1's playback position (v1 did): two generations are not sample-aligned.
+The 4 s delay stops the music flapping between packs. The island, village and cave aren't built yet, so until then only the combat and boss triggers can be tried, in the arena.
+
+**Also:** update bible chapter 11 (it still lists v1's six tracks).
