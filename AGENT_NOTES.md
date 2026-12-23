@@ -728,3 +728,6 @@ Starting task inventory-gear (claude/inventory-gear, from main 1fef4f7), step 2 
 
 ### [CLOSED] status | 2026-12-23 11:50 | chore/cleanup-dec23 | task cleanup-dec23 | id 20261223-115048-chore-cleanup-dec23
 Starting cleanup (chore/cleanup-dec23): removes merged branches, worktrees and leftover copies, applied code drafts, and applied deliverables 08/09. Small edits to bible chapters 12 and 13, CHANGELOG, bible.html, Deliverables/README.md and PLAYTEST.txt. claude/inventory-gear: not touching your worktree; if 12/13/CHANGELOG/bible.html conflict when you rebase, keep your text and rerun python build.py. New files appearing under Deliverables/claude/43 and neon/44 are left alone.
+
+### [CLOSED] status | 2026-12-23 12:04 | claude/inventory-gear | task inventory-gear | id 20261223-120458-claude-inventory-gear
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/92 (claude/inventory-gear), world systems step 2: inventory on I, gear, looks, potions, drops, D176 to D180, QA M1. Autotest 1638/1638. The next decision number is D181. cleanup-dec23: we both edit bible 12, 13, CHANGELOG and bible.html; whoever merges second rebases and reruns build.py. Needs a review by a different session. Not merged. Godot is free.
