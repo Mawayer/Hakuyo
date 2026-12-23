@@ -12,7 +12,8 @@ extends CharacterBody3D
 ## hero stops blocking. Emptying it staggers the hero, and the shield stays down until
 ## the meter is back to guard_reblock_frac.
 ##
-## Combat stance: attacking, blocking or being attacked starts it (combat_stance_time).
+## Combat stance: his own attack, block, Step Back or Quickening starts it, or a hit taken, and never a
+## monster near him or winding up (D185). It lasts combat_stance_time.
 ## While it runs the sword is in the hand and the idle is the combat idle; when it runs
 ## out the hero relaxes and the sword goes back on the back.
 ##
@@ -769,7 +770,7 @@ func _apply_weapon() -> void:
 
 
 # ================================================================ combat stance
-## Attacking, blocking or being attacked: sword in hand, combat idle, for combat_stance_time.
+## Attacking, blocking or being hit: sword in hand, combat idle, for combat_stance_time.
 func enter_combat() -> void:
 	combat_time = maxf(Game.tuning.combat_stance_time, 0.1)
 	visual.set_combat_idle(true)
@@ -1124,9 +1125,10 @@ func _try_counter() -> bool:
 	return false
 
 
-## The class Rush skills, Shieldquake, Guardian's Roar and Shield Bash can't be staggered or pushed; damage still lands.
+## No skill of any class can be staggered or pushed, from its first tick to its last; damage still lands (D185).
+## Basic attacks can.
 func _resists_interrupt() -> bool:
-	return state in [State.RUSH, State.COUNTER, State.ROAR, State.BASH]
+	return state in SKILL_STATES
 
 
 ## Guardian R: Guardian's Roar (clip knight_roar at flow.roar_rate: plant to F17, breathe in, roar on
@@ -2031,6 +2033,8 @@ func _tick_dash(_delta: float) -> void:
 	if role == Role.LANCER:
 		_step_tick(_delta)
 		return
+	if role == Role.SWORDSMAN and _dash_hits_monster():
+		enter_combat()
 	var span := _roll_span()
 	var dur := span[1]
 	if state_time < dur:
@@ -2044,6 +2048,19 @@ func _tick_dash(_delta: float) -> void:
 	if state_time >= span[2]:
 		_move_vel = _dash_dir * move_speed() * 0.5 if move_input != Vector3.ZERO else Vector3.ZERO
 		_enter_move()
+
+
+## The Duelist's Dash is also his way to hurry: it starts the combat stance only when he runs into a
+## living monster (D185). It deals no damage; one he rolls away from doesn't count.
+func _dash_hits_monster() -> bool:
+	for e: Node in _enemies():
+		var m := e as Monster
+		if m == null or m.state == Monster.State.DEAD:
+			continue
+		var to := CombatMath.flat(m.global_position - global_position)
+		if to.length() < RADIUS + m.hit_radius() and to.dot(_dash_dir) > 0.0:
+			return true
+	return false
 
 
 func _tick_hurt(delta: float) -> void:

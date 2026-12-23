@@ -157,7 +157,7 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 ### Quickening's glow
 
-**Merging** (D183; it was on the whole hero in D155). Only the weapon lights up: the pike, or both blades, in the hand or on the back. Body, clothes, armor and shield stay as they are. The weapon turns `#3B8BFF` from the edges in and breathes slowly, inside a soft blue shell with light running from grip to tip. From Medium quality up its outline turns the same blue. It costs one draw call per weapon while it runs and no light (`weapon_aura.gdshader`, and `quickening_glow` in `toon.gdshader` and `outline.gdshader`). It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
+**Built** (D183; it was on the whole hero in D155). Only the weapon lights up: the pike, or both blades, in the hand or on the back. Body, clothes, armor and shield stay as they are. The weapon turns `#3B8BFF` from the edges in and breathes slowly, inside a soft blue shell with light running from grip to tip. From Medium quality up its outline turns the same blue. It costs one draw call per weapon while it runs and no light (`weapon_aura.gdshader`, and `quickening_glow` in `toon.gdshader` and `outline.gdshader`). It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
 
 ### Available combos
 
@@ -239,7 +239,7 @@ Also a dialogue box with portraits, and settings with remapping, text at 100 / 1
 
 ## Weapons on the hero
 
-**Merging** (D182). Astra's pack 39, 320 to 1,152 triangles and one 512 px texture each:
+**Built** (D182). Astra's pack 39, 320 to 1,152 triangles and one 512 px texture each:
 
 | | Guardian's pike | Guardian's kite | Duelist's pair | Rarity |
 | --- | --- | --- | --- | --- |

@@ -44,7 +44,7 @@ There is no timed perfect block and no parry. Any blocked hit opens Shield Bash 
 | Just after being hit | 0.8 s | **Doesn't work** |
 | Guardian's raised shield | While it holds | Works, and drains the meter |
 
-Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). The Guardian is staggered as often but only 0.6× as long: 0.19 s, and 0.27 s for the red slam (**Built**, D173). He has no super armour. You can evade out of the last 40% of it, but not out of a broken guard.
+Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). The Guardian is staggered as often but only 0.6× as long: 0.19 s, and 0.27 s for the red slam (**Built**, D173). Neither has super armour in basic attacks, but no skill can be staggered (**Merging**, D185). You can evade out of the last 40% of it, but not out of a broken guard.
 
 ## Status effects
 
@@ -65,6 +65,8 @@ Applying one again refreshes it; it never stacks. The Burn badge is Built; icons
 ## Movement
 
 2.1 m/s in combat. The hero reaches full speed and stops in under 0.1 s, and turns at 720° per second. No jumping. He keeps his weapon drawn for 5 s after the last action.
+
+**Combat stance: Merging** (D185). It starts when he attacks, uses a skill, blocks, uses Step Back or Quickening, or is hit. A monster coming close or winding up doesn't start it, and neither does a boss's move. The Duelist's Dash starts it only when he runs into a living monster, so he can also use it to hurry. The Wanderer's Roll never does.
 
 ## Monsters
 

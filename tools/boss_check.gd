@@ -96,8 +96,10 @@ func _timing_and_reach_tests(boss: Variant, hero: Hero) -> void:
 		boss._echo_pending = false
 		boss.echo_telegraph.visible = false
 
+		hero.combat_time = 0.0
 		var started: bool = boss.force_move(move_id)
 		_check(started, "move %s starts cleanly via force_move" % move_id)
+		_check(not hero.in_combat(), "move %s doesn't put the hero in the combat stance (D185)" % move_id)
 		var windup_ticks := 0
 		var attack_ticks := 0
 		var recovery_ticks := 0

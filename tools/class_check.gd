@@ -2131,6 +2131,70 @@ func _stance_checks() -> void:
 	_assert(h.in_combat(), "stance still on at 4.8 s")
 	await _sec(0.4)
 	_assert(not h.in_combat(), "stance over at 5 s")
+	# every attack starts it from calm and leaves him in it, and no skill can be staggered (D185)
+	for row: Array in [[2, "attack", 0.3], [2, "crescent", 0.3], [2, "counter", 0.3], [2, "skill_r", 0.3], [2, "shield_bash", 0.2],
+			[3, "attack", 0.2], [3, "crescent", 0.6], [3, "counter", 0.3], [3, "skill_r", 0.3], [3, "leaping_slash", 0.3]]:
+		var who := "class %d, %s" % [row[0], row[1]]
+		await _place(true, row[0] == 2, [])
+		await _calm()
+		if row[1] == "shield_bash": h._bash_window = 1.0  # it answers a block
+		await _tap(row[1])
+		var cast := h.state
+		_assert(cast != Hero.State.MOVE and h.in_combat() and h.visual.weapon_drawn, who + ": starts the stance from calm")
+		await _sec(row[2])
+		h._iframes = 0.0
+		h.god_mode = false
+		var hp := h.hp
+		var took := _hit(foes[0])
+		h.god_mode = true
+		if row[1] == "attack":
+			_assert(took == &"hit" and h.hp < hp and h.state == Hero.State.HURT, who + ": a basic attack can be staggered")
+		elif row[1] == "leaping_slash":
+			_assert(took == &"evaded" and h.state == cast, who + ": nothing touches him in the air")
+		else:
+			_assert(took == &"hit" and h.hp < hp and h.state == cast and h._knock == Vector3.ZERO, who + ": the hit hurts but doesn't stop or push him")
+		h.hp = h.max_hp
+		await _until_free()
+		await _sec(0.5)
+		_assert(h.in_combat() and h.visual.weapon_drawn and h.visual.idle_mix() == 1.0, who + ": ends in the stance, weapon in hand")
+	# the Duelist's Dash: only running into a living monster starts it (D185)
+	for row: Array in [["into a monster", Vector3(0, 0, -1.2), true], ["with nobody near", null, false], ["past one, not touching", Vector3(1.6, 0, -1.0), false],
+			["away from one at his back", Vector3(0, 0, 0.8), false], ["through a dead one", Vector3(0, 0, -1.2), false]]:
+		await _place(true, false, [] if row[1] == null else [row[1]])
+		await _calm()
+		var was := foes[0].state
+		if row[0] == "through a dead one": foes[0].state = Monster.State.DEAD
+		var hp := foes[0].hp
+		await _tap("dash")
+		_assert(h.state == Hero.State.DASH and not h.in_combat(), "Dash %s: the start of it leaves him calm" % row[0])
+		await _until_free()
+		foes[0].state = was
+		_assert(h.position.z < -1.3 and foes[0].hp == hp, "Dash %s: the whole roll, no damage %s" % [row[0], h.position])
+		_assert(h.in_combat() == row[2] and h.visual.weapon_drawn == row[2], "Dash %s: stance %s" % [row[0], "on, swords in hand" if row[2] else "off, swords on his back"])
+	# all of Crystal Flurry, slow entry: a hit at any moment of it leaves the ten cuts and the fan
+	await _place(true, false, [Vector3(0, 0, -1.0)])
+	await _tap("crescent")
+	while h.state == Hero.State.CROSS:
+		h._iframes = 0.0
+		h.hp = h.max_hp
+		_hit(foes[1])
+		await _ticks(6)
+	_assert(h.state == Hero.State.MOVE and samples.get(0, 0) == 11, "Crystal Flurry lands all 11 hits through a rain of blows " + str(samples))
+	h.hp = h.max_hp
+
+
+func _calm() -> void:
+	h.combat_time = 0.0
+	h.visual.set_combat_idle(false, true)
+	h.visual.set_weapon_drawn(false)
+	await _ticks(4)
+	_assert(not h.in_combat() and not h.visual.weapon_drawn, "calm, weapon on his back")
+
+
+func _until_free() -> void:
+	for i in 5 * Engine.physics_ticks_per_second:
+		if h.state == Hero.State.MOVE: return
+		await _ticks(1)
 
 func _look_checks() -> void:
 	# ten standing minutes on paper: how often each monster looks around
@@ -2220,7 +2284,7 @@ func _empty_arc_checks() -> void:
 		if h._special.mode == &"flurry" and h._special.mesh.get_surface_count() > 0: break
 		await _ticks(1)
 	var drew := h._special.mesh.get_surface_count() > 0
-	_hit(foes[0]) # interrupt well before F56
+	await _tap("dash") # his own cancel, well before F56: a hit no longer stops a skill (D185)
 	var late := 0
 	for i in roundi(0.8 * Engine.physics_ticks_per_second):
 		await _ticks(1)

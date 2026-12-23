@@ -116,7 +116,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | F11 | Fullscreen on/off |
 | F12 | Screenshot (saved to `%APPDATA%\Godot\app_userdata\ChibiValley\screenshots`) |
 
-**Weapons and combat stance.** Each class brings its own gear (`scripts/core/equipment.gd`); there is no equipment screen for now, and the story's own gear (D82, D91) has no screen until it gets one. Out of combat the weapon is stowed and the hero stands in the calm idle. Attacking (even at nothing), blocking, being hit or a monster starting its wind-up at you puts the hero in the **combat stance** for `combat_stance_time` (5 s after the last attack or hit taken). `attack_speed_sword` scales the Guardian's and Duelist's swings and `attack_speed_unarmed` the Wanderer's.
+**Weapons and combat stance.** Each class brings its own gear (`scripts/core/equipment.gd`); there is no equipment screen for now, and the story's own gear (D82, D91) has no screen until it gets one. Out of combat the weapon is stowed and the hero stands in the calm idle. Attacking (even at nothing), blocking, Step Back, Quickening or being hit puts the hero in the **combat stance**; a monster coming close or winding up doesn't (D185). It lasts for `combat_stance_time` (5 s after the last attack or hit taken). `attack_speed_sword` scales the Guardian's and Duelist's swings and `attack_speed_unarmed` the Wanderer's.
 
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases (monsters push apart and ring the hero, D113), then **winds up for 0.8 s** (D113; was 0.7 s) while a violet sector fills on the floor: he crouches and raises his left fist, and a violet light grows in it (D138). It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window), bent over from the swing. In a fight he stands in a low, swaying stance; before one, a standing monster looks left and right about every 7 s, and breathes and sways a little in between. When it dies (with no pause or slow motion): dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
@@ -328,7 +328,7 @@ tools/        foot_phase.gd (gait phase of each clip),
     - **Hitboxes:** sword and mitten swept against animated body capsules, with hit windows measured from the clips (`--measure-hits`). The buckler blocks what touches it. The monster aims its swipe's sweet spot and only swings when it can connect; its floor warning is the real danger zone. Animation runs on a 120 Hz physics tick.
     - **Tools:** F2 hitbox view, and autotest hitbox-accuracy checks.
 11. Revision 2:
-    - **Sword:** sheathed on the back when calm; drawn by attacking, blocking, being hit or a monster's wind-up; combat idle while drawn; put away after `combat_stance_time`.
+    - **Sword:** sheathed on the back when calm; drawn by attacking, blocking or being hit; combat idle while drawn; put away after `combat_stance_time`.
     - **Attacks:** a weighted sword combo from new clips (25 new clips: Meshy library sword attacks, blocks and stances, plus 6 custom text-to-motion clips), timed by each clip's own frames. The old fast clips became the unarmed punch set with fist hitboxes. Swings aim the middle of their real cut at the target.
     - **Block:** a real shield raise that holds its pose and recoils when hit.
     - **Camera:** zoom with the wheel or `=` / `-`.
@@ -346,7 +346,7 @@ The proof-of-concept checklist. It was checked by the old `--autotest` suite (re
 - [x] WASD moves relative to the screen; the hero turns toward movement; mouse aim lands within 0.15 m of the cursor point
 - [x] 3-hit combo with buffered presses, lunges, damage, hit stop that always restores time scale, for both the sword and unarmed sets
 - [x] Sword blows land 0.15-0.3 s after the click; punches land 0.23 to 0.39 s after the click
-- [x] Combat stance: an attack at nothing draws the sword and switches to the combat idle; it runs out back to calm with the sword on the back; a monster's wind-up draws it; unarmed never takes the sword out
+- [x] Combat stance: an attack at nothing draws the sword and switches to the combat idle; it runs out back to calm with the sword on the back; being hit draws it, a monster's wind-up doesn't (D185); unarmed never takes the sword out
 - [x] Block raises the shield and holds that pose (within its breathing sway)
 - [x] The game starts at the Balanced view (8.272) with the whole floor on screen and exact mouse aim; zoom stops at both limits; mouse aim stays exact zoomed in; the hero near the arena corner stays on screen zoomed in
 - [x] Roll ~1.5 m with i-frames and cooldown; passes through the monster without pushing it; never cut short; cancels an attack's recovery
