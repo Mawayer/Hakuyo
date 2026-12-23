@@ -27,13 +27,13 @@
 | Hero | 1.20 m | | Pike | 1.10 m |
 | Cultist | 1.15 m | | Duelist's blades | 0.496 m |
 | Elite | 1.38 m | | Kite Shield (Astra's) | 0.46 m |
-| Bell Warden | 2.40 m | | Shield in the game today | 0.36 m, round |
+| Bell Warden | 2.40 m | | Shield in the game today | 0.36 m, kite |
 | Shiori | 1.18 m | | Floor grid | 1 m |
 | Breaker Crab | 0.72 m | | | |
 
 ## The Ward's model
 
-**Merging** (D181). The Shrine-Stitched Castaway, from Neon's pack 45:
+**Built** (D181). The Shrine-Stitched Castaway, from Neon's pack 45:
 
 | Part | What it is |
 | --- | --- |
@@ -43,7 +43,7 @@
 | Scarf | A thick wrap and two flat tails down the back. The longer one carries a small stitched Hakuyō leaf; what it means is left to the story |
 | Cost | 10,622 triangles, one mesh, one material, one 1024 px texture, 24 bones |
 
-Sheathed weapons lie outside the tails. New armor is painted in body coordinates with `tools/hero_rebuild/`, never by hand on the texture sheet.
+Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. New armor is painted in body coordinates with `tools/hero_rebuild/`, never by hand on the texture sheet.
 
 ## Character colours
 
@@ -157,7 +157,7 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 ### Quickening's glow
 
-**Built** (D155). A `#3B8BFF` light from the edges in, on the hero and everything he holds, breathing slowly while it runs. From Medium quality up the outline turns the same blue. It costs no light and no draw call (`quickening_glow` in `toon.gdshader` and `outline.gdshader`), and a hit still flashes white over it. It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
+**Merging** (D183; it was on the whole hero in D155). Only the weapon lights up: the pike, or both blades, in the hand or on the back. Body, clothes, armor and shield stay as they are. The weapon turns `#3B8BFF` from the edges in and breathes slowly, inside a soft blue shell with light running from grip to tip. From Medium quality up its outline turns the same blue. It costs one draw call per weapon while it runs and no light (`weapon_aura.gdshader`, and `quickening_glow` in `toon.gdshader` and `outline.gdshader`). It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
 
 ### Available combos
 
@@ -236,6 +236,23 @@ Also a dialogue box with portraits, and settings with remapping, text at 100 / 1
 **In the game:** the Tier 1, Tier 2 and rare armor, boots and shoulder pads of packs 40a and 40b. The helmets, hats, capes, Dusk Outfit, Shrine-Keeper's Coat and weapon skin are placeholders made by script (`tools/gear_art/`). Missing: glove looks and everything of Tier 3, which wears Tier 2's look.
 
 **Proposal** for the look: Tier 1 is plain leather and iron. Tier 2 is lacquered cedar with class colours, oxblood and bronze for the Guardian, coastal blue and silver for the Duelist. Tier 3 is dark iron with Kintsugi gold.
+
+## Weapons on the hero
+
+**Merging** (D182). Astra's pack 39, 320 to 1,152 triangles and one 512 px texture each:
+
+| | Guardian's pike | Guardian's kite | Duelist's pair | Rarity |
+| --- | --- | --- | --- | --- |
+| Tier 1 | Weathered: ash and plain steel | Weathered | Plain | Blank |
+| Tier 2 | Dawnbell: bronze wings, gold seam | Dawnbell: red trim, silver star | First Light: flared tips, gilt line | Verdant |
+| Rare | Tidecrest: sea-steel tines, blue point | – | Frostleaf: ice-blue leaves | Amber |
+| Tier 3 | Shrine-Iron: gate-shaped head, gilded split blade | Shrine-Iron | Shrine-Iron: notched choppers, broken gold | Verdant |
+| Tier 4 trial | Stormfork: indigo and lemon-gold lightning | – | Cinder (right, fire) & Gale (left, wind) | Amber |
+
+- A look never changes reach: hits are measured on the first pike and sword.
+- Each weapon's trail has its own colour. Tier 1 keeps the class's.
+- **Leaves by rarity:** Blank none, Verdant 3, Amber 6 round the body, and one or two small ones off the weapon and one off the shield. They fade in front of the face, and go away under an outfit or a weapon skin.
+- Crisp-edged models need `tools/gear_art/outline_normals.py`, or their ink outline tears. It also thins the line where prongs are close, and leaves it off a kite's emblem. `tools/gear_art/repaint.py` changes single colours, and `icons.cjs` draws icons in pack 41's style. `tools/gear_art/fit_check.py` measures how far gear goes into the body in every move.
 
 ## Rendering
 

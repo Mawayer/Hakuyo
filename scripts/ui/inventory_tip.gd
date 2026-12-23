@@ -77,7 +77,7 @@ static func describe(s: Dictionary) -> Array[Dictionary]:
 				out.append({"stat": LABELS[stat], "value": stat_text(stat, mine.get(stat, 0.0)) if mine.has(stat) else "–",
 						"diff": "" if not compares else ("same" if absf(diff) < 0.0001 else stat_text(stat, diff)), "up": diff > 0.0})
 		if mine.is_empty() and his.is_empty():
-			out.append({"text": "Your class's first weapon. It adds no stats."})
+			out.append({"text": "Your class's first weapon. It adds no stats." if ItemDB.tier(id) <= 1 else "A new look for now: it adds no stats yet."})
 		if compares:
 			out.append({"text": "Compared with %s" % ItemDB.title(worn) if worn != &"" else "Nothing worn there now", "dim": true})
 	else:

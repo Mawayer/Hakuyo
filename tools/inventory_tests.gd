@@ -234,11 +234,13 @@ func _arena_gear(host: Node, hero: Hero) -> void:
 	_check.call(b.cells[at].id == Equip.BUCKLER and Game.gear().item_in(&"shield") == &"sec_t2_kite" and is_equal_approx(hero.guard_mult, Game.tuning.guard_meter_mult * 1.1), "a new shield puts the old one in its slot")
 	hero.switch_class(Hero.Role.SWORDSMAN)
 	_check.call(hero.max_hp == 100.0 and Game.gear().item_in(&"armor") == &"" and Game.gear().item_in(&"weapon") == Equip.SWORD, "the Duelist wears his own set")
+	Game.arena_supplies()
+	_check.call(b.count(&"arm_tidewalker_haori") == 1 and b.count(&"wpn_cinder_gale") == 1 and b.count(&"arm_sea_gate_bulwark") == 0, "Arena supplies are for the class that asks")
 	Game.equip_cell(_find(b, &"sec_t1_driftwood_knot"))
 	_check.call(hero.max_mp == Hero.MP_MAX + 2.0 and hero.max_hp == 101.0 and not hero.has_shield_equipped(), "his charm gives HP and MP and is no shield")
 	_check.call(Game.take_off(&"shield") == "" and b.count(&"sec_t1_driftwood_knot") == 1 and hero.max_hp == 100.0, "and it comes off")
 	hero.switch_class(Hero.Role.FISTS)
-	_check.call(Game.gear().worn().is_empty() and hero.max_hp == 100.0 and Game.equip_cell(_find(b, &"arm_t2_guardian_boots")) != "", "bare fists wear nothing")
+	_check.call(Game.gear().worn().is_empty() and hero.max_hp == 100.0 and _find(b, &"arm_t2_duelist_boots") >= 0 and Game.equip_cell(_find(b, &"arm_t2_duelist_boots")) != "", "bare fists wear nothing")
 	hero.switch_class(Hero.Role.LANCER)
 	_check.call(Game.gear().item_in(&"shield") == &"sec_t2_kite" and Game.gear().item_in(&"armor") == &"arm_t1_guardian_armor", "back to Guardian: his pieces are back on")
 
@@ -364,6 +366,87 @@ func _looks(host: Node, hero: Hero) -> void:
 	for slot in ItemDB.COSMETIC_SLOTS:
 		w.take_off(slot)
 	_check.call(look.pieces.size() == 3 and look.skin.is_empty(), "with every look off, the gear shows again")
+	await _packs(host, hero)
+
+
+## Every weapon, shield and piece of armor of packs 39 and 40 goes on from the bag, shows, and has its leaves (D182).
+func _packs(host: Node, hero: Hero) -> void:
+	var look: GearLook = hero.visual.gear_look
+	var v := hero.visual
+	for role: int in [Hero.Role.LANCER, Hero.Role.SWORDSMAN]:
+		Game.reset_arena_kit()
+		hero.switch_class(role)
+		var bad: Array[String] = []
+		var worn := 0
+		for id in Loot.arena_pool(Game.hero_role()):
+			var want := ItemDB.look(id)
+			if want.is_empty():
+				continue
+			if Game.gear().item_in(ItemDB.slot(id)) != id:
+				if _find(Game.arena_bag, id) < 0:
+					Game.arena_bag.add(id)
+				if Game.equip_cell(_find(Game.arena_bag, id)) != "":
+					bad.append("%s doesn't go on" % id)
+					continue
+			await host.get_tree().process_frame
+			worn += 1
+			var shown := true
+			if want.has("model"):
+				if ItemDB.slot(id) == &"shield":
+					shown = _shows(v.shield_prop, want.model)
+				else:
+					shown = _shows(v._weapons[GearLook.section_of(id)][1], want.model)
+					if role == Hero.Role.SWORDSMAN:
+						shown = shown and _shows(v.twin_prop, want.get("left", want.model))
+			if want.has("prop"):
+				shown = shown and look.pieces.values().has(want.prop)
+			if want.has("patch"):
+				shown = shown and look.patches.has(want.patch)
+			for pad: String in want.get("pads", []):
+				shown = shown and look.pieces.values().has(pad)
+			if not shown:
+				bad.append("%s doesn't show" % id)
+			if ItemDB.rarity(id) == "blank" and ItemDB.slot(id) == &"weapon" and look._leaves and look._leaves.held_count() > 0:
+				bad.append("%s has leaves" % id)
+			Game.arena_bag.cells.fill({})
+		_check.call(bad.is_empty() and worn >= 11, "every %s piece of the packs goes on and shows (%d; %s)" % [Game.hero_role(), worn, ", ".join(bad)])
+
+	# leaves: none for Blank, 3 round him for Verdant and 6 for Amber, and a few off the weapon
+	var put := func(id: StringName) -> void:
+		Game.arena_bag.cells.fill({})
+		Game.arena_bag.add(id)
+		Game.equip_cell(_find(Game.arena_bag, id))
+	var count := func() -> Array: return [look._leaves.count() - look._leaves.held_count(), look._leaves.held_count()] if look._leaves else [0, 0]
+	Game.reset_arena_kit()
+	hero.switch_class(Hero.Role.SWORDSMAN)
+	_check.call(count.call() == [0, 0], "Blank gear has no leaves %s" % [count.call()])
+	put.call(&"arm_t2_duelist_armor")
+	put.call(&"wpn_t2_twin_blades")
+	_check.call(count.call() == [3, 1], "Verdant: 3 leaves round him, 1 off the blade %s" % [count.call()])
+	put.call(&"arm_tidewalker_haori")
+	put.call(&"wpn_cinder_gale")
+	_check.call(count.call() == [6, 2], "Amber: 6 and 2 %s" % [count.call()])
+	_check.call(v.trail_color(Color.BLACK) != v.trail_color(Color.BLACK, true), "Cinder and Gale trail their own colours")
+	Game.arena_wardrobe.wear(&"cos_dusk_outfit")
+	_check.call(count.call()[0] == 0, "an outfit hides the armor's leaves with the armor %s" % [count.call()])
+	Game.arena_wardrobe.wear(&"cos_seam_weapon_skin")
+	_check.call(count.call()[1] == 0 and not v.twin_prop.has_node("Look"), "a weapon skin hides the weapon's %s" % [count.call()])
+	for slot in ItemDB.COSMETIC_SLOTS:
+		Game.arena_wardrobe.take_off(slot)
+	_check.call(count.call() == [6, 2] and v.twin_prop.has_node("Look"), "and they come back %s" % [count.call()])
+	var back: Vector3 = v.back_pair[0].position
+	Game.arena_wardrobe.wear(&"cos_pine_cape")
+	_check.call(v.back_pair[0].position.z < back.z, "what is on his back lies outside a cape")
+	Game.arena_wardrobe.take_off(&"cape")
+	_check.call(v.back_pair[0].position.is_equal_approx(back), "and goes back without one")
+	Game.reset_arena_kit()
+
+
+func _shows(prop: Node3D, model: String) -> bool:
+	if prop == null or prop.get_meta(&"model", "") != model:
+		return false
+	var seen := prop.get_children().filter(func(c: Node) -> bool: return c is Node3D and c.visible)
+	return seen.size() == 1 and seen[0].name in [&"Look", &"TwinLook"]
 
 
 func _mouse(win: InventoryWindow, at: Vector2, button: int, down: bool, twice := false) -> void:

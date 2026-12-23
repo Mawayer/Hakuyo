@@ -4,6 +4,9 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 23, 2026
 
+- Quickening lights only the weapon, no longer the whole hero, as Lior asked, labelled Merging (D183): chapters 3 and 9.
+- Weapon and shield looks from Astra's pack 39, leaves from Verdant up and a new back carry, labelled Merging (D182): chapters 5, 9, 12 and 13.
+- PR 94 merged: the hero's rebuild is now Built (D181): chapter 9.
 - The hero's rebuild, labelled Merging: the Shrine-Stitched Castaway body, face, hair and clothes, with the armor painted again to fit (D181): chapters 1 and 9.
 - World systems step 2, labelled Merging: the inventory on `I` (D176), worn gear and its stats (D177), potions and food (D178), monster drops (D179), armor and looks on the hero (D180): chapters 0, 2, 3, 4, 5, 8, 9, 12 and 13.
 - QA fixes: both cameras stay a player option (D174: chapters 8 and 13); Tide Cave Hard's monsters are level 4 for EXP (D175: chapters 5 and 6); the boss chest lines name the armor roll, Shield Bash also shortens the Roar's cooldown (chapters 3, 5 and 6); the Dec 23 playtest batch is merged, so its Merging labels are Built.

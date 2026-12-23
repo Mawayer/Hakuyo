@@ -17,9 +17,10 @@ The first group blocks work that is coming soon.
 | Is Blade Spiral the right skill for the Duelist's combo button, now that Flurry is never suggested? | D171 |
 | Where exactly does the combo hint sit on screen? To be judged by eye | Prompt plan, point 3 |
 | Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
-| Does the Guardian start with the Kite Shield model, or change to it at the awakening? | Progression plan, point 4 |
+| Does the Guardian start with the Weathered Kite, as now, or change to a kite at the awakening? | Progression plan, point 4; D182 |
 | What are the rare weapons and armor of bosses 2 and 3? Their odds are set (D158) | World systems plan |
-| Is pack 40b's leaf effect right for each rarity? It is in the game to look at | D152, D180 |
+| Is the leaf effect right for each rarity, now that Verdant and weapons have it too? It is in the game to look at | D152, D180, D182 |
+| Are Stormfork and Cinder & Gale in the game at all? Pack 39 offers them as a Tier 4 trial; only the arena gives them | D182 |
 | Do the armor stats feel right? Neon's table is in the game for playtest | D177 |
 | Should finds lie on the ground when the bag is full, instead of being lost? | D179 |
 | What are the Tier 2 and 3 weapons' stats? The plan has none, so only Tier 1 weapons are items | D177 |
@@ -113,5 +114,5 @@ The last column is what this bible uses.
 
 ## In the game, but not what its name says
 
-- The **Kite Shield** is still the old round shield model, 0.36 m wide.
+- The **weapons of pack 39** differ in looks only; their damage per tier (D142) isn't built.
 - The **elite, shade and cinder caster** borrow other models until Astra's are added, and only tests spawn them.

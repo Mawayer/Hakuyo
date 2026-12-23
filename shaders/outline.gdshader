@@ -10,7 +10,7 @@ uniform float noise_scale = 16.0;
 
 instance uniform float screen_door : instance_index(2) = 0.0;
 instance uniform float dissolve : instance_index(1) = 0.0;
-instance uniform float quickening_glow : instance_index(3) = 0.0; // Quickening: the outline turns #3B8BFF and a touch wider
+instance uniform float quickening_glow : instance_index(3) = 0.0; // Quickening: the weapon's outline turns #3B8BFF and a touch wider (D183)
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -28,7 +28,10 @@ float value_noise(vec2 p) {
 
 void vertex() {
 	float model_scale = length(MODEL_MATRIX[0].xyz);
-	VERTEX += normalize(NORMAL) * outline_width * (1.0 + 0.15 * quickening_glow) / max(model_scale, 0.000001);
+	// crisp-edged props bring one shared direction per point in the vertex colour, so the line doesn't tear at
+	// their hard edges (tools/gear_art/outline_normals.py), and how much of the width fits there (alpha); plain white: none stored
+	vec3 away = COLOR.r + COLOR.g + COLOR.b > 2.99 ? NORMAL : COLOR.rgb * 2.0 - 1.0;
+	VERTEX += normalize(away) * outline_width * COLOR.a * (1.0 + 0.15 * quickening_glow) / max(model_scale, 0.000001);
 }
 
 void fragment() {

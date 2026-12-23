@@ -1,6 +1,6 @@
 # 5. Progression
 
-**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180). The rest is not built. Numbers are Decided first-model values unless marked.
+**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Merging** (D182). The rest is not built. Numbers are Decided first-model values unless marked.
 
 ## Levels
 
@@ -96,7 +96,7 @@ This section follows Neon's plan (`Deliverables/design/progression/plan.md`), ap
 
 ### How the look steps up
 
-**Decided, not built** (D142). Start plain, and get brighter with each step.
+**Decided** (D142). The models and trail colours are **Merging** (D182, chapter 9); the damage steps and the ways to earn them are not built. Start plain, and get brighter with each step.
 
 | Stage | Weapon | Attack effects |
 | --- | --- | --- |
@@ -187,7 +187,7 @@ The design doc also prices Tier 1 and 2 weapons (60 and 200) and shields. The st
 
 ### Rarity
 
-Each rarity gets the Hakuyō leaf effects (D152). Pack 40b's drifting leaves on Amber and better are in the game as a proposal (D180). The bonuses in the table don't roll yet.
+Each rarity gets the Hakuyō leaf effects (D152). Drifting leaves show from Verdant up: 3 for Verdant, 6 for Amber (D180, D182), as a proposal. Until gear rolls its own rarity, Tier 1 is Blank, Tiers 2 and 3 are Verdant, and boss rares are Amber. The bonuses in the table don't roll yet.
 
 | Rarity | Colour | Bonuses |
 | --- | --- | --- |

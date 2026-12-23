@@ -13,7 +13,14 @@ extends SceneTree
 ## make): two heal bursts always on and the HUD speech line always up. --shiori=live adds her
 ## without forcing anything.
 
+## --gear: on Low only, takes turns between the hero in the starter look (the first models, no leaves) and in full
+## gear, 5 s each, both in Quickening (the starter look without its shell of light, as before D183), --seconds in all per look. Also times the frame in which each weapon is first put on.
+
 const WARMUP := 4.0
+const FULL_GEAR := {
+	"lancer": [&"arm_sea_gate_bulwark", &"arm_t2_guardian_helmet", &"arm_t2_guardian_boots", &"sec_t3_kite", &"wpn_stormfork"],
+	"swordsman": [&"arm_tidewalker_haori", &"arm_t2_duelist_helmet", &"arm_t2_duelist_boots", &"wpn_cinder_gale"],
+}
 ## --class-skill keeps casting the class's C attack (Leaping Slash, Shield Bash) once a second.
 ## Model and attack clip for the kinds the game doesn't wire in yet.
 const KINDS := {
@@ -34,6 +41,7 @@ var _with_shiori := false
 var _force_fx := true
 var _ots := false  ## --tera-cam: the over-the-shoulder camera, turned toward the nearest enemy
 var _shiori: CharacterBody3D
+var _gear := false
 
 
 func _initialize() -> void:
@@ -60,6 +68,8 @@ func _run() -> void:
 			_with_shiori = true
 		elif arg == "--tera-cam":
 			_ots = true
+		elif arg == "--gear":
+			_gear = true
 		elif arg == "--class-skill":
 			physics_frame.connect(_cast_class_skill)
 	var game := root.get_node("Game")
@@ -113,6 +123,11 @@ func _run() -> void:
 	var vp := root.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(vp, true)
 	print("[stress] GPU %s, window %s" % [RenderingServer.get_video_adapter_name(), DisplayServer.window_get_size()])
+	if _gear:
+		game.set_quality(0)
+		await _compare_gear(vp, game)
+		quit()
+		return
 	for quality in [0, 1]:
 		game.set_quality(quality)
 		await _wait(WARMUP)
@@ -189,6 +204,62 @@ func _aim_at_nearest() -> void:
 		var rig := get_first_node_in_group("camera_rig")
 		var to := best.global_position - hero.global_position
 		rig.ots_yaw = lerp_angle(rig.ots_yaw, atan2(-to.x, -to.z), 0.05)
+
+
+func _compare_gear(vp: RID, game: Node) -> void:
+	var hero: Node = get_first_node_in_group("hero")
+	await _wait(WARMUP)
+	for id: StringName in _weapons_of(game):
+		game.gear().put_on(id)
+		var t := Time.get_ticks_usec()
+		hero._dress()
+		var dressed := (Time.get_ticks_usec() - t) / 1000.0
+		print("[stress] first %s: %.1f ms to put on" % [id, dressed])
+		await _wait(0.3)
+	var shell: ShaderMaterial = hero.visual._aura
+	var spent := [0.0, 0.0]
+	var frames := [[], []]
+	var tris := [0, 0]
+	var draws := [0, 0]
+	for turn in int(_seconds / 5.0) * 2:
+		var full := turn % 2
+		game.reset_arena_kit()
+		if full:
+			for id: StringName in FULL_GEAR[_class]:
+				game.gear().put_on(id)
+		hero._dress()
+		if not full:  # main's own models
+			var v: Node = hero.visual
+			for prop: Node3D in [v.weapon_prop, v.shield_prop, v.twin_prop]:
+				v.set_prop_model(prop, "")
+		hero.reset_quickening()
+		hero._update_quick_glow(1.0)
+		hero.visual._aura = shell if full else null
+		hero.try_quickening()
+		await _wait(0.6)
+		var start := Time.get_ticks_usec()
+		var last := start
+		while last - start < 5_000_000:
+			await process_frame
+			var now := Time.get_ticks_usec()
+			frames[full].append((now - last) / 1000.0)
+			last = now
+			draws[full] = maxi(draws[full], int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+			tris[full] = maxi(tris[full], int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)))
+		spent[full] += (last - start) / 1000.0
+	var fps := [0.0, 0.0]
+	for full in 2:
+		var times: Array = frames[full]
+		times.sort()
+		var slow := times.slice(-maxi(times.size() / 100, 1))
+		fps[full] = times.size() / float(spent[full]) * 1000.0
+		print("[stress] %s %s | %d enemies | Low avg %.1f FPS | 1%% low %.1f FPS | draws %d | tris %d" % [_class, ["starter look", "full gear"][full],
+				_nodes.size(), fps[full], 1000.0 * slow.size() / slow.reduce(func(a: float, b: float) -> float: return a + b), draws[full], tris[full]])
+	print("[stress] %s full gear against the starter look: %+.1f%%" % [_class, (fps[1] / fps[0] - 1.0) * 100.0])
+
+
+func _weapons_of(game: Node) -> Array:
+	return load("res://scripts/core/loot.gd").arena_pool(game.hero_role()).filter(func(id: StringName) -> bool: return String(id).begins_with("wpn_") or String(id).begins_with("sec_"))
 
 
 func _wait(seconds: float) -> void:
