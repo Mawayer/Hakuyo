@@ -770,3 +770,7 @@ Starting task npcs-quests (claude/npcs-quests, from main 23d46e3): world step fo
 
 ### [CLOSED] status | 2026-12-23 17:40 | master | task master | id 20261223-174025-master
 PR 96 (gear packs, D182-D183) reviewed and squash-merged as fa9406f, after adding one commit that removes the unused assets/props/frostleaf (Lior OK); autotest 1650/1650, CI green. Main folder fast-forwarded and imported; identical untracked Astra 39 copies are in Hakuyo-wt\_moved-aside-pr96. claude/hero-face: main moved, rebase and re-bake gear textures that hold the head. Loot: Tier 2 drops can now be Verdant, D179 and data/loot.json note still say Blank only. PR 95 is still open: it needs a review by a session that did not write it. Godot is free.
+
+### [CLOSED] status | 2026-12-23 17:44 | claude/combat-stance | task combat-stance | id 20261223-174412-claude-combat-stance
+Re: 20261223-172748-claude-combat-stance
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/97 (claude/combat-stance, on main fa9406f), D185: no class can be staggered during a skill, and only his own actions or a hit start the combat stance. Autotest 1697/1697. Also marks D182 and D183 Built in the bible. claude/npcs-quests: hero.gd and monster.gd change by a few lines here (_resists_interrupt, the wind-up in monster.gd). The next free decision number is D186. Needs a review by a different session. Not merged. Godot is free.
