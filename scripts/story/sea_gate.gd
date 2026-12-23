@@ -74,7 +74,14 @@ func _ready() -> void:
 		_start.call_deferred()
 
 
+## The arena's room, in the cave's colours: dark wet stone, and no sky.
 func _dress() -> void:
+	var stone := ($Arena/Floor as MeshInstance3D).get_active_material(0) as ShaderMaterial
+	for it: Array in [["base_color", "4b4a68"], ["line_color", "302e49"], ["border_color", "252339"]]:
+		stone.set_shader_parameter(it[0], Color(it[1]))
+	var back := ($CameraRig/Camera3D/Background as MeshInstance3D).get_active_material(0) as ShaderMaterial
+	back.set_shader_parameter("top_color", Color("151327"))
+	back.set_shader_parameter("bottom_color", Color("1d3346"))
 	var gate := StoryProps.torii()
 	add_child(gate)
 	gate.position = TORII
@@ -114,6 +121,9 @@ func _start() -> void:
 
 func _start_shiori(at_anchor: bool) -> void:
 	arena.set_shiori_enabled(true, at_anchor)
+	var shiori := get_tree().get_first_node_in_group("shiori") as ShioriCompanion
+	if shiori:
+		shiori.quiet.assign([&"boss_defeated"])  # the ending has its own words
 
 
 func warden(line: String) -> void:
@@ -138,13 +148,15 @@ func _on_woke(_h: Hero) -> void:
 			await get_tree().create_timer(0.7, false).timeout
 	if scripted:
 		await get_tree().create_timer(3.0, false).timeout
-	cards.say("The echo", ECHO_SAYS[role], HudKit.GOLD)
+	if is_instance_valid(boss) and not boss.kneeling and not fell:
+		cards.say("The echo", ECHO_SAYS[role], HudKit.GOLD)
 
 
 func _on_knelt() -> void:
 	_kneel_t = 0.0
 	spots.spots.tell.at = boss.global_position
 	hud.set_target(null)
+	cards.hush()
 
 
 ## The only line in Region 1 he says without being asked.
@@ -154,6 +166,7 @@ func tell() -> void:
 	_kneel_t = -1.0
 	story.flags["landed"] = true  # the quest's own step comes when he has let go
 	Game.hero_held = scripted
+	cards.hush()
 	cards.say(story.hero_name, "Boat's in.", HudKit.PAPER, 2.4)
 	warden("…Landed?")
 	warden("…Good.")
@@ -233,6 +246,7 @@ func leave() -> void:
 func _on_hero_died() -> void:
 	if not is_instance_valid(boss):
 		return
+	cards.hush()
 	var left := ceili(boss.hp / boss.max_hp * 100.0)
 	var best := int(story.flags.get("warden_best", 101))
 	var lost := int(story.flags.get("warden_losses", 0)) + 1

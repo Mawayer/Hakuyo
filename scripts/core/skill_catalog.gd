@@ -89,7 +89,7 @@ static func unlock_quest(id: StringName) -> int:
 ## What a locked skill waits for: its quest first, then its level. The arena has no quests.
 static func unlock_text(id: StringName) -> String:
 	var by_level := unlock_level(id) > 1
-	if unlock_quest(id) > 0 and (not by_level or not (Game.in_arena() or Game.quests_done >= unlock_quest(id))):
+	if unlock_quest(id) > 0 and (not by_level or not (Game.in_arena() or Game.skill_quests() >= unlock_quest(id))):
 		return "Complete Quest %d" % unlock_quest(id)
 	return "Reach level %d" % unlock_level(id) if by_level else ""
 

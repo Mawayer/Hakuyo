@@ -68,4 +68,7 @@ func _draw_page() -> void:
 		_page.draw_colored_polygon(PackedVector2Array([Vector2(0, -14), Vector2(11, 11), Vector2(0, 5), Vector2(-11, 11)]), HudKit.DARK)
 		_page.draw_colored_polygon(PackedVector2Array([Vector2(0, -10), Vector2(7, 7), Vector2(0, 3), Vector2(-7, 7)]), HudKit.GOLD)
 		_page.draw_set_transform(Vector2.ZERO)
+	y += 24.0 if _drawn.size() > 2 and int(_drawn[2]) > 4 else 0.0
+	_page.draw_polygon(PackedVector2Array([Vector2(RIGHT - WIDE - 40, TOP - 22), Vector2(RIGHT + 18, TOP - 22), Vector2(RIGHT + 18, y - 4), Vector2(RIGHT - WIDE - 40, y - 4)]),
+			PackedColorArray([Color(HudKit.DARK, 0.0), Color(HudKit.DARK, 0.6), Color(HudKit.DARK, 0.6), Color(HudKit.DARK, 0.0)]))
 	words.draw(_page)

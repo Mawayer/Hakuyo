@@ -756,6 +756,7 @@ class ComboCount extends Control:
 class KeyHints extends Control:
 	const LEFT := [[[&"inventory", "Inventory"], [&"skill_window", "Skills"]], [["H", "Controls"], [&"camera_toggle", "Camera"]]]
 	const ARENA := [[["1", ""], ["2", ""], ["3", "Class"], ["F3", "Stats"]], [["T", "Spawn"], ["B", "Boss"], ["N", "Shiori"]]]
+	const STORY := [[[&"quest_log", "Quests"]]]
 	const Y := 1026.0
 	const LEFT_STEP := 40.0
 	const RIGHT := 1868.0
@@ -772,7 +773,7 @@ class KeyHints extends Control:
 
 	## A rebound key shows at once.
 	func refresh() -> void:
-		var now := (LEFT[0] + LEFT[1]).map(func(row: Array) -> String: return _key(row[0]))
+		var now := (LEFT[0] + LEFT[1] + STORY[0]).map(func(row: Array) -> String: return _key(row[0]))
 		if now != _keys:
 			_keys = now
 			queue_redraw()
@@ -809,6 +810,8 @@ class KeyHints extends Control:
 			for row: Array in LEFT[i]:
 				x = _hint(x, Y - LEFT_STEP * (LEFT.size() - 1 - i), _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER) + 26.0
 		if not _arena:
+			var row: Array = STORY[0][0]
+			_hint(RIGHT - _wide([_key(row[0]), row[1]], 21), Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER)
 			return
 		for i in ARENA.size():
 			x = RIGHT - _line_width(ARENA[i])

@@ -3,7 +3,7 @@
   Run the tests in the worktree this script lives in. Exit code 0 = all checks passed.
 
   -Quick: headless only (no window, the mouse is never touched), well under 2 minutes: the model
-  budget, moves.res against config/hero_moves/*.cfg, the class checks and the core checks. Run it after
+  budget, moves.res against config/hero_moves/*.cfg, the class checks, the core checks and the story of Region 1. Run it after
   every change. Without it, the windowed --view-check runs too: run that before a merge.
 
   Godot is found from $env:GODOT_PATH, then the path the .bat files use, then "godot" on PATH.
@@ -96,7 +96,7 @@ function Invoke-Pass {
     & $godot --path $project @GodotArgs 2>&1 | ForEach-Object {
         $line = "$_"
         Write-Host $line
-        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|\[clips\] .*STALE, run|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[06\] FAIL|\[core\] FAIL|\[boss\] FAIL|\[shiori\] FAIL|\[view\] FAIL') { $bad.Add($line) }
+        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|\[clips\] .*STALE, run|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[06\] FAIL|\[core\] FAIL|\[boss\] FAIL|\[shiori\] FAIL|\[view\] FAIL|\[StoryCheck\] FAILED|\[GateCheck\] FAILED|\[(StoryWorld|StoryLog|SideQuests|LowWater)\]') { $bad.Add($line) }
         if (-not $done -and $line -match $MustPrint) { $done = $true }
     }
     $code = $LASTEXITCODE
@@ -120,9 +120,11 @@ $passes = [ordered]@{
     core   = @('--headless', '--fixed-fps', '60', '--quit-after', '36000', '--', '--core-check')
     boss   = @('--headless', '--fixed-fps', '60', '--quit-after', '18000', '--', '--boss-check')
     shiori = @('--headless', '--fixed-fps', '60', '--quit-after', '18000', '--', '--shiori-check')
+    story  = @('--headless', '--fixed-fps', '60', '--quit-after', '72000', 'res://scenes/dusk_coast.tscn', '--', '--story-check')
+    gate   = @('--headless', '--fixed-fps', '60', '--quit-after', '36000', 'res://scenes/sea_gate.tscn', '--', '--gate-check')
 }
 if (-not $Quick) { $passes['view'] = $ExtraArgs + @('--quit-after', '36000', '--', '--view-check') }
-$closing = @{ models = 'model\(s\) over budget'; moves = '\[bake\] check: .* matches the config'; clips = '\[clips\] check: \d+ libraries, 0 stale'; class = '\[06\] checks \d+ failed 0'; core = '\[core\] checks \d+ failed 0'; boss = '\[boss\] checks \d+ failed 0'; shiori = '\[shiori\] checks \d+ failed 0'; view = '\[view\] checks \d+ failed 0' }
+$closing = @{ models = 'model\(s\) over budget'; moves = '\[bake\] check: .* matches the config'; clips = '\[clips\] check: \d+ libraries, 0 stale'; class = '\[06\] checks \d+ failed 0'; core = '\[core\] checks \d+ failed 0'; boss = '\[boss\] checks \d+ failed 0'; shiori = '\[shiori\] checks \d+ failed 0'; story = '\[StoryCheck\] \d+ passed, 0 failed'; gate = '\[GateCheck\] \d+ passed, 0 failed'; view = '\[view\] checks \d+ failed 0' }
 $code = 0
 foreach ($label in $passes.Keys) {
     $passCode = Invoke-Pass -Label $label -GodotArgs $passes[$label] -MustPrint "$($closing[$label])"

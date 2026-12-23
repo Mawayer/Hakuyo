@@ -58,6 +58,7 @@ var casts_emergency := 0
 var casts_cleanse := 0
 var blinks_count := 0
 var last_bark := ""
+var quiet: Array[StringName] = []  ## triggers she keeps to herself, where the story speaks
 
 var _hero: Hero
 var _arena: Node
@@ -644,6 +645,8 @@ func _pick_bark(trigger: StringName) -> String:
 
 
 func say(trigger: StringName) -> bool:
+	if trigger in quiet:
+		return false
 	if float(_bark_cds.get(trigger, 0.0)) > 0.0:
 		return false
 	var line := _pick_bark(trigger)

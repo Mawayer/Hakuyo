@@ -122,6 +122,13 @@ func say(speaker: String, text: String, color := HudKit.JADE, seconds := SAY_TIM
 	_said.append([speaker if speaker != "" else "— — —", text, color, seconds])
 
 
+## Forgets what is still waiting to be said: the moment has passed.
+func hush() -> void:
+	_said.clear()
+	_said_t = 0.0
+	_page.queue_redraw()
+
+
 func is_saying() -> bool:
 	return not _said.is_empty()
 

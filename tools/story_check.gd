@@ -191,6 +191,7 @@ func _to_the_gate() -> void:
 	_at_step("q2", "choose")
 	await _talk("knight", ["They got", "Take up"])
 	_check(hero.role == Hero.Role.LANCER and Game.has_shield() and Game.has_sword(), "a Guardian with pike and shield")
+	_check(Game.is_skill_unlocked(&"thrust", hero.role), "who can use them before the quest is handed in")
 	await _use("light_L2")
 	_fell("2C")
 	await _talk("haru")
@@ -428,6 +429,7 @@ func _memories() -> void:
 		var m := world.story.memory
 		m.begin(role)
 		_check(m.running and hero.role == (Hero.Role.LANCER if role == "guardian" else Hero.Role.SWORDSMAN) and Game.has_sword(), "%s: armed as they were" % role)
+		_check(Game.is_skill_unlocked(SkillCatalog.skill_on(&"attack", hero.role), hero.role), "%s: and can attack" % role)
 		_check(SaveManager.snapshot().equipment.owned.is_empty(), "%s: the save keeps his own gear" % role)
 		for i in 60:
 			await get_tree().physics_frame

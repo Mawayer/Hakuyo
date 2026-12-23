@@ -52,6 +52,7 @@ func _ready() -> void:
 	spots.folk = world.folk
 	sea = LowWater.new()
 	add_child(sea)
+	sea.join_shore(world.coast)
 	sea.forever = story.holds("flag:landed")
 	sea.back.connect(_on_water_back)
 	cards = StoryCards.new()
@@ -139,6 +140,11 @@ func _on_hero_died() -> void:
 
 # ---------------------------------------------------------------- what the story asks of the world
 ## What was done before a step began to wait for it.
+## The log outlives the island: in the cave nobody is left to ask.
+func _exit_tree() -> void:
+	story.known = func(_what: String, _n: int) -> bool: return false
+
+
 func _known(what: String, n: int) -> bool:
 	var p := what.split(":")
 	match p[0]:

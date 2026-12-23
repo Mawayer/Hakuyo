@@ -82,7 +82,7 @@ static func _note(id: StringName) -> String:
 	var s := InventoryTip.shown_stats(id)
 	var out: Array[String] = []
 	for stat: String in s:
-		out.append(InventoryTip.stat_text(stat, float(s[stat])))
+		out.append("%s %s" % [InventoryTip.LABELS[stat], InventoryTip.stat_text(stat, float(s[stat]))])
 	if ItemDB.row(id).has("heal"):
 		out.append("Heals %d HP" % int(ItemDB.row(id).heal))
 	var lvl := int(ItemDB.row(id).get("level", 1)) if ItemDB.row(id).get("level") != null else 1

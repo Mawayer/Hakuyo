@@ -96,6 +96,7 @@ var _overlay_layer: CanvasLayer
 var _perf_label: Label
 var _pause_panel: Control
 var _quit_button: Button
+var _place_button: Button
 var _save_failed := false
 var _perf_timer := 0.0
 
@@ -142,7 +143,7 @@ func _ready() -> void:
 			var bm: Node = load("res://scripts/core/benchmark.gd").new()
 			bm.set("measure", arg == "--benchmark")
 			add_child.call_deferred(bm)
-		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check", "--shiori-check", "--hud-film", "--gear-film", "--hero-film", "--story-check", "--story-film"]:
+		elif arg in ["--class-check", "--class-film", "--core-check", "--view-check", "--boss-check", "--shiori-check", "--hud-film", "--gear-film", "--hero-film", "--story-check", "--gate-check", "--story-film"]:
 			automated = true
 			var runner := "res://tools/%s.gd" % arg.trim_prefix("--").replace("-", "_")
 			add_child.call_deferred(load(runner).new())
@@ -512,7 +513,13 @@ func is_skill_unlocked(id: StringName, role: int) -> bool:
 		return skill_unlock_overrides[id]
 	if in_arena():
 		return not arena_skill_locks or arena_progress.level >= SkillCatalog.unlock_level(id)
-	return quests_done >= SkillCatalog.unlock_quest(id) and story_progress.level >= SkillCatalog.unlock_level(id)
+	return skill_quests() >= SkillCatalog.unlock_quest(id) and story_progress.level >= SkillCatalog.unlock_level(id)
+
+
+## The story quests that count for skills. Quest 2's class is his from the moment he takes up the weapon,
+## and he borrows one in the statues' memories, both before the quest is handed in.
+func skill_quests() -> int:
+	return maxi(quests_done, 2) if kept_gear != null or str(story.flag("class")) in ["guardian", "duelist"] else quests_done
 
 
 ## The campaign calls these when the hero walks into a dungeon and when a shrine brings him back;
@@ -715,6 +722,8 @@ func set_paused(p: bool) -> void:
 	_pause_panel.visible = p
 	_save_failed = false
 	_quit_button.text = "Save & Quit"
+	_place_button.text = "Play the story" if in_arena() else "Go to the arena"
+	_place_button.visible = kept_gear == null  # not out of a memory, with its borrowed weapon
 	if p:
 		Controls.release_all()
 
@@ -749,6 +758,10 @@ func _build_overlay() -> void:
 	_quit_button.position = Vector2(820, 668)
 	_quit_button.pressed.connect(_on_quit_pressed)
 	_pause_panel.add_child(_quit_button)
+	_place_button = HudKit.button("Play the story", 280.0)
+	_place_button.position = Vector2(820, 740)
+	_place_button.pressed.connect(func() -> void: travel("res://scenes/dusk_coast.tscn" if in_arena() else "res://scenes/main.tscn"))
+	_pause_panel.add_child(_place_button)
 
 
 ## A save that fails keeps the game open; a second click leaves without it.

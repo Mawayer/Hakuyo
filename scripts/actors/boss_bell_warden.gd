@@ -898,6 +898,8 @@ func take_hit(hit: HitInfo) -> void:
 	damaged.emit(hit)
 	_flash = 1.0
 	_knock = hit.knock_dir * (hit.knockback * 0.35)
+	if hp <= 0.0:
+		in_transition = false  # else its end would stand him up again
 	if hp <= 0.0 and kneels:
 		_kneel()
 		return
