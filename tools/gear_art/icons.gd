@@ -1,7 +1,8 @@
 extends SceneTree
-# Rasterizes icons_t4.cjs's two SVGs into the free cells of the item icon atlas. See that file.
+# Rasterizes icons.cjs's SVGs into the item icon atlas. See that file.
 const ATLAS := "res://assets/ui/items41/atlas.png"
-const CELLS := {"stormfork": Vector2i(1092, 1092), "cinder_gale": Vector2i(1228, 1092)}
+const CELLS := {"stormfork": Vector2i(1092, 1092), "cinder_gale": Vector2i(1228, 1092),
+		"tidecrest": Vector2i(1092, 684), "shrine_pike": Vector2i(1228, 684), "dawnbell_kite": Vector2i(684, 820)}
 
 
 func _init() -> void:

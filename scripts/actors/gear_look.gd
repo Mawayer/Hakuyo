@@ -7,7 +7,7 @@ extends RefCounted
 ## The armor pieces and the shoulder fit are packs 40a and 40b, the weapons pack 39 (Deliverables/astra,
 ## Deliverables/neon). A look never moves a hit: blades are measured once, from the model in assets.cfg.
 
-const FX: Array[StringName] = [&"flash", &"screen_door", &"dissolve", &"quickening_glow"]
+const FX: Array[StringName] = [&"flash", &"screen_door", &"dissolve"]
 const PAINTED_MOST := 6
 static var _painted := {}  ## patch names -> the body wearing them: the hero and the window's share it
 static var _waiting := {}  ## patch names -> the looks that asked for them while they are being painted
@@ -151,6 +151,8 @@ func _hang(key: String, prop: String) -> void:
 		var old: BoneAttachment3D = _anchors[key]
 		for g in old.find_children("*", "GeometryInstance3D", true, false):
 			_vis._geoms.erase(g)
+			if g is MeshInstance3D:
+				g.mesh = null  # see set_prop_model
 		_pads = _pads.filter(func(p: Array) -> bool: return not old.is_ancestor_of(p[0]))
 		old.hide()
 		old.queue_free()
@@ -194,7 +196,7 @@ func _mount(key: String, scene: PackedScene) -> void:
 		_pads.append([part, bone, sk.find_bone(side + "ForeArm"), bind, 1.0 if side == "Left" else -1.0, (back * arm).y, back])
 
 
-## A piece put on in the middle of a flash, a fade or Quickening joins in.
+## A piece put on in the middle of a flash or a fade joins in.
 func match_fx(root: Node) -> void:
 	for g: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
 		for p in FX:
@@ -285,9 +287,9 @@ func _drift(body: String) -> void:
 				points = [[_vis.shield_prop, Vector3(0, 0.12, 0.12)]]
 		elif section == _vis.weapon_section and _vis.weapon_shown:
 			var prop: Node3D = _vis._weapons[section][1]
-			points = [[prop, Vector3(0, 0.55, 0)], [_vis.twin_prop if _vis.twins and _vis.twin_prop else prop, Vector3(0, 0.40, 0)]]
-			if kind != "verdant":
-				points.append([prop, Vector3(0, 0.25, 0)])
+			points = [[prop, Vector3(0, 0.62, 0)]]
+			if kind != "verdant":  # a second one off the other blade, or lower on the pike
+				points.append([_vis.twin_prop if _vis.twins and _vis.twin_prop else prop, Vector3(0, 0.45, 0)])
 		held.append([kind, points])
 	if _leaves == null:
 		if not RarityLeaves.KINDS.has(body) and held.is_empty():

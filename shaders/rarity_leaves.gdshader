@@ -50,7 +50,7 @@ void fragment() {
 	// a warm ink rim, the rarity's colour, a light vein down the middle
 	vec3 outer = pow(v_outer, vec3(2.2));
 	vec3 vein_tint = mix(outer, vec3(1.0, 0.95, 0.82), 0.78);
-	vec3 body = mix(outer * 0.48, outer, smoothstep(0.04, 0.26, v_ridge));
+	vec3 body = mix(outer * 0.22, outer, smoothstep(0.06, 0.30, v_ridge));
 	float vein = smoothstep(0.72, 0.98, v_ridge);
 	ALBEDO = mix(body, vein_tint, clamp(vein * 0.92 + v_tip * 0.22, 0.0, 1.0));
 	ALPHA = v_alpha;

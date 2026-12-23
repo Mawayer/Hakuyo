@@ -4,10 +4,12 @@
 
 The outline is the model pushed out along its normals. Where an edge is hard, each side has its own normal and
 the outline tears open. This stores one shared direction per point in the vertex colour, which
-shaders/outline.gdshader pushes along instead; the shading keeps its facets. White means "none stored".
+shaders/outline.gdshader pushes along instead; the shading keeps its facets. Alpha thins the line where prongs or
+steps are too close for it. White means "none stored".
 Safe to run again. numpy only.
 """
 import json
+import os
 import struct
 import sys
 
@@ -31,7 +33,39 @@ def shared(v, tri):
     return (out / np.maximum(long, 1e-12))[at], (long.ravel() > 1e-6)[at]
 
 
+WIDTH = 0.016  # outline.gdshader's outline_width, metres
+SIZE = {"p": 1.1, "s": 0.496, "k": 0.36}  # how long a unit is in the game: pike, blade, kite
+
+
+def room(v, n, tri, unit, kite):
+    """The share of the outline's width that fits before it runs into the next prong or step (0 to 1)."""
+    a, e, g = v[tri[:, 0]], v[tri[:, 1]] - v[tri[:, 0]], v[tri[:, 2]] - v[tri[:, 0]]
+    out = np.ones(len(v))
+    for i in range(len(v)):
+        h = np.cross(n[i], g)
+        det = (e * h).sum(1)
+        ok = np.abs(det) > 1e-12
+        inv = np.where(ok, 1 / np.where(ok, det, 1), 0)
+        s = v[i] - a
+        u = (s * h).sum(1) * inv
+        q = np.cross(s, e)
+        w = (q * n[i]).sum(1) * inv
+        t = (g * q).sum(1) * inv
+        hit = t[ok & (u >= 0) & (w >= 0) & (u + w <= 1) & (t > 1e-3)]
+        if len(hit):
+            out[i] = np.clip(hit.min() * unit * 0.3 / WIDTH, 0.2, 1)
+    if kite:  # the emblem on its face is drawn by its colours: ink there only scratches it
+        turn = np.arctan2(v[:, 1], v[:, 0])
+        far = np.hypot(v[:, 0], v[:, 1])
+        for i in range(len(v)):
+            near = np.abs(np.angle(np.exp(1j * (turn - turn[i])))) < 0.12
+            if far[i] < 0.9 * far[near].max():
+                out[i] = 0
+    return out
+
+
 def main(path):
+    kind = os.path.basename(path)[0]
     doc, blob = glb.load(path)
     size = doc["buffers"][0]["byteLength"]
     blob = blob[:size] + b"\0" * (-size % 4)
@@ -41,7 +75,7 @@ def main(path):
     n, ok = shared(v, tri)
     plain = glb.accessor(doc, blob, p["attributes"]["NORMAL"])
     n = np.where(ok[:, None], n, plain)
-    rgba = np.c_[np.round((n * 0.5 + 0.5) * 255), np.full(len(n), 255)].astype(np.uint8)
+    rgba = np.c_[np.round((n * 0.5 + 0.5) * 255), np.round(room(v, n, tri, SIZE[kind], kind == "k") * 255)].astype(np.uint8)
     if "COLOR_0" in p["attributes"]:
         view = doc["bufferViews"][doc["accessors"][p["attributes"]["COLOR_0"]]["bufferView"]]
         at = view["byteOffset"]

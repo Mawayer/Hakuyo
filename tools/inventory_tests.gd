@@ -422,10 +422,10 @@ func _packs(host: Node, hero: Hero) -> void:
 	_check.call(count.call() == [0, 0], "Blank gear has no leaves %s" % [count.call()])
 	put.call(&"arm_t2_duelist_armor")
 	put.call(&"wpn_t2_twin_blades")
-	_check.call(count.call() == [3, 2], "Verdant: 3 leaves round him, 2 off the blades %s" % [count.call()])
+	_check.call(count.call() == [3, 1], "Verdant: 3 leaves round him, 1 off the blade %s" % [count.call()])
 	put.call(&"arm_tidewalker_haori")
 	put.call(&"wpn_cinder_gale")
-	_check.call(count.call() == [6, 3], "Amber: 6 and 3 %s" % [count.call()])
+	_check.call(count.call() == [6, 2], "Amber: 6 and 2 %s" % [count.call()])
 	_check.call(v.trail_color(Color.BLACK) != v.trail_color(Color.BLACK, true), "Cinder and Gale trail their own colours")
 	Game.arena_wardrobe.wear(&"cos_dusk_outfit")
 	_check.call(count.call()[0] == 0, "an outfit hides the armor's leaves with the armor %s" % [count.call()])
@@ -433,7 +433,7 @@ func _packs(host: Node, hero: Hero) -> void:
 	_check.call(count.call()[1] == 0 and not v.twin_prop.has_node("Look"), "a weapon skin hides the weapon's %s" % [count.call()])
 	for slot in ItemDB.COSMETIC_SLOTS:
 		Game.arena_wardrobe.take_off(slot)
-	_check.call(count.call() == [6, 3] and v.twin_prop.has_node("Look"), "and they come back %s" % [count.call()])
+	_check.call(count.call() == [6, 2] and v.twin_prop.has_node("Look"), "and they come back %s" % [count.call()])
 	var back: Vector3 = v.back_pair[0].position
 	Game.arena_wardrobe.wear(&"cos_pine_cape")
 	_check.call(v.back_pair[0].position.z < back.z, "what is on his back lies outside a cape")

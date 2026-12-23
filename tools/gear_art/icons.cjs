@@ -1,0 +1,37 @@
+// Item icons in pack 41's own ink style: the two Tier 4 weapons it left out, and three it drew before pack 39's
+// models existed (Tidecrest and Shrine-Iron pikes, Dawnbell Kite), drawn again to match them.
+//   node tools/gear_art/icons.cjs <folder>        writes the SVGs
+//   .\tools\godot.ps1 --headless -s tools/gear_art/icons.gd '--' <folder>   puts them in the atlas
+const fs = require('fs'), path = require('path')
+const pack = fs.readFileSync(path.join(__dirname, '../../Deliverables/astra/41-item-icons/source/draw.cjs'), 'utf8')
+const helpers = pack.slice(pack.indexOf('const ink='), pack.indexOf('const rows=[]'))
+const icons = new Function(helpers + `
+palettes.ember = ['ffd98a', 'e8622c', '7a1d24']; palettes.gale = ['e6ffe9', '52cf9f', '1b6a5c']; palettes.storm = ['9a86d6', '54408f', '261a4a']
+const defs2 = defs.replace('</defs>', ['ember', 'gale', 'storm'].map(k => '<linearGradient id="' + k + '" x1=".2" y1="0" x2=".65" y2="1"><stop stop-color="#' + palettes[k][0] + '"/><stop offset=".48" stop-color="#' + palettes[k][1] + '"/><stop offset="1" stop-color="#' + palettes[k][2] + '"/></linearGradient>').join('') + '</defs>')
+const small = b => at(64, 66, G('translate(-64 -64)', b), .9)
+const shaft = (f, line) => B(56, 65, 16, 65, 3, f, 4) + L('M60 88V126', line, 2)
+const collar = (f, g, line) => B(50, 71, 28, 17, 2, f, 4) + L('M55 77H74', line, 3) + gem(64, 62, 11, g)
+const fork = small(rot(-37, shaft('storm', '#c9b6ff')
+  + sym(A('M58 74 40 64 28 44 37 45 30 20 47 38 43 44 55 54 60 60Z', 'storm', 4.5) + L('M31 23 44 38 40 44 52 55', gold, 3.5))
+  + A('M64 0 79 26 72 30 81 45 71 72 57 72 47 45 56 30 49 26Z', 'storm', 5) + L('M64 6 54 26 61 30 53 45 60 66', '#ffe66b', 4) + P('M66 18 73 26 67 31 75 45 67 64Z', '#8a6fe0')
+  + collar('storm', 'sun', gold)))
+const tide = small(rot(-37, shaft('sea', '#a5f6dc')
+  + sym(A('M58 74 36 58 30 36 40 6 44 30 50 40 60 56Z', 'snow', 4.5) + P('M40 16 36 36 41 52 54 62 46 44Z', '#2a94b8'))
+  + A('M64 -4 77 32 71 72 57 72 51 32Z', 'snow', 5) + P('M66 8 74 32 67 68Z', '#2a94b8') + P('M62 8 62 64 55 32Z', iv)
+  + collar('blue', 'sun', gold)))
+const gate = small(rot(-37, shaft('deep', '#c94638')
+  + sym(A('M58 72 44 70 32 80 26 56 34 38 42 54 58 56Z', 'red', 4.5) + L('M29 56 35 46 42 58', gold, 3.5))
+  + A('M64 -4 80 16 74 28 82 44 72 72 56 72 46 44 54 28 48 16Z', 'sun', 5) + P('M64 5 74 17 68 29 75 44 68 66 60 66 53 44 60 29 55 17Z', '#4a5676') + L('M66 10 60 24 68 34 60 46 65 62', gold, 3.6)
+  + collar('deep', 'red', gold)))
+const kite = small(A('M64 4 78 14 112 10 108 34 114 44Q110 92 64 126Q18 92 14 44L20 34 16 10 50 14Z', 'iron', 5) + P('M64 12 80 21 105 18 101 36 106 46Q101 86 64 116Q27 86 22 46L27 36 23 18 48 21Z', '#c94638')
+  + A('M64 20 80 28 98 26 94 40 98 48Q94 80 64 106Q34 80 30 48L34 40 30 26 48 28Z', '#414e6b', 3)
+  + sym(A('M60 66 36 44 40 62 48 78 58 80Z', 'linen', 3)) + A('M64 26 70 56 94 62 70 68 64 100 58 68 34 62 58 56Z', 'copper', 3.5) + P('M64 34 64 90 60 66 44 62 60 58Z', '#ffe7a8') + gem(64, 62, 9, 'red'))
+const grip = f => B(57, 83, 14, 44, 4, f, 4) + L('M60 99 68 104M60 109 68 114', iv, 2.5)
+const cinder = grip('ruby') + A('M50 82 43 62 54 50 44 34 56 22 60 2 74 16 71 27 83 40 74 54 82 68 77 82Z', 'ember', 4)
+  + P('M61 12 60 26 52 35 60 50 53 62 58 76 63 76 66 50 62 36Z', '#fff0b0') + P('M68 22 67 34 75 41 69 54 74 68 69 78 66 78Z', '#7a1d24')
+  + A('M34 66 52 76 64 69 76 76 94 66 90 88 64 95 38 88Z', 'copper', 4) + gem(64, 84, 8, 'red')
+const gale = grip('pine') + A('M53 84Q66 58 54 34Q50 18 60 0Q62 14 74 24Q92 48 76 84Z', 'gale', 4) + P('M60 78Q72 56 60 34Q56 22 59 12Q64 24 70 34Q78 54 67 78Z', iv) + P('M74 32Q86 54 73 78H69Q80 54 70 30Z', '#1b6a5c')
+  + A('M34 80Q44 66 64 74Q84 66 94 80Q82 92 64 92Q46 92 34 80Z', 'sun', 4) + gem(64, 83, 8, 'sea')
+return [defs2, {stormfork: fork, cinder_gale: small(rot(39, gale) + rot(-39, cinder)), tidecrest: tide, shrine_pike: gate, dawnbell_kite: kite}]`)()
+for (const [name, body] of Object.entries(icons[1]))
+  fs.writeFileSync(path.join(process.argv[2], name + '.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" stroke-linejoin="round" stroke-linecap="round">' + icons[0] + body + '</svg>')
