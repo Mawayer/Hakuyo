@@ -20,6 +20,25 @@
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
 - Every map and boss must read and play in both views (D174).
 
+### In a fight, over the shoulder
+
+**Merging** (D197, D204). The camera steps back so the hero hides less of his enemy, and returns when the fight ends.
+
+![The quiet view and the fight view, with the same cultist 1.5 m away winding up. Behind the hero, the cultist's outline shows through him.](img/fight-view.jpg)
+
+| | Quiet | In a fight |
+| --- | --- | --- |
+| Back | 4.6 m, or the player's own zoom | 5.8 m, or further if the player's zoom is |
+| Height it turns about | 1.15 m | 1.6 m, less under a low ceiling |
+| Aside | 0.32 m | 0.8 m |
+| The hero hides, of an enemy 1.5 m / 3 m ahead | 66% / 15% | 35% / 0% |
+| He faces | The way he walks | The crosshair, whichever way he walks |
+
+- It starts and ends with the combat stance: 0.7 s to ease in, 1.4 s to ease out. The mouse keeps the angle the whole time.
+- Scrolling in a fight sets the fight view's own distance, and the game remembers it.
+- **An enemy winding up behind the hero shows his outline through him**, in his warning's colour. Never through a wall, another enemy or in the isometric view.
+- The switch is "Step back in fights", on the pause card's settings page. It turns off only the camera's move.
+
 ## Aim modes
 
 `F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Decided**, not built.

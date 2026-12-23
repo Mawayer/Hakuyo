@@ -2,6 +2,10 @@
 
 Newest first. One line per change, with the decision or approval behind it.
 
+## Dec 24, 2026
+
+- Over the shoulder, a fight moves the camera back, up and aside, the hero walks eight ways while he watches the crosshair, and an enemy winding up behind him shows through him, labelled Merging (D197, D204): chapters 8, 10 and 12.
+
 ## Dec 23, 2026
 
 - The caster's split hood and the summoner's bell frame, bolts that fly and can be stepped aside, a wind-up sound per kind, and each monster its own floor warning, labelled Merging (D196, D203): chapters 4, 9, 11, 12 and 13.
