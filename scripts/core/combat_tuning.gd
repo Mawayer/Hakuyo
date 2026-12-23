@@ -50,7 +50,6 @@ extends Resource
 ## Camera distance at which the hero starts to dither away, and where it is most see-through.
 @export var ots_hero_fade_start := 1.5
 @export var ots_hero_fade_end := 0.75
-@export var ots_shake_scale := 0.38
 ## Aim assist on basic attacks (0 = off).
 @export var ots_aim_assist_deg := 15.0
 @export var ots_convergence_max_dist := 25.0
@@ -105,8 +104,7 @@ extends Resource
 @export var sword_damage := PackedFloat32Array([14.0, 16.0, 30.0])
 @export var sword_knockback := PackedFloat32Array([2.5, 3.0, 7.5])
 @export var sword_stagger := PackedFloat32Array([0.32, 0.34, 0.7])
-@export var sword_hitstop := PackedFloat32Array([0.05, 0.06, 0.09])
-@export var sword_shake := PackedFloat32Array([0.25, 0.3, 0.6])
+@export var sword_hitstop := PackedFloat32Array([0.05, 0.06, 0.075])
 ## Forward step during each swing, timed to arrive with the impact (hit 3 is the D2 wide
 ## finisher: a leap in, decision D35).
 @export var sword_lunge_distance := PackedFloat32Array([0.25, 0.3, 0.85])
@@ -120,9 +118,7 @@ extends Resource
 ## How long the target is staggered.
 @export var combo_stagger := PackedFloat32Array([0.28, 0.28, 0.6])
 ## Freeze-frame on hit (real seconds).
-@export var combo_hitstop := PackedFloat32Array([0.05, 0.06, 0.09])
-## Camera shake strength on hit (0..1).
-@export var combo_shake := PackedFloat32Array([0.22, 0.26, 0.55])
+@export var combo_hitstop := PackedFloat32Array([0.05, 0.06, 0.075])
 ## Aim assist: snap up to this many degrees toward the nearest enemy in front.
 @export var aim_assist_deg := 25.0
 @export var aim_assist_range := 3.0
@@ -209,11 +205,12 @@ extends Resource
 ## Global multipliers for quick experiments.
 @export var shake_scale := 1.0
 @export var flash_scale := 1.0
-## Max camera offset at full shake (metres).
-@export var shake_max_offset := 0.32
+## Camera offset at full shake, in pixels of a 1080-line screen: the same in both cameras.
+@export var shake_max_px := 42.0
 ## How fast shake fades (per real second).
 @export var shake_decay := 2.6
-@export var flash_duration := 0.12
+## Real seconds a hit lights the edge of whoever it struck.
+@export var flash_duration := 0.05
 ## Knockback slows down at this rate (m/s^2).
 @export var knockback_friction := 30.0
 ## The short ribbon that follows the sword's blade while a cut's hit window is open (off = the crescent arc only).

@@ -101,7 +101,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | N | Toggle Shiori, the untouchable AI healer follower (combat arena; also `--shiori`; works with `B` / `--boss`, D112) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
-| Esc | Pause / resume (the game also pauses when the window loses focus). **Save & Quit** is on the pause card |
+| Esc | Pause / resume (the game also pauses when the window loses focus). **Save & Quit** and **Settings** (camera shake) are on the pause card |
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
 | F2 | Hitbox view: body capsules (white hero, violet monster; cyan = invulnerable), the live blade (yellow), the blade's swept path for the last swing (red), the monster's hand (pink), yellow crosses where hits landed; green arrow = facing, pink ring = aim point |
 | F3 | Stats panel: live combat numbers and editable stats, with FPS, frame time, draw calls and triangles. In the combat arena (elsewhere: the performance lines only) |
@@ -222,8 +222,7 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the Guardian, `co
 | `sword_damage` / `combo_damage` | 14, 16, 30 / 10, 12, 24 | Damage per hit. |
 | `sword_knockback` / `combo_knockback` | 2.5, 3, 7.5 / 2.5, 3, 7.5 | Push on the target (m/s). |
 | `sword_stagger` / `combo_stagger` | 0.32, 0.34, 0.7 / 0.28, 0.28, 0.6 | How long the target staggers. |
-| `sword_hitstop` / `combo_hitstop` | 0.05, 0.06, 0.09 / 0.05, 0.06, 0.09 | Freeze frame on hit (s). |
-| `sword_shake` / `combo_shake` | 0.25, 0.3, 0.6 / 0.22, 0.26, 0.55 | Camera shake per hit (0-1), times `shake_scale`. |
+| `sword_hitstop` / `combo_hitstop` | 0.05, 0.06, 0.075 / 0.05, 0.06, 0.075 | Freeze frame on hit (s). The skills' freezes, and how far each hit pushes the camera, are in `scripts/actors/impact.gd`. |
 | `sword_lunge_distance` / `combo_lunge_distance` | 0.25, 0.3, 0.85 / 0.45, 0.5, 0.85 | Forward step per hit (m); it arrives together with the blow. |
 | `input_buffer_time` | 0.25 | How long a press is remembered. An attack press inside a swing that can still chain is held until that swing's chain tick. |
 | `blade_trail` | on | The short ribbon that follows the sword's outer blade during a cut's hit window (about 65 ms of path); off leaves the crescent arc only. |
@@ -241,8 +240,9 @@ Combat values (arrays are per combo hit 1, 2, 3; `sword_*` for the Guardian, `co
 | `monster_crit_chance` / `monster_crit_multiplier` | 0.03 / 1.25 | The same for monsters; their crits on the hero show in amber. |
 | `hero_base_defense` / `monster_base_defense` | 1 / 1 | Physical Defense, taken off every hit after the crit (a hit deals at least 1). |
 | `hero_shield_defense_bonus` | 4 | Added while the shield is equipped (the Guardian), raised or not. |
-| `shake_scale` / `flash_scale` | 1.0 / 1.0 | Global multipliers for shake and white flash. |
-| `shake_max_offset` / `shake_decay` | 0.32 / 2.6 | Strongest shake (m) and how fast it settles. |
+| `shake_scale` / `flash_scale` | 1.0 / 1.0 | Global multipliers for shake and the edge a hit lights. |
+| `shake_max_px` / `shake_decay` | 42 / 2.6 | Strongest shake (pixels of a 1080-line screen, the same in both cameras) and how fast it settles. |
+| `flash_duration` | 0.05 | How long a hit lights the edge of whoever it struck (real seconds). |
 
 Monster AI:
 

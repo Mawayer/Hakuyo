@@ -36,7 +36,6 @@ The first group blocks work that is coming soon.
 | Who is the second woman, who carried the Ward off the island? | D186 |
 | Should the memories, the lantern defence and the low water be built out as the story describes? They are simple versions now | D188 |
 | Easy and Hard for dungeons 2 and 3? | D131 |
-| Stronger hit-stop, as in Astra's pack 35? | Pack 35 |
 | Is the name Hakuyō free to use? | D76 |
 | A cheaper outline for Medium? | D74 |
 
@@ -106,7 +105,7 @@ The last column is what this bible uses.
 
 | Document | What to ignore |
 | --- | --- |
-| `docs/Hakuyo-game-design.md` | Says the camera is fixed. Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200) |
+| `docs/Hakuyo-game-design.md` | Says the camera is fixed. Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200). Says every kill pauses nothing; Q's does (D201) |
 | `docs/Hakuyo-project-plan.md` | Its "current state" table and sound checklist |
 | `docs/QA_REPORT.md`, `docs/V2-*.md` | History only |
 | Tide Cave clear times | Calculated before D135, D140, D192 and D193 |

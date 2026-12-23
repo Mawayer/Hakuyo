@@ -543,19 +543,24 @@ func text(pos: Vector3, txt: String, color: Color, size := 1.0, life := 0.8,
 
 
 # ================================================================ hit feel
-## The freeze on a hit; a killing blow pauses nothing.
+## The freeze on a hit; a killing blow pauses nothing, unless it is an explosive one.
 func hit_stop(hit: HitInfo) -> void:
-	if hit.hitstop > 0.0 and not hit.killed:
-		TimeManager.request(&"hitstop", 0.03, hit.hitstop, TimeManager.PRIO_HITSTOP)
+	var stop := hit.hitstop
+	if hit.killed:
+		stop = Impact.KILL_STOP if hit.strength == Impact.EXPLOSIVE else 0.0
+	if stop > 0.0:
+		TimeManager.request(&"hitstop", 0.03, stop, TimeManager.PRIO_HITSTOP)
 
 
-## Shared by every damaging hit: hit stop, camera shake, zoom punch.
+## Shared by every damaging hit: hit stop, then the camera's push (the hero's blows) or shake, and zoom.
 func hit_feel(hit: HitInfo) -> void:
 	hit_stop(hit)
-	shake(hit.shake)
-	# a monster's crit does not punch the camera in: only the hero's own crits do
-	if hit.is_finisher or (hit.is_crit and hit.kind in [&"combo", &"skill"]):
-		zoom_punch(0.035 if hit.is_finisher else 0.015)
+	if hit.strength == Impact.NONE:
+		shake(hit.shake)
+	else:
+		push(hit.push_dir if hit.push_dir != Vector3.ZERO else hit.knock_dir, hit.strength, hit.contact)
+	# a monster's crit does not zoom the camera in: only the hero's own crits do
+	zoom_punch(maxf(Impact.ZOOM[hit.strength], Impact.CRIT_ZOOM if hit.is_crit and hit.kind in [&"combo", &"skill"] else 0.0))
 
 
 ## Visuals for a hero hit landing on an enemy.
@@ -565,6 +570,13 @@ func enemy_hit(target_pos: Vector3, hit: HitInfo) -> void:
 	sparks(p, hit.knock_dir, col.lerp(COLOR_WHITE, 0.35), 1.8 if hit.is_finisher else 1.0)
 	ring(target_pos, 1.2 if hit.is_finisher else 0.8, col, 0.3)
 	number(target_pos + Vector3(0, 1.25, 0), hit.damage, hit.is_crit)
+
+
+## Pushes the camera along a blow landing at `at`; `strength` is an Impact one.
+func push(dir: Vector3, strength: int, at: Vector3) -> void:
+	var rig := _camera_rig()
+	if rig:
+		rig.push(dir, Impact.PUSH[strength], Impact.PUSH_TIME[strength], at)
 
 
 func shake(amount: float) -> void:

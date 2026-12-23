@@ -333,7 +333,6 @@ func _physics_process(delta: float) -> void:
 	var t := Game.tuning
 	state_time += delta
 	if kneeling:
-		_flash = maxf(_flash - delta * 4.0, 0.0)
 		_tick_breath(delta, true)
 		return
 	stunned = maxf(stunned - delta, 0.0)
@@ -457,9 +456,6 @@ func _tick_footfalls(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _flash > 0.0:
-		_flash = maxf(_flash - delta / maxf(Game.tuning.flash_duration, 0.01), 0.0)
-		visual.set_flash(_flash * Game.tuning.flash_scale)
 	_update_telegraph(delta)
 	_update_echo_telegraph(delta)
 	_update_pose()
@@ -890,13 +886,13 @@ func take_hit(hit: HitInfo) -> void:
 		hp = threshold_hp
 		hp_changed.emit(hp, max_hp)
 		damaged.emit(hit)
-		_flash = 1.0
+		visual.light_edge()
 		_enter_phase2()
 		return
 	hp = next_hp
 	hp_changed.emit(hp, max_hp)
 	damaged.emit(hit)
-	_flash = 1.0
+	visual.light_edge()
 	_knock = hit.knock_dir * (hit.knockback * 0.35)
 	if hp <= 0.0:
 		in_transition = false  # else its end would stand him up again
@@ -1013,7 +1009,6 @@ func respawn() -> void:
 	taunt_time = 0.0
 	_knock = Vector3.ZERO
 	_move_vel = Vector3.ZERO
-	_flash = 0.0
 	_dissolve = 0.0
 	_stagger_immune = 0.0
 	visual.set_dissolve(0.0)

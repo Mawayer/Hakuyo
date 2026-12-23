@@ -266,6 +266,7 @@ var _hand_extend := 0.12
 func _ready() -> void:
 	# after the AnimationTree (-10) has posed the skeleton, before the actors' hit checks (0)
 	process_physics_priority = -5
+	set_process(false)  # only while a hit lights the edge
 	var scene := AssetConfig.load_resource(config_section, "model") as PackedScene
 	if scene:
 		model_root = scene.instantiate() as Node3D
@@ -336,7 +337,19 @@ func _sync_tree_active() -> void:
 
 
 # ================================================================ public API
+## A hit lights his edge for tuning.flash_duration of real time: the freeze doesn't hold it.
+func light_edge() -> void:
+	_lit_us = Time.get_ticks_usec()
+	set_flash(Game.tuning.flash_scale)
+
+
+func _process(_delta: float) -> void:
+	var gone := (Time.get_ticks_usec() - _lit_us) / 1_000_000.0 / maxf(Game.tuning.flash_duration, 0.01)
+	set_flash(maxf(1.0 - gone, 0.0) * Game.tuning.flash_scale)
+
+
 func set_flash(v: float) -> void:
+	set_process(v > 0.0)
 	for g in _geoms:
 		g.set_instance_shader_parameter("flash", v)
 
@@ -810,6 +823,7 @@ var _footfall_phase := 0.0  ## where in the cycle the left foot is furthest forw
 const WALK_START_POS := 0.05  ## loco blend position under which the character is standing
 const WALK_START_BLEND := 0.1  ## seconds: standing pose -> first step (assets.cfg walk_start_blend)
 var _walk_start_blend := WALK_START_BLEND
+var _lit_us := 0  ## when light_edge() last lit it
 
 
 func _sync_gait() -> void:

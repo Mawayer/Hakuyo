@@ -14,7 +14,7 @@
 | Zoom step | 12% | 0.5 m |
 | Move | Relative to the screen | Relative to the view |
 | Skills go to | The cursor | The crosshair |
-| Shake | Full, at most 0.32 m | 38% of it |
+| Shake and push | At most 42 pixels of a 1080-line screen (**Merging**, D201) | The same |
 
 - Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
@@ -50,6 +50,7 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Wheel scroll, `=` / `-` | Zoom | Built |
 | C or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built |
 | Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
+| Esc, then **Settings** | The settings page: a **Camera shake** slider from 0 to 100%, for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Merging (D201) |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |

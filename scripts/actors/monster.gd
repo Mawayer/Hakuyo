@@ -97,7 +97,6 @@ var _shade_owner: Monster = null
 
 var _knock := Vector3.ZERO
 var _move_vel := Vector3.ZERO
-var _flash := 0.0
 var _stagger_time := 0.0
 var _stagger_immune := 0.0
 var _spawn_immune := 0.0
@@ -536,9 +535,6 @@ func _start_standing(blend: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _flash > 0.0:
-		_flash = maxf(_flash - delta / maxf(Game.tuning.flash_duration, 0.01), 0.0)
-		visual.set_flash(_flash * Game.tuning.flash_scale)
 	_update_telegraph(delta)
 	_update_pose()
 	var lean := -BOW_LEAN if _bow_t > 0.0 else 0.0
@@ -1044,7 +1040,7 @@ func take_hit(hit: HitInfo) -> void:
 	hp = maxf(hp - hit.damage, 0.0)
 	hp_changed.emit(hp, max_hp)
 	damaged.emit(hit)
-	_flash = 1.0
+	visual.light_edge()
 	_knock = hit.knock_dir * hit.knockback
 	_lean_from(hit)
 	if hp <= 0.0:
@@ -1284,7 +1280,6 @@ func _activate_from_pool(spot: Vector3, yaw: float, shown := true) -> void:
 	taunt_time = 0.0
 	_knock = Vector3.ZERO
 	_move_vel = Vector3.ZERO
-	_flash = 0.0
 	_dissolve = 0.0
 	_attack_cd = 0.45
 	_stagger_immune = 0.0
@@ -1327,7 +1322,6 @@ func respawn() -> void:
 	taunt_time = 0.0
 	_knock = Vector3.ZERO
 	_move_vel = Vector3.ZERO
-	_flash = 0.0
 	_dissolve = 0.0
 	_attack_cd = t.monster_attack_cooldown
 	_stagger_immune = 0.0
