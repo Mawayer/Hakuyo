@@ -76,7 +76,7 @@ The tiers count as level 2, 5 and 8. Tide Cave Hard's monsters are tier **A+**: 
 | A damaged save | The backup loads and the game says so. The damaged file is kept beside it |
 | A save from a newer version | Left alone, and nothing is saved over it |
 
-Still to come with their own steps: saving at shrines, travel, chests and the shop, and where you stood.
+**Merging:** quests, the story's choices, lanterns, travel, the shop and the chest save too, and you wake at the last lantern.
 
 ## The weapon ladder
 
@@ -87,10 +87,10 @@ This section follows Neon's plan (`Deliverables/design/progression/plan.md`), ap
 | Stage | When | How | Weapon hit | Status |
 | --- | --- | --- | --- | --- |
 | Bare fists | Level 1 | You wake with nothing | – | Built |
-| **Tier 1**, dormant | Quest 2 | Taken up from the fallen warrior | +1 to +2 | Decided |
-| **Tier 2**, awakened | Bell Warden at 45% HP | The echo wakes the weapon mid-fight | +2 to +4 | Built in the arena as +15% damage |
-| **Tier 2, rare** | From the Bell Warden's chest | Frostleaf or Tidecrest, by luck | +3 to +4 | Decided |
-| **Tier 3**, reforged | From level 7 | Old Haru, 600 coins | +3 to +6 | Decided |
+| **Tier 1**, dormant | Quest 2 | Taken up from the fallen warrior | +1 to +2 | Merging, looks only |
+| **Tier 2**, awakened | Bell Warden at 45% HP | The echo wakes the weapon mid-fight. Its name: **Holdfast** or **Ebb & Flood** | +2 to +4 | Built as +15% damage |
+| **Tier 2, rare** | From the Bell Warden's chest | Frostleaf or Tidecrest, by luck | +3 to +4 | Merging, looks only |
+| **Tier 3**, reforged | From level 7 | Old Haru, 600 coins | +3 to +6 | Merging, looks only |
 
 **Frostleaf**, the blue crystal pair, was the Duelist's starting look. D140 saves it for a later drop, so the start looks humble and has room to grow.
 
@@ -107,7 +107,7 @@ This section follows Neon's plan (`Deliverables/design/progression/plan.md`), ap
 
 ### The boss chest and rare drops
 
-**Decided, not built** (D143). Every boss drops a reward chest on every clear, bosses 2 and 3 included, and **the chest openly shows its odds**, for example "8%" beside the blue swords. The pull of a gacha, with nothing hidden and no real money.
+**Merging** for the Bell Warden (D143, D189). In the story the chest is his bell's counterweight: when he lets go of the rope, it comes up. Every boss drops a reward chest on every clear, bosses 2 and 3 included, and **the chest openly shows its odds**, for example "8%" beside the blue swords. The pull of a gacha, with nothing hidden and no real money.
 
 | Clear | Chest |
 | --- | --- |
@@ -126,7 +126,7 @@ It can also hold a rare Armor piece, rolled separately from the weapon (D148, D1
 | Each miss adds | 5% | 12.5% |
 | Certain by | Clear 8 | Clear 4 |
 
-A duplicate pays 40 coins, and Haru can reforge it to Tier 3 with its look kept. The first Hard clear pays 100 coins extra.
+A duplicate armor pays 40 coins and a duplicate weapon 60, and Haru can reforge it to Tier 3 with its look kept. The first Hard clear pays 100 coins extra.
 
 | | Easy | Hard |
 | --- | --- | --- |
@@ -201,7 +201,7 @@ Bonuses: +2 max HP, +1 to the weapon's high hit, +3% crit chance, +2 HP per poti
 
 ### Drops
 
-**Built** (D158, D179) for monsters; the chests are not built. Finds go straight into the bag; with a full bag they are lost, and the screen says so. Dropped gear is Blank only for now. Gear drops only for your class. Bound Shades drop nothing, and crabs drop no gear.
+**Built** (D158, D179) for monsters; ordinary dungeon chests are not built, and the Amber item of a boss's first clear waits for rarity rolls. Finds go straight into the bag; with a full bag they are lost, and the screen says so. Dropped gear is Blank only for now. Gear drops only for your class. Bound Shades drop nothing, and crabs drop no gear.
 
 | Drop | Chance |
 | --- | --- |
@@ -256,12 +256,12 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 
 - **Built** (D159, D178): potions share a 10 s cooldown, stack to 100 and are drunk with `G`. It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. No MP potions. The skewer's bonus doesn't stack and ends on death.
 - **Built** (D166, D176): the bag holds 20 slots, 29 with all three bags. Materials share it; quest items and cosmetics take no slots.
-- **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). Tabs: Supplies, Bags, Gear, Reforge, and Keepsakes after Boss 1.
+- **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). **Merging:** tabs Buy, Sell and Reforge. Tier 1 armor from Quest 2, Tier 2 and keepsakes after Boss 1, bags one after another. He sells no weapons.
 - Coins are picked up by walking over them, items with `F`.
 
 ## Fashion
 
-**Built** (D149, D180): wearing them works. Ways to earn them in the story are not built; the arena has them all to try. Cosmetics are separate from gear and have no stats.
+**Built** (D149, D180): wearing them works. S8's cape and Haru's three keepsakes can be earned in the story (Merging); the arena has them all to try. Cosmetics are separate from gear and have no stats.
 
 - **Where they come from:** bosses, Old Haru's coin shop and quests. Monsters never drop them.
 - **How they show:** always over your gear. Take one off and it returns to the inventory, and the gear shows again.

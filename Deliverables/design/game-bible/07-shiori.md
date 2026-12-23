@@ -11,7 +11,8 @@ A quiet shrine maiden who walks beside you through Tide Cave and keeps you alive
 | The Bell Warden | Her fellow keeper, before the hunger took him |
 | What she knows | Part of the truth about the aunt |
 | Where she appears | Tide Cave only. The rest of Chapter 1 is solo |
-| Look | White veil, long dark hair, white robe, deep teal skirt, 1.18 m |
+| First met | At the mouth of Tide Cave, at the end of Quest 4. Before that she is an unnamed jade voice, `— — —`, after you fall |
+| Look | White veil, long dark hair, white robe, deep teal skirt, 1.18 m. In fights too since D187 (Merging); she had grey hair and a red skirt there |
 
 She is calm, brief and kind. She never panics and never lectures.
 
@@ -59,7 +60,17 @@ One line at a time, shown for 3.2 s, with 8 s between repeats of the same kind. 
 | Before the boss | "Violet is borrowed shrine craft — block it. Red is older. Step clear." |
 | Boss defeated | "He kept the sea-gate bell until the hunger stretched him… rest now." |
 
-The boss line tells a Guardian to step clear of an attack they can now block. See [chapter 13](13-open-questions.md).
+**In the story** (Merging, D186) her boss warning has a version for each class, and she has more to say:
+
+| Moment | Line |
+| --- | --- |
+| Before the boss, Guardian | "Violet is borrowed shrine craft. Block it." / "Red is older. Hold firm, or step back." |
+| Before the boss, Duelist | "Violet is borrowed shrine craft. Slip past it." / "Red is older. Go through it, not away." |
+| First loss to him | "That isn't anger. He's working." |
+| He kneels, after 8 s | "He won't take it from me. It has to be the one who was out." |
+| Second clear | "That isn't him. The cave remembers him." |
+
+The arena keeps the older single line.
 
 ## Status
 
@@ -67,8 +78,8 @@ The boss line tells a Guardian to step clear of an attack they can now block. Se
 | --- | --- |
 | In the arena | Built. Toggle with `N`, or start with `--shiori` |
 | Heal effects | Built: leaves in the three colours above |
-| In Tide Cave | Not built, because the dungeon isn't |
-| What she gives at her shrine | **Open.** She used to hand over the shield; the Guardian now has it from Quest 2 |
+| In Tide Cave | Merging: she fights beside you at the Sea-Gate |
+| What she gives at her shrine | **Proposal:** the Bookmark, a jade leaf that carries her words elsewhere. Waits for room 6 |
 | Later shrines | **Open** (OD-6) |
 
 Later companions, from Chapter 2: a shrine-guardian tank first, then a damage dealer (D68). Roles are data, so a real player could one day fill one.

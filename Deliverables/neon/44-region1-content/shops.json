@@ -1,0 +1,309 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/world-systems/plan.md sections 3, 5 and 6, Deliverables/design/game-bible/05-progression.md, Deliverables/design/progression/plan.md, Deliverables/design/armor-gear/plan.md",
+		"decisions": "D130, D146, D149, D159, D161, D162",
+		"notes": "Old Haru (npc_old_haru, spot N1) is the sole Region 1 shopkeeper per D162. Unlocks after quest_story_a1_01. Gear tab unlocks class-filtered after quest_story_a1_02 (never sells weapons before Quest 2). Salted Pine Skewer and gathering materials are stocked as convenience items priced above craft/reforge value so gathering and crafting always save coins with zero arbitrage; see economy_and_exp_notes.md and README.md for the D159 canon note."
+	},
+	"shops": {
+		"shop_old_haru": {
+			"id": "shop_old_haru",
+			"name": "Old Haru's Ferry Desk",
+			"owner_npc_id": "npc_old_haru",
+			"map_spot_id": "N1",
+			"unlock": {
+				"quest_completed": "quest_story_a1_01"
+			},
+			"sell_rules": {
+				"default_buyback_rate": 0.25,
+				"full_value_categories": ["junk"],
+				"full_value_items": ["mat_shrine_iron_ingot"],
+				"unsellable_categories": ["quest", "leaf", "bag_upgrade", "cosmetic"]
+			},
+			"services": {
+				"bag_upgrades": [
+					{
+						"item_id": "bag_ferry_satchel",
+						"price": 75,
+						"bonus_slots": 3,
+						"resulting_slots": 23,
+						"unlock": {"quest_completed": "quest_story_a1_01"}
+					},
+					{
+						"item_id": "bag_cedar_pack",
+						"price": 150,
+						"bonus_slots": 3,
+						"resulting_slots": 26,
+						"unlock": {"min_level": 4, "owns_upgrade": "bag_ferry_satchel"}
+					},
+					{
+						"item_id": "bag_keepers_trunk",
+						"price": 300,
+						"bonus_slots": 3,
+						"resulting_slots": 29,
+						"unlock": {"min_level": 7, "owns_upgrade": "bag_cedar_pack"}
+					}
+				],
+				"t3_reforge": {
+					"unlock": {"min_level": 7},
+					"preserves_kintsugi_mends": true,
+					"preserves_rare_skin": true,
+					"discount_item_id": "mat_shrine_iron_ingot",
+					"discount_per_ingot": 50,
+					"max_discount_ingots": 2,
+					"recipes": [
+						{
+							"service_id": "reforge_t3_weapon_guardian",
+							"label": "Reforge Pike to Shrine-Iron (T3)",
+							"slot": "weapon",
+							"class_filter": "guardian",
+							"eligible_inputs": ["wpn_t2_pike", "wpn_t2_rare_tidecrest"],
+							"output_id": "wpn_t3_pike",
+							"price": 600
+						},
+						{
+							"service_id": "reforge_t3_weapon_duelist",
+							"label": "Reforge Twin Blades to Shrine-Iron (T3)",
+							"slot": "weapon",
+							"class_filter": "duelist",
+							"eligible_inputs": ["wpn_t2_twin_blades", "wpn_t2_rare_frostleaf"],
+							"output_id": "wpn_t3_twin_blades",
+							"price": 600
+						},
+						{
+							"service_id": "reforge_t3_secondary_guardian",
+							"label": "Reforge Kite Shield to Shrine-Iron (T3)",
+							"slot": "secondary",
+							"class_filter": "guardian",
+							"eligible_inputs": ["sec_t2_kite"],
+							"output_id": "sec_t3_kite",
+							"price": 400
+						},
+						{
+							"service_id": "reforge_t3_secondary_duelist",
+							"label": "Reforge Cedar Seal to Shrine-Iron Talisman (T3)",
+							"slot": "secondary",
+							"class_filter": "duelist",
+							"eligible_inputs": ["sec_t2_cedar_seal"],
+							"output_id": "sec_t3_shrine_iron_talisman",
+							"price": 400
+						},
+						{
+							"service_id": "reforge_t3_armor_guardian_chest",
+							"label": "Reforge Guardian Armor to Shrine-Iron (T3)",
+							"slot": "armor",
+							"class_filter": "guardian",
+							"eligible_inputs": ["arm_t2_guardian_armor", "arm_t2_rare_seagate_bulwark"],
+							"output_id": "arm_t3_guardian_armor",
+							"price": 250
+						},
+						{
+							"service_id": "reforge_t3_armor_duelist_chest",
+							"label": "Reforge Duelist Armor to Shrine-Iron (T3)",
+							"slot": "armor",
+							"class_filter": "duelist",
+							"eligible_inputs": ["arm_t2_duelist_armor", "arm_t2_rare_tidewalker_haori"],
+							"output_id": "arm_t3_duelist_armor",
+							"price": 250
+						},
+						{
+							"service_id": "reforge_t3_armor_other",
+							"label": "Reforge T2 Helmet / Gloves / Boots to Shrine-Iron (T3)",
+							"slot": "armor_piece",
+							"class_filter": "any",
+							"eligible_inputs": [
+								"arm_t2_guardian_helmet",
+								"arm_t2_guardian_gloves",
+								"arm_t2_guardian_boots",
+								"arm_t2_duelist_helmet",
+								"arm_t2_duelist_gloves",
+								"arm_t2_duelist_boots"
+							],
+							"output_map": {
+								"arm_t2_guardian_helmet": "arm_t3_guardian_helmet",
+								"arm_t2_guardian_gloves": "arm_t3_guardian_gloves",
+								"arm_t2_guardian_boots": "arm_t3_guardian_boots",
+								"arm_t2_duelist_helmet": "arm_t3_duelist_helmet",
+								"arm_t2_duelist_gloves": "arm_t3_duelist_gloves",
+								"arm_t2_duelist_boots": "arm_t3_duelist_boots"
+							},
+							"price": 250
+						}
+					]
+				},
+				"camp_pot_crafting": {
+					"station_id": "camp_pot",
+					"recipes_file": "recipes.json",
+					"unlock": {"quest_completed": "quest_story_a1_01"}
+				}
+			},
+			"tabs": [
+				{
+					"tab_id": "supplies",
+					"label": "Supplies",
+					"items": [
+						{
+							"item_id": "pot_hp_small",
+							"price": 4,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_01"}
+						},
+						{
+							"item_id": "food_dried_kelp_cake",
+							"price": 5,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_01"}
+						},
+						{
+							"item_id": "food_salted_pine_skewer",
+							"price": 8,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_01"},
+							"canon_note": "D159 marks Salted Pine Skewer craft-only; stocked here at 8 coins (vs 2x crafted from mats) per Pack 44 brief."
+						},
+						{
+							"item_id": "pot_hp_medium",
+							"price": 10,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_02"}
+						},
+						{
+							"item_id": "pot_seafoam_draught",
+							"price": 12,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_02"}
+						},
+						{
+							"item_id": "item_checkpoint_scroll",
+							"price": 15,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_01"}
+						},
+						{
+							"item_id": "pot_hp_large",
+							"price": 20,
+							"class_filter": "any",
+							"unlock": {"dungeon_cleared": "tide_cave"}
+						},
+						{
+							"item_id": "mat_dusk_sage",
+							"price": 4,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_01"},
+							"canon_note": "Convenience material stock priced above potion craft value (no buy-craft arbitrage)."
+						},
+						{
+							"item_id": "mat_pine_wood",
+							"price": 4,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_01"},
+							"canon_note": "Convenience material stock priced above craft value (no buy-craft arbitrage)."
+						},
+						{
+							"item_id": "mat_basalt_ore",
+							"price": 12,
+							"class_filter": "any",
+							"unlock": {"quest_completed": "quest_story_a1_03"},
+							"canon_note": "Priced at 12 c so 4 Ore + 2 Wood = 56 c > 50 c T3 ingot reforge discount and > 18 c ingot sell value."
+						}
+					]
+				},
+				{
+					"tab_id": "bags",
+					"label": "Bags",
+					"items": [
+						{
+							"item_id": "bag_ferry_satchel",
+							"price": 75,
+							"class_filter": "any",
+							"unique_purchase": true,
+							"unlock": {"quest_completed": "quest_story_a1_01"}
+						},
+						{
+							"item_id": "bag_cedar_pack",
+							"price": 150,
+							"class_filter": "any",
+							"unique_purchase": true,
+							"unlock": {"min_level": 4, "owns_upgrade": "bag_ferry_satchel"}
+						},
+						{
+							"item_id": "bag_keepers_trunk",
+							"price": 300,
+							"class_filter": "any",
+							"unique_purchase": true,
+							"unlock": {"min_level": 7, "owns_upgrade": "bag_cedar_pack"}
+						}
+					]
+				},
+				{
+					"tab_id": "gear",
+					"label": "Gear",
+					"unlock": {"quest_completed": "quest_story_a1_02"},
+					"items": [
+						{"item_id": "arm_t1_guardian_helmet", "price": 25, "class_filter": "guardian", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "arm_t1_guardian_armor", "price": 25, "class_filter": "guardian", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "arm_t1_guardian_gloves", "price": 25, "class_filter": "guardian", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "arm_t1_guardian_boots", "price": 25, "class_filter": "guardian", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "arm_t1_duelist_helmet", "price": 25, "class_filter": "duelist", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "arm_t1_duelist_armor", "price": 25, "class_filter": "duelist", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "arm_t1_duelist_gloves", "price": 25, "class_filter": "duelist", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "arm_t1_duelist_boots", "price": 25, "class_filter": "duelist", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "sec_t1_driftwood_knot", "price": 40, "class_filter": "duelist", "unlock": {"quest_completed": "quest_story_a1_02"}},
+						{"item_id": "arm_t2_guardian_helmet", "price": 80, "class_filter": "guardian", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "arm_t2_guardian_armor", "price": 80, "class_filter": "guardian", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "arm_t2_guardian_gloves", "price": 80, "class_filter": "guardian", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "arm_t2_guardian_boots", "price": 80, "class_filter": "guardian", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "arm_t2_duelist_helmet", "price": 80, "class_filter": "duelist", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "arm_t2_duelist_armor", "price": 80, "class_filter": "duelist", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "arm_t2_duelist_gloves", "price": 80, "class_filter": "duelist", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "arm_t2_duelist_boots", "price": 80, "class_filter": "duelist", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "sec_t2_cedar_seal", "price": 130, "class_filter": "duelist", "unlock": {"dungeon_cleared": "tide_cave"}},
+						{"item_id": "arm_t3_guardian_helmet", "price": 250, "class_filter": "guardian", "unlock": {"min_level": 7}},
+						{"item_id": "arm_t3_guardian_armor", "price": 250, "class_filter": "guardian", "unlock": {"min_level": 7}},
+						{"item_id": "arm_t3_guardian_gloves", "price": 250, "class_filter": "guardian", "unlock": {"min_level": 7}},
+						{"item_id": "arm_t3_guardian_boots", "price": 250, "class_filter": "guardian", "unlock": {"min_level": 7}},
+						{"item_id": "sec_t3_kite", "price": 400, "class_filter": "guardian", "unlock": {"min_level": 7}},
+						{"item_id": "arm_t3_duelist_helmet", "price": 250, "class_filter": "duelist", "unlock": {"min_level": 7}},
+						{"item_id": "arm_t3_duelist_armor", "price": 250, "class_filter": "duelist", "unlock": {"min_level": 7}},
+						{"item_id": "arm_t3_duelist_gloves", "price": 250, "class_filter": "duelist", "unlock": {"min_level": 7}},
+						{"item_id": "arm_t3_duelist_boots", "price": 250, "class_filter": "duelist", "unlock": {"min_level": 7}},
+						{"item_id": "sec_t3_shrine_iron_talisman", "price": 400, "class_filter": "duelist", "unlock": {"min_level": 7}}
+					]
+				},
+				{
+					"tab_id": "reforge",
+					"label": "Reforge",
+					"unlock": {"min_level": 7},
+					"uses_service": "t3_reforge"
+				},
+				{
+					"tab_id": "keepsakes",
+					"label": "Keepsakes",
+					"unlock": {"dungeon_cleared": "tide_cave"},
+					"items": [
+						{
+							"item_id": "cos_woven_rain_kasa",
+							"price": 180,
+							"class_filter": "any",
+							"unique_purchase": true,
+							"unlock": {"dungeon_cleared": "tide_cave"}
+						},
+						{
+							"item_id": "cos_dockworker_mantle",
+							"price": 220,
+							"class_filter": "any",
+							"unique_purchase": true,
+							"unlock": {"dungeon_cleared": "tide_cave"}
+						},
+						{
+							"item_id": "cos_shrine_keepers_coat",
+							"price": 300,
+							"class_filter": "any",
+							"unique_purchase": true,
+							"unlock": {"dungeon_cleared": "tide_cave"}
+						}
+					]
+				}
+			]
+		}
+	}
+}

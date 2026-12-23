@@ -1,0 +1,197 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/01-story-and-lore.md and 02-world-and-map.md, Deliverables/design/ch1-quests/design.md",
+		"decisions": "D58, D60, D163",
+		"notes": "Branching dialogue for Issei (NPC N5, Sea-Gate outer stone pier, Q4 hand-off beat and side quests S7 Cinder Circle & S8 Headland Warden). S8 explicitly warns that only Pack 4D counts. Every line is strictly under 90 characters."
+	},
+	"npc_id": "npc_issei",
+	"speaker": "Issei",
+	"entry_rules": [
+		{"if": {"quest_ready": "quest_side_a1_07"}, "node": "s7_done"},
+		{"if": {"quest_ready": "quest_side_a1_08"}, "node": "s8_done"},
+		{"if": {"quest_active": "quest_story_a1_04", "step_active": "talk_issei"}, "node": "q4_beat"},
+		{"if": {"quest_completed": "quest_story_a1_04", "quest_not_started": "quest_side_a1_07"}, "node": "s7_offer"},
+		{"if": {"quest_active": "quest_side_a1_07"}, "node": "s7_in_progress"},
+		{"if": {"quest_completed": "quest_side_a1_07", "quest_not_started": "quest_side_a1_08"}, "node": "s8_offer"},
+		{"if": {"quest_active": "quest_side_a1_08"}, "node": "s8_in_progress"},
+		{"if": {"quest_completed": "quest_side_a1_08"}, "node": "repeat_done"},
+		{"if": {}, "node": "greeting_early"}
+	],
+	"nodes": {
+		"greeting_early": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Keep your boots flat on the wet basalt. No ferry has answered this bell in weeks.",
+					"placeholder": false
+				},
+				{
+					"text": "Light the landing lantern first if you mean to stay down here.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll check the lantern.", "next": null}
+			]
+		},
+		"q4_beat": {
+			"state": "greeting",
+			"quest_id": "quest_story_a1_04",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Haru sent you? Good. Amber wick held, even when the stairs went violet above us.",
+					"placeholder": false
+				},
+				{
+					"text": "No boat's answered my signal bell for weeks. Only something heavy inside the cave.",
+					"placeholder": false
+				},
+				{
+					"text": "Speak to Shiori by the supply crates. Come back to me before you head in, too.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll speak with Shiori.", "next": null, "action": "advance_quest:quest_story_a1_04:talk_issei"}
+			]
+		},
+		"s7_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_side_a1_07",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Teal smoke keeps spilling down from the mid-terrace steps above this pier.",
+					"placeholder": false
+				},
+				{
+					"text": "A bronze-censer summoner is calling pale shades out of the ash up there.",
+					"placeholder": false
+				},
+				{
+					"text": "Break that summoner, grab a censer shard, and scatter the ash before it spreads.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Cinder Circle", "next": null, "action": "accept_quest:quest_side_a1_07"},
+				{"label": "Not right now.", "next": null}
+			]
+		},
+		"s7_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_side_a1_07",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Rush the summoner on the mid-terrace steps. His shades never stay down for long.",
+					"placeholder": false
+				},
+				{
+					"text": "Bring back the spent censer shard and kick the ash circle cold.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "On my way back up.", "next": null}
+			]
+		},
+		"s7_done": {
+			"state": "done",
+			"quest_id": "quest_side_a1_07",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Smoke's cleared off the steps. First clean sea breeze I've had in days.",
+					"placeholder": false
+				},
+				{
+					"text": "Here's your coin and two small potions. Got one heavier problem up on the headland.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Cinder Circle", "next": "s8_offer", "action": "complete_quest:quest_side_a1_07"},
+				{"label": "Tell me later.", "next": null, "action": "complete_quest:quest_side_a1_07"}
+			]
+		},
+		"s8_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_side_a1_08",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Past the terraces, a tall braided-cord watcher paces the north-east headland.",
+					"placeholder": false
+				},
+				{
+					"text": "Not the one by the old lantern crossing — this one guards the sealed headland road.",
+					"placeholder": false
+				},
+				{
+					"text": "Ordinary swings won't stagger him. Bring his braided cord and my pine cape's yours.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Headland Warden", "next": null, "action": "accept_quest:quest_side_a1_08"},
+				{"label": "I'll gear up first.", "next": null}
+			]
+		},
+		"s8_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_side_a1_08",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Take the off-road trail to the north-east headland monolith, past the terraces.",
+					"placeholder": false
+				},
+				{
+					"text": "Use finishers or skills to stagger that Tide Elite, and bring his braided cord.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll bring the cord.", "next": null}
+			]
+		},
+		"s8_done": {
+			"state": "done",
+			"quest_id": "quest_side_a1_08",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Braided cord in hand... you really dropped the headland watcher.",
+					"placeholder": false
+				},
+				{
+					"text": "Take my weathered pine cape and a scroll. Keeps the spray off without slowing you.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Headland Warden", "next": null, "action": "complete_quest:quest_side_a1_08"}
+			]
+		},
+		"repeat_done": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"lines": [
+				{
+					"text": "Terraces are quiet and the headland's clear. Good work on that cape, too.",
+					"placeholder": false
+				},
+				{
+					"text": "Amber lantern stays lit as long as I'm standing here. Watch yourself inside.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Keep the watch, Issei.", "next": null}
+			]
+		}
+	}
+}

@@ -1,0 +1,230 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/01-story-and-lore.md, 06-dungeons-and-difficulty.md and 07-shiori.md, scripts/actors/shiori_companion.gd, Deliverables/qa/lore-alignment-2026-12-21.md",
+		"decisions": "D23, D24, D97, D112, D113, D123, D126, D131, D137",
+		"notes": "Branching dialogue and Tide Cave lines for Shiori (NPC N6 / Gate TC). Reflects D112 (untouchable — zero Spirit bar or Reforming text) and lore-alignment Row 9 (class-aware boss warning beside canon shiori_companion.gd line). Every line is strictly under 90 characters."
+	},
+	"npc_id": "npc_shiori",
+	"speaker": "Shiori",
+	"entry_rules": [
+		{"if": {"quest_ready": "quest_story_a1_04"}, "node": "q4_handoff"},
+		{"if": {"quest_ready": "quest_story_a1_05"}, "node": "q5_done"},
+		{"if": {"quest_completed": "quest_story_a1_04", "quest_not_started": "quest_story_a1_05"}, "node": "q5_offer"},
+		{"if": {"quest_active": "quest_story_a1_05"}, "node": "q5_in_progress"},
+		{"if": {"quest_completed": "quest_story_a1_05"}, "node": "repeat_post_clear"},
+		{"if": {}, "node": "greeting_early"}
+	],
+	"nodes": {
+		"greeting_early": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "The sea-gate lantern is still dark. The road above is not yet clear.",
+					"placeholder": false
+				},
+				{
+					"text": "Return when the watch on the basalt stairs is broken.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I will return.", "next": null}
+			]
+		},
+		"q4_handoff": {
+			"state": "greeting",
+			"quest_id": "quest_story_a1_04",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "You lit the sea-gate lantern. I am Shiori — a bookmark for this threshold.",
+					"placeholder": false
+				},
+				{
+					"text": "I am already bound to Tide Cave. Blades pass through me, so I stay beside you.",
+					"placeholder": false
+				},
+				{
+					"text": "[OPENING PLACEHOLDER] You carry the same quiet ink on you as someone I knew.",
+					"placeholder": true,
+					"placeholder_key": "story_opening_undecided",
+					"placeholder_variants": {
+						"aunt_passage": "The lullaby script... your aunt kept a shrine once, before the quiet.",
+						"broken_world": "You walked out of the surf with nothing. The cave still remembers your step."
+					}
+				}
+			],
+			"choices": [
+				{"label": "Complete: The Sea-Gate Watch", "next": "q5_offer", "action": "complete_quest:quest_story_a1_04"}
+			]
+		},
+		"q5_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "Seven flooded chambers lie beyond the gate. At the end waits — — — Warden.",
+					"placeholder": false
+				},
+				{
+					"text": "Walk with me. I will mend your wounds and wash ash from your skin.",
+					"placeholder": false
+				},
+				{
+					"text": "Behind his north torii rests a readable Leaf. Bring it into the light.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Tide Cave", "next": "dungeon_gate_prompt", "action": "accept_quest:quest_story_a1_05"},
+				{"label": "I need to prepare first.", "next": null}
+			]
+		},
+		"q5_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "Tide Cave waits at low water. Recommended level four; three if you are steady.",
+					"placeholder": false
+				},
+				{
+					"text": "Bring potions for the long rooms. I will keep your thread tied inside.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Open Tide Cave (Easy)", "next": null, "action": "open_dungeon_gate:tide_cave"},
+				{"label": "Not yet.", "next": null}
+			]
+		},
+		"dungeon_gate_prompt": {
+			"state": "in_progress",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "Step to the water's edge when ready. Leaving brings you straight back here.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Enter Tide Cave", "next": null, "action": "open_dungeon_gate:tide_cave"},
+				{"label": "Wait a moment.", "next": null}
+			]
+		},
+		"q5_done": {
+			"state": "done",
+			"quest_id": "quest_story_a1_05",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "The bell is quiet, and the first Leaf is yours. Read it slowly.",
+					"placeholder": false
+				},
+				{
+					"text": "Your steel answered with its true name. The north headland road is unsealed.",
+					"placeholder": false
+				},
+				{
+					"text": "I cannot follow past this shore, but Tide Cave remains open — Easy or Hard.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Tide Cave", "next": null, "action": "complete_quest:quest_story_a1_05"}
+			]
+		},
+		"repeat_post_clear": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "The tide turns back through the cave, and the bell echoes again on Hard.",
+					"placeholder": false
+				},
+				{
+					"text": "Walk in with me whenever you wish. No cooldown, no door barred.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Enter Tide Cave (Easy / Hard)", "next": null, "action": "open_dungeon_gate:tide_cave"},
+				{"label": "Rest quietly, Shiori.", "next": null}
+			]
+		},
+		"combat_entry": {
+			"state": "combat_bark",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "Stay in the lantern light. I'll keep your thread tied.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"combat_emergency": {
+			"state": "combat_bark",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "Hold your footing — I've got you!",
+					"placeholder": false
+				},
+				{
+					"text": "Not here. Breathe.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"combat_cleanse": {
+			"state": "combat_bark",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "Ash off the skin.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"shrine_r6_warning_guardian": {
+			"state": "combat_bark",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "Violet is borrowed shrine craft — block it. Red is older. Hold firm or step back.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"shrine_r6_warning_duelist": {
+			"state": "combat_bark",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "Violet is borrowed shrine craft — slip past it. Red is older. Clear the ring.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		},
+		"boss_defeated": {
+			"state": "combat_bark",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"lines": [
+				{
+					"text": "He kept the sea-gate bell until the hunger stretched him… rest now.",
+					"placeholder": false
+				}
+			],
+			"choices": []
+		}
+	}
+}

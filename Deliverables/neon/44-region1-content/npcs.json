@@ -1,0 +1,305 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/world-systems/plan.md section 7, Deliverables/design/game-bible/01-story-and-lore.md and 02-world-and-map.md, Deliverables/astra/42b-region1-perf/markers.csv, Deliverables/astra/17-npcs/NOTES.md",
+		"decisions": "D112, D116, D127, D129, D137, D162, D163",
+		"notes": "Every interactive Region 1 NPC and statue on the Dusk Coast. Map spot ids and coordinates come verbatim from Deliverables/astra/42b-region1-perf/markers.csv. Per D162, Old Haru is the sole Region 1 shopkeeper (no separate merchant exists on the map). Portrait paths for Sachi, Ren, Yuzu, Issei and the two warrior echoes await Astra P1 portrait art."
+	},
+	"npcs": {
+		"npc_old_haru": {
+			"id": "npc_old_haru",
+			"display_name": "Old Haru",
+			"title": "Ferryman & Landing Keeper",
+			"role": "shopkeeper",
+			"roles": [
+				"quest_giver",
+				"shopkeeper",
+				"reforger",
+				"camp_pot"
+			],
+			"map_spot_id": "N1",
+			"marker_node": "NPC/Haru",
+			"pos": [89.0, 1.5, -34.0],
+			"zone": "Haru's Landing",
+			"model": "old_haru",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"alt_portraits": {
+				"quiet": "res://assets/portraits/portrait_haru_quiet.png"
+			},
+			"interact_radius_m": 2.4,
+			"idle_clips": ["idle", "idle_doze", "check_ledger"],
+			"talk_clips": ["talk_gesture", "talk_hip"],
+			"opens_shop_id": "shop_old_haru",
+			"shop_unlock_quest": "quest_story_a1_01",
+			"opens_crafting_station": "camp_pot",
+			"opens_dungeon_id": null,
+			"opens_quests": [
+				"quest_story_a1_01",
+				"quest_story_a1_02",
+				"quest_story_a1_03",
+				"quest_story_a1_04",
+				"quest_side_a1_04",
+				"quest_side_a1_05"
+			],
+			"dialogue_file": "dialogue/npc_old_haru.json",
+			"greeting_lines": [
+				"Dry off before you drip on the ledger.",
+				"Still in one piece? Good. Saves me ink.",
+				"Pot's warm, stock's dry. What do you need?"
+			],
+			"idle_barks": [
+				"Haru. Date's dusk. Same as yesterday.",
+				"Salt ruins good paper faster than rain.",
+				"No ferry out, and still they want permits.",
+				"Lantern oil's holding. Barely."
+			]
+		},
+		"npc_shiori": {
+			"id": "npc_shiori",
+			"display_name": "Shiori",
+			"title": "Bound Shrine Maiden",
+			"role": "dungeon_gate_npc",
+			"roles": [
+				"dungeon_gate_npc",
+				"quest_giver",
+				"companion_healer"
+			],
+			"map_spot_id": "N6",
+			"marker_node": "NPC/Shiori",
+			"gate_spot_id": "TC",
+			"return_spot_id": "R1",
+			"pos": [255.0, 1.53, -94.0],
+			"zone": "Tide Cave Sea-Gate",
+			"model": "shrine_maiden",
+			"portrait": "res://assets/portraits/portrait_maiden.png",
+			"interact_radius_m": 2.4,
+			"idle_clips": ["idle_float"],
+			"talk_clips": ["idle_float"],
+			"opens_shop_id": null,
+			"opens_crafting_station": null,
+			"opens_dungeon_id": "tide_cave",
+			"dungeon_unlock_quest": "quest_story_a1_04",
+			"opens_quests": [
+				"quest_story_a1_05"
+			],
+			"dialogue_file": "dialogue/npc_shiori.json",
+			"greeting_lines": [
+				"The sea-gate still remembers footsteps.",
+				"The water is low enough to pass. When you are ready.",
+				"Stay in the lantern light. I will walk beside you."
+			],
+			"idle_barks": [
+				"A bell rings under the tide, even when it is still.",
+				"I hold the page. I cannot leave the stone.",
+				"The salt never dries on this landing."
+			]
+		},
+		"npc_sachi": {
+			"id": "npc_sachi",
+			"display_name": "Sachi",
+			"title": "Fisherwoman",
+			"role": "side_quest_giver",
+			"roles": [
+				"quest_giver",
+				"villager"
+			],
+			"map_spot_id": "N2",
+			"marker_node": "NPC/Sachi",
+			"pos": [82.54, 1.5, -36.86],
+			"zone": "Haru's Landing",
+			"model": "sachi",
+			"portrait": "res://assets/portraits/portrait_sachi.png",
+			"interact_radius_m": 2.2,
+			"idle_clips": ["idle", "mend_net"],
+			"talk_clips": ["talk"],
+			"opens_shop_id": null,
+			"opens_crafting_station": null,
+			"opens_dungeon_id": null,
+			"opens_quests": [
+				"quest_side_a1_03",
+				"quest_side_a1_06"
+			],
+			"dialogue_file": "dialogue/npc_sachi.json",
+			"greeting_lines": [
+				"Mind the line — half these knots are still wet.",
+				"Tide's slack again. Good time for mending.",
+				"Quiet water today. Too quiet by the cove."
+			],
+			"idle_barks": [
+				"One torn mesh lets a whole catch slip.",
+				"Used to hang brass bells on the fog floats.",
+				"Cove rim's glowing violet again after dusk."
+			]
+		},
+		"npc_ren": {
+			"id": "npc_ren",
+			"display_name": "Ren",
+			"title": "Boat Carpenter",
+			"role": "side_quest_giver",
+			"roles": [
+				"quest_giver",
+				"villager"
+			],
+			"map_spot_id": "N3",
+			"marker_node": "NPC/Ren",
+			"pos": [108.8, 1.5, -40.97],
+			"zone": "Haru's Landing",
+			"model": "ren",
+			"portrait": "res://assets/portraits/portrait_ren.png",
+			"interact_radius_m": 2.2,
+			"idle_clips": ["idle", "mallet_tap"],
+			"talk_clips": ["talk"],
+			"opens_shop_id": null,
+			"opens_crafting_station": null,
+			"opens_dungeon_id": null,
+			"opens_quests": [
+				"quest_side_a1_01"
+			],
+			"dialogue_file": "dialogue/npc_ren.json",
+			"greeting_lines": [
+				"Watch your boots — pine shavings everywhere.",
+				"Good rib wood is harder to find than quiet masks.",
+				"Skiff's holding water better than last week."
+			],
+			"idle_barks": [
+				"Cedar bends if you soak it. Driftwood just argues.",
+				"If the surf brings planks, I'll take planks.",
+				"Haru wants the pier neat. I want the hulls dry."
+			]
+		},
+		"npc_yuzu": {
+			"id": "npc_yuzu",
+			"display_name": "Yuzu",
+			"title": "Village Washer",
+			"role": "side_quest_giver",
+			"roles": [
+				"quest_giver",
+				"villager"
+			],
+			"map_spot_id": "N4",
+			"marker_node": "NPC/Yuzu",
+			"pos": [84.48, 1.5, -30.35],
+			"zone": "Haru's Landing",
+			"model": "yuzu",
+			"portrait": "res://assets/portraits/portrait_yuzu.png",
+			"interact_radius_m": 2.2,
+			"idle_clips": ["idle", "shift_basket"],
+			"talk_clips": ["talk"],
+			"opens_shop_id": null,
+			"opens_crafting_station": null,
+			"opens_dungeon_id": null,
+			"opens_quests": [
+				"quest_side_a1_02"
+			],
+			"dialogue_file": "dialogue/npc_yuzu.json",
+			"greeting_lines": [
+				"Careful! That indigo still runs when it's damp.",
+				"Wind off the west cliff steals everything light.",
+				"Line's dry at last, and not a gust in sight."
+			],
+			"idle_barks": [
+				"Twice washed, once stolen by the wind.",
+				"Saw one of Haru's blue ledger pages blow north.",
+				"Even the dusk wind smells of wet pine."
+			]
+		},
+		"npc_issei": {
+			"id": "npc_issei",
+			"display_name": "Issei",
+			"title": "Sea-Gate Watchman",
+			"role": "side_quest_giver",
+			"roles": [
+				"quest_giver",
+				"watchman"
+			],
+			"map_spot_id": "N5",
+			"marker_node": "NPC/Issei",
+			"pos": [249.84, 1.551, -77.8],
+			"zone": "Tide Cave Sea-Gate",
+			"model": "issei",
+			"portrait": "res://assets/portraits/portrait_issei.png",
+			"interact_radius_m": 2.4,
+			"idle_clips": ["idle", "signal"],
+			"talk_clips": ["talk"],
+			"opens_shop_id": null,
+			"opens_crafting_station": null,
+			"opens_dungeon_id": null,
+			"opens_quests": [
+				"quest_side_a1_07",
+				"quest_side_a1_08"
+			],
+			"dialogue_file": "dialogue/npc_issei.json",
+			"greeting_lines": [
+				"Keep your lantern low. Basalt steps get slick.",
+				"No boats answering the pier bell. Not for weeks.",
+				"Still standing watch. Someone has to keep the wick lit."
+			],
+			"idle_barks": [
+				"Teal smoke on the mid-terrace again.",
+				"Big watcher pacing the north headland. Keep wide.",
+				"Amber light carries farther than violet."
+			]
+		},
+		"npc_fallen_knight": {
+			"id": "npc_fallen_knight",
+			"display_name": "Fallen Knight",
+			"title": "Memorial Statue (Guardian Path)",
+			"role": "class_statue",
+			"roles": [
+				"class_trial",
+				"class_lock",
+				"lore_echo"
+			],
+			"map_spot_id": "G",
+			"marker_node": "Shrine/Guardian",
+			"shrine_choice_spot_id": "Q2",
+			"pos": [87.5, 12.5, -140.0],
+			"zone": "Pine Shore Shrine",
+			"model": "statue_guardian",
+			"portrait": "res://assets/portraits/portrait_echo_knight.png",
+			"interact_radius_m": 2.6,
+			"grants_class": "guardian",
+			"opens_shop_id": null,
+			"opens_crafting_station": null,
+			"opens_dungeon_id": null,
+			"opens_quests": [],
+			"dialogue_file": "dialogue/npc_fallen_knight.json",
+			"greeting_lines": [
+				"Weathered stone. A winged pike and kite shield rest at its knee."
+			],
+			"idle_barks": [
+				"Faint gold dust hangs around the pitted iron rim."
+			]
+		},
+		"npc_fallen_swordsman": {
+			"id": "npc_fallen_swordsman",
+			"display_name": "Fallen Swordsman",
+			"title": "Memorial Statue (Duelist Path)",
+			"role": "class_statue",
+			"roles": [
+				"class_trial",
+				"class_lock",
+				"lore_echo"
+			],
+			"map_spot_id": "D",
+			"marker_node": "Shrine/Duelist",
+			"shrine_choice_spot_id": "Q2",
+			"pos": [96.5, 12.5, -140.0],
+			"zone": "Pine Shore Shrine",
+			"model": "statue_duelist",
+			"portrait": "res://assets/portraits/portrait_echo_swordsman.png",
+			"interact_radius_m": 2.6,
+			"grants_class": "duelist",
+			"opens_shop_id": null,
+			"opens_crafting_station": null,
+			"opens_dungeon_id": null,
+			"opens_quests": [],
+			"dialogue_file": "dialogue/npc_fallen_swordsman.json",
+			"greeting_lines": [
+				"Cracked stone steps scored with twin cuts. Two short blades wait."
+			],
+			"idle_barks": [
+				"A cool draft stirs the dust across the offering stone."
+			]
+		}
+	}
+}

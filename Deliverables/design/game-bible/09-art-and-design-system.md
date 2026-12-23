@@ -211,18 +211,21 @@ To see the locked look in the arena: **F3 → Skill locks: By level**, and set t
 | Dragging | The picture follows the mouse and whatever takes it, the hero too, lights up in gold. Esc or a right click lets go. Outside the window it says *Let go to throw it away* |
 | HUD | The hero frame, key hints and other corner pieces hide while it is open |
 
-### Other screens, all Decided and not built
+### Other screens
 
-All in pack 38's look.
+All in pack 38's look. The quest log, tracker, shop and dialogue box are **Merging** (D186); the map is Decided, not built.
 
 | Screen | What it shows |
 | --- | --- |
-| Quest log, `J` (D167) | Styled like Haru's ledger: story quest first, goals, rewards, and the Leaf archive as a second tab |
-| Quest tracker (D167) | Under the minimap, up to three quests |
+| Quest log, `J` (D167) | Styled like Haru's ledger: story quest first, goals, rewards, and the papers you found |
+| Quest tracker (D167) | Right edge, on a dark backing: the followed quest, its step and an arrow. Under the minimap once there is one |
 | Minimap and map, `M` (D164) | Painted island, hero arrow, lanterns, quest marks: `!` new, `?` ready to hand in |
-| Shop (D162) | Supplies, Bags, Gear, Reforge, Keepsakes |
+| Shop (D162) | Buy, Sell and Reforge, each item with its stats |
+| Dialogue box | The speaker's name in gold, short lines, answers to pick. No portraits yet |
+| Loss at the Warden | How far he fell in percent, your best, and one tip |
+| Boss chest | The odds of each rare, shown before you open it |
 
-Also a dialogue box with portraits, and settings with remapping, text at 100 / 125 / 150% and high-contrast telegraphs.
+Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% and high-contrast telegraphs.
 
 ## Armor on the hero
 

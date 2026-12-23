@@ -15,8 +15,9 @@ This is the reference for the whole game. Read this page, then the chapter you n
 | Chapter 1 | One island: a hub, 3 areas, 3 dungeons, 15 story quests, 24 side requests, 8 to 9 hours, level cap 10 |
 | Tone | Eerie and grieving, with dry humour. Never grim-dark |
 | Engine | Godot 4.8, GL Compatibility renderer, GDScript, mouse and keyboard only |
-| What you can play today | The combat arena: both classes, the melee cultist, melee stand-ins for the caster and summoner, the first boss and the healer |
-| What doesn't exist yet | The island, dungeon scenes, quests, shops, boss chests, music. Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
+| The hook | You came to find out who your aunt was. Someone on this island has been ringing a bell for your boat since before you were born |
+| What you can play today | The combat arena: both classes, the first boss and the healer. **Merging** (D186 to D190): the Dusk Coast from the wreck to the Sea-Gate, with its people, shop and all 13 quests, `run_story.bat` |
+| What doesn't exist yet | Areas 2 and 3, the seven rooms of Tide Cave (only its last is playable), the map, mending, gathering, music. Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
 
 ## The six pillars
 
@@ -70,6 +71,11 @@ Every feature carries one of these labels.
 | --- | --- |
 | The Ward | The hero |
 | Wanderer | The hero before choosing a class. A starting state, not a third class |
+| Walkers | What the islanders call the cultists |
+| The weather | What the islanders call the bell until Quest 3 is done: nobody talks about it |
+| The toll | The Warden's bell, heard across the island. Walkers stop and bow, and the sea draws back for a moment |
+| Tides | How the island counts time: one toll, one tide |
+| The Bookmark | A jade leaf Shiori gives you in Tide Cave, so her words can reach you elsewhere. Waits for the seven-room cave |
 | Leaf | A recovered fragment of the island's erased memories |
 | Blank Years | The erased era the Leaves restore |
 | The Unwritten | Internal name for the thing that eats names and memory. Never spoken in Chapter 1 |

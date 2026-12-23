@@ -1,0 +1,485 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/game-bible/01-story-and-lore.md and 02-world-and-map.md, Deliverables/design/ch1-quests/design.md, Deliverables/qa/lore-alignment-2026-12-21.md",
+		"decisions": "D15, D17, D22, D26, D98, D99, D102, D116, D130, D162",
+		"notes": "Branching dialogue for Old Haru (NPC N1, sole Region 1 shopkeeper and story giver Q1-Q4 + side S4/S5). Lines dependent on the undecided opening premise (aunt's passage vs broken world) carry placeholder:true and both short variants. Every line is strictly under 90 characters."
+	},
+	"npc_id": "npc_old_haru",
+	"speaker": "Old Haru",
+	"entry_rules": [
+		{"if": {"quest_ready": "quest_story_a1_01"}, "node": "q1_done"},
+		{"if": {"quest_ready": "quest_story_a1_02"}, "node": "q2_done"},
+		{"if": {"quest_ready": "quest_story_a1_03"}, "node": "q3_done"},
+		{"if": {"quest_ready": "quest_side_a1_04"}, "node": "s4_done"},
+		{"if": {"quest_ready": "quest_side_a1_05"}, "node": "s5_done"},
+		{"if": {"quest_not_started": "quest_story_a1_01"}, "node": "greeting_first"},
+		{"if": {"quest_active": "quest_story_a1_01"}, "node": "q1_in_progress"},
+		{"if": {"quest_completed": "quest_story_a1_01", "quest_not_started": "quest_story_a1_02"}, "node": "q2_offer"},
+		{"if": {"quest_active": "quest_story_a1_02"}, "node": "q2_in_progress"},
+		{"if": {"quest_completed": "quest_story_a1_02", "quest_not_started": "quest_story_a1_03"}, "node": "q3_offer"},
+		{"if": {"quest_active": "quest_story_a1_03"}, "node": "q3_in_progress"},
+		{"if": {"quest_completed": "quest_story_a1_03", "quest_not_started": "quest_story_a1_04"}, "node": "q4_offer"},
+		{"if": {"quest_active": "quest_story_a1_04"}, "node": "q4_in_progress"},
+		{"if": {"quest_completed": "quest_story_a1_05"}, "node": "repeat_post_boss1"},
+		{"if": {}, "node": "repeat_hub"}
+	],
+	"nodes": {
+		"greeting_first": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Dry off before you drip on the ledger.",
+					"placeholder": false
+				},
+				{
+					"text": "[OPENING PLACEHOLDER] Boat broke on my shingle. No permit, either.",
+					"placeholder": true,
+					"placeholder_key": "story_opening_undecided",
+					"placeholder_variants": {
+						"aunt_passage": "Ferry came apart off the shingle. Still counts as landing without a permit.",
+						"broken_world": "Hull split in the dark surf. No bell answered, and still no permit."
+					}
+				},
+				{
+					"text": "[OPENING PLACEHOLDER] Funny. Your name is already in the ink. Old date, too.",
+					"placeholder": true,
+					"placeholder_key": "story_opening_undecided",
+					"placeholder_variants": {
+						"aunt_passage": "Wait... I know this hand. Entry's dated before you were born.",
+						"broken_world": "Odd. A landing entry is already here, dated years ago. Never mind it."
+					}
+				}
+			],
+			"choices": [
+				{"label": "Who wrote that entry?", "next": "greeting_ledger_deflect"},
+				{"label": "What fine do I owe?", "next": "q1_offer"}
+			]
+		},
+		"greeting_ledger_deflect": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "[OPENING PLACEHOLDER] Salt smears dates. Don't squint at an old man's book.",
+					"placeholder": true,
+					"placeholder_key": "story_opening_undecided",
+					"placeholder_variants": {
+						"aunt_passage": "Somebody who owed me salt tax. Leave the date alone.",
+						"broken_world": "Old ink plays tricks in this dusk. Leave it be."
+					}
+				},
+				{
+					"text": "You still owe a landing fine. Unless you feel like working it off.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Tell me the work.", "next": "q1_offer"},
+				{"label": "Not yet.", "next": null}
+			]
+		},
+		"q1_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_story_a1_01",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Masked walkers spilled my cedar ferry tags down the south meadow road.",
+					"placeholder": false
+				},
+				{
+					"text": "Clear the roadside camp and the cove overlook. Bring back three tags.",
+					"placeholder": false
+				},
+				{
+					"text": "Empty hands? Good. Watch their wind-up and keep your boots moving.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Haru's Fine", "next": null, "action": "accept_quest:quest_story_a1_01"},
+				{"label": "Give me a moment.", "next": null}
+			]
+		},
+		"q1_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_story_a1_01",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Tags are at the cove overlook past the roadside camp. Mind the big crab.",
+					"placeholder": false
+				},
+				{
+					"text": "Shop stays shut until my tags are dry on this desk.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'm on it.", "next": null}
+			]
+		},
+		"q1_done": {
+			"state": "done",
+			"quest_id": "quest_story_a1_01",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Three tags, barely chewed. Consider your landing fine paid.",
+					"placeholder": false
+				},
+				{
+					"text": "Take these coins and potions. My crates and camp pot are open to you.",
+					"placeholder": false
+				},
+				{
+					"text": "Light the village shrine lantern by the pier so the fog stays off.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Haru's Fine", "next": "q2_offer", "action": "complete_quest:quest_story_a1_01"},
+				{"label": "Browse shop first.", "next": null, "action": "complete_quest:quest_story_a1_01|open_shop:shop_old_haru"}
+			]
+		},
+		"q2_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "See that broken torii up on Pine Shore hill? Masked folk bow there all dusk.",
+					"placeholder": false
+				},
+				{
+					"text": "Two stone warriors stand at its steps. They held that hill before we forgot why.",
+					"placeholder": false
+				},
+				{
+					"text": "Clear the stairs and courtyard. Relight the shrine, then test the east trail.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: The Ruined Shrine", "next": null, "action": "accept_quest:quest_story_a1_02"},
+				{"label": "Open Shop", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Later.", "next": null}
+			]
+		},
+		"q2_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Climb past the lower stairs to Pine Shore Shrine. Don't rush the courtyard.",
+					"placeholder": false
+				},
+				{
+					"text": "Need potions or a satchel before the hill? My desk is open.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Open Shop", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Use Camp Pot", "next": null, "action": "open_crafting:camp_pot"},
+				{"label": "Heading up now.", "next": null}
+			]
+		},
+		"q2_done": {
+			"state": "done",
+			"quest_id": "quest_story_a1_02",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "Shrine's lit. Even the lanterns down here burned a shade warmer.",
+					"placeholder": false
+				},
+				{
+					"text": "Old steel fits your hand better than empty knuckles. Name's half-gone, though.",
+					"placeholder": false
+				},
+				{
+					"text": "Take these boots. I unpacked gear to match your path at the desk.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: The Ruined Shrine", "next": "q3_offer", "action": "complete_quest:quest_story_a1_02"},
+				{"label": "Check new gear.", "next": null, "action": "complete_quest:quest_story_a1_02|open_shop:shop_old_haru"}
+			]
+		},
+		"q3_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_story_a1_03",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "East of the pines, the Standing Stones trail lanterns went dark one by one.",
+					"placeholder": false
+				},
+				{
+					"text": "Those hooded walkers pace the stones in circles. Relight all three lanterns.",
+					"placeholder": false
+				},
+				{
+					"text": "Careful at the east crossing. A tall one in braided bronze patrols there.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Lantern Circuits", "next": null, "action": "accept_quest:quest_story_a1_03"},
+				{"label": "Any side errands?", "next": "side_hub_check"},
+				{"label": "Open Shop", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Not right now.", "next": null}
+			]
+		},
+		"q3_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_story_a1_03",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Three trail lanterns on the Standing Stones plateau: west, circle, and east.",
+					"placeholder": false
+				},
+				{
+					"text": "Warp back to the shrine anytime once a lantern's lit.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Any side errands?", "next": "side_hub_check"},
+				{"label": "Open Shop", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Use Camp Pot", "next": null, "action": "open_crafting:camp_pot"},
+				{"label": "Back to the plateau.", "next": null}
+			]
+		},
+		"q3_done": {
+			"state": "done",
+			"quest_id": "quest_story_a1_03",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Saw the ridge line glow from the pier. First clean sight in months.",
+					"placeholder": false
+				},
+				{
+					"text": "Here — driftwood gloves and two potions. Better grip for the basalt steps.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Lantern Circuits", "next": "q4_offer", "action": "complete_quest:quest_story_a1_03"},
+				{"label": "Open Shop", "next": null, "action": "complete_quest:quest_story_a1_03|open_shop:shop_old_haru"}
+			]
+		},
+		"q4_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_story_a1_04",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "One last light went cold down at the Sea-Gate below the volcanic terraces.",
+					"placeholder": false
+				},
+				{
+					"text": "Issei still keeps the outer pier there. Check on him and relight that lantern.",
+					"placeholder": false
+				},
+				{
+					"text": "If a pale woman waits by the sea-cave crates... speak plainly. Don't stare.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: The Sea-Gate Watch", "next": null, "action": "accept_quest:quest_story_a1_04"},
+				{"label": "Any side errands?", "next": "side_hub_check"},
+				{"label": "Open Shop", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Give me a minute.", "next": null}
+			]
+		},
+		"q4_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_story_a1_04",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "Take the volcanic stairs east past the stones. Break the watch on the steps.",
+					"placeholder": false
+				},
+				{
+					"text": "Light the Sea-Gate lantern, then talk to Issei and the woman by the crates.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Any side errands?", "next": "side_hub_check"},
+				{"label": "Open Shop", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Use Camp Pot", "next": null, "action": "open_crafting:camp_pot"},
+				{"label": "On my way.", "next": null}
+			]
+		},
+		"side_hub_check": {
+			"state": "greeting",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "Since you're walking inland anyway, I've got a couple of ledger loose ends.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Ask about the torn page (S4)", "next": "s4_offer", "condition": {"quest_completed": "quest_story_a1_02", "quest_not_started": "quest_side_a1_04"}},
+				{"label": "Remind me where the torn page blew (S4)", "next": "s4_in_progress", "condition": {"quest_active": "quest_side_a1_04"}},
+				{"label": "Ask about the standing stones (S5)", "next": "s5_offer", "condition": {"quest_completed": "quest_story_a1_02", "quest_not_started": "quest_side_a1_05"}},
+				{"label": "Remind me about the stone circle (S5)", "next": "s5_in_progress", "condition": {"quest_active": "quest_side_a1_05"}},
+				{"label": "Open Shop", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Never mind.", "next": null}
+			]
+		},
+		"s4_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_side_a1_04",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "Yuzu saw one of my blue-thread ledger pages blow north into the timber brush.",
+					"placeholder": false
+				},
+				{
+					"text": "Past the north clearing behind Pine Shore Shrine. Don't let the damp eat it.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: Haru's Torn Page", "next": null, "action": "accept_quest:quest_side_a1_04"},
+				{"label": "Later.", "next": null}
+			]
+		},
+		"s4_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_side_a1_04",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "Look in the pine brush north of the timber clearing. Blue thread on the margin.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "I'll find it.", "next": null}
+			]
+		},
+		"s4_done": {
+			"state": "done",
+			"quest_id": "quest_side_a1_04",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "Salt-tax roll... and then the ink just stops mid-stroke. — — —.",
+					"placeholder": false
+				},
+				{
+					"text": "Hmph. I remember the salt. Don't remember who paid it. Take this scroll.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: Haru's Torn Page", "next": null, "action": "complete_quest:quest_side_a1_04"}
+			]
+		},
+		"s5_offer": {
+			"state": "quest_offer",
+			"quest_id": "quest_side_a1_05",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Old fishermen walked the central Standing Stones clockwise at slack tide.",
+					"placeholder": false
+				},
+				{
+					"text": "Clear the hooded casters out of that circle and check the three carved stones.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Accept: The Bowed Circuit", "next": null, "action": "accept_quest:quest_side_a1_05"},
+				{"label": "Later.", "next": null}
+			]
+		},
+		"s5_in_progress": {
+			"state": "in_progress",
+			"quest_id": "quest_side_a1_05",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Clear the central circle first, then read the three menhirs clockwise.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Got it.", "next": null}
+			]
+		},
+		"s5_done": {
+			"state": "done",
+			"quest_id": "quest_side_a1_05",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "Half the brush-marks gone to — — —, eh? Same as my back pages.",
+					"placeholder": false
+				},
+				{
+					"text": "At least the stones aren't bowed to by strangers tonight. Here's your pay.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Complete: The Bowed Circuit", "next": null, "action": "complete_quest:quest_side_a1_05"}
+			]
+		},
+		"repeat_hub": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_haru_dry.png",
+			"lines": [
+				{
+					"text": "Still breathing. Saves me crossing a line out.",
+					"placeholder": false
+				},
+				{
+					"text": "Pot's simmering, gear's stacked. What'll it be?",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Open Shop", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Use Camp Pot (Craft)", "next": null, "action": "open_crafting:camp_pot"},
+				{"label": "Any side errands?", "next": "side_hub_check"},
+				{"label": "Just passing through.", "next": null}
+			]
+		},
+		"repeat_post_boss1": {
+			"state": "repeat",
+			"portrait": "res://assets/portraits/portrait_haru_quiet.png",
+			"lines": [
+				{
+					"text": "Heard the sea-gate bell stop from all the way down here. Whole pier warmed up.",
+					"placeholder": false
+				},
+				{
+					"text": "Put out Cedar stock and a few keepsakes. Bring iron at level seven for reforging.",
+					"placeholder": false
+				}
+			],
+			"choices": [
+				{"label": "Open Shop (Cedar & Keepsakes)", "next": null, "action": "open_shop:shop_old_haru"},
+				{"label": "Use Camp Pot (Craft)", "next": null, "action": "open_crafting:camp_pot"},
+				{"label": "Any side errands?", "next": "side_hub_check"},
+				{"label": "Take care, Haru.", "next": null}
+			]
+		}
+	}
+}

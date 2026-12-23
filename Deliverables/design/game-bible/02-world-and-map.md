@@ -1,6 +1,6 @@
 # 2. World, map and quests
 
-Nothing in this chapter is playable yet. The layout is Decided; Astra has built walkable previews of the island and the cave outside the game.
+**Region 1 is Merging** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap, the painted map and gathering are not built, and neither are Areas 2 and 3.
 
 ## The island at a glance
 
@@ -31,23 +31,23 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 | Shrine Forest Belt (A2) | Packs 2A to 2C |
 | Standing Stones Plateau (A3) | Packs 3A to 3D |
 | Volcanic Terraces (A4) | Packs 4A to 4D |
-| Tide Cave Sea-Gate | Stone landing with Issei and Shiori |
+| Tide Cave Sea-Gate | Stone landing with Issei, and Shiori at the cave mouth |
 
 ### Travel rules
 
 | Rule | Value |
 | --- | --- |
-| Speed outside combat | 3.4 m/s (Decided, not built) |
+| Speed outside combat | 3.4 m/s (Merging) |
 | Speed in combat | 2.1 m/s (Built) |
 | Jumping | None. Climbing only at marked places |
-| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one or click it on the map. Out of combat only, and a hit cancels it (D165) |
+| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one (Merging), or later click it on the map. Out of combat only (D165) |
 | Map | North-up minimap at the top right, plus a painted map on `M` (D164) |
 | Walkable water edge | The inner cove's south half. The north-east curve is blocked |
 | Sealed for later | North-east headland (Area 2), the village's east pier, the west cliff arch |
 
 ### Packs
 
-15 packs, 56 monsters. M melee cultist, C caster, U summoner, E elite, K Breaker Crab.
+**Merging.** 15 packs, 56 monsters. M melee cultist, C caster, U summoner, E elite, K Breaker Crab.
 
 | Zone | Packs |
 | --- | --- |
@@ -63,6 +63,17 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 | Distance between packs | At least 22 m |
 | Wake up / go to sleep | 36 m / 44 m from the hero |
 | Most active enemies | 10 on the island |
+
+### The toll
+
+**Merging** (D188). The Warden's bell is a rule of the island, not only a sound.
+
+| | |
+| --- | --- |
+| When | About every 4 minutes. Every 25 s where a quest needs it: Ren's crates, Yuzu's cloth, the cove rim and the headland |
+| Walkers | Stop, turn to the Sea-Gate and bow for 3 s. In a fight they only hesitate for 1 s |
+| The sea | Draws back off Shipwreck Beach for 8 s, and the seabed can be walked on. Stay too long and it rolls you up the beach, unhurt |
+| After the Warden | It never rings outdoors again, and the sea stays out |
 
 ### Gathering spots
 
@@ -81,7 +92,7 @@ Each gives 1 or 2. What they make is in [chapter 5](05-progression.md).
 Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern is a free warp point, not an eighth shrine.
 
 - No enemies inside the safe radius: 12 m at the hub, 10 m in areas, 8 m in dungeons.
-- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165). The save slot itself, and saving at level-ups, quests, dungeon clears, deaths and on quitting, are **Built** (D169); see [chapter 5](05-progression.md).
+- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165). In the story you wake at the last lantern you lit or rested at (Merging). The save slot itself, and saving at level-ups, quests, dungeon clears, deaths and on quitting, are **Built** (D169); see [chapter 5](05-progression.md).
 - Kintsugi mending and Checkpoint Scrolls (15 coins, returns you to a shrine).
 - Restoring one is free.
 
@@ -89,43 +100,45 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 
 ## Story quests, Area 1
 
-Times are design estimates. Old Haru gives the first four; Shiori gives the fifth.
+**Merging** (D186). Times are design estimates. Quest 1 starts by itself on the beach; Old Haru gives the next three and Shiori the fifth. The EXP, coins and rewards are pack 44's, unchanged.
 
 | # | Quest | What happens | EXP | Coins | Unlocks | Min |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Haru's Fine** | Clear 1A and 1B bare-fisted, bring back 3 ferry tags | 345 | 30 | Shop, hub shrine, 2 small potions | 11 |
-| 2 | **The Ruined Shrine** | Clear 1D, then a courtyard wave of 3 to 4 cultists. Meet the fallen warriors, try both classes, choose one for good. Relight the shrine, then clear 2C | 355 | 30 | Class weapon, basics and evade; the skills follow by level (D172). Boots | 14 |
-| 3 | **Lantern Circuits** | Clear 3A, 3B and 3D, relight 3 trail lanterns. First elite | 365 | 30 | Gloves, 2 small potions | 11 |
-| 4 | **The Sea-Gate Watch** | Clear 4A, 4B and 4C, meet Issei and Shiori | 375 | 30 | Sea-Gate warp, Tide Cave Easy, 1 scroll | 11 |
-| 5 | **Tide Cave** | Clear the dungeon with Shiori | 385 + 975 | 32 + 120 | Awakened weapon, first Leaf, Amber-or-better item, large potion, Hard mode, Area 2 | 18 to 21 |
+| 1 | **Haru's Fine** | Read the note, sign Haru's book, clear 1A and 1B bare-fisted, bring back 3 ferry tags, light the first lantern. One tag has your own name on it | 345 | 30 | Shop, hub shrine, 2 small potions | 11 |
+| 2 | **The Ruined Shrine** | Clear 1D, then 4 walkers kneeling in the courtyard. Touch both statues and play what they remember, then choose one weapon for good. Relight the shrine, clear 2C | 355 | 30 | Class weapon, basics and evade; the skills follow by level (D172). Boots | 14 |
+| 3 | **Lantern Circuits** | Take an ember from the shrine, clear 3A, 3B and 3D and light a lantern at each. First elite. At the last one you see the Sea-Gate, and Haru finally says it: *"There's a bell."* | 365 | 30 | Gloves, 2 small potions | 11 |
+| 4 | **The Sea-Gate Watch** | Clear 4A, 4B and 4C, light the Sea-Gate lantern. Issei explains the three rings, and swings three that don't work. Meet Shiori | 375 | 30 | Sea-Gate warp, Tide Cave Easy, 1 scroll | 11 |
+| 5 | **Tide Cave** | Fight the Warden with Shiori, tell him the boat is in, open what comes up on the rope, read the letter | 385 + 975 | 32 + 120 | Awakened weapon, first Leaf, Amber-or-better item, large potion, Hard mode, Area 2 | 18 to 21 |
 
 ## Side requests, Area 1
 
 | # | Request | Giver | Task | EXP | Coins | Reward |
 | --- | --- | --- | --- | --- | --- | --- |
-| S1 | Driftwood Salvage | Ren | Find 3 crates on the beaches | 145 | 20 | Small potion |
-| S2 | West Cliff Tent Raid | Yuzu | Clear 1C, recover her cloth | 150 | 20 | Small potion |
-| S3 | Fallen Offerings | Sachi | Clear 2A and 2B, find 3 bells | 155 | 20 | Medium potion |
-| S4 | Haru's Torn Page | Haru | Find a ledger page past 2B | 155 | 20 | Checkpoint Scroll |
-| S5 | The Bowed Circuit | Haru | Clear 3B, read 3 stones clockwise | 160 | 20 | Medium potion |
-| S6 | Cove-Rim Watch | Sachi | Clear 3C, douse the brazier | 165 | 20 | Medium potion |
-| S7 | Cinder Circle | Issei | Stop the summoner at 4B | 170 | 21 | 2 small potions |
-| S8 | Headland Warden | Issei | Beat the elite at 4D. The one at 3D doesn't count | 175 | 21 | Pine Cape (fashion), Checkpoint Scroll |
+| S1 | Ren's Unfinished Boat | Ren | Find 3 crates. Two lie on the seabed: wait for low water | 145 | 20 | Small potion |
+| S2 | Yuzu's Best Cloth | Yuzu | The walkers at 1C are hanging it out to dry. Fight them, or take it down while they bow | 150 | 20 | Small potion |
+| S3 | Three Small Bells | Sachi | Follow the sound of 3 bells among the pines, then hang them in the right order | 155 | 20 | Medium potion |
+| S4 | Haru's Torn Page | Haru | Catch the page that blows about north of the shrine | 155 | 20 | Checkpoint Scroll |
+| S5 | The Bowed Circuit | Haru | Clear 3B, then walk the stones as a half-remembered rhyme says | 160 | 20 | Medium potion |
+| S6 | Cove-Rim Watch | Sachi | Clear 3C, douse the violet brazier, and see what it was lighting: nine boats in a neat row | 165 | 20 | Medium potion |
+| S7 | The Long Watch | Issei | Stop the summoner at 4B, then light one shade's way down to the pier | 170 | 21 | 2 small potions |
+| S8 | Headland Warden | Issei | Bring the cord of the watcher at 4D: beat him, or stand beside him through one toll | 175 | 21 | Pine Cape (fashion), Checkpoint Scroll |
 
-**Quest items (D157).** Their tab in the inventory is Built (D176); the quests that need them aren't built. They have their own tab, take no bag slots, can't be sold, and drop every time while the quest is active.
+**When they open:** S1 after you sign the book. S2, S3 and S4 after Quest 2, S5 during Quest 3, S6 after S3, S7 after Quest 4, S8 after S7. The packs 1C, 4B's summoner and 4D's elite stay away once their quest is done.
+
+**Quest items (D157).** They have their own tab, take no bag slots, can't be sold, and drop every time while the quest is active.
 
 | Quest | Item | From |
 | --- | --- | --- |
 | 1 | 3 Ferry Tags | Pack 1B |
 | 5 | First readable Leaf | Behind the torii after the Bell Warden |
 | S1 | 3 Cargo Crates | Beaches |
-| S2 | Indigo Wave Cloth | Pack 1C |
-| S3 | 3 Offering Bells | Packs 2A and 2B |
+| S2 | Indigo Wave Cloth | The washing line at 1C |
+| S3 | 3 Offering Bells | Two walkers in the pines, and pack 2B |
 | S4 | Torn Ledger Page | The pines north of 2B |
 | S7 | Spent Censer Shard | The summoner at 4B |
-| S8 | Braided Warden Cord | The elite at 4D only |
+| S8 | Braided Warden Cord | The elite at 4D only, given or taken |
 
-**Area 1 totals:** 4,539 EXP (D168), about 710 coins, 142 to 150 minutes. That lands just inside level 5.
+**Area 1 totals:** 4,539 EXP (D168), about 710 coins, 142 to 150 minutes. That lands just inside level 5. Skipping every fight the story lets you skip still gives 4,241; level 5 starts at 4,160.
 
 Only two armour pieces are free in Area 1, the boots and the gloves, so the shop matters. The gloves were a ring until D146.
 
@@ -151,5 +164,6 @@ Dungeon 2 gives the Dusk Outfit and Dungeon 3 the Seam Weapon Skin. If content c
 ## Quest rules
 
 - Hand-made and tied to the lore: kill, deliver, explore, puzzle. No filler kill counts.
+- `F` talks and uses things, `J` opens the quest log, and the followed quest shows at the right edge with an arrow (Merging).
 - Paid once. No daily or timed tasks.
 - Lost words may be blank in dialogue, never in a quest goal.
