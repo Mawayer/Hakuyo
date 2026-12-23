@@ -91,6 +91,17 @@ The new ones are from PR #13. "GPU texture" is memory with the current lossless 
 
 All are within the caps. None needs new Meshy work.
 
+**Weapons and shields of pack 39** (Dec 23, D182): pikes 848 to 1,152 triangles, blades 700 to 992 on the back and 320 to 612 in the hand, kites 588 to 896; one material and one 512² texture each. Armor props: 320 to 732 triangles.
+
+**Full gear against the starter look**, 12 enemies (9 cultists, caster, summoner, boss) and the maiden, Low, 1080p, same PC. One run that takes turns between the two every 5 s, 20 s each (`tools/perf/stress_test.gd --gear`):
+
+| Class | Starter look avg / 1% low | Full Amber gear avg / 1% low | Average | Draws / tris |
+| --- | --- | --- | --- | --- |
+| Guardian | 140.2 / 80.0 | 136.3 / 75.8 | −2.7% | 134 / 127k |
+| Duelist | 144.6 / 89.9 | 143.4 / 87.9 | −0.8% | 126 / 125k |
+
+Putting a weapon on for the first time takes 13 to 44 ms, once, in the bag window; the version for the drawn hands loads then too, not in the fight.
+
 Optional savings, free and not needed now:
 
 - **hero:** 21 of its 44 clips (about half of its animation keys) are named in neither `assets.cfg` nor `config/hero_moves/*.cfg`. They only feed the F1 Lab pickers.

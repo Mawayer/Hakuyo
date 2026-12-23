@@ -38,13 +38,12 @@ Also waiting, in no agreed order:
 
 | Work | State |
 | --- | --- |
-| Kite Shield model instead of the round one | Astra 12 delivered |
 | Fuller skill effects | Astra 20 delivered |
 | Real models for the elite, shade, crab and cinder caster | Astra 16 delivered |
 | Listening to the new sounds in the game, then music | Sounds Built, music planned |
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
-| Weapon ladder, rare drops and the boss chest with visible odds | Decided. World systems step 3 |
+| Weapon ladder, rare drops and the boss chest with visible odds | Decided. World systems step 3. The weapons' looks are Merging (D182) |
 | Armor, gloves and cosmetics (D146 to D152) | Built (D176, D177, D180), with placeholder helmets and looks |
 
 ### Reported from the Dec 22 call

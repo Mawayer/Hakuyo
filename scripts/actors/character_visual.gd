@@ -136,7 +136,7 @@ func _twin_look(prop: Node3D, on: bool) -> void:
 		if not on:
 			return
 		var own: String = prop.get_meta(&"model", "")
-		var scene: PackedScene = load("res://assets/props/%s_dual/%s_dual.glb" % [own, own]) if own != "" \
+		var scene: PackedScene = _model(own + "_dual") if own != "" \
 				else AssetConfig.load_resource(&"prop_sword", "twin_model") as PackedScene
 		if scene == null:
 			return
@@ -152,6 +152,15 @@ func _twin_look(prop: Node3D, on: bool) -> void:
 		if child != dual and child is Node3D:
 			(child as Node3D).visible = not on and (child.name == "Look") == worn
 	dual.visible = on
+
+
+static var _models := {}  ## kept, so a weapon worn before goes on without reading the disk
+
+
+static func _model(model: String) -> PackedScene:
+	if not _models.has(model):
+		_models[model] = load("res://assets/props/%s/%s.glb" % [model, model])
+	return _models[model]
 
 
 ## Gives a held prop another model of the same pivot, size and grip (assets/props/<model>), or with ""
@@ -171,8 +180,10 @@ func set_prop_model(prop: Node3D, model: String) -> void:
 			c.free()
 	var look: Node3D = null
 	if model != "":
-		look = (load("res://assets/props/%s/%s.glb" % [model, model]) as PackedScene).instantiate() as Node3D
+		look = _model(model).instantiate() as Node3D
 		look.name = "Look"
+		if prop == twin_prop or prop == (_weapons.get(&"prop_sword", [null, null]) as Array)[1]:
+			_model(model + "_dual")  # now, not at the first draw in a fight
 		prop.add_child(look)
 		_apply_toon(look)
 		if gear_look:

@@ -1,0 +1,119 @@
+[
+  {
+    "id": "p1_driftwood",
+    "name": "Weathered Pike",
+    "tier": "T1",
+    "source": "Quest 2 · Pine Shore Shrine",
+    "look": "Ash haft, blunt lugs and a single leaf of weathered steel.",
+    "kind": "Pike",
+    "slot": 0
+  },
+  {
+    "id": "p2_dawnbell",
+    "name": "Dawnbell Pike",
+    "tier": "T2",
+    "source": "Bell Warden · 45% HP",
+    "look": "Swept bronze wings frame a waisted point with a fine gold seam.",
+    "kind": "Pike",
+    "slot": 1
+  },
+  {
+    "id": "p3_tidecrest",
+    "name": "Tidecrest Pike",
+    "tier": "T2+",
+    "source": "Bell Warden · 8% Easy / 20% Hard",
+    "look": "Two curling sea-steel tines cradle a blue central spear.",
+    "kind": "Pike",
+    "slot": 2
+  },
+  {
+    "id": "p4_shrine_iron",
+    "name": "Shrine-Iron Pike",
+    "tier": "T3",
+    "source": "Old Haru · Lv. 7 · 600 coins",
+    "look": "A gate-shaped head binds two red half-moons to a gilded split blade.",
+    "kind": "Pike",
+    "slot": 3
+  },
+  {
+    "id": "p5_stormfork",
+    "name": "Stormfork",
+    "tier": "T4",
+    "source": "Chapter 2+ · storm shrine trial",
+    "look": "Lightning forks flank a jagged indigo point with a lemon-gold spine.",
+    "kind": "Pike",
+    "slot": 4
+  },
+  {
+    "id": "s1_driftwood",
+    "name": "Plain Twin Blades",
+    "tier": "T1",
+    "source": "Quest 2 · Pine Shore Shrine",
+    "look": "Flat guards, wrapped grips and compact double-edged steel.",
+    "kind": "Twin blades",
+    "slot": 5
+  },
+  {
+    "id": "s2_first_light",
+    "name": "First Light Twins",
+    "tier": "T2",
+    "source": "Bell Warden · 45% HP",
+    "look": "Flared tips and upswept quillons carry a narrow gilt line.",
+    "kind": "Twin blades",
+    "slot": 6
+  },
+  {
+    "id": "s3_frostleaf",
+    "name": "Frostleaf Twin Blades",
+    "tier": "T2+",
+    "source": "Bell Warden · 8% Easy / 20% Hard",
+    "look": "Widened leaf blades with white veins and swept ice-blue guards.",
+    "kind": "Twin blades",
+    "slot": 7
+  },
+  {
+    "id": "s4_shrine_iron",
+    "name": "Shrine-Iron Twins",
+    "tier": "T3",
+    "source": "Old Haru · Lv. 7 · 600 coins",
+    "look": "Notched, broad choppers with broken seams of gold and red seals.",
+    "kind": "Twin blades",
+    "slot": 8
+  },
+  {
+    "id": "s5_cinder",
+    "name": "Cinder & Gale",
+    "tier": "T4",
+    "source": "Chapter 2+ · paired shrine trials",
+    "look": "A fire-edged sawtooth blade in the right hand and a wind hook in the left.",
+    "kind": "Twin blades",
+    "slot": 9
+  },
+  {
+    "id": "k1_driftwood",
+    "name": "Weathered Kite",
+    "tier": "T1",
+    "source": "Quest 2 · Pine Shore Shrine",
+    "look": "Steel rims a plain timber kite with a hammered round boss.",
+    "kind": "Kite shield",
+    "slot": 0
+  },
+  {
+    "id": "k2_dawnbell",
+    "name": "Dawnbell Kite",
+    "tier": "T2",
+    "source": "Bell Warden · 45% HP",
+    "look": "Crowned shoulders and a silver-winged compass star on red trim.",
+    "kind": "Kite shield",
+    "slot": 1
+  },
+  {
+    "id": "k3_shrine_iron",
+    "name": "Shrine-Iron Kite",
+    "tier": "T3",
+    "source": "Old Haru · Lv. 7 · 400 coins",
+    "look": "Three peaks, stepped edges and gilt feathers enclose an octagonal boss.",
+    "kind": "Kite shield",
+    "slot": 3
+  }
+]

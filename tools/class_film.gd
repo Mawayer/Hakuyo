@@ -14,6 +14,7 @@ var view := ""
 var views := PackedStringArray([""])
 ## --wear=id,id: item ids (data/items.json) put on for the takes, each on the class it is for
 var wear: PackedStringArray
+## --sharp: twice the size. --sparse: every eighth frame only (much quicker)
 ## --record=<file>: no pictures; every frame's bones and gear, for tools/gear_art/fit_check.py. Runs headless.
 var record: FileAccess
 var prefix := ""
@@ -251,4 +252,4 @@ func _take(role: int,id: String,n: int) -> void:
 		await _step(1)
 		if id in ["return","rush"] and m.hp<800 and i%6==0: print("[impact] ",id," ",i," ",m.hp)
 		if record: _record(id, i)
-		elif i % 2 == 0: _save(id,i)
+		elif i % (8 if "--sparse" in OS.get_cmdline_user_args() else 2) == 0: _save(id,i)
