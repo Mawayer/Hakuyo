@@ -13,6 +13,7 @@ var potion_pin := &""  ## the potion G always uses, or &"" to let it choose
 
 
 func _init() -> void:
+	changed.connect(func() -> void: _potions_known = false)
 	_fit()
 
 
@@ -110,6 +111,25 @@ func remove(id: StringName, n := 1) -> bool:
 	return true
 
 
+## Like add(), but never loses it: with no room it waits past the end, as from a smaller bag.
+func keep(id: StringName) -> void:
+	if first_free() < 0 and ItemDB.type(id) != "quest":
+		cells.append({"id": id, "n": 1})
+		changed.emit()
+	else:
+		add(id)
+
+
+## Takes up to n out of one cell.
+func take_from(at: int, n: int) -> void:
+	if at >= 0 and at < cells.size() and not cells[at].is_empty():
+		if cells[at].n <= n:
+			clear_cell(at)
+		else:
+			cells[at].n -= n
+			changed.emit()
+
+
 ## Empties one cell.
 func clear_cell(at: int) -> void:
 	if at >= 0 and at < cells.size() and not cells[at].is_empty():
@@ -157,12 +177,21 @@ func sort() -> void:
 
 
 # ---------------------------------------------------------------- potions
+## Asked every frame by the HUD, so it is counted once per change.
 func potions() -> Array[StringName]:
+	if _potions_known:
+		return _potions
 	var out: Array[StringName] = []
 	for id: String in ItemDB.items():
 		if ItemDB.type(StringName(id)) == "potion" and count(StringName(id)) > 0:
 			out.append(StringName(id))
+	_potions = out
+	_potions_known = true
 	return out
+
+
+var _potions: Array[StringName] = []
+var _potions_known := false
 
 
 ## The potion G would use for this much missing HP: the pinned one while there are any, else the
@@ -218,7 +247,8 @@ func from_save(data: Dictionary) -> void:
 		for it: Variant in items:
 			var e := PlayerProgress._dict(it)
 			var id := StringName(str(e.get("item_id", "")))
-			var n := int(PlayerProgress._number(e.get("qty")))
+			# no bag ever holds a hundred stacks of one thing: a damaged number must not fill the memory
+			var n := int(minf(PlayerProgress._number(e.get("qty")), ItemDB.stack(id) * 100.0)) if ItemDB.has(id) else 0
 			if n <= 0 or not ItemDB.has(id) or ItemDB.type(id) in ["quest", "cosmetic"]:
 				continue
 			var at := int(PlayerProgress._number(e.get("cell", -1)))

@@ -93,8 +93,8 @@ func open() -> void:
 func close() -> void:
 	if not visible:
 		return
+	_drop_all()  # first: hiding lets go of the mouse button, which must not drop what he drags
 	visible = false
-	_drop_all()
 	preview.rest()
 	Game.register_mouse_blocker(GROUP, false)
 	for b: Inventory in [Game.story_bag, Game.arena_bag]:
@@ -135,6 +135,8 @@ func _input(event: InputEvent) -> void:
 	elif visible and (event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")):
 		if not asking.is_empty():
 			asking = {}
+		elif not drag.is_empty():
+			_drop_all()
 		else:
 			close()
 	elif visible and event.is_action_pressed(&"use_potion"):
@@ -149,6 +151,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
+	if not visible:
+		return
 	var motion := event as InputEventMouseMotion
 	if motion:
 		if _turning:
@@ -162,7 +166,9 @@ func _on_gui_input(event: InputEvent) -> void:
 		return
 	var spot := page.spot_at(click.position)
 	if click.button_index == MOUSE_BUTTON_RIGHT:
-		if click.pressed and asking.is_empty() and drag.is_empty():
+		if click.pressed and not drag.is_empty():
+			_drop_all()
+		elif click.pressed and asking.is_empty():
 			_answer(_quick(spot))
 	elif click.button_index == MOUSE_BUTTON_LEFT:
 		if click.pressed:
@@ -194,7 +200,7 @@ func _click(spot: Dictionary) -> void:
 		"yes":
 			var cell: Dictionary = Game.bag().cells[asking.cell]
 			if cell.get("id") == asking.id:
-				Game.bag().clear_cell(asking.cell)
+				Game.bag().take_from(asking.cell, asking.n)
 				page.say("Thrown away: %s" % ItemDB.title(asking.id))
 			asking = {}
 		"no": asking = {}

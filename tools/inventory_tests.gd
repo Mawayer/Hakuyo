@@ -17,7 +17,9 @@ func run(host: Node, hero: Hero) -> void:
 	_saves()
 	var arena := host.get_tree().get_first_node_in_group("combat_arena")
 	SaveManager.restore({})
+	_rescues()
 	await _arena_gear(host, hero)
+	_swaps(hero)
 	_potions(hero)
 	await _looks(host, hero)
 	await _window(host, hero)
@@ -259,6 +261,55 @@ func _arena_gear(host: Node, hero: Hero) -> void:
 	await host._ticks(2)
 
 
+## Taking gear off and on gives and takes nothing, whatever happens in between.
+func _swaps(hero: Hero) -> void:
+	Game.reset_arena_kit()
+	hero.switch_class(Hero.Role.SWORDSMAN)
+	hero.reset_arena_stats()
+	var b := Game.arena_bag
+	var on := func() -> void:
+		for slot: String in ["helmet", "armor", "gloves", "boots"]:
+			Game.equip_cell(_find(b, StringName("arm_t1_duelist_" + slot)))
+	var off := func() -> void:
+		for slot: StringName in [&"boots", &"helmet", &"gloves", &"armor"]:
+			Game.take_off(slot)
+	on.call()
+	var most := hero.max_hp
+	_check.call(hero.hp == most and most > 100.0 and hero.reserve.mp == hero.max_mp, "a full hero is still full with a new set on (%s)" % most)
+	hero.hp = most - 20.0
+	hero.reserve.mp = 30.0
+	off.call()
+	hero.hp = hero.max_hp  # he drank
+	on.call()
+	_check.call(hero.hp == 100.0 and hero.max_hp == most, "off, a potion, on: only the potion healed (%s/%s)" % [hero.hp, hero.max_hp])
+	_check.call(hero.reserve.mp == 30.0 and hero.max_mp > 30.0, "and MP didn't grow (%s/%s)" % [hero.reserve.mp, hero.max_mp])
+	for hp: float in [most - 2.0, most, 40.0]:
+		hero.hp = hp
+		for i in 3:
+			off.call()
+			on.call()
+		_check.call(is_equal_approx(hero.hp, hp), "three swaps leave %s HP as it was (%s)" % [hp, hero.hp])
+
+
+## Saves nobody should have, and gifts that find the slot taken.
+func _rescues() -> void:
+	var b := Inventory.new()
+	b.from_save({"items": [{"item_id": "pot_hp_small", "qty": 1e15}, {"item_id": "arm_t1_guardian_boots", "qty": 1e7}, {"item_id": "nope", "qty": 3}]})
+	_check.call(b.used() == 200, "an absurd count is cut, not looped over (%d cells)" % b.used())
+	Game.arena_gear.from_save({})
+	Game.fill_arena_starters()
+	_check.call(Game.arena_gear.owns(Equip.SWORD) and Game.arena_gear.owns(Equip.PIKE) and Game.arena_gear.owns(Equip.BUCKLER), "an arena without weapons gets its first ones back")
+	Game.arena_gear.put_on(&"sec_t2_kite")
+	Game.arena_gear.release(Equip.BUCKLER)
+	Game.fill_arena_starters()
+	_check.call(not Game.arena_gear.owns(Equip.BUCKLER), "but no second shield")
+	Game.story_gear.put_on(&"arm_t1_guardian_boots")
+	Game.grant_item(&"arm_t2_guardian_boots")
+	_check.call(Game.story_gear.item_in(&"boots") == &"arm_t2_guardian_boots" and Game.story_bag.count(&"arm_t1_guardian_boots") == 1 and not Game.story_gear.owns(&"arm_t1_guardian_boots"),
+			"a gift goes on and the worn piece goes to the bag")
+	SaveManager.restore({})
+
+
 func _potions(hero: Hero) -> void:
 	SaveManager.restore({})
 	hero.switch_class(Hero.Role.LANCER)
@@ -408,8 +459,29 @@ func _window(host: Node, hero: Hero) -> void:
 	_left(win, "no")
 	_check.call(win.asking.is_empty() and b.count(&"pot_hp_small") == 9, "Keep keeps it")
 	_drag(win, _middle(win, "cell", 18), Vector2(40, 700))
+	b.add(&"pot_hp_small", 2)
 	_left(win, "yes")
-	_check.call(b.count(&"pot_hp_small") == 0, "Throw away does")
+	_check.call(b.count(&"pot_hp_small") == 2, "Throw away takes the nine it asked about, not two found meanwhile")
+	b.remove(&"pot_hp_small", 2)
+	var at := _middle(win, "cell", _find(b, &"food_salted_pine_skewer"))
+	for how: String in ["close", "right"]:
+		_mouse(win, at, MOUSE_BUTTON_LEFT, true)
+		var m := InputEventMouseMotion.new()
+		m.position = _middle(win, "stage")
+		win._on_gui_input(m)
+		win.page.hover(m.position)
+		var inside: bool = win.page._throwing()
+		win.page.hover(Vector2(40, 700))
+		_check.call(not win.drag.is_empty() and not inside and win.page._throwing(), "a skewer hangs on the mouse, and only outside the window it says it would be thrown away")
+		if how == "close":
+			win.close()
+			_check.call(saves[0] == 1, "closing after changes saves once (%d)" % saves[0])
+			saves[0] = 0
+		else:
+			_mouse(win, m.position, MOUSE_BUTTON_RIGHT, true)
+		_mouse(win, m.position, MOUSE_BUTTON_LEFT, false)
+		_check.call(b.count(&"food_salted_pine_skewer") == 3 and hero.meal == &"", "%s lets go of it uneaten" % ("closing" if how == "close" else "a right click"))
+		win.open()
 	_left(win, "sort")
 	var gap := false
 	var tidy := true
@@ -443,7 +515,7 @@ func _window(host: Node, hero: Hero) -> void:
 	await tree.process_frame
 	win.page.tab = InventoryWindow.Tab.BAG
 	win.close()
-	_check.call(saves[0] == 1, "closing after changes saves once (%d)" % saves[0])
+	_check.call(saves[0] == 1, "and once more after the next changes (%d)" % saves[0])
 	win.open()
 	tree.get_first_node_in_group("monster_spawner").toggle()
 	_check.call(not win.visible, "the spawner shuts it")

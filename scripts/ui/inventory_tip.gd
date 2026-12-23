@@ -66,18 +66,20 @@ static func describe(s: Dictionary) -> Array[Dictionary]:
 	out.append({"title": r.name, "color": ItemDB.rarity_color(id) if type == "gear" else HudKit.PAPER})
 	if type == "gear":
 		out.append({"sub": "%s  ·  Tier %d %s" % [ItemDB.rarity(id).capitalize(), ItemDB.tier(id), ItemDB.SLOT_NAMES[ItemDB.slot(id)]]})
-		var worn: StringName = Game.gear().item_in(ItemDB.slot(id)) if kind == "cell" and Game.wear_problem(id) == "" else &""
+		# a piece for a later level compares too: that is when he decides whether to keep it
+		var compares: bool = kind == "cell" and ItemDB.role_of(id) == Game.hero_role()
+		var worn: StringName = Game.gear().item_in(ItemDB.slot(id)) if compares else &""
 		var mine := shown_stats(id)
 		var his := shown_stats(worn) if worn != &"" else {}
 		for stat: String in LABELS:
 			if mine.has(stat) or his.has(stat):
 				var diff: float = float(mine.get(stat, 0.0)) - float(his.get(stat, 0.0))
 				out.append({"stat": LABELS[stat], "value": stat_text(stat, mine.get(stat, 0.0)) if mine.has(stat) else "–",
-						"diff": "" if kind != "cell" or worn == &"" else ("same" if absf(diff) < 0.0001 else stat_text(stat, diff)), "up": diff > 0.0})
+						"diff": "" if not compares else ("same" if absf(diff) < 0.0001 else stat_text(stat, diff)), "up": diff > 0.0})
 		if mine.is_empty() and his.is_empty():
 			out.append({"text": "Your class's first weapon. It adds no stats."})
-		if kind == "cell" and worn != &"":
-			out.append({"text": "Compared with %s" % ItemDB.title(worn), "dim": true})
+		if compares:
+			out.append({"text": "Compared with %s" % ItemDB.title(worn) if worn != &"" else "Nothing worn there now", "dim": true})
 	else:
 		out.append({"sub": "%s look" % ItemDB.SLOT_NAMES[ItemDB.slot(id)] if type == "cosmetic" else ItemDB.TYPE_NAMES[type]})
 	if r.get("text"):

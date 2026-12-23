@@ -24,14 +24,15 @@ const STEP := Vector2(126.0, 121.0)
 const COLUMNS := 6
 const CARD := Vector2(364, 138)
 const TOTALS_Y := 944.0
-const FOOT_Y := 886.0
+const FOOT_Y := 880.0
 const TABS: Array[String] = ["Bag", "Materials", "Quest items", "Looks"]
 const LEFT_SLOTS: Array[StringName] = [&"helmet", &"armor", &"weapon"]
 const RIGHT_SLOTS: Array[StringName] = [&"gloves", &"boots", &"shield"]
 const ROLES := ["", "Wanderer", "Guardian", "Duelist"]
 ## Rarity frames on the atlas; the two rarest wear the amber one in their own colour.
 const RARITY_FRAME := {"blank": Vector2(1228, 956), "verdant": Vector2(4, 1092), "amber": Vector2(140, 1092), "crimson": Vector2(140, 1092), "gilded": Vector2(140, 1092)}
-const QUEST_MARK := Vector2(276, 1092)
+const QUEST_MARK := Rect2(279, 1095, 35, 44)  ## the "!" alone, without the empty rest of its cell
+const LOW_HP := 0.25
 ## A faint picture of what an empty slot takes.
 const GHOST := {&"weapon": &"item_t1_weapon_sword", &"shield": &"item_t1_shield_buckler", &"helmet": &"arm_t1_guardian_helmet", &"armor": &"arm_t1_guardian_armor",
 		&"gloves": &"arm_t1_guardian_gloves", &"boots": &"arm_t1_guardian_boots", &"hat": &"cos_woven_rain_kasa", &"outfit": &"cos_dusk_outfit",
@@ -46,6 +47,10 @@ var message := ""
 var totals := []  ## [caption, value] pairs, as shown
 var _bad := false
 var _message_t := 0.0
+var _hurt := 0.0  ## a hit just landed: the frame's edge lights red
+var _hp_was := -1.0
+var _max_was := 0.0
+var _at := Vector2.ZERO
 var _hero: Hero
 var _line := 1.0
 var _drawn := []
@@ -93,8 +98,16 @@ class Backdrop extends Control:
 		var seam := 880.0
 		draw_rect(Rect2(seam - 1.0, inner.position.y + 56.0, 2.0, inner.size.y - 84.0), Color(0, 0, 0, 0.45))
 		draw_rect(Rect2(seam + 1.0, inner.position.y + 56.0, 1.5, inner.size.y - 84.0), Color(HudKit.STITCH, 0.8))
-		# the evening
+		# what is under the bag and under the hero stands on strips of its own, off the seams
+		for strip: Rect2 in [Rect2(tray.position.x, 870, tray.size.x, 104), Rect2(GEAR_LEFT, LOOK_Y - 14.0, GEAR_RIGHT + GEAR - GEAR_LEFT, 126)]:
+			draw_rect(strip, Color("140f18b8"))
+			draw_rect(strip, HudKit.STITCH, false, 2.0)
+		# the evening, with his shadow on the deck
 		draw_texture_rect(STAGE, STAGE_RECT, false)
+		draw_set_transform(Vector2(STAGE_RECT.get_center().x, STAGE_RECT.position.y + 438.0), 0.0, Vector2(1.0, 0.24))
+		for i in 6:
+			draw_circle(Vector2.ZERO, 86.0 - i * 10.0, Color(0.05, 0.02, 0.08, 0.13))
+		draw_set_transform(Vector2.ZERO)
 		draw_rect(STAGE_RECT.grow(2.0), HudKit.DARK, false, 5.0)
 		draw_rect(STAGE_RECT.grow(5.0), HudKit.STITCH, false, 2.0)
 		for corner: Vector2 in [STAGE_RECT.position, STAGE_RECT.end, Vector2(STAGE_RECT.position.x, STAGE_RECT.end.y), Vector2(STAGE_RECT.end.x, STAGE_RECT.position.y)]:
@@ -117,6 +130,12 @@ func say(line: String, bad := false) -> void:
 
 
 func tick(delta: float) -> void:
+	if _hero:
+		if _hp_was >= 0.0 and _hero.hp < _hp_was - 0.01 and _hero.max_hp == _max_was:
+			_hurt = 1.0
+		_hp_was = _hero.hp
+		_max_was = _hero.max_hp
+	_hurt = maxf(_hurt - delta * 2.2, 0.0)
 	if _message_t > 0.0:
 		_message_t -= delta
 		if _message_t <= 0.0:
@@ -140,20 +159,21 @@ func spot(kind: String, key: Variant = null) -> Dictionary:
 
 func hover(at: Vector2) -> void:
 	hot = spot_at(at)
+	_at = at
 
 
 func refresh(hero: Hero) -> void:
 	_hero = hero
 	_layout()
 	var crit := roundi(hero.crit_rate * 100.0)
-	totals = [["HP", "%d" % roundi(hero.max_hp)], ["MP", "%d" % roundi(hero.max_mp)], ["ATK", "%d%%" % roundi(hero.effective_attack_mult() * 100.0)],
+	totals = [["HP", "%d / %d" % [ceili(hero.hp), roundi(hero.max_hp)]], ["MP", "%d / %d" % [floori(hero.reserve.mp), roundi(hero.max_mp)]], ["ATK", "%d%%" % roundi(hero.effective_attack_mult() * 100.0)],
 			["DEF", "%d" % roundi(hero.effective_defense())], ["Crit", "%d%%  ×%s" % [crit, String.num(hero.crit_damage, 2)]],
 			["Guard", "%d" % roundi(hero.guard_max) if hero.has_shield_equipped() else "–"]]
 	var screen := Vector2(get_window().size) / Vector2(1920, 1080)
 	_line = maxf(1.0, 1.0 / maxf(minf(screen.x, screen.y), 0.1))
 	var state := [tab, hot.get("kind"), hot.get("key"), window.drag.get("kind"), window.drag.get("key"), window.asking.duplicate(), message, _line, hero.role,
 			str(spots), str(totals), Game.progress().coins, Game.progress().level, Game.bag().potion_pin, Game.bag().used(), Game.wardrobe().show_helmet,
-			ceili(hero.potion_cd), ceili(hero.meal_cd)]
+			ceili(hero.potion_cd), ceili(hero.meal_cd), ceili(_hurt * 12.0), _throwing()]
 	if state != _drawn:
 		_drawn = state
 		queue_redraw()
@@ -237,10 +257,14 @@ static func draw_item(on: CanvasItem, id: StringName, r: Rect2, tint := Color.WH
 	on.draw_texture_rect_region(ATLAS, r.grow(-r.size.x * 0.09), ItemDB.icon_region(id), tint)
 
 
-static func draw_rarity(on: CanvasItem, id: StringName, r: Rect2) -> void:
+static func draw_rarity(on: CanvasItem, id: StringName, r: Rect2, dim := false) -> void:
 	if ItemDB.type(id) != "gear":
 		return
 	var tint := ItemDB.rarity_color(id).lightened(0.35) if ItemDB.rarity(id) in ["crimson", "gilded"] else Color.WHITE
+	if ItemDB.rarity(id) == "blank":  # the plain one stays behind the rare ones
+		tint = Color(0.56, 0.52, 0.56)
+	if dim:
+		tint = tint.darkened(0.45)
 	on.draw_texture_rect_region(ATLAS, r, Rect2(RARITY_FRAME[ItemDB.rarity(id)], Vector2(128, 128)), tint)
 
 
@@ -252,7 +276,34 @@ func _takes(s: Dictionary) -> bool:
 	match s.kind:
 		"gear": return d.kind == "cell" and ItemDB.type(d.id) == "gear" and ItemDB.slot(d.id) == s.key and Game.wear_problem(d.id) == ""
 		"look": return d.kind == "card" and ItemDB.slot(d.id) == s.key
+		"stage":
+			var type := ItemDB.type(d.id)
+			return d.kind == "card" or (d.kind == "cell" and ((type == "gear" and Game.wear_problem(d.id) == "") or type in ["potion", "food"]))
 	return false
+
+
+## A stack held outside the window: letting go asks to throw it away.
+func _throwing() -> bool:
+	return window.drag.get("kind") == "cell" and not FRAME.has_point(_at)
+
+
+## An outline that follows the slots' cut corners.
+func _ring(r: Rect2, color: Color, wide: float) -> void:
+	var a := r.position
+	var b := r.end
+	var c := r.size.x * 0.13
+	draw_polyline([Vector2(a.x + c, a.y), Vector2(b.x - c, a.y), Vector2(b.x, a.y + c), Vector2(b.x, b.y - c), Vector2(b.x - c, b.y), Vector2(a.x + c, b.y),
+			Vector2(a.x, b.y - c), Vector2(a.x, a.y + c), Vector2(a.x + c, a.y)], color, wide, true)
+
+
+## The slots a tab has no use for now, and the odd place after the last bag slot.
+func _spare_slots() -> void:
+	if tab == InventoryWindow.Tab.BAG:
+		draw_slot(self, _cell_rect(29), Color(0.4, 0.37, 0.45, 0.5))
+		HudKit.picture(self, HudKit.GEM, _cell_rect(29).get_center(), 34.0, Color(1, 1, 1, 0.45))
+	elif tab in [InventoryWindow.Tab.MATERIALS, InventoryWindow.Tab.QUEST]:
+		for i in range(spots.filter(func(s: Dictionary) -> bool: return s.kind in ["cell", "quest"]).size(), 30):
+			draw_slot(self, _cell_rect(i), Color(0.6, 0.56, 0.65, 0.5))
 
 
 func _draw() -> void:
@@ -269,6 +320,7 @@ func _draw() -> void:
 	for s in spots:
 		if s.kind in ["cell", "gear", "look", "quest"]:
 			draw_slot(self, s.rect)
+	_spare_slots()
 	if tab == InventoryWindow.Tab.BAG:
 		for i in range(Game.bag().slots(), 29):
 			draw_slot(self, _cell_rect(i), Color(0.55, 0.52, 0.6, 0.55))
@@ -279,33 +331,39 @@ func _draw() -> void:
 	# rarity light, then the pictures
 	for s in filled:
 		if ItemDB.type(s.id) == "gear" and ItemDB.rarity(s.id) != "blank":
-			draw_rect((s.rect as Rect2).grow(-s.rect.size.x * 0.1), Color(ItemDB.rarity_color(s.id), 0.20))
+			draw_rect((s.rect as Rect2).grow(-s.rect.size.x * 0.1), Color(ItemDB.rarity_color(s.id), 0.12 if _unfit(s) else 0.38))
 	for s in spots:
 		if s.kind in ["gear", "look"] and not s.has("id"):
-			draw_item(self, GHOST[s.key], (s.rect as Rect2).grow(-6.0), Color(0.62, 0.5, 0.52, 0.26))
+			draw_item(self, &"sec_t1_driftwood_knot" if s.key == &"shield" and _hero.role == Hero.Role.SWORDSMAN else GHOST[s.key], (s.rect as Rect2).grow(-6.0), Color(0.62, 0.5, 0.52, 0.26))
 	for s in filled:
 		var held: bool = window.drag.get("kind") == s.kind and window.drag.get("key") == s.key
 		draw_item(self, s.id, s.rect, Color(1, 1, 1, 0.28) if held else (Color(0.6, 0.55, 0.6) if _unfit(s) else Color.WHITE))
 	for s in filled:
-		draw_rarity(self, s.id, s.rect)
+		draw_rarity(self, s.id, s.rect, _unfit(s))
 		if s.kind == "quest":
-			draw_texture_rect_region(ATLAS, Rect2(s.rect.position + Vector2(-2, -2), Vector2(38, 38)), Rect2(QUEST_MARK, Vector2(128, 128)))
+			draw_texture_rect_region(ATLAS, Rect2(s.rect.position + Vector2(11, 10), Vector2(24, 30)), QUEST_MARK)
 	if tab == InventoryWindow.Tab.BAG:
 		for i in range(Game.bag().slots(), 29):
 			HudKit.picture(self, HudKit.LOCK, _cell_rect(i).get_center(), 40.0, Color(1, 1, 1, 0.5))
 	# light on what the mouse or a drag points at
 	for s in spots:
 		if _takes(s):
-			draw_rect((s.rect as Rect2).grow(3.0), HudKit.GOLD, false, 3.0)
+			if s.kind == "stage":
+				draw_rect((s.rect as Rect2).grow(4.0), HudKit.GOLD, false, 3.0)
+				continue
+			_ring((s.rect as Rect2).grow(2.0), HudKit.GOLD, 3.5)
 			draw_rect((s.rect as Rect2).grow(-9.0), Color(HudKit.GOLD, 0.16))
 	if hot.get("kind") in ["cell", "gear", "look", "quest"]:
 		draw_rect((hot.rect as Rect2).grow(-9.0), Color(HudKit.GOLD, 0.13))
-		draw_rect((hot.rect as Rect2).grow(-1.0), Color(HudKit.GOLD, 0.9), false, 2.0)
+		_ring((hot.rect as Rect2).grow(-1.0), HudKit.GOLD, 2.5)
 	for s in filled:
 		_marks(s, words)
 	_hero_side(words)
 	_bag_side(words)
 	words.draw(self)
+	if _hurt > 0.0:
+		for i in 4:
+			draw_rect(FRAME.grow(-8.0 - i * 5.0), Color(HudKit.HP, _hurt * (0.8 - i * 0.18)), false, 5.0)
 	if not window.asking.is_empty():
 		_question()
 
@@ -390,12 +448,12 @@ func _hero_side(words: HudKit.Words) -> void:
 	draw_rect(strip, Color("140f18b8"))
 	draw_rect(strip, HudKit.STITCH, false, 2.0)
 	var x := strip.position.x
-	var wides := [82.0, 82.0, 98.0, 82.0, 164.0, 104.0]
+	var wides := [124.0, 104.0, 88.0, 64.0, 136.0, 96.0]
 	for i in totals.size():
 		if i > 0:
 			draw_rect(Rect2(x, strip.position.y + 10.0, _line, strip.size.y - 20.0), Color(HudKit.STITCH, 0.8))
 		words.add(totals[i][0], Vector2(x + wides[i] * 0.5, strip.position.y + 17.0), 16, HudKit.MUTED, 1, false)
-		words.add(totals[i][1], Vector2(x + wides[i] * 0.5, strip.position.y + 39.0), 21, HudKit.PAPER, 1, true, 0, wides[i] - 10.0)
+		words.add(totals[i][1], Vector2(x + wides[i] * 0.5, strip.position.y + 39.0), 21, HudKit.ROSE if i == 0 and _hero.hp <= _hero.max_hp * LOW_HP else HudKit.PAPER, 1, true, 0, wides[i] - 10.0)
 		x += wides[i]
 
 
@@ -423,12 +481,12 @@ func _bag_side(words: HudKit.Words) -> void:
 		empty = "No quest items right now"
 	if empty != "":
 		words.add(empty, Vector2(RIGHT + STEP.x * COLUMNS * 0.5 - 7.0, GRID.y + 280.0), 24, HudKit.MUTED, 1, false, 5)
-	var hint := message
+	var hint := "Let go to throw it away" if _throwing() else message
 	if hint == "":
 		hint = {InventoryWindow.Tab.BAG: "Drag to move or wear   ·   Right-click to wear or use   ·   Drag out to throw away",
 				InventoryWindow.Tab.LOOKS: "A look covers your gear and changes no stats"}.get(tab, "")
-	words.add(hint, Vector2(RIGHT + STEP.x * COLUMNS * 0.5 - 7.0, TOTALS_Y + 14.0), 22 if message != "" else 18,
-			HudKit.ROSE if message != "" and _bad else (HudKit.PAPER if message != "" else HudKit.MUTED), 1, message != "", 5, 760.0)
+	words.add(hint, Vector2(RIGHT + STEP.x * COLUMNS * 0.5 - 7.0, TOTALS_Y + 11.0), 22 if message != "" or _throwing() else 18,
+			HudKit.ROSE if _throwing() or (message != "" and _bad) else (HudKit.PAPER if message != "" else HudKit.MUTED), 1, message != "", 5, 760.0)
 
 
 func _button(r: Rect2, line: String, kind: String, words: HudKit.Words, key := "") -> void:
@@ -450,8 +508,10 @@ func _question() -> void:
 	draw_rect(card.grow(-15.0), Color("1f1a22c0"))
 	var words := HudKit.Words.new()
 	var n: int = window.asking.n
-	words.add("Throw away %s%s?" % [ItemDB.title(window.asking.id), "  ×%d" % n if n > 1 else ""], c - Vector2(0, 62), 27, HudKit.PAPER, 1, true, 0, 520.0)
+	words.add("Throw away %s%s?" % [ItemDB.title(window.asking.id), "  ×%d" % n if n > 1 else ""], c - Vector2(0, 62), 27,
+			ItemDB.rarity_color(window.asking.id) if ItemDB.type(window.asking.id) == "gear" else HudKit.PAPER, 1, true, 0, 520.0)
 	words.add("It can't be brought back.", c - Vector2(0, 22), 19, HudKit.MUTED, 1)
 	_button(spot("yes").rect, "Throw away", "yes", words)
+	draw_rect((spot("yes").rect as Rect2).grow(-6.0), Color("b23a34b0"))
 	_button(spot("no").rect, "Keep", "no", words)
 	words.draw(self)

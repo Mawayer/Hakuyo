@@ -189,12 +189,13 @@ To see the locked look in the arena: **F3 → Skill locks: By level**, and set t
 
 | Part | Rule |
 | --- | --- |
-| Left | The hero in what he wears, on a deck at dusk; drag to turn him. Six gear slots around him, four looks under him, and the totals: HP, MP, ATK, DEF, crit, guard |
+| Left | The hero in what he wears, on a deck at dusk; drag to turn him. Six gear slots around him, four looks under him, and the totals: HP and MP as they are now, ATK, DEF, crit, guard. HP turns `#FFAB91` at a quarter, and a hit lights the frame red |
 | Right | Tabs: Bag, Materials, Quest items, Looks. Coins, slots used and Sort below |
 | Empty slot | A faint picture of what goes there. Slots a bag upgrade opens have a padlock |
-| Gear | Its rarity's frame, and its tier in the corner. Another class's piece is dimmed |
+| Gear | Its rarity's frame, and its tier in the corner. Blank stays dark so the rare ones stand out. Another class's piece is dimmed |
 | Card beside the mouse | Name in the rarity's colour, stats, the difference from the worn piece in `#ACDCC4` or `#FFAB91`, and what a click does |
-| Dragging | The picture follows the mouse and the slots that take it light up in gold |
+| Dragging | The picture follows the mouse and whatever takes it, the hero too, lights up in gold. Esc or a right click lets go. Outside the window it says *Let go to throw it away* |
+| HUD | The hero frame, key hints and other corner pieces hide while it is open |
 
 ### Other screens, all Decided and not built
 

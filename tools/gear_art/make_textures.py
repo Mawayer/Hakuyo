@@ -114,8 +114,8 @@ def wood():
     d = ImageDraw.Draw(im)
     for r in range(rows):
         x = (r * 211 + 90) % w
-        d.rectangle([x, r * tall + 2, x + 3, (r + 1) * tall - 4], fill=rgb("17111a"))
-        d.line([x + 4, r * tall + 3, x + 4, (r + 1) * tall - 6], fill=rgb("523740"))
+        d.rectangle([x, r * tall + 2, x + 3, (r + 1) * tall - 4], fill=rgb("281c25"))
+        d.line([x + 4, r * tall + 3, x + 4, (r + 1) * tall - 6], fill=rgb("44303a"))
     im.save(os.path.join(UI, "wood.png"), optimize=True)
 
 

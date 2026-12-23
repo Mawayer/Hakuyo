@@ -150,7 +150,9 @@ var meal := &""  ## the food whose bonus he has now
 var meal_left := 0.0
 var _bonus := Vector2.ZERO  ## the part of max HP and MP that comes from gear and a meal
 var _gear_now := {}  ## the totals load_combat_stats() last put on
-var _swap_hp := Vector2(-1, 0)  ## HP a smaller max left him with, and what he had before (INF: full)
+## What taking gear off took with it, to give back exactly that: x the points he had, y those he was missing.
+var _hp_off := Vector2.ZERO
+var _mp_off := Vector2.ZERO
 ## status_burn (Tide Cave Rooms 3-5 Casters: 3% max HP/s x 4 s; cleansed by Shiori Purify).
 var burn_time := 0.0
 var burn_dps_frac := 0.03
@@ -310,11 +312,13 @@ func _dress() -> void:
 ## Max HP and MP with what is worn and eaten; also settles that this is what they now include.
 func full_hp() -> float:
 	_bonus.x = _bonus_now().x
+	_hp_off = Vector2.ZERO
 	return Game.hero_base_hp() + _bonus.x
 
 
 func full_mp() -> float:
 	_bonus.y = _bonus_now().y
+	_mp_off = Vector2.ZERO
 	return Game.hero_base_mp() + _bonus.y
 
 
@@ -327,7 +331,7 @@ func _bonus_now() -> Vector2:
 
 
 ## A worn piece or a meal changed: its share goes on or off the stats he has. Never heals: a piece
-## taken off and put back leaves him missing what he was missing.
+## taken off and put back leaves him missing what he was missing, whatever he drank in between.
 func refresh_gear() -> void:
 	if Game.gear_totals() != _gear_now:
 		load_combat_stats()
@@ -335,20 +339,31 @@ func refresh_gear() -> void:
 	var more := now - _bonus
 	_bonus = now
 	if more.y != 0.0:
+		var mp := _resized(reserve.mp, max_mp, more.y, _mp_off)
+		_mp_off = Vector2(mp.y, mp.z)
 		_set_max_mp(max_mp + more.y)
+		reserve.mp = minf(mp.x, max_mp)
 	if more.x == 0.0:
 		return
-	# the HP he had before a smaller max cut it; INF: he was full
-	var had := INF if hp >= max_hp else hp
-	if hp >= max_hp and is_equal_approx(hp, _swap_hp.x):
-		had = _swap_hp.y
-	var was := hp
+	var was := _resized(hp, max_hp, more.x, _hp_off)
+	_hp_off = Vector2(was.y, was.z)
 	_set_max_hp(max_hp + more.x)
 	if state == State.DEAD:
 		return
-	hp = minf(maxf(was, had), max_hp)
-	_swap_hp = Vector2(hp, had) if hp >= max_hp else Vector2(-1, 0)
+	hp = minf(was.x, max_hp)
 	hp_changed.emit(hp, max_hp)
+
+
+## (points, what is off: had, missing) after the maximum moves by `by`.
+static func _resized(points: float, most: float, by: float, off: Vector2) -> Vector3:
+	if by < 0.0:
+		var cut := maxf(points - (most + by), 0.0)
+		return Vector3(points - cut, off.x + cut, off.y - by - cut)
+	var back := minf(off.x, by)
+	var missing := minf(off.y, by - back)
+	var new_part := by - back - missing  # more than he ever took off: filled only if he is full
+	var full := points >= most and off.y <= 0.0
+	return Vector3(points + back + (new_part if full else 0.0), off.x - back, off.y - missing)
 
 
 # ---------------------------------------------------------------- potions and food

@@ -34,6 +34,11 @@ func grant(id: StringName, equip := true) -> void:
 		_equipped[ItemDB.slot(id)] = id
 
 
+## Whether a class has anything for this slot, worn or set aside.
+func has_for(slot: StringName, role: StringName) -> bool:
+	return _owned.keys().any(func(id: StringName) -> bool: return ItemDB.slot(id) == slot and ItemDB.role_of(id) == role)
+
+
 func owns(id: StringName) -> bool:
 	return _owned.has(id)
 
@@ -44,6 +49,11 @@ func equip(id: StringName) -> bool:
 		return false
 	_equipped[ItemDB.slot(id)] = id
 	return true
+
+
+## No longer his here: it went to the bag.
+func release(id: StringName) -> void:
+	_owned.erase(id)
 
 
 func unequip(slot: StringName) -> void:

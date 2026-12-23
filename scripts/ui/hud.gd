@@ -323,6 +323,11 @@ func _update_hero(dt: float) -> void:
 	if dead:
 		_combo.set_count(0)
 	_hints.refresh()
+	# the inventory shows his HP and MP itself; what sticks out around it would only be scraps
+	var bag := get_tree().get_first_node_in_group("inventory_window") as InventoryWindow
+	var clear := 0.0 if bag and bag.visible else 1.0
+	for piece: Control in [_hero_frame, _burn_badge, _quick_pill, _meal_pill, _shiori_frame, _hints, _combo]:
+		piece.self_modulate.a = clear
 	_death_t = _death_t + dt if dead else 0.0
 	_death_card.set_loss(Game.last_death_loss)
 	_death_card.visible = _death_t > 0.9

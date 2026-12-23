@@ -259,9 +259,16 @@ func has_shield() -> bool:
 	return gear().item_in(Equipment.SHIELD) != &""
 
 
-## For a story quest: gives the item and, the first time, equips it.
+## For a story quest: gives the item and, the first time, equips it. The piece of his class it takes the
+## place of goes to the bag.
 func grant_item(id: StringName) -> void:
+	var slot := ItemDB.slot(id)
+	var old := story_gear.item_in(slot)
 	story_gear.grant(id)
+	if old != &"" and story_gear.item_in(slot) != old and ItemDB.role_of(old) == ItemDB.role_of(id):
+		story_gear.release(old)
+		story_bag.keep(old)
+	gear_changed.emit()
 
 
 ## Puts an owned item in its slot.
@@ -380,6 +387,13 @@ func reset_arena_kit() -> void:
 			arena_bag.add(StringName("arm_t1_%s_%s" % [role, slot]))
 	arena_bag.add(&"sec_t1_driftwood_knot")
 	arena_bag.sort()
+
+
+## After loading: a class that came back without a weapon or shield gets its first ones again.
+func fill_arena_starters() -> void:
+	for id: StringName in [Equipment.SWORD, Equipment.PIKE, Equipment.BUCKLER]:
+		if not arena_gear.has_for(ItemDB.slot(id), ItemDB.role_of(id)):
+			arena_gear.grant(id, false)
 
 
 ## F3 "Arena supplies": every bag upgrade, full supplies, and the class's Tier 2 set with its rare armor.

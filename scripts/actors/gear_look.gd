@@ -15,6 +15,9 @@ const LEAVES := {
 	"gilded": {"count": 8, "outer": Color(0.96, 0.78, 0.29), "vein": Color(1.00, 0.99, 0.88), "speed": 0.40, "scale": 1.16, "opacity": 0.94, "h_span": 0.84},
 }
 
+const PAINTED_MOST := 6
+static var _painted := {}  ## patch names -> the body wearing them: the hero and the window's share it
+
 var pieces := {}  ## what hangs on him now, for the tests: key ("head", "cape", a pad's name) -> prop name
 var patches: Array[String] = []  ## and what is painted on
 var skin := {}  ## weapon section -> texture name
@@ -23,7 +26,6 @@ var _vis: CharacterVisual
 var _body: MeshInstance3D
 var _mat: ShaderMaterial
 var _base: Texture2D
-var _painted: ImageTexture
 var _anchors := {}  # key -> BoneAttachment3D
 var _pads := []  # [part, shoulder bone, elbow bone, bind pose, side, rest height, inverse bind]
 var _leaves: MultiMeshInstance3D
@@ -78,6 +80,10 @@ func _paint(names: Array[String]) -> void:
 	if names.is_empty():
 		_mat.set_shader_parameter("albedo_texture", _base)
 		return
+	var key := "|".join(names)
+	if _painted.has(key):
+		_mat.set_shader_parameter("albedo_texture", _painted[key])
+		return
 	var img := _image(_base)
 	if img == null:
 		return  # headless: textures have no pixels to read
@@ -87,11 +93,10 @@ func _paint(names: Array[String]) -> void:
 		if layer:
 			img.blend_rect(layer, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i.ZERO)
 	img.generate_mipmaps()
-	if _painted == null:
-		_painted = ImageTexture.create_from_image(img)
-	else:
-		_painted.update(img)
-	_mat.set_shader_parameter("albedo_texture", _painted)
+	if _painted.size() >= PAINTED_MOST:
+		_painted.erase(_painted.keys()[0])
+	_painted[key] = ImageTexture.create_from_image(img)
+	_mat.set_shader_parameter("albedo_texture", _painted[key])
 
 
 static func _image(tex: Texture2D) -> Image:

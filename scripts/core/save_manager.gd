@@ -123,6 +123,7 @@ func restore(data: Dictionary) -> void:
 	Game.reset_arena_kit()
 	if arena.has("equipment"):
 		Game.arena_gear.from_save(arena.equipment)
+		Game.fill_arena_starters()
 	if arena.has("inventory"):
 		Game.arena_bag.from_save(arena.inventory)
 	if arena.has("cosmetics"):

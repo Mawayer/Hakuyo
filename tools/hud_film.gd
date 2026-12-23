@@ -243,7 +243,9 @@ func _pose_inventory(shot: String) -> void:
 	match shot:
 		"inv_tip": w.page.hot = w.page.spot("cell", _cell(&"arm_sea_gate_bulwark"))
 		"inv_materials": w.page.hot = w.page.spot("cell", _cell(&"junk_charred_bead"))
-		"inv_drag": w.drag = w.page.spot("cell", _cell(&"arm_t1_guardian_gloves"))
+		"inv_drag":
+			w.drag = w.page.spot("cell", _cell(&"arm_t1_guardian_gloves"))
+			w.page.hover((w.page.spot("gear", &"gloves").rect as Rect2).get_center())
 		"inv_throw": w.asking = {"cell": _cell(&"junk_charred_bead"), "id": &"junk_charred_bead", "n": 14}
 		_: w.page.hot = {}
 	w.page.refresh(hero)
