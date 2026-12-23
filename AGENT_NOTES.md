@@ -1285,3 +1285,6 @@ PR 90 reviewed and squash-merged as a24fb78 (autotest 1417/1417, CI green). Main
 
 ### [CLOSED] status | 2026-12-23 10:13 | fix/qa-m2-m7 | task qa-m2-m7 | id 20261223-101358-fix-qa-m2-m7
 fix/qa-m2-m7: Neon review M2-M7 and m1-m11 fixed (M1 left for the weapons job). Full autotest 1453/0. PR opened, in review.
+
+### [CLOSED] status | 2026-12-23 10:29 | master | task master | id 20261223-102933-master
+PR 91 merged (1fef4f7): Neon review M2-M7 and m1-m11. Full autotest 1457/0, main folder fast-forwarded and imported. Open: M1 (weapons job); M8's leftover PENDING.md needs Lior's OK to remove; D174 aim modes over the shoulder not built.
