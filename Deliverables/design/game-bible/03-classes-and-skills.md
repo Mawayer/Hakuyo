@@ -128,7 +128,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 | | The 0.8 s chain windows and Shield Bash's 3 s |
 
 - Hits and damage per hit stay the same.
-- While it runs, the weapon glows blue, and nothing else on the hero does: **Merging** (D183, chapter 9).
+- While it runs, the weapon glows blue, and nothing else on the hero does: **Built** (D183, chapter 9).
 - Pressing it interrupts nothing. The swing under way keeps its speed; the next one is faster. When it runs out, the same.
 
 | Move, start to end | Normal | Quickened |
@@ -166,7 +166,7 @@ A class skill also needs Quest 2. Region 1 ends at level 5 (D168), so the whole 
 | Rule | Value |
 | --- | --- |
 | Cancel a skill | The class's evade cuts short any skill in progress, if a charge is ready. So does Leaping Slash, but nothing cuts Leaping Slash short in the air |
-| Can't be staggered during | Breakthrough, Passing Cut, Shieldquake, Roar and Shield Bash. The damage still lands |
+| Can't be staggered or pushed during | Any skill, both classes, from start to end. The damage still lands. Basic attacks can still be interrupted (**Merging**, D185) |
 | Rushes | Stop at enemies and walls. Evades pass through enemies |
 | MP | 30 in the arena, +2 per second, +1 for each basic swing that hits |
 | Aim | You swing the way you're facing. Skills go to the cursor (or crosshair) |

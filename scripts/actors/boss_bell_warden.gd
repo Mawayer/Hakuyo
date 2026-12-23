@@ -317,9 +317,6 @@ func force_move(move_id: StringName) -> bool:
 	_apply_move_telegraph(move_id, false)
 	_set_state(State.WINDUP)
 	move_started.emit(move_id)
-	var h := _hero_ref()
-	if h:
-		h.enter_combat()
 	return true
 
 

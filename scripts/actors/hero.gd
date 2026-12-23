@@ -12,7 +12,8 @@ extends CharacterBody3D
 ## hero stops blocking. Emptying it staggers the hero, and the shield stays down until
 ## the meter is back to guard_reblock_frac.
 ##
-## Combat stance: attacking, blocking or being attacked starts it (combat_stance_time).
+## Combat stance: his own attack, block, Step Back or Quickening starts it, or a hit taken, and never a
+## monster near him or winding up (D185). It lasts combat_stance_time.
 ## While it runs the sword is in the hand and the idle is the combat idle; when it runs
 ## out the hero relaxes and the sword goes back on the back.
 ##
@@ -769,7 +770,7 @@ func _apply_weapon() -> void:
 
 
 # ================================================================ combat stance
-## Attacking, blocking or being attacked: sword in hand, combat idle, for combat_stance_time.
+## Attacking, blocking or being hit: sword in hand, combat idle, for combat_stance_time.
 func enter_combat() -> void:
 	combat_time = maxf(Game.tuning.combat_stance_time, 0.1)
 	visual.set_combat_idle(true)
@@ -1124,9 +1125,10 @@ func _try_counter() -> bool:
 	return false
 
 
-## The class Rush skills, Shieldquake, Guardian's Roar and Shield Bash can't be staggered or pushed; damage still lands.
+## No skill of any class can be staggered or pushed, from its first tick to its last; damage still lands (D185).
+## Basic attacks can.
 func _resists_interrupt() -> bool:
-	return state in [State.RUSH, State.COUNTER, State.ROAR, State.BASH]
+	return state in SKILL_STATES
 
 
 ## Guardian R: Guardian's Roar (clip knight_roar at flow.roar_rate: plant to F17, breathe in, roar on

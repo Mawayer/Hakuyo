@@ -658,8 +658,6 @@ func _tick_chase(delta: float) -> void:
 			return
 	if dist <= atk_r and _attack_cd <= 0.0 and _pack_tokens_allow_attack():
 		_set_state(State.WINDUP)
-		if tgt is Hero:
-			(tgt as Hero).enter_combat()  # being attacked: the hero draws the sword
 
 
 ## The velocity that keeps monsters from stacking: apart from any monster closer than SPACING_GAP,

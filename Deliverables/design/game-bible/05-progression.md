@@ -1,6 +1,6 @@
 # 5. Progression
 
-**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Merging** (D182). The rest is not built. Numbers are Decided first-model values unless marked.
+**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Built** (D182). The rest is not built. Numbers are Decided first-model values unless marked.
 
 ## Levels
 
@@ -96,7 +96,7 @@ This section follows Neon's plan (`Deliverables/design/progression/plan.md`), ap
 
 ### How the look steps up
 
-**Decided** (D142). The models and trail colours are **Merging** (D182, chapter 9); the damage steps and the ways to earn them are not built. Start plain, and get brighter with each step.
+**Decided** (D142). The models and trail colours are **Built** (D182, chapter 9); the damage steps and the ways to earn them are not built. Start plain, and get brighter with each step.
 
 | Stage | Weapon | Attack effects |
 | --- | --- | --- |

@@ -604,7 +604,7 @@ func _ai_tests(hero: Hero, cam: Camera3D) -> void:
 
 
 ## Combat stance triggers and auto-sheathing: Guardian empty thrust draws and stows pike,
-## monster wind-up draws Guardian pike, Wanderer hit starts stance without drawing a weapon.
+## monster wind-up leaves it on the back and its blow draws it (D185), Wanderer hit starts stance without drawing a weapon.
 func _stance_tests(hero: Hero, cam: Camera3D) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
 	var t := Game.tuning
@@ -631,7 +631,7 @@ func _stance_tests(hero: Hero, cam: Camera3D) -> void:
 	await _seconds(1.0)
 	_check(not hero.in_combat() and hero.visual.idle_mix() < 0.05 and not hero.visual.weapon_drawn,
 			"Guardian combat stance: auto-sheathes pike when stance ends (in_combat=%s mix=%.2f drawn=%s)" % [hero.in_combat(), hero.visual.idle_mix(), hero.visual.weapon_drawn])
-	# Monster wind-up at the Guardian draws the pike
+	# A monster coming close and winding up doesn't draw the pike; its blow does (D185)
 	await _place(hero, monster, cam)
 	hero.combat_time = 0.0
 	hero.visual.set_combat_idle(false, true)
@@ -646,8 +646,16 @@ func _stance_tests(hero: Hero, cam: Camera3D) -> void:
 		if monster.state == Monster.State.WINDUP:
 			wound = true
 			break
-	_check(wound and hero.in_combat() and hero.visual.weapon_drawn,
-			"Guardian combat stance: monster wind-up draws pike (windup=%s in_combat=%s drawn=%s)" % [wound, hero.in_combat(), hero.visual.weapon_drawn])
+	await _ticks(3)
+	_check(wound and not hero.in_combat() and not hero.visual.weapon_drawn,
+			"Guardian combat stance: a monster winding up beside him starts nothing (windup=%s in_combat=%s drawn=%s)" % [wound, hero.in_combat(), hero.visual.weapon_drawn])
+	hero._iframes = 0.0
+	for k in int(2.0 * Engine.physics_ticks_per_second):
+		if hero.hp < hero.max_hp:
+			break
+		await get_tree().physics_frame
+	_check(hero.hp < hero.max_hp and hero.in_combat() and hero.visual.weapon_drawn,
+			"Guardian combat stance: its blow draws the pike (hp=%.0f in_combat=%s drawn=%s)" % [hero.hp, hero.in_combat(), hero.visual.weapon_drawn])
 	monster.passive = true
 	monster._set_state(Monster.State.IDLE)
 	# Wanderer hit enters combat stance without drawing a weapon
