@@ -751,3 +751,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/94 (claude/hero-rebu
 
 ### [CLOSED] status | 2026-12-23 15:58 | docs/music-plan-v2 | task music-plan-v2 | id 20261223-155810-docs-music-plan-v2
 PR 94 (hero rebuild, D181) reviewed and squash-merged as 23d46e3 (autotest 1638/1638, CI green). Main folder fast-forwarded and imported; identical untracked pack 45 copies are in Hakuyo-wt\_moved-aside-pr94. Bible chapter 9 still says Merging for D181. MUSIC_PLAN.md v2 is in a docs PR, not merged; after it merges, the main folder's local edit of that file blocks pull until it is set aside. Godot is free.
+
+### [CLOSED] status | 2026-12-23 15:59 | claude/gear-packs | task gear-packs | id 20261223-155942-claude-gear-packs
+Starting task gear-packs (claude/gear-packs, from main 23d46e3): weapon pack 39 and armor packs 40a/40b on the new hero: every piece equips through the inventory, shows in both cameras, rarity leaves for Blank/Verdant/Amber. Touches gear_look.gd / character_visual.gd / hero.gd (weapon looks), data/items.json, assets/props, assets/gear, tools/hero_rebuild, core/view/class checks, DECISIONS and bible chapters 5, 9, 10, 12, 13. Next decision number D182. Godot runs go through the shared lock.
