@@ -2,25 +2,24 @@
 
 ## Where the game is
 
-**Combat is ahead; the world hasn't started.** The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, coins and saving are coded and waiting for the merge (D169). Loot, quests and the island exist only as designs and previews.
+**Combat is ahead; the world hasn't started.** The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, coins and saving are in (D169). Loot, quests and the island exist only as designs and previews.
 
 ## What's next
 
 | Order | Work | State |
 | --- | --- | --- |
 | Done | **Playtest pass, D140:** new keys, heavier Guardian, stronger Duelist finishers | Merged Dec 22 in [PR 82](https://github.com/Mawayer/Hakuyo/pull/82). Needs Lior's playtest |
+| Now | **Dec 23 playtest batch:** the combo button on Space, unlocks by level, longer evades, faster Blade Combo, stronger Flurry | Merging (D171 to D173). Needs Lior's playtest |
 | Done | **Skill-bar icons and combo prompts** | Merged (D141, D144) |
 | Done | **The HUD in pack 38's look** | Merged (D153) |
 | Done | **Skill window on `K`** | Merged (D154) |
 | Done | **Quickening** on Shift | Merged (D155). Still to come: its own sound |
-| Now | **World systems**, eight steps, below | Decided (D156). Step 1 Merging |
+| Now | **World systems**, eight steps, below | Decided (D156). Step 1 Built |
 | Later | **Glyph-style tweaks** in the skill window: small changes per skill | Decided in outline |
-
-**Needed before the campaign uses the skill window:** which skill unlocks at which level or quest.
 
 ### World systems: the build order
 
-**Decided** (D156); step 1 is **Merging** (D169, D170), the rest not built. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
+**Decided** (D156); step 1 is **Built** (D169, D170), the rest not built. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
 
 | Step | What it adds |
 | --- | --- |
@@ -47,7 +46,7 @@ Also waiting, in no agreed order:
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
 | Weapon ladder, rare drops and the boss chest with visible odds | Decided. World systems step 3 |
 | Armor, gloves and cosmetics (D146 to D152) | Decided. World systems step 2. First wave of models: Tier 1 and 2 sets, Pine Cape, Ferry Hat |
-| Tier 0 to 3 gear switch on the F3 panel (D151) | Merging (D170), with the armor plan's proposed stats |
+| Tier 0 to 3 gear switch on the F3 panel (D151) | Built (D170), with the armor plan's proposed stats |
 
 ### Reported from the Dec 22 call
 
@@ -67,7 +66,7 @@ From the project plan. A phase starts when the previous gate passes. In practice
 | 1 | Foundation | Commands, data tables, stable IDs, level 1 numbers | Tests pass, feel unchanged | Guard meter done; data tables started with levels, monsters, quests and dungeons |
 | 2 | Dark look | Dusk palette, painted floor and backdrop | Matches the target at 60 FPS on Low | Not started |
 | 3 | Combat depth | Packs, casters, skills, status effects, potions, boss | 6 enemies fun and smooth | Mostly built. Potions and status icons missing |
-| 4 | Systems | Levels, loot, coins, shop, shrines, saves, screens | Fight, loot, level, save, reload | Levels, coins and the save slot Merging. The rest not started |
+| 4 | Systems | Levels, loot, coins, shop, shrines, saves, screens | Fight, loot, level, save, reload | Levels, coins and the save slot Built. The rest not started |
 | 5 | Area 1 slice | Hub, Area 1, Tide Cave, levels 1 to 5 | Start to first boss in about 2.6 hours | Designed, previewed |
 | 6 | Areas 2 and 3 | Two more areas, dungeons and bosses | Whole chapter in 8 to 9 hours | Framework only |
 | 7 | Polish | Audio, accessibility, testing, title check | Release candidate | Not started |
@@ -90,7 +89,7 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, fishing
 ### How a change reaches the game
 
 1. One task, one branch, one worktree, started from the latest `main`.
-2. The automatic tests pass (`tools/run_autotest.ps1`; 1,167 checks for PR 87).
+2. The automatic tests pass (`tools/run_autotest.ps1`; 1,417 checks for the Dec 23 playtest batch).
 3. A different session reviews it and posts the review on the pull request.
 4. Lior merges.
 

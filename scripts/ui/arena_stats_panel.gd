@@ -7,8 +7,6 @@ extends CanvasLayer
 ## Clicks on a panel belong to it; clicks elsewhere attack and block as usual.
 
 const WIDTH := 340.0
-## What "Skill locks: Preview" shows as not learned yet, to see and test the locked look.
-const LOCK_PREVIEW: Array[StringName] = [&"breakthrough", &"guardians_roar", &"passing_cut", &"blade_spiral"]
 ## [stat, label, min, max, step, shown = value * scale, format]
 const HERO_ROWS := [
 	["sword_pause", "Blade end pause", 0, 0.8, 0.05, 1.0, "%.2f s"],
@@ -18,7 +16,12 @@ const HERO_ROWS := [
 	["fists_roll_cd", "Wanderer roll recharge", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["sword_roll_cd", "Duelist roll recharge", 0.5, 10, 0.25, 1.0, "%.2f s"],
 	["sword_rolls", "Duelist roll charges", 1, 3, 1, 1.0, "%.0f"],
+	["sword_roll_time", "Duelist roll: length and i-frames", 0.3, 1.0, 0.02, 1.0, "%.2f s"],
+	["sword_roll_range", "Duelist roll distance", 0.5, 4.0, 0.1, 1.0, "%.1f m"],
 	["backstep_cd", "Step Back CD", 0.5, 10, 0.25, 1.0, "%.2f s"],
+	["backstep_time", "Step Back: length and i-frames", 0.3, 1.0, 0.02, 1.0, "%.2f s"],
+	["backstep_range", "Step Back distance", 0.5, 4.0, 0.1, 1.0, "%.1f m"],
+	["guardian_stagger", "Guardian stagger length", 0.2, 1.5, 0.05, 1.0, "%.2f ×"],
 	["cross_cd", "Crystal Flurry CD", 0.5, 16, 0.25, 1.0, "%.2f s"],
 	["twin_rush_cd", "Passing Cut CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
 	["rush_cd", "Breakthrough CD", 0.5, 12, 0.25, 1.0, "%.2f s"],
@@ -38,6 +41,7 @@ const HERO_ROWS := [
 	["slam_stop", "Shieldquake hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
 	["slam_slow", "Shieldquake speed, no combo", 0.3, 1.5, 0.05, 1.0, "%.2f ×"],
 	["lancer_rate", "Thrust combo speed", 0.3, 1.5, 0.05, 1.0, "%.2f ×"],
+	["sword_rate", "Blade Combo speed", 0.5, 2.0, 0.01, 1.0, "%.2f ×"],
 	["rush_rate", "Breakthrough speed", 0.3, 1.5, 0.05, 1.0, "%.2f ×"],
 	["roar_rate", "Guardian's Roar speed", 0.3, 1.5, 0.05, 1.0, "%.2f ×"],
 	["roar_cd", "Guardian's Roar CD", 1.0, 20.0, 0.5, 1.0, "%.1f s"],
@@ -57,6 +61,7 @@ const HERO_ROWS := [
 	["bash_damage", "Shield Bash: shield damage", 1.0, 60.0, 1.0, 1.0, "%.0f"],
 	["bash_pike_damage", "Shield Bash: pike damage", 1.0, 60.0, 1.0, 1.0, "%.0f"],
 	["fist_reach", "Fist extra reach", 0, 0.6, 0.05, 1.0, "%.2f m"],
+	["cross_cut_damage", "Crystal Flurry, each of 10 cuts", 1.0, 20.0, 0.5, 1.0, "%.1f"],
 	["cross_combo_cd", "Crystal Flurry CD after combo", 0.1, 1.0, 0.05, 1.0, "%.2f ×"],
 	["cross_slow", "Crystal Flurry speed, no combo", 0.3, 1.0, 0.05, 1.0, "%.2f ×"],
 	["block_turn", "Guard turn speed", 90, 1440, 30, 1.0, "%.0f °/s"],
@@ -369,7 +374,7 @@ func _build() -> void:
 	var prompts := _button("", func() -> void: pass)
 	prompts.name = "ComboPrompts"
 	var caption := func() -> void:
-		prompts.text = "Combo prompts: %s" % Game.chain_prompt_mode.capitalize()
+		prompts.text = "Combo hint: %s" % {"hero": "Card and by the hero", "bar": "Card only", "off": "Off"}[Game.chain_prompt_mode]
 	caption.call()
 	prompts.pressed.connect(func() -> void:
 		var modes := Game.CHAIN_PROMPT_MODES
@@ -379,15 +384,10 @@ func _build() -> void:
 	var locks := _button("", func() -> void: pass)
 	locks.name = "SkillLocks"
 	var lock_caption := func() -> void:
-		locks.text = "Skill locks: %s" % ("Preview" if Game.skill_unlock_overrides.has(LOCK_PREVIEW[0]) else "Off")
+		locks.text = "Skill locks: %s" % ("By level" if Game.arena_skill_locks else "Off")
 	lock_caption.call()
 	locks.pressed.connect(func() -> void:
-		var on := not Game.skill_unlock_overrides.has(LOCK_PREVIEW[0])
-		for id in LOCK_PREVIEW:
-			if on:
-				Game.skill_unlock_overrides[id] = false
-			else:
-				Game.skill_unlock_overrides.erase(id)
+		Game.arena_skill_locks = not Game.arena_skill_locks
 		lock_caption.call())
 	box.add_child(locks)
 	_gear_button = _button("Gear: Arena", func() -> void:

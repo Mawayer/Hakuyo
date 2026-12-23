@@ -2,7 +2,8 @@ class_name SkillCatalog
 extends RefCounted
 ## Every skill in one table: its class, key, text and what unlocks it. The skill window (K), the
 ## skill bar and the unlock check all read it, so a skill that should open later is one edit here:
-## `unlock` &"start", &"quest" (`req` = quest number) or &"level" (`req` = level).
+## `quest` = the story quest that has to be done, `level` = the level to reach (D172). Without either
+## it is open from the start; with both, it needs both.
 
 const EVERY_CLASS := -1
 const GLYPH_SLOTS := 2  ## small per-skill changes, planned for later (skill window, glyph bay)
@@ -11,41 +12,40 @@ const GLYPH_SLOTS := 2  ## small per-skill changes, planned for later (skill win
 ## cooldown right after a full combo (`combo_share`: as a share of `cd`, and the cast is fast
 ## too), `cost` the MP cost's key.
 const SKILLS := {
-	&"fist_combo": {"role": 1, "name": "Fist Combo", "action": &"attack", "hint": "Right, left, then a rising right.",
-			"unlock": &"start"},
+	&"fist_combo": {"role": 1, "name": "Fist Combo", "action": &"attack", "hint": "Right, left, then a rising right."},
 	&"wanderer_roll": {"role": 1, "name": "Roll", "action": &"dash", "hint": "Roll clear of a blow.",
-			"cd": "fists_roll_cd", "unlock": &"start"},
+			"cd": "fists_roll_cd"},
 
 	&"thrust": {"role": 2, "name": "Thrust", "action": &"attack", "hint": "Three thrusts. The third speeds up Shieldquake.",
-			"unlock": &"quest", "req": 2},
+			"quest": 2},
 	&"guard": {"role": 2, "name": "Guard", "action": &"block", "hint": "Plant the shield and stop blows from the front.",
-			"note": "Uses the guard bar", "unlock": &"quest", "req": 2},
+			"note": "Uses the guard bar", "quest": 2},
 	&"step_back": {"role": 2, "name": "Step Back", "action": &"step_back", "hint": "Hop back without turning.",
-			"cd": "backstep_cd", "unlock": &"quest", "req": 2},
+			"cd": "backstep_cd", "quest": 2},
 	&"shieldquake": {"role": 2, "name": "Shieldquake", "action": &"crescent", "hint": "Leap, slam the shield, stun everyone near.",
-			"cd": "slam_cd", "note": "Fast after a combo", "unlock": &"quest", "req": 2},
+			"cd": "slam_cd", "note": "Fast after a combo", "quest": 2, "level": 2},
 	&"breakthrough": {"role": 2, "name": "Breakthrough", "action": &"counter", "hint": "Charge in, then thrust three times.",
-			"cd": "rush_cd", "note": "Speeds up Shieldquake", "unlock": &"quest", "req": 2},
+			"cd": "rush_cd", "note": "Speeds up Shieldquake", "quest": 2, "level": 4},
 	&"guardians_roar": {"role": 2, "name": "Guardian's Roar", "action": &"skill_r", "hint": "Strike and taunt everyone around you.",
-			"cd": "roar_cd", "combo_cd": "roar_combo_cd", "unlock": &"quest", "req": 2},
-	&"shield_bash": {"role": 2, "name": "Shield Bash", "action": &"class_skill", "hint": "Answer a block: stun, then push with the pike.",
-			"cd": "bash_cd", "note": "After a block", "unlock": &"quest", "req": 2},
+			"cd": "roar_cd", "combo_cd": "roar_combo_cd", "quest": 2, "level": 5},
+	&"shield_bash": {"role": 2, "name": "Shield Bash", "action": &"shield_bash", "hint": "Answer a block: stun, then push with the pike.",
+			"cd": "bash_cd", "note": "After a block", "quest": 2, "level": 3},
 
 	&"blade_combo": {"role": 3, "name": "Blade Combo", "action": &"attack", "hint": "Three cuts. The third speeds up Crystal Flurry.",
-			"unlock": &"quest", "req": 2},
+			"quest": 2},
 	&"dash": {"role": 3, "name": "Dash", "action": &"roll", "hint": "Roll through a blow, and through enemies.",
-			"cd": "sword_roll_cd", "charges": "sword_rolls", "unlock": &"quest", "req": 2},
+			"cd": "sword_roll_cd", "charges": "sword_rolls", "quest": 2},
 	&"crystal_flurry": {"role": 3, "name": "Crystal Flurry", "action": &"crescent", "hint": "Ten rapid cuts, then a fan that always crits.",
-			"cd": "cross_cd", "combo_share": "cross_combo_cd", "unlock": &"quest", "req": 2},
+			"cd": "cross_cd", "combo_share": "cross_combo_cd", "quest": 2, "level": 2},
 	&"passing_cut": {"role": 3, "name": "Passing Cut", "action": &"counter", "hint": "Run in and cut twice.",
-			"cd": "twin_rush_cd", "note": "Speeds up Flurry", "unlock": &"quest", "req": 2},
+			"cd": "twin_rush_cd", "note": "Speeds up Flurry", "quest": 2, "level": 4},
 	&"blade_spiral": {"role": 3, "name": "Blade Spiral", "action": &"skill_r", "hint": "Two full turns with both blades out.",
-			"cd": "spin_cd", "combo_cd": "spin_combo_cd", "cost": "spin_cost", "unlock": &"quest", "req": 2},
-	&"leaping_slash": {"role": 3, "name": "Leaping Slash", "action": &"class_skill", "hint": "Cut all round in the air, then strike on landing.",
-			"cd": "leap_cd", "unlock": &"quest", "req": 2},
+			"cd": "spin_cd", "combo_cd": "spin_combo_cd", "cost": "spin_cost", "quest": 2, "level": 3},
+	&"leaping_slash": {"role": 3, "name": "Leaping Slash", "action": &"leaping_slash", "hint": "Cut all round in the air, then strike on landing.",
+			"cd": "leap_cd", "quest": 2, "level": 5},
 
-	&"quickening": {"role": EVERY_CLASS, "name": "Quickening", "action": &"speed_burst", "hint": "Attacks and skills go 30% faster.",
-			"cd": "quickening_cd", "lasts": "quickening_time", "unlock": &"quest", "req": 2},
+	&"quickening": {"role": EVERY_CLASS, "name": "Quickening", "action": &"speed_burst", "hint": "Attacks and skills go 30% faster; evades don't.",
+			"cd": "quickening_cd", "lasts": "quickening_time", "quest": 2, "level": 5},
 }
 
 
@@ -78,13 +78,29 @@ static func skill_on(input: StringName, role: int) -> StringName:
 	return &""
 
 
-## What a locked skill waits for.
+static func unlock_level(id: StringName) -> int:
+	return int(SKILLS[id].get("level", 1))
+
+
+static func unlock_quest(id: StringName) -> int:
+	return int(SKILLS[id].get("quest", 0))
+
+
+## What a locked skill waits for: its quest first, then its level. The arena has no quests.
 static func unlock_text(id: StringName) -> String:
-	var s: Dictionary = SKILLS[id]
-	match s.unlock:
-		&"quest": return "Complete Quest %d" % s.req
-		&"level": return "Reach level %d" % s.req
-	return ""
+	var by_level := unlock_level(id) > 1
+	if unlock_quest(id) > 0 and (not by_level or not (Game.in_arena() or Game.quests_done >= unlock_quest(id))):
+		return "Complete Quest %d" % unlock_quest(id)
+	return "Reach level %d" % unlock_level(id) if by_level else ""
+
+
+## The class's skills that open at this level, Quickening among them.
+static func opens_at(level: int, role: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for id: StringName in SKILLS:
+		if SKILLS[id].get("level", 0) == level and SKILLS[id].role in [role, EVERY_CLASS]:
+			out.append(id)
+	return out
 
 
 ## [the figure on the right of a row, the small line under it], from the hero's live numbers.

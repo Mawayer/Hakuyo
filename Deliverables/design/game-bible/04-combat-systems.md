@@ -14,7 +14,7 @@ Everything here is **Built** in the arena unless marked.
 
 When armor arrives, the shield's share drops from 4 to 3 and the Guardian's Tier 1 Armor adds 1, so the geared total stays 5 (D147, Decided, not built).
 
-Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits.
+Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits. That is why Flurry's rapid cuts of 2 showed as 1 each; they deal 4 since D173.
 
 ## Guard meter
 
@@ -29,19 +29,20 @@ Only the Guardian has one. A blocked hit costs no HP; its damage comes off the m
 | When it empties | Guard breaks: 0.5 s stagger |
 | Can block again | At 30% |
 
-There is no perfect block, no parry and no counter bonus.
+There is no timed perfect block and no parry. Any blocked hit opens Shield Bash for 3 s and puts it on the combo button (D171).
 
 ## Staying safe
 
 | Source | Safe for | Against the red slam |
 | --- | --- | --- |
-| Roll / Dash | 0.40 s, the whole move | Works |
-| Step Back | About 0.48 s, the whole move | Works |
+| Wanderer's Roll | 0.40 s, the whole move | Works |
+| Duelist's Dash | 0.60 s, the whole move (**Merging**, D173) | Works |
+| Step Back | 0.68 s, the whole move (**Merging**, D173) | Works |
 | Leaping Slash | 0.85 s | Works |
 | Just after being hit | 0.8 s | **Doesn't work** |
 | Guardian's raised shield | While it holds | Works, and drains the meter |
 
-Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). You can evade out of the last 40% of it, but not out of a broken guard.
+Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). The Guardian is staggered as often but only 0.6× as long: 0.19 s, and 0.27 s for the red slam (**Merging**, D173). He has no super armour. You can evade out of the last 40% of it, but not out of a broken guard.
 
 ## Status effects
 

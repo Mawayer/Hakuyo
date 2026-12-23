@@ -89,7 +89,7 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 6)
 	_panel.add_child(box)
 	box.add_child(_label("Movement Lab", 26, Color(1, 0.9, 0.95)))
-	box.add_child(_label("WASD to try it, evade as usual (Space / wheel click / RMB), click outside this panel to attack / block. The monster waits while it is open.  F1 closes.", 14,
+	box.add_child(_label("WASD to try it, evade as usual (RMB, or the Guardian's wheel click), click outside this panel to attack / block. The monster waits while it is open.  F1 closes.", 14,
 			Color(0.85, 0.8, 0.9), true))
 	var tabs := TabContainer.new()
 	tabs.focus_mode = Control.FOCUS_NONE

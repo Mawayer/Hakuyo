@@ -114,7 +114,7 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var pieces := {"hero panel": hud._hero_frame.get_global_rect(), "Shiori's strap": hud._shiori_frame.get_global_rect(),
 			"boss panel": hud._mon_panel.get_global_rect(), "skill belt": belt, "arena keys": hud._hints.arena_rect(),
 			"EXP bar": ExpBelt.WELL, "coin purse": hud._exp_belt.purse_rect(), "level banner": hud._level_banner.get_rect(),
-			"key hints": hud._hints.left_rect(), "prompt over the bar": Rect2(ChainPrompt.BAR_AT - ChainPrompt.BAR_SIZE * 0.5, ChainPrompt.BAR_SIZE)}
+			"key hints": hud._hints.left_rect(), "combo card": Rect2(ChainPrompt.CARD_AT - ChainPrompt.CARD_SIZE * 0.5, ChainPrompt.CARD_SIZE).grow_individual(12, ChainPrompt.TITLE_RISE, 12, 0)}
 	for a: String in pieces:
 		_check(view.encloses(pieces[a]), "%s is on screen (%s)" % [a, pieces[a]])
 		for b: String in pieces:
@@ -157,7 +157,7 @@ func _skill_window_tests(rig: Node) -> void:
 
 
 ## Where the combo prompt lands (D141): inside its safe rect by the hero in the isometric view,
-## fixed beside the crosshair over the shoulder, and over the skill bar in "bar" mode.
+## fixed beside the crosshair over the shoulder, with the "Available combos" card over the skill bar (D171).
 func _prompt_tests(hero: Hero, rig: Node) -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	var prompt: ChainPrompt = hud._chain_prompt
@@ -188,9 +188,12 @@ func _prompt_tests(hero: Hero, rig: Node) -> void:
 	await _seconds(0.3)
 	var want := get_viewport().get_visible_rect().get_center() + ChainPrompt.OTS_OFFSET
 	_check(rig.is_ots() and prompt.centre().distance_to(want) < 1.5, "over the shoulder it sits beside the crosshair (%s)" % prompt.centre())
+	var card: ChainPrompt = hud._combo_card
+	_check(card.visible and card.centre().distance_to(ChainPrompt.CARD_AT) < 1.5, "the Available combos card sits over the skill bar (%s)" % card.centre())
+	_check(not card.get_global_rect().intersects(hud._skill_bar._belt), "and clear of it (%s, %s)" % [card.get_global_rect(), hud._skill_bar._belt])
 	Game.chain_prompt_mode = "bar"
-	await _seconds(0.2)
-	_check(prompt.centre().distance_to(ChainPrompt.BAR_AT) < 1.5, "bar mode sits over the skill bar (%s)" % prompt.centre())
+	await _seconds(0.4)
+	_check(card.visible and not prompt.visible, "card-only mode keeps the card and drops the tile by the hero")
 	var tiles: Array = hud._skill_bar.slots
 	var view := get_viewport().get_visible_rect()
 	_check(not tiles.is_empty() and tiles.all(func(s: SkillBar.Slot) -> bool: return view.encloses(s.get_global_rect())),

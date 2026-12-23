@@ -1,12 +1,12 @@
 # 5. Progression
 
-**Levels, EXP, coins and saving are Merging** (D169), and the weapon awakening in the boss fight is Built. The rest is not built. Numbers are Decided first-model values unless marked.
+**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The rest is not built. Numbers are Decided first-model values unless marked.
 
 ## Levels
 
 Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points and no rested EXP. Growth is automatic.
 
-Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). A later layer of small glyph-style tweaks per skill is Decided, not built; see [chapter 3](03-classes-and-skills.md).
+Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). Which skill opens at which level is **Merging** (D172); the table is in [chapter 3](03-classes-and-skills.md). A later layer of small glyph-style tweaks per skill is Decided, not built; see [chapter 3](03-classes-and-skills.md).
 
 | Level | EXP to next | HP | MP | Weapon hit |
 | --- | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ The rest is margin for deaths and skipped content. The Area 1 quest plan trims a
 
 ### What works today
 
-**Merging** (D169).
+**Built** (D169).
 
 - **The arena has its own level and coins** (Lior, D169). You level up there, but nothing you earn reaches the story (D81). Its stats stay at 100 HP and 30 MP at every level, so fights stay comparable (*pick*).
 - **In the story** a level raises HP and MP. Mid-fight too, you get only the new HP and MP: **no full heal** (Lior, D169).
@@ -64,7 +64,7 @@ The rest is margin for deaths and skipped content. The Area 1 quest plan trims a
 
 ### Saving
 
-**Merging** (D169). One slot, `save_slot_1.json`, with the story hero and, apart from it, the arena's level and coins.
+**Built** (D169). One slot, `save_slot_1.json`, with the story hero and, apart from it, the arena's level and coins.
 
 | | |
 | --- | --- |

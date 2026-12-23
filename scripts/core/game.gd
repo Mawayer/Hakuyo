@@ -63,8 +63,10 @@ var arena_progress := PlayerProgress.new()
 var last_death_loss := 0  ## EXP the last death took, in hundredths, for the death card
 var quests_done := 0  ## the number of the last finished story quest
 var arena_gear_tier := -1  ## the F3 panel's gear switch (D151): 0 to 3, or -1 for the arena's own stats
-## Skill id -> bool, over the rules below: the tests, and F3's preview of locked skills.
+## Skill id -> bool, over the rules below, for the tests.
 var skill_unlock_overrides := {}
+## F3 "Skill locks": the arena opens skills by its own level too, to try the unlock order there.
+var arena_skill_locks := false
 var _mouse_blockers := {}
 
 var outline_material: ShaderMaterial
@@ -316,8 +318,8 @@ static func exp_text(exp_c: int) -> String:
 
 
 # ---------------------------------------------------------------- skills
-## The combat arena keeps every skill of the class open (D81); elsewhere SkillCatalog says when
-## each opens. Bare fists never have Quickening.
+## The combat arena keeps every skill of the class open (D81) unless arena_skill_locks is on; elsewhere
+## SkillCatalog says when each opens. Bare fists never have Quickening.
 func is_skill_unlocked(id: StringName, role: int) -> bool:
 	if not SkillCatalog.has(id):
 		return true
@@ -326,12 +328,8 @@ func is_skill_unlocked(id: StringName, role: int) -> bool:
 	if skill_unlock_overrides.has(id):
 		return skill_unlock_overrides[id]
 	if in_arena():
-		return true
-	var skill: Dictionary = SkillCatalog.SKILLS[id]
-	match skill.unlock:
-		&"quest": return quests_done >= int(skill.req)
-		&"level": return story_progress.level >= int(skill.req)
-	return true
+		return not arena_skill_locks or arena_progress.level >= SkillCatalog.unlock_level(id)
+	return quests_done >= SkillCatalog.unlock_quest(id) and story_progress.level >= SkillCatalog.unlock_level(id)
 
 
 ## The campaign calls these when the hero walks into a dungeon and when a shrine brings him back;

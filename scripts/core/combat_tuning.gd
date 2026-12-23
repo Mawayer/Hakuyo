@@ -158,7 +158,7 @@ extends Resource
 ## After a break the shield can be raised again once the meter is back to this fraction.
 @export var guard_reblock_frac := 0.3
 
-@export_group("Dash (Space): the dodge")
+@export_group("Dash: the dodge")
 @export var dash_distance := 1.5
 ## Time to cover dash_distance. Invulnerable for all of it, and nothing cuts it short:
 ## an attack or block pressed during the roll starts as it ends (if still buffered).

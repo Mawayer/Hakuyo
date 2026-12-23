@@ -67,6 +67,12 @@ const MP_MAX := 30.0  ## at level 1, and in the arena
 const FLOW_DEFAULTS := {
 	"cross_cd": 8.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
 	"backstep_cd": 5.0, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
+	"sword_roll_time": 0.60,
+	"sword_roll_range": 1.9,
+	"backstep_time": 0.68,
+	"backstep_range": 1.7,
+	"guardian_stagger": 0.60,
+	"sword_rate": 1.33,
 	"sword_pause": 0.25,
 	"fist_pause": 0.25,
 	"fist_hits": 3.00,
@@ -105,6 +111,7 @@ const FLOW_DEFAULTS := {
 	"bash_damage": 12.0,
 	"bash_pike_damage": 20.0,
 	"fist_reach": 0.15,
+	"cross_cut_damage": 4.0,
 	"cross_combo_cd": 0.50,
 	"cross_slow": 0.60,
 	"block_turn": 720.0,
@@ -206,6 +213,7 @@ var _move_vel := Vector3.ZERO
 var _knock := Vector3.ZERO
 var _buffer := &""
 var _buffer_age := 99.0
+var _combo_press := 0.0  ## seconds a press of the combo button still waits for a suggestion
 var _dash_dir := Vector3.FORWARD
 var _iframes := 0.0
 var _combo_timer := 0.0
@@ -759,10 +767,19 @@ func _poll_inputs(delta: float) -> void:
 	if Input.is_action_just_pressed("speed_burst") and not _mouse_blocked():
 		try_quickening()
 	if role in [Role.SWORDSMAN, Role.LANCER]:
-		for action: StringName in [&"skill_r", &"class_skill"]:
+		for action: StringName in [&"skill_r", &"shield_bash" if role == Role.LANCER else &"leaping_slash"]:
 			if Input.is_action_just_pressed(action) and not _mouse_blocked() and _unlocked(action):
 				_buffer = action
 				_buffer_age = 0.0
+	# the combo button is a press of the suggested skill's own key. One made a moment too early waits
+	# for the suggestion, and until then leaves the press already buffered alone
+	_combo_press = maxf(_combo_press - delta, 0.0)
+	if Input.is_action_just_pressed("combo") and not _mouse_blocked():
+		_combo_press = Game.tuning.input_buffer_time
+	if _combo_press > 0.0 and chain_skill() != &"":
+		_combo_press = 0.0
+		_buffer = SkillCatalog.action(chain_skill())
+		_buffer_age = 0.0
 	if _block_latched and not Input.is_action_pressed("block"):
 		_block_latched = false
 	if _evade_pressed() and _unlocked(evade_action()):
@@ -803,8 +820,8 @@ func _chain_pending() -> bool:
 	return state_time < attack_times(combo_index)[1]
 
 
-## The input action of the class's evade: Space rolls the Wanderer, the wheel's click steps the
-## Guardian back, the right button rolls the Duelist. The buffer calls all three "dash".
+## The input action of the class's evade: the right button rolls the Wanderer and the Duelist, the
+## wheel's click steps the Guardian back. The buffer calls all three "dash".
 func evade_action() -> StringName:
 	match role:
 		Role.LANCER: return &"step_back"
@@ -918,7 +935,7 @@ func _enter_move() -> void:
 func _try_dash() -> bool:
 	if airborne():
 		return false
-	if _buffer == &"class_skill" and role == Role.SWORDSMAN:
+	if _buffer == &"leaping_slash" and role == Role.SWORDSMAN:
 		return _try_leap()
 	if _buffer != &"dash" or rolls <= 0:
 		return false
@@ -940,7 +957,7 @@ func _try_counter() -> bool:
 			if _buffer == &"crescent": return _try_aegis_impact()
 			if _buffer == &"counter": return _start_skill(true)
 			if _buffer == &"skill_r": return _try_roar()
-			if _buffer == &"class_skill": return _try_bash()
+			if _buffer == &"shield_bash": return _try_bash()
 		Role.SWORDSMAN:
 			if _buffer == &"counter": return _start_skill(true)
 	return false
@@ -959,8 +976,6 @@ func _try_roar() -> bool:
 		return false
 	_finish_pause()
 	r_cd = float(flow.roar_combo_cd if _q_window > 0.0 else flow.roar_cd)
-	if _q_window > 0.0:
-		chain_taken.emit(&"guardians_roar")
 	_q_window = 0.0
 	_resume_left = 0.0
 	_consume()
@@ -1030,7 +1045,7 @@ func _fire_roar() -> void:
 		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
 
 
-# ---------------------------------------------------------------- Duelist Space: Leaping Slash
+# ---------------------------------------------------------------- Duelist wheel click: Leaping Slash
 ## Frames of twin_leap (60 Hz at 1.0x, played at flow.leap_rate): off the ground, blades out, the slash all round, both blades down and
 ## the feet back on it.
 const LEAP_OFF_FRAME := 7.0
@@ -1046,6 +1061,7 @@ var leap_cd := 0.0
 
 ## An evade and an attack in one, on the spot: straight up, a full-circle slash in the air, and down
 ## where it began with a second hit. Untouchable for the whole flight and until flow.leap_iframes.
+## It is a defence too, so Quickening leaves its timing alone (D173).
 func _try_leap() -> bool:
 	if leap_cd > 0.0 or not is_sword():
 		return false
@@ -1057,6 +1073,7 @@ func _try_leap() -> bool:
 	enter_combat()
 	leap_cd = float(flow.leap_cd)
 	_begin_cast(State.LEAP)
+	_pace = 1.0
 	_released = false
 	_knock = Vector3.ZERO
 	_skill_stage = 0
@@ -1133,7 +1150,7 @@ func _strike_feel(e: Monster, hit: HitInfo, sparks := 0.62) -> void:
 	_feel_cast(hit)
 
 
-# ---------------------------------------------------------------- Guardian Space: Shield Bash
+# ---------------------------------------------------------------- Guardian X: Shield Bash
 ## Frames of knight_bash (60 Hz at 1.0x, played at flow.bash_rate): the shield's face and then the pike's point at full reach.
 const BASH_SHIELD_FRAME := 7.0
 const BASH_PIKE_FRAME := 19.0
@@ -1342,8 +1359,10 @@ func skill_usable(id: StringName) -> bool:
 	return true
 
 
-## The skill to chain into right now, or empty. A block to answer comes before a fast Q. It is
-## named while on cooldown too: the prompt shows how long is left.
+## The skill the combo hint suggests and the combo button casts, or empty. A block to answer comes
+## before a fast Q. The Duelist is offered Blade Spiral at its short cooldown: his Q comes out fast in
+## the same window, but is not suggested (D171). It is named while on cooldown too: the hint shows how
+## long is left.
 func chain_skill() -> StringName:
 	var id := _chain_skill()
 	return id if id != &"" and Game.is_skill_unlocked(id, role) else &""
@@ -1355,19 +1374,8 @@ func _chain_skill() -> StringName:
 	if _q_window > 0.0:
 		match role:
 			Role.LANCER: return &"shieldquake" if has_shield_equipped() else &""
-			Role.SWORDSMAN: return &"crystal_flurry"
+			Role.SWORDSMAN: return &"blade_spiral" if is_sword() else &""
 	return &""
-
-
-## The second tile: the class's R at half cooldown, offered only while the chain's Q is not back.
-func chain_secondary() -> StringName:
-	var first := chain_skill()
-	if (first != &"shieldquake" and first != &"crystal_flurry") or skill_cd_left(first) <= 0.0:
-		return &""
-	var r: StringName = &"guardians_roar" if role == Role.LANCER else &"blade_spiral"
-	if not Game.is_skill_unlocked(r, role):
-		return &""
-	return r if skill_cd_left(r) <= 0.0 and skill_usable(r) else &""
 
 
 func chain_window_left() -> float:
@@ -1697,17 +1705,28 @@ func _start_dash() -> void:
 	_finish_pause()
 	_q_window = 0.0
 	_resume_left = 0.0
-	var t := Game.tuning
+	var span := _roll_span()
 	state = State.DASH
 	state_time = 0.0
 	combo_index = 0
 	_dash_dir = move_input.normalized() if move_input.length_squared() > 0.01 else (forward() if Game.mouse_facing else aim_dir)
 	facing_yaw = yaw_of(_dash_dir)
 	_move_vel = Vector3.ZERO
-	visual.play(&"dash", visual.speed_to_fit(&"dash", t.dash_duration + t.dash_recovery), -1.0, 0.03)
-	Fx.dash(global_position, _dash_dir, t.dash_distance, t.dash_duration)
+	visual.play(&"dash", visual.speed_to_fit(&"dash", span[2]), -1.0, 0.03)
+	Fx.dash(global_position, _dash_dir, span[0], span[1])
 	Sfx.play(&"dash")
 	dashed.emit()
+
+
+## A roll's [metres, seconds it takes to cover them, whole length]: untouchable for all of it. The
+## Duelist's is longer (D173); both slow down for the same share at the end.
+func _roll_span() -> PackedFloat32Array:
+	var t := Game.tuning
+	var whole := t.dash_duration + t.dash_recovery
+	if role != Role.SWORDSMAN:
+		return PackedFloat32Array([t.dash_distance, maxf(t.dash_duration, 0.05), whole])
+	var length := maxf(float(flow.sword_roll_time), 0.1)
+	return PackedFloat32Array([float(flow.sword_roll_range), length * t.dash_duration / maxf(whole, 0.01), length])
 
 
 ## Charges of the class's evade: two rolls for the Swordsman, one roll or backstep otherwise.
@@ -1850,17 +1869,17 @@ func _tick_dash(_delta: float) -> void:
 	if role == Role.LANCER:
 		_step_tick(_delta)
 		return
-	var t := Game.tuning
-	var dur := maxf(t.dash_duration, 0.05)
+	var span := _roll_span()
+	var dur := span[1]
 	if state_time < dur:
-		# ease-out burst that covers exactly dash_distance over dash_duration
+		# ease-out burst that covers exactly the roll's distance over that time
 		var u := clampf(state_time / dur, 0.0, 1.0)
-		_move_vel = _dash_dir * (2.0 * t.dash_distance / dur) * (1.0 - u)
+		_move_vel = _dash_dir * (2.0 * span[0] / dur) * (1.0 - u)
 	else:
 		_move_vel = _dash_dir * move_speed() * 0.35
 	# the roll can't be cut short: an attack (or block) pressed now waits in the input
 	# buffer and starts the moment the roll ends, if it is still fresh
-	if state_time >= dur + t.dash_recovery:
+	if state_time >= span[2]:
 		_move_vel = _dash_dir * move_speed() * 0.5 if move_input != Vector3.ZERO else Vector3.ZERO
 		_enter_move()
 
@@ -1969,7 +1988,7 @@ func _arr(name: StringName, i: int) -> float:
 		match name:
 			&"damage": return [11.0,11.0,23.0][i]
 			&"lunge_distance": return [0.16,0.13,0.32][i]
-			&"lunge_time": return 0.135 # the time the clips' stepping foot is off the floor
+			&"lunge_time": return 0.135 / _rate(&"sword_rate") # the time the clips' stepping foot is off the floor
 			&"knockback": return 2.7 if i == 2 else 0.5
 			&"stagger": return 0.52 if i == 2 else 0.21
 			&"hitstop": return 0.06 if i == 2 else 0.029
@@ -1983,6 +2002,8 @@ func _clip_speed(i: int) -> float:
 	var base := Game.tuning.attack_speed_sword if is_sword() else Game.tuning.attack_speed_unarmed
 	if role == Role.LANCER:
 		base *= _rate(&"lancer_rate")
+	elif role == Role.SWORDSMAN:
+		base *= _rate(&"sword_rate")
 	return clampf(float(c.get("speed", 1.0)) * base * attack_speed_mult * _swing_pace(), 0.05, 8.0)
 
 
@@ -2231,6 +2252,8 @@ func receive_hit(hit: HitInfo) -> StringName:
 	# hurt, which could be rolled out of early
 	if state != State.GUARD_BREAK and not resists:
 		_hurt_time = maxf(t.hero_hurt_duration, hit.stagger)
+		if role == Role.LANCER:  # no super armour: he is staggered as often, but for less long (D173)
+			_hurt_time *= float(flow.guardian_stagger)
 		_resume_left = 0.0
 		state = State.HURT
 		state_time = 0.0
@@ -2521,7 +2544,8 @@ const Q_FAST_ENTRY_FRAME := 5.0
 const Q_FAST_ENTRY_BLEND := 0.025
 ## Crystal Flurry (clip twin_cross): 10 rapid alternating hits + 1 wide crystal fan at F56.
 const FLURRY_FRAMES := [7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 42.0, 47.0, 51.0, 56.0]
-const FLURRY_RAPID_DAMAGE := 2.0
+## The cuts deal flow.cross_cut_damage each. Defence comes off every one of them, so at 2 a foe with
+## 1 defence took only 1 from each.
 const FLURRY_FAN_DAMAGE := 17.0
 ## The fan's wind-up: from the last rapid cut the blades draw back this much slower, then snap.
 const FLURRY_WIND_FROM := 51.0
@@ -2602,6 +2626,7 @@ func switch_class(next: int) -> void:
 	_ghosting = false
 	_enter_move()
 	_consume()
+	_combo_press = 0.0
 	_move_vel = Vector3.ZERO
 	_knock = Vector3.ZERO
 	_pending_sweep.clear()
@@ -2673,6 +2698,9 @@ func _safe_stride(direction: Vector3, wanted: float, delta: float) -> float:
 	if collision: travel = minf(travel,maxf(0.0,collision.get_travel().dot(direction)-0.005))
 	return travel
 
+const STEP_CLIP := 29.0 / 60.0  ## knight_step's own length (s), stretched to flow.backstep_time
+const STEP_TRAVEL := 0.283  ## and the part of it he is moving
+
 ## The Lancer's evade: a hop straight back from where the hero faces, shield kept forward.
 func _backstep() -> void:
 	_finish_pause()
@@ -2686,17 +2714,18 @@ func _backstep() -> void:
 	var look := aim_dir.normalized() if aim_dir.length_squared() > 0.01 else forward()
 	_dash_dir = -look
 	facing_yaw = yaw_of(look)
-	_step_total = 29.0 / 60.0
-	_step_distance = 1.42
+	_step_total = maxf(float(flow.backstep_time), 0.1)
+	_step_distance = float(flow.backstep_range)
 	# through monsters from the first tick (solid terrain still stops it)
 	set_collision_mask_value(3, false)
-	visual.play(&"knight_step", 1.0, get_physics_process_delta_time(), 0.033)
+	var rate := STEP_CLIP / _step_total
+	visual.play(&"knight_step", rate, get_physics_process_delta_time() * rate, 0.033)
 	Sfx.play(&"step_back")
 	dashed.emit()
 
 
 func _step_tick(delta: float) -> void:
-	var dur := 0.283
+	var dur := STEP_TRAVEL * _step_total / STEP_CLIP
 	var u := clampf(state_time / dur, 0.0, 1.0)
 	var prev := clampf((state_time - delta) / dur, 0.0, 1.0)
 	var distance := _step_distance * (smoothstep(0.0, 1.0, u) - smoothstep(0.0, 1.0, prev))
@@ -2752,8 +2781,6 @@ func _start_skill(rush: bool) -> bool:
 		_cd_reward = false
 		_travel_left = 0.0
 		q_entry_frame = _take_q_entry()
-		if q_entry_frame > 0.0:
-			chain_taken.emit(&"crystal_flurry")
 		_q_rate = (1.0 if q_entry_frame > 0.0 else maxf(float(flow.cross_slow), 0.1)) * _pace
 		_flurry_winding = false
 		_flurry_right_trail = false
@@ -3001,7 +3028,7 @@ func _flurry_strike(beat: int) -> void:
 		Sfx.play(&"skill_crystal_flurry_cut", global_position, 0.0, 0.12)
 	var reach := FLURRY_FAN_REACH if fan else FLURRY_RAPID_REACH
 	var arc := FLURRY_FAN_ARC if fan else FLURRY_RAPID_ARC
-	var dmg := FLURRY_FAN_DAMAGE if fan else FLURRY_RAPID_DAMAGE
+	var dmg := FLURRY_FAN_DAMAGE if fan else float(flow.cross_cut_damage)
 	_felt = false
 	_stopped = false
 	_crit_sfx = false
