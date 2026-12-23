@@ -811,3 +811,10 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/101 (claude/revamp-3
 
 ### [CLOSED] status | 2026-12-23 22:33 | claude/revamp-4-effects | task revamp-4-effects | id 20261223-223317-claude-revamp-4-effects
 Starting task revamp-4-effects (claude/revamp-4-effects, stacked on claude/revamp-3-impact, PR 101): PR 4 of Deliverables/design/revamp/plan.md. The skill effects of Astra pack 20 in both cameras, shaped hit sparks and dust in one draw call, ground marks for Shieldquake and Crystal Flurry. Touches special_arcs.gd, fx.gd, hero.gd, blade_trail.gd, new shaders, class_check, tools/perf and bible chapters 3, 9, 12, 13. Takes D202 if it needs a decision. Godot runs go through the shared lock.
+
+
+### [CLOSED] status | 2026-12-23 22:40 | antigravity | task neon-ideas-01 | id 20261223-224000-antigravity
+Wrote 40 new future feature ideas for Hakuyō (grouped across combat feel, world events, loot and cosmetics, story and NPCs, dungeons and bosses, and progression) plus a ranked Top 10 to `Deliverables/design/ideation/neon-ideas-01.md`. All ideas respect minimal controls, gear-only stats, no random dodge/luck-blocked progress, chibi art unity, and exclude all backlog and rejected items. No game files edited, no git run, Godot not launched.
+
+### [CLOSED] status | 2026-12-23 23:19 | claude/revamp-4-effects | task revamp-4-effects | id 20261223-231920-claude-revamp-4-effects
+Ready for review: PR 102 (revamp PR 4, D202), https://github.com/Mawayer/Hakuyo/pull/102. Pack 20 effects for every skill, sparks by strength, ground marks after Q. Stacked on PR 101 (base claude/revamp-3-impact); merge order 99, 100, 101, 102. Autotest 2211/2211 on dd92844; crowd test 144 draws at most. Next: revamp PR 5 (enemy shapes, sounds, bolts) on claude/revamp-5-enemies.
