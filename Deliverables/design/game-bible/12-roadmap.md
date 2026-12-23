@@ -9,7 +9,7 @@
 | Order | Work | State |
 | --- | --- | --- |
 | Done | **Playtest pass, D140:** new keys, heavier Guardian, stronger Duelist finishers | Merged Dec 22 in [PR 82](https://github.com/Mawayer/Hakuyo/pull/82). Needs Lior's playtest |
-| Now | **Dec 23 playtest batch:** the combo button on Space, unlocks by level, longer evades, faster Blade Combo, stronger Flurry | Merging (D171 to D173). Needs Lior's playtest |
+| Now | **Dec 23 playtest batch:** the combo button on Space, unlocks by level, longer evades, faster Blade Combo, stronger Flurry | Built (D171 to D173). Needs Lior's playtest |
 | Done | **Skill-bar icons and combo prompts** | Merged (D141, D144) |
 | Done | **The HUD in pack 38's look** | Merged (D153) |
 | Done | **Skill window on `K`** | Merged (D154) |
@@ -89,7 +89,7 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, fishing
 ### How a change reaches the game
 
 1. One task, one branch, one worktree, started from the latest `main`.
-2. The automatic tests pass (`tools/run_autotest.ps1`; 1,417 checks for the Dec 23 playtest batch).
+2. The automatic tests pass (`tools/run_autotest.ps1`; 1,457 checks for the Dec 23 QA fixes).
 3. A different session reviews it and posts the review on the pull request.
 4. Lior merges.
 

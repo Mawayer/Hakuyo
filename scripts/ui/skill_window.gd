@@ -8,6 +8,8 @@ extends CanvasLayer
 const GROUP := &"skill_window"
 const SCRIM := Color("0c0d1ac9")
 const FADE := 0.14
+## Keys that open or change something the window would cover: it closes and lets them through.
+const CLOSED_BY := [KEY_F1, KEY_F3, KEY_B, KEY_N]
 
 var page: Page
 var _scrim: ColorRect
@@ -78,6 +80,10 @@ func _input(event: InputEvent) -> void:
 		toggle()
 	elif visible and (event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")):
 		close()
+	elif visible and event is InputEventKey and event.pressed \
+			and ((event as InputEventKey).physical_keycode in CLOSED_BY or event.is_action_pressed(&"camera_toggle")):
+		close()
+		return  # the key goes on and does its own thing, with nothing under the window
 	else:
 		return
 	get_viewport().set_input_as_handled()

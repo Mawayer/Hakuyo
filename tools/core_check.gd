@@ -1909,10 +1909,44 @@ func _reward_tests() -> void:
 	p.clear_dungeon("tide_cave", true)
 	_check(p.coins == 846 + 180, "and 180 after that")
 
+	# Tide Cave Hard's monsters are level 4 (D175): a level 5 hero gets the whole Hard kill EXP
+	var run := PlayerProgress.new()
+	run.set_level(5)
+	var from := run.exp_c
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	TideCaveConfig.set_rewards(monster, true)
+	_check(monster.reward_tier == &"A+" and monster.kill_exp_mult == 1.5 and monster.hard_mode, "Hard: tier A+, x1.5")
+	for i in 30:
+		run.reward_kill(monster.reward_tier, &"melee", 1.0, monster.kill_exp_mult)
+	run.reward_kill(monster.reward_tier, &"elite", 1.0, monster.kill_exp_mult)
+	_check(run.exp_c - from == 9900, "a level 5 hero earns 99 kill EXP from a Hard run (%.2f)" % ((run.exp_c - from) / 100.0))
+	TideCaveConfig.set_rewards(monster, false)
+	_check(monster.reward_tier == &"A" and monster.kill_exp_mult == 1.0 and not monster.hard_mode, "Easy: tier A, x1")
+	var room := Node3D.new()
+	add_child(room)
+	for hard: bool in [true, false]:
+		var pack := TideCaveConfig.new().spawn_pack(room, 1, 0, true, Vector3(0, 0, 20), hard)
+		_check(not pack.is_empty() and pack.all(func(m: Monster) -> bool: return m.hard_mode == hard and m.reward_tier == (&"A+" if hard else &"A")),
+				"a spawned pack pays by its difficulty (hard %s)" % hard)
+		for m: Monster in pack:
+			m.free()
+	room.free()
+
+	_check(PlayerProgress.kill_reward(&"A", &"crab", 2, 0.0) == Array([200, 2], TYPE_INT, &"", null), "a Breaker Crab pays like a melee monster")
+
+	# at the cap, gained reports only what was taken
+	var capped := PlayerProgress.new()
+	capped.set_level(PlayerProgress.max_level())
+	var heard := []
+	capped.gained.connect(func(e: int, c: int) -> void: heard.append([e, c]))
+	capped.gain(500)
+	capped.gain(500, 3)
+	_check(heard == [[0, 3]], "at the cap no EXP is announced, the coins are (%s)" % [heard])
+
 
 func _wipe_test_save() -> void:
-	for tail: String in ["", ".tmp", ".bak", ".broken"]:
-		if FileAccess.file_exists(TEST_SAVE + tail):
+	for tail: String in [".bak/x", "", ".tmp", ".bak", ".broken", ".broken2"]:
+		if FileAccess.file_exists(TEST_SAVE + tail) or DirAccess.dir_exists_absolute(TEST_SAVE + tail):
 			DirAccess.remove_absolute(TEST_SAVE + tail)
 
 
@@ -1960,6 +1994,8 @@ func _save_tests() -> void:
 	for bad: Array in [["cut short", good.left(good.length() / 2)], ["empty", ""], ["not a save", "[1, 2]"], ["without its version", good.replace("schema_version", "x")],
 			["with a word for EXP", good.replace("\"exp\": ", "\"exp\": \"many\", \"was\": ")]]:
 		_write_raw(TEST_SAVE, bad[1])
+		if FileAccess.file_exists(TEST_SAVE + ".broken"):
+			DirAccess.remove_absolute(TEST_SAVE + ".broken")
 		SaveManager.restore({})
 		var ok := SaveManager.load_slot(TEST_SAVE)
 		_check(ok and SaveManager.snapshot() == full and SaveManager.notice != "", "a slot %s: the backup loads, and the player is told" % bad[0])
@@ -1971,10 +2007,56 @@ func _save_tests() -> void:
 	# the power went between writing .tmp and renaming it
 	DirAccess.rename_absolute(TEST_SAVE, TEST_SAVE + ".tmp")
 	_check(SaveManager.load_slot(TEST_SAVE) and SaveManager.snapshot() == full, "with only a whole .tmp, that loads")
+	_check(FileAccess.file_exists(TEST_SAVE) and not FileAccess.file_exists(TEST_SAVE + ".tmp"), "and it takes the slot's name")
+	DirAccess.remove_absolute(TEST_SAVE)
 	_write_raw(TEST_SAVE + ".tmp", good.left(40))
 	_check(SaveManager.load_slot(TEST_SAVE) and SaveManager.snapshot() == full, "with a half-written .tmp, the backup does")
 
+	# a .tmp left by a failed save goes once a good slot loads, so it can't pass a later backup
+	_write_raw(TEST_SAVE, good)
+	_write_raw(TEST_SAVE + ".tmp", good)
+	_check(SaveManager.load_slot(TEST_SAVE) and not FileAccess.file_exists(TEST_SAVE + ".tmp"), "a good slot clears a leftover .tmp")
+
+	# a damaged block loads the backup instead of coming back empty
+	_write_raw(TEST_SAVE + ".bak", first)
+	for bad: Array in [["quests", 3], ["dungeons", {"cleared": []}], ["equipment", "none"], ["equipment", {"owned": {}}], ["arena", []],
+			["arena", {"hero": {"exp": "many", "coins": 0}}], ["arena", {"hero": {"exp": 0, "coins": -1}}], ["hero", {"exp": -5, "coins": 0}]]:
+		var damaged: Dictionary = JSON.parse_string(good)
+		damaged[bad[0]] = bad[1]
+		_write_raw(TEST_SAVE, JSON.stringify(damaged))
+		SaveManager.restore({})
+		_check(SaveManager.load_slot(TEST_SAVE) and SaveManager.snapshot() == full and SaveManager.notice != "", "%s as %s: the backup loads" % [bad[0], bad[1]])
+	_check(FileAccess.file_exists(TEST_SAVE + ".broken2"), "a second damaged file doesn't write over the first .broken")
+
+	# the .bak can't be written: the slot stays and no .tmp is left
+	_write_raw(TEST_SAVE, good)
+	DirAccess.remove_absolute(TEST_SAVE + ".bak")
+	DirAccess.make_dir_absolute(TEST_SAVE + ".bak")
+	_write_raw(TEST_SAVE + ".bak/x", "")
+	_check(SaveManager.write_file(TEST_SAVE, full) != OK and FileAccess.get_file_as_string(TEST_SAVE) == good
+			and not FileAccess.file_exists(TEST_SAVE + ".tmp"), "a failed backup copy fails the save and leaves no .tmp")
+
+	# closing the window on a save that fails keeps the game open, on the pause card
+	SaveManager.enabled = true
+	SaveManager.close_requested("user://no_such_folder/save.json")
+	SaveManager.enabled = false
+	_check(Game.is_save_failed_shown() and get_tree().paused and Game._quit_button.text == "Not saved. Quit anyway?",
+			"a failed save on closing the window shows the card and waits")
+	Game.set_paused(false)
+	_check(not Game.is_save_failed_shown(), "and resuming puts Save & Quit back")
+
+	# restoring a snapshot in memory keeps the gear (ids are StringNames there, Strings in the file)
+	Game.story_gear.grant(Game.Equipment.PIKE)
+	Game.story_gear.grant(Game.Equipment.BUCKLER)
+	var snap := SaveManager.snapshot()
+	SaveManager.restore(snap)
+	_check(Game.story_gear.item_in(Game.Equipment.WEAPON) == Game.Equipment.PIKE and Game.story_gear.owns(Game.Equipment.BUCKLER)
+			and SaveManager.snapshot() == snap, "restore(snapshot()) keeps owned and equipped gear")
+	Game.story_gear.from_save({"owned": [Game.Equipment.PIKE], "equipped": {"weapon": Game.Equipment.PIKE}})
+	_check(Game.story_gear.item_in(Game.Equipment.WEAPON) == Game.Equipment.PIKE, "from_save takes StringName ids too")
+
 	# nothing left to read
+	_wipe_test_save()
 	_write_raw(TEST_SAVE, "{")
 	_write_raw(TEST_SAVE + ".bak", "{")
 	SaveManager.restore({})
@@ -2047,6 +2129,28 @@ func _progress_tests(hero: Hero) -> void:
 		_use(hero, row[0])
 		panel.set_gear_tier(row[1])
 		_check(hero.max_hp == row[2] and hero.defense + hero.shield_defense_bonus == row[3], "gear tier %d: %d HP, %d defence" % [row[1], hero.max_hp, hero.defense + hero.shield_defense_bonus])
+	_use(hero, Hero.Role.FISTS)
+	panel.set_gear_tier(3)
+	_check(panel._gear_button.text == "Gear: Tier 3 (fists: T0)", "bare fists say which tier they wear (%s)" % panel._gear_button.text)
+	# a restart builds a new panel over the edits it kept: each class wears its own row, never another's
+	panel.set_process(false)  # only the new panel may put the row on
+	for row: Array in [[Hero.Role.LANCER, 130.0, "the same class keeps its manual edit"], [Hero.Role.FISTS, 0.0, "another class gets its own row"]]:
+		_use(hero, Hero.Role.LANCER)
+		panel.set_gear_tier(2)
+		panel.set_stat("hero", "max_hp", 130.0)
+		_use(hero, row[0])
+		var again: Node = panel.get_script().new()
+		add_child(again)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var want: float = row[1]
+		if want == 0.0:
+			want = float(DataDB.table(&"gear_presets").duelist[0].max_hp)
+		_check(hero.max_hp == want, "after a restart %s (%d HP, want %d)" % [row[2], hero.max_hp, want])
+		again.free()
+	panel.set_process(true)
+	panel.set_gear_tier(-1)
+	_use(hero, Hero.Role.LANCER)
 	panel.set_gear_tier(-1)
 	_check(hero.max_hp == hp and hero.defense == Game.tuning.hero_base_defense and hero.shield_defense_bonus == Game.tuning.hero_shield_defense_bonus, "and back to the arena's own")
 	for i in 10 * Engine.physics_ticks_per_second:

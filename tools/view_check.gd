@@ -275,7 +275,7 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	monster.global_position = Vector3(-3.5, 0, -3.5)
 	monster.reset_physics_interpolation()
 	rig.ots_yaw = PI * 0.5
-	Game.equip_item(&"pike")
+	Game.equip_item(Game.Equipment.PIKE)
 	hero.switch_class(Hero.Role.LANCER)
 	await _seconds(0.3)
 	Input.action_press("block")

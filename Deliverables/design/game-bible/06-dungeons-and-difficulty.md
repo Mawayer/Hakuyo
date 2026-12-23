@@ -19,10 +19,11 @@ For Tide Cave only. Dungeons 2 and 3 are decided after playtesting it (D131).
 | Monster and boss HP | 1.0× | 1.6× |
 | Monster and boss damage | 1.0× | 1.35× |
 | Kill EXP | 1.0× | 1.5× |
+| Monster level, for the EXP cut (D175) | 2 | 4 |
 | Boss coins, every clear | 120 | 180 |
 | First clear bonus | 975 EXP + 385 story EXP | 100 coins |
 
-Repeat clears pay kill EXP and a small chest with the boss coins and the rare weapon roll; the first clear's chest is bigger. The odds are shown on the chest (D143, Decided, not built). See [chapter 5](05-progression.md). Warning times, attack shapes and Shiori's healing are the same on Hard.
+Repeat clears pay kill EXP and a small chest with the boss coins and the rare weapon and armor rolls; the first clear's chest is bigger. The odds are shown on the chest (D143, Decided, not built). See [chapter 5](05-progression.md). Warning times, attack shapes and Shiori's healing are the same on Hard.
 
 The open world has no difficulty setting.
 

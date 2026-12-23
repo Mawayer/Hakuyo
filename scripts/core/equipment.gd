@@ -53,7 +53,11 @@ func item_in(slot: StringName) -> StringName:
 
 
 func to_save() -> Dictionary:
-	return {"owned": _owned.keys(), "equipped": _equipped.duplicate()}
+	# plain Strings, as the file gives them back
+	var equipped := {}
+	for slot: StringName in _equipped:
+		equipped[String(slot)] = String(_equipped[slot])
+	return {"owned": _owned.keys().map(func(id: StringName) -> String: return String(id)), "equipped": equipped}
 
 
 ## Reads what to_save() wrote; ids this game doesn't know are left out.
@@ -63,10 +67,10 @@ func from_save(data: Dictionary) -> void:
 	var owned: Variant = data.get("owned")
 	if owned is Array:
 		for id: Variant in owned:
-			if id is String and SLOT_OF.has(StringName(id)):
+			if (id is String or id is StringName) and SLOT_OF.has(StringName(id)):
 				_owned[StringName(id)] = true
 	var equipped: Variant = data.get("equipped")
 	if equipped is Dictionary:
 		for id: Variant in equipped.values():
-			if id is String:
+			if id is String or id is StringName:
 				equip(StringName(id))

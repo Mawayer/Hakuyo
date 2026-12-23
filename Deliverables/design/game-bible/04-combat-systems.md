@@ -36,13 +36,13 @@ There is no timed perfect block and no parry. Any blocked hit opens Shield Bash 
 | Source | Safe for | Against the red slam |
 | --- | --- | --- |
 | Wanderer's Roll | 0.40 s, the whole move | Works |
-| Duelist's Dash | 0.60 s, the whole move (**Merging**, D173) | Works |
-| Step Back | 0.68 s, the whole move (**Merging**, D173) | Works |
+| Duelist's Dash | 0.60 s, the whole move (**Built**, D173) | Works |
+| Step Back | 0.68 s, the whole move (**Built**, D173) | Works |
 | Leaping Slash | 0.85 s | Works |
 | Just after being hit | 0.8 s | **Doesn't work** |
 | Guardian's raised shield | While it holds | Works, and drains the meter |
 
-Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). The Guardian is staggered as often but only 0.6× as long: 0.19 s, and 0.27 s for the red slam (**Merging**, D173). He has no super armour. You can evade out of the last 40% of it, but not out of a broken guard.
+Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). The Guardian is staggered as often but only 0.6× as long: 0.19 s, and 0.27 s for the red slam (**Built**, D173). He has no super armour. You can evade out of the last 40% of it, but not out of a broken guard.
 
 ## Status effects
 

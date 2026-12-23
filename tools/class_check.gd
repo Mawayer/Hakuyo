@@ -193,6 +193,7 @@ func _run() -> void:
 	await _defence_checks()
 	await _cover_tests()
 	await _switch_checks()
+	await _qa_dec23_checks()
 	await _tuning_checks()
 	TimeManager.clear_all()
 	var deadline := Time.get_ticks_msec() + 1900
@@ -1883,6 +1884,67 @@ func _reach_checks() -> void:
 	print("[06] punch 1 farthest hit without / with extra reach: ", far)
 	_assert(far[1] > far[0], "fists reach farther")
 
+## The Dec 23 QA review: M4, M5 and m6.
+func _qa_dec23_checks() -> void:
+	# a panel under the mouse takes its buttons only; the skill keys still cast
+	for row: Array in [["crescent", Hero.State.CROSS], ["counter", Hero.State.RUSH], ["skill_r", -1]]:
+		await _place(true, false, [])
+		h.reserve.mp = Hero.MP_MAX
+		Game.register_mouse_blocker(&"qa_panel", true)
+		await _tap(row[0])
+		_assert(h.state != Hero.State.MOVE and (row[1] < 0 or h.state == row[1]), "%s casts with the cursor on a panel (state %d)" % [row[0], h.state])
+		Game.register_mouse_blocker(&"qa_panel", false)
+		await _sec(2.0)
+	await _place(true, false, [])
+	h.reset_quickening()
+	Game.register_mouse_blocker(&"qa_panel", true)
+	await _tap("speed_burst")
+	_assert(h.quickening_left > 0.0, "speed_burst works with the cursor on a panel")
+	h.reset_quickening()
+	await _tap("attack")
+	await _ticks(3)
+	_assert(h.state == Hero.State.MOVE, "a click on a panel still doesn't attack")
+	Game.register_mouse_blocker(&"qa_panel", false)
+	var win := get_tree().get_first_node_in_group("skill_window") as SkillWindow
+	await _place(true, false, [])
+	await _press(KEY_K)
+	await _tap("crescent")
+	await _ticks(3)
+	_assert(win.visible and h.state == Hero.State.MOVE, "the K window still takes the skill keys")
+	for code: Key in [KEY_F3, KEY_V]:
+		if not win.visible:
+			await _press(KEY_K)
+		await _press(code)
+		_assert(not win.visible, "%s closes the K window and goes through" % OS.get_keycode_string(code))
+		await _press(code)  # and back
+
+	# D109: the half cooldown is the last combo hit's, for Crystal Flurry only
+	for way: String in ["expired, then E", "missed third hit"]:
+		await _place(true, false, [Vector3(0, 0, -0.8)])
+		h.crescent_cd = 0.0
+		h._start_attack(2)
+		await _sec(h.attack_times(2)[3] + Game.tuning.q_fast_entry_window + 0.1)
+		_assert(h._cd_reward, "a landed third hit waits with half a cooldown")
+		if way == "missed third hit":
+			await _miss_third_hit()
+		else:
+			await _tap("counter")
+			await _sec(0.58)
+		_assert(h.combo_q_ready(), "%s: the fast window is open" % way)
+		await _tap("crescent")
+		_assert(h.state == Hero.State.CROSS and h.crescent_cd > 7.5, "%s: Crystal Flurry pays its full cooldown (%.2f)" % [way, h.crescent_cd])
+		await _sec(2.0)
+
+
+## A third hit into thin air, with nothing else reset.
+func _miss_third_hit() -> void:
+	for e in foes:
+		e.global_position = Vector3(6, 0, 6)
+		e.reset_physics_interpolation()
+	h._start_attack(2)
+	await _sec(h.attack_times(2)[3] + 0.05)
+
+
 ## Lior's playtest of Dec 16.
 func _playtest_checks() -> void:
 	# Duelist: hits 1 and 2 do NOT halve CD or arm fast entry; hit 3 (last combo hit) does both once
@@ -2278,7 +2340,7 @@ func _panel_checks() -> void:
 			"H controls panel shows Crystal Flurry")
 	_assert(h_text.contains("Guardian's Roar") and h_text.contains("Shiori"),
 			"H controls panel shows Guardian's Roar and Shiori (N)")
-	for line in ["Guardian  X Shield Bash", "Guardian  Wheel Step Back", "Duelist  Wheel Leaping Slash", "Duelist  RMB Roll", "Wanderer  RMB Roll", "combo Combo:"]:
+	for line in ["Guardian  X Shield Bash", "Guardian  Wheel Step Back", "Duelist  Wheel Leaping Slash", "Duelist  RMB Dash", "Wanderer  RMB Roll", "combo Combo:"]:
 		_assert(h_text.contains(line), "H controls panel: " + line)
 	var help: Node = get_tree().get_first_node_in_group("controls_panel")
 	var need: Vector2 = help._panel.get_combined_minimum_size()

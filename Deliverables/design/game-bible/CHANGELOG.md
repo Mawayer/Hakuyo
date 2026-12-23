@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 23, 2026
 
+- QA fixes: both cameras stay a player option (D174: chapters 8 and 13); Tide Cave Hard's monsters are level 4 for EXP (D175: chapters 5 and 6); the boss chest lines name the armor roll, Shield Bash also shortens the Roar's cooldown (chapters 3, 5 and 6); the Dec 23 playtest batch is merged, so its Merging labels are Built.
 - Lior's Dec 23 playtest batch, labelled Merging: Space is the combo button and the "Available combos" hint (D171), skills open by level (D172), longer evades, a shorter Guardian stagger, a faster Blade Combo, stronger Flurry cuts, and Quickening leaves defensive moves alone (D173): chapters 0, 2, 3, 4, 5, 8, 9, 10, 12 and 13.
 - PR 89 merged: levels, EXP, coins, saving and the F3 gear switch are now Built (D169, D170).
 - Lior settled three points of D169: the arena's level and coins stay apart from the story, a level-up adds only the new HP and MP (no full heal), and coins go straight to the purse for now: chapter 5.

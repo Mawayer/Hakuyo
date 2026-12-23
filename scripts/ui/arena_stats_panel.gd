@@ -71,7 +71,7 @@ const HERO_ROWS := [
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
 	["max_mp", "Max MP", 10.0, 100.0, 1.0, 1.0, "%.0f"],
-	["level", "Level (EXP to its start)", 1.0, 10.0, 1.0, 1.0, "%.0f"],
+	["level", "Arena level (saved)", 1.0, 10.0, 1.0, 1.0, "%.0f"],
 	["attack", "Attack scale", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
 	["attack_speed", "Attack speed", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
 	["defense", "Defense", 0.0, 50.0, 1.0, 1.0, "%.0f"],
@@ -118,6 +118,11 @@ func _ready() -> void:
 	_build()
 	visible = false
 	apply_overrides()
+	# a restart keeps the gear switch. The same class keeps the edits made on top of it; another class
+	# gets its own row on the first frame (_process)
+	if hero and Game.arena_gear_tier >= 0:
+		_gear_role = Game.arena_gear_role
+		_label_gear()
 	# the actors reload tuning first (they connected first); then the edits go back on
 	Game.tuning_reloaded.connect(apply_overrides, CONNECT_DEFERRED)
 	if Game.arena_stats_open or "--arena-stats" in OS.get_cmdline_user_args():
@@ -199,6 +204,7 @@ func _apply_slot(actor: Node, slot: String) -> void:
 func set_gear_tier(tier: int) -> void:
 	Game.arena_gear_tier = tier
 	_gear_role = hero.role
+	Game.arena_gear_role = hero.role
 	var kept: Dictionary = Game.arena_stats.get("hero", {})
 	for stat: String in GEAR_STATS:
 		kept.erase(stat)
@@ -211,8 +217,16 @@ func set_gear_tier(tier: int) -> void:
 		for stat: String in GEAR_STATS:
 			hero.set_arena_stat(stat, float(stats[stat]))
 			_remember("hero", stat, hero.get_arena_stat(stat))
-	_gear_button.text = "Gear: %s" % ("Arena" if tier < 0 else "Tier %d" % tier)
+	_label_gear()
 	refresh()
+
+
+func _label_gear() -> void:
+	var tier := Game.arena_gear_tier
+	var text := "Arena" if tier < 0 else "Tier %d" % tier
+	if tier > 0 and hero.role == Hero.Role.FISTS:
+		text += " (fists: T0)"
+	_gear_button.text = "Gear: %s" % text
 
 
 func reset_defaults() -> void:

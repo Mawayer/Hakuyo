@@ -54,10 +54,12 @@ func gain(add_c: int, add_coins := 0) -> void:
 	if add_c == 0 and add_coins == 0:
 		return
 	var was := level
+	var before := exp_c
 	exp_c = mini(exp_c + add_c, start_c(max_level()))
 	level = level_at(exp_c)
 	coins += add_coins
-	gained.emit(add_c, add_coins)
+	if exp_c > before or add_coins > 0:
+		gained.emit(exp_c - before, add_coins)  # what was taken: nothing at the cap
 	if level > was:
 		leveled_up.emit(level)
 
@@ -76,8 +78,11 @@ static func _scaled(exp_points: float) -> int:
 
 ## What a kill pays a hero of this level: [EXP in hundredths, coins]. `roll` (0 to 1) decides the coins.
 static func kill_reward(tier: StringName, kind: StringName, hero_level: int, roll: float, exp_mult := 1.0) -> Array[int]:
-	var t: Dictionary = DataDB.table(&"monsters").tiers[String(tier)]
-	var k: Dictionary = DataDB.table(&"monsters").kinds[String(kind)]
+	var t: Dictionary = DataDB.table(&"monsters").tiers.get(String(tier), {})
+	var k: Dictionary = DataDB.table(&"monsters").kinds.get(String(kind), {})
+	if t.is_empty() or k.is_empty():
+		push_error("[PlayerProgress] unknown monster tier %s or kind %s" % [tier, kind])
+		return [0, 0]
 	var share := gap_percent(hero_level - int(t.level)) / 100.0
 	var pays := int(k.coin_chance) >= 100 or roll * 100.0 < float(k.coin_chance)  # randf() can be 1.0
 	return [_scaled(float(t.exp) * float(k.exp_mult) * exp_mult * share), int(t.coins) * int(k.coin_mult) if pays else 0]
@@ -111,7 +116,10 @@ func story_quests_done() -> int:
 
 ## A dungeon's boss fell: the clear EXP the first time only, its coins every time.
 func clear_dungeon(id: String, hard := false) -> void:
-	var dungeon: Dictionary = DataDB.table(&"dungeons").dungeons[id]
+	var dungeon: Dictionary = DataDB.table(&"dungeons").dungeons.get(id, {})
+	if dungeon.is_empty():
+		push_error("[PlayerProgress] unknown dungeon %s" % id)
+		return
 	var difficulty := "hard" if hard else "easy"
 	var done: Array = clears.get(id, [])
 	var pay := int(dungeon[difficulty].coins)

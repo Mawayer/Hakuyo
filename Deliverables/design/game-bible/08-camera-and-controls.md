@@ -2,7 +2,7 @@
 
 ## Two cameras
 
-`V` switches between them and the game remembers the last one used. **Built.** Isometric is the default (D133). Whether the second view ever replaces it is **Open**.
+`V` switches between them and the game remembers the last one used. **Built.** Isometric is the default (D133). **Both stay a player option** (Lior, D174): neither replaces the other, and every map, boss and aim mode must work in both.
 
 | | Isometric (default) | Over the shoulder |
 | --- | --- | --- |
@@ -18,11 +18,11 @@
 
 - Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
-- Levels are authored for the isometric view first, so anything new must read there.
+- Every map and boss must read and play in both views (D174).
 
 ## Aim modes
 
-`F10` cycles them in the isometric view.
+`F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Decided**, not built.
 
 | Mode | Basic attacks | Skills |
 | --- | --- | --- |
@@ -40,10 +40,10 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | --- | --- | --- |
 | W A S D or arrows | Move | Built |
 | Left mouse | Basic attack | Built |
-| Right mouse | Wanderer: Roll. Guardian: Guard. Duelist: Dash | Built; the Wanderer's Roll here is Merging (D171) |
-| Wheel click | Guardian: Step Back. Duelist: Leaping Slash | Built; Leaping Slash here is Merging (D171) |
-| **Space** | **Combo button:** casts the skill under "Available combos" | Merging (D171) |
-| X | Guardian: Shield Bash | Merging (D171) |
+| Right mouse | Wanderer: Roll. Guardian: Guard. Duelist: Dash | Built |
+| Wheel click | Guardian: Step Back. Duelist: Leaping Slash | Built |
+| **Space** | **Combo button:** casts the skill under "Available combos" | Built (D171) |
+| X | Guardian: Shield Bash | Built (D171) |
 | Q, E, R | Class skills | Built |
 | V | Change camera | Built |
 | Alt (hold) | Over the shoulder: free the cursor | Built |
@@ -74,7 +74,7 @@ Full remapping in a settings menu is Decided, not built.
 | N | Shiori |
 | F1 | Movement Lab: tune movement and combat live |
 | F2 | Show hitboxes |
-| F3 | Stats panel with live sliders, and where the combo hint shows. Also the arena level, skill locks by level (Merging, D172) and a Tier 0 to 3 gear switch (Built, D170) |
+| F3 | Stats panel with live sliders, and where the combo hint shows. Also the arena level, skill locks by level (Built, D172) and a Tier 0 to 3 gear switch (Built, D170) |
 | F4 | Low or Medium quality |
 | F6 | Reload tuning |
 | F7 | Passive monster |
