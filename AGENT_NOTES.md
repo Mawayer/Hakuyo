@@ -818,3 +818,6 @@ Wrote 40 new future feature ideas for Hakuyō (grouped across combat feel, world
 
 ### [CLOSED] status | 2026-12-23 23:19 | claude/revamp-4-effects | task revamp-4-effects | id 20261223-231920-claude-revamp-4-effects
 Ready for review: PR 102 (revamp PR 4, D202), https://github.com/Mawayer/Hakuyo/pull/102. Pack 20 effects for every skill, sparks by strength, ground marks after Q. Stacked on PR 101 (base claude/revamp-3-impact); merge order 99, 100, 101, 102. Autotest 2211/2211 on dd92844; crowd test 144 draws at most. Next: revamp PR 5 (enemy shapes, sounds, bolts) on claude/revamp-5-enemies.
+
+### [CLOSED] status | 2026-12-23 23:19 | claude/revamp-5-enemies | task revamp-5-enemies | id 20261223-231955-claude-revamp-5-enemies
+Start revamp PR 5 (plan part A3, D196): own heads for caster and summoner, a wind-up sound per kind, caster shots as bolts at 9 m/s. Branch claude/revamp-5-enemies, stacked on PR 102. Touches scripts/actors/monster.gd, config/assets.cfg, the two cultist models, sounds.
