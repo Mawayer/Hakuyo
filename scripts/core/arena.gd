@@ -115,6 +115,11 @@ func clamp_to_floor(p: Vector3, radius: float) -> Vector3:
 	return Vector3(clampf(p.x, -lim, lim), p.y, clampf(p.z, -lim, lim))
 
 
+## The arena is flat at height 0 (WorldGround answers this on a map).
+func floor_y(_p: Vector3) -> float:
+	return 0.0
+
+
 ## Toggles Boss 1 (The Bell Warden) in the combat arena. Returns the BossBellWarden when active.
 func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 	if enabled == boss_mode:

@@ -32,6 +32,8 @@ var zoom_target := 0.0
 var _widest := 0.0
 ## Boss arena (set_arena_view): the floor half-extent to frame and follow (0 = the tuning arena).
 var _arena_extent := 0.0
+## On a map the camera stays on the hero, at his height; in the arena it keeps near the centre of the floor.
+@export var roams := false
 const SETTINGS := "user://settings.cfg"
 
 enum Mode { ISO, OTS }
@@ -253,6 +255,8 @@ func _update_shake(real_dt: float) -> void:
 
 func _goal() -> Vector3:
 	var p := target.get_global_transform_interpolated().origin
+	if roams:
+		return p
 	var t := Game.tuning
 	var reach := lerpf(t.camera_follow_max_offset, maxf(follow_extent(), t.camera_follow_max_offset), zoom_frac())
 	var flat := Vector2(p.x, p.z).limit_length(reach)
@@ -375,7 +379,7 @@ func _process_ots(real_dt: float) -> void:
 	else:
 		_ots_cam_dist = move_toward(_ots_cam_dist, free, t.ots_collision_pull_out_speed * real_dt)
 	var at := anchor + b.z * _ots_cam_dist
-	at.y = maxf(at.y, FLOOR_CLEARANCE)
+	at.y = maxf(at.y, (_ots_pivot.y - t.ots_pivot_height if roams else 0.0) + FLOOR_CLEARANCE)
 	camera.global_transform = Transform3D(b, at)
 	camera.fov = t.ots_fov_deg * (1.0 - _punch * 1.4)
 	var hero := target as Hero

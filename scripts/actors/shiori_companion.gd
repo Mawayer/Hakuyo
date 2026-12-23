@@ -61,6 +61,7 @@ var last_bark := ""
 
 var _hero: Hero
 var _arena: Node
+var _world: WorldGround  ## set on a map, where the ground has heights
 var _move_vel := Vector3.ZERO
 var _dash_delay_t := 0.0
 var _stuck_t := 0.0
@@ -102,6 +103,9 @@ func _ready() -> void:
 	load_config()
 	Game.tuning_reloaded.connect(load_config)
 	_arena = get_tree().get_first_node_in_group("arena")
+	_world = _arena as WorldGround
+	if _world:
+		WorldGround.fit(self)
 	_hero = get_tree().get_first_node_in_group("hero") as Hero
 	if _hero:
 		facing_yaw = _hero.facing_yaw
@@ -185,11 +189,14 @@ func _physics_process(delta: float) -> void:
 
 	velocity = _move_vel
 	if velocity != Vector3.ZERO:
+		if _world:
+			velocity.y -= WorldGround.PULL
 		move_and_slide()
 		var p := global_position
 		if _arena and _arena.has_method("clamp_to_floor"):
 			p = _arena.clamp_to_floor(p, RADIUS)
-		p.y = 0.0
+		if _world == null:
+			p.y = 0.0
 		global_position = p
 	rotation.y = facing_yaw
 	_update_visual(delta)
@@ -468,7 +475,7 @@ func _spirit_blink() -> void:
 	blinks_count += 1
 	var target_pos := _follow_anchor()
 	Fx.ring(global_position, 1.0, JADE, 0.30)
-	global_position = target_pos
+	global_position = _world.on_floor(Vector3(target_pos.x, _hero.global_position.y, target_pos.z)) if _world and _hero else target_pos
 	_move_vel = Vector3.ZERO
 	_last_pos = Vector3.INF
 	reset_physics_interpolation()
@@ -603,7 +610,7 @@ func _finish_cast() -> void:
 	# leaf motes around whoever was healed, once, when the heal lands (a cleanse heals nothing)
 	if amount > 0.0:
 		var at := _hero.global_position
-		Fx.leaves(Vector3(at.x, 0.0, at.z), 8 if kind == &"emergency" else 5)
+		Fx.leaves(Vector3(at.x, at.y if _world else 0.0, at.z), 8 if kind == &"emergency" else 5)
 	_gesture_t = _d("healing", "gesture_time", 0.9)
 	visual.set_speed(1.0)
 	_set_state(State.FOLLOW)

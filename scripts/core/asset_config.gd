@@ -29,7 +29,7 @@ static func reload() -> void:
 ## Gives a model that isn't wired into the game yet a section of its own, in memory only: the cultist's,
 ## with this model, height and attack clip. A recolour of the cultist (attack "swipe") moves as he does.
 ## Any other body keeps none of the clips baked for his size, and swings with its own clip's timing.
-static func borrow_monster(id: String, model: String, height: float, attack: String) -> void:
+static func borrow_monster(id: String, model: String, height: float, attack: String, own_clips := {}) -> void:
 	sections()  # loads the config once
 	for key in _cfg.get_section_keys("monster"):
 		_cfg.set_value(id, key, _cfg.get_value("monster", key))
@@ -42,6 +42,8 @@ static func borrow_monster(id: String, model: String, height: float, attack: Str
 				_cfg.erase_section_key(id, key)
 		clips["attack"] = (_cfg.get_value("monster", "borrowed_attack") as Dictionary).duplicate()
 		clips["attack"]["clip"] = attack
+	for key: String in own_clips:
+		clips[key] = (clips.get(key, {}) as Dictionary).merged(own_clips[key], true)
 	_cfg.set_value(id, "clips", clips)
 
 
