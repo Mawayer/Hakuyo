@@ -9,14 +9,16 @@ extends MeshInstance3D
 ## once samples stop coming (interrupted swing, window closed).
 
 ## Seconds of blade path kept, and the share of that history over which the tail fades.
-const HISTORY := 0.065
-const FADE := 0.05
+const HISTORY := 0.11
+const FADE := 0.1
 ## The ribbon covers the outer part of the blade: 0 = hilt, 1 = tip.
 const FROM_FRAC := 0.4
 const MAX_SAMPLES := 24
-const PEAK_ALPHA := 0.62
+const PEAK_ALPHA := 0.8
 
 var color := Color(0.96, 0.16, 0.26)
+## The other hand's blade: this trail draws both, in one draw call.
+var partner: BladeTrail
 var _inner := PackedVector3Array()
 var _outer := PackedVector3Array()
 var _age := PackedFloat32Array()
@@ -64,28 +66,48 @@ func has_samples() -> bool:
 
 ## One game tick: ages the samples, drops the old ones, redraws.
 func tick(delta: float) -> void:
-	if _age.is_empty():
+	if _age.is_empty() and (partner == null or partner._age.is_empty()):
 		return
+	_grow_old(delta)
+	if partner: partner._grow_old(delta)
+	_imm.clear_surfaces()
+	if _age.size() < 2 and (partner == null or partner._age.size() < 2):
+		return
+	_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_draw_sheet(self)
+	if partner: _draw_sheet(partner)
+	_imm.surface_end()
+
+
+func _grow_old(delta: float) -> void:
 	for i in _age.size():
 		_age[i] += delta
 	while not _age.is_empty() and _age[0] > HISTORY:
 		_inner.remove_at(0)
 		_outer.remove_at(0)
 		_age.remove_at(0)
-	_imm.clear_surfaces()
-	if _age.size() < 2:
-		return
-	_imm.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in _age.size():
-		var a := _alpha(_age[i])
-		var c := Color(color.r, color.g, color.b, a * PEAK_ALPHA)
-		var edge := Color(color.r, color.g, color.b, 0.0)
-		# the tip edge is the bright one, the inner edge fades to nothing: a soft blade streak
-		_imm.surface_set_color(edge)
-		_imm.surface_add_vertex(_inner[i])
-		_imm.surface_set_color(c)
-		_imm.surface_add_vertex(_outer[i])
-	_imm.surface_end()
+
+
+## A sheet of the blade's colour that fades toward the hilt, with a thin bright edge along the tips.
+func _draw_sheet(t: BladeTrail) -> void:
+	var c := t.color
+	var edge := c.lerp(Color.WHITE, 0.75)
+	for i in range(1, t._age.size()):
+		var was := _alpha(t._age[i - 1])
+		var now := _alpha(t._age[i])
+		var a := t._inner[i - 1]
+		var b := t._outer[i - 1]
+		var d := t._inner[i]
+		var e := t._outer[i]
+		_band(a, b, d, e, Color(c, 0.0), Color(c, was * PEAK_ALPHA), Color(c, now * PEAK_ALPHA))
+		_band(a.lerp(b, 0.88), b, d.lerp(e, 0.88), e, Color(edge, 0.0), Color(edge, was), Color(edge, now))
+
+
+## The piece between two samples: `faint` on the hilt side, `was` and `now` along the tips.
+func _band(a: Vector3, b: Vector3, c: Vector3, d: Vector3, faint: Color, was: Color, now: Color) -> void:
+	for v: Array in [[a, faint], [b, was], [c, faint], [c, faint], [b, was], [d, now]]:
+		_imm.surface_set_color(v[1])
+		_imm.surface_add_vertex(v[0])
 
 
 ## 1 for a new sample, 0 at HISTORY; the oldest FADE seconds ease out.

@@ -12,8 +12,6 @@ const RING_SHADER := preload("res://shaders/ring.gdshader")
 const SLASH_POOL := 10
 const SLASH_SEGMENTS := 28
 const RING_POOL := 8
-const SPARK_POOL := 6
-const SPARKS_PER_BURST := 24
 const NUMBER_POOL := 32
 const LEAVES_SCENE := preload("res://polish/Leaves.tscn")  ## Astra 33: Shiori's leaf motes
 const LEAF_POOL := 4
@@ -27,6 +25,7 @@ const COLOR_GOLD := Color(1.0, 0.82, 0.35, 1.0)
 const COLOR_WHITE := Color(1.0, 0.96, 0.98, 1.0)
 const COLOR_HURT := Color(1.0, 0.45, 0.5, 1.0)  ## damage numbers on the hero
 const COLOR_ENEMY_CRIT := Color(1.0, 0.58, 0.3, 1.0)  ## an enemy's crit on the hero
+const DUST_COLOR := Color(0.93, 0.84, 0.7, 0.8)  ## what a heavy blow or a charge kicks up
 const COLOR_BLOCKED := Color(0.78, 0.88, 0.98, 1.0)
 ## Shiori healer palette (non-clashing with crit gold, Guardian white, Duelist ice).
 const COLOR_JADE := Color(0.37, 0.91, 0.61, 1.0)  ## #5ee89c regular 12% heal
@@ -49,10 +48,8 @@ var _ring_t: Array[float] = []
 var _ring_life: Array[float] = []
 var _ring_next := 0
 
-var _sparks: Array[CPUParticles3D] = []
-var _spark_next := 0
-var _spark_mesh: QuadMesh
-var _spark_mesh_hidden: QuadMesh
+## Every spark, glint and puff of dust.
+var hits := HitSparks.new()
 
 var _numbers: Array[Label3D] = []
 var _num_t: Array[float] = []
@@ -72,8 +69,6 @@ var _leaf_next := 0
 var leaves_fired := 0  ## bursts since start; also the id of the latest one
 
 var _rig: Node
-const SHIELD_SPARK := preload("res://assets/fx/guard_spark.svg")
-var _shield_sparks: CPUParticles3D
 
 
 func _ready() -> void:
@@ -107,66 +102,7 @@ func _ready() -> void:
 		_ring_t.append(0.0)
 		_ring_life.append(0.0)
 
-	var spark_mat := StandardMaterial3D.new()
-	spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	spark_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	spark_mat.vertex_color_use_as_albedo = true
-	spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	spark_mat.no_depth_test = true
-	spark_mat.render_priority = 30
-	var spark_mesh := QuadMesh.new()
-	spark_mesh.size = Vector2(0.09, 0.09)
-	spark_mesh.material = spark_mat
-	_spark_mesh = spark_mesh
-	_spark_mesh_hidden = spark_mesh.duplicate() as QuadMesh
-	var hidden_mat := spark_mat.duplicate() as StandardMaterial3D
-	hidden_mat.no_depth_test = false
-	_spark_mesh_hidden.material = hidden_mat
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1, 1, 1, 1))
-	ramp.set_color(1, Color(1, 1, 1, 0))
-	var scl := Curve.new()
-	scl.add_point(Vector2(0, 1.0))
-	scl.add_point(Vector2(1, 0.2))
-	for i in SPARK_POOL:
-		var p := CPUParticles3D.new()
-		p.emitting = false
-		p.one_shot = true
-		p.amount = SPARKS_PER_BURST
-		p.lifetime = 0.38
-		p.explosiveness = 1.0
-		p.mesh = spark_mesh
-		p.direction = Vector3(0, 0.6, -1)
-		p.spread = 55.0
-		p.initial_velocity_min = 3.0
-		p.initial_velocity_max = 7.5
-		p.gravity = Vector3(0, -9.0, 0)
-		p.damping_min = 6.0
-		p.damping_max = 10.0
-		p.scale_amount_min = 0.6
-		p.scale_amount_max = 1.4
-		p.scale_amount_curve = scl
-		p.color_ramp = ramp
-		p.local_coords = false
-		add_child(p)
-		_sparks.append(p)
-
-	var star := spark_mat.duplicate() as StandardMaterial3D
-	star.albedo_texture = SHIELD_SPARK
-	star.no_depth_test = false
-	var star_mesh := QuadMesh.new()
-	star_mesh.size = Vector2(0.11, 0.11)
-	star_mesh.material = star
-	_shield_sparks = _sparks[0].duplicate() as CPUParticles3D
-	_shield_sparks.mesh = star_mesh
-	_shield_sparks.amount = 10
-	_shield_sparks.lifetime = 0.24
-	_shield_sparks.spread = 50.0
-	_shield_sparks.initial_velocity_min = 1.6
-	_shield_sparks.initial_velocity_max = 3.8
-	_shield_sparks.color = Color(1.0, 0.86, 0.55, 0.8)
-	add_child(_shield_sparks)
+	add_child(hits)
 
 	for i in NUMBER_POOL:
 		var l := Label3D.new()
@@ -260,8 +196,6 @@ func warm(at: Vector3) -> void:
 	slash(at, Vector3.FORWARD, 1.0, 120.0, 0.4, COLOR_WHITE, 1.0)
 	ring(at, 1.0, COLOR_WHITE, 1.0)
 	sparks(at, Vector3.FORWARD, COLOR_WHITE)
-	sparks(at, Vector3.FORWARD, COLOR_WHITE, 1.0, true)
-	shield_sparks(at, Vector3.FORWARD)
 	leaves(at, 8)
 	text(at, HudKit.LETTERS, COLOR_WHITE)
 	for i in 4:
@@ -269,8 +203,7 @@ func warm(at: Vector3) -> void:
 	for pool: Array in [_slashes, _rings, _leaves, _numbers]:
 		for n: Node3D in pool:
 			n.visible = false
-	for p: CPUParticles3D in _sparks + ([_shield_sparks] as Array[CPUParticles3D]):
-		p.emitting = false
+	hits.clear()
 	process_mode = was
 
 
@@ -330,39 +263,53 @@ func ring(pos: Vector3, size: float, color: Color, life := 0.35) -> void:
 	r.visible = true
 
 
-## Burst of up to 24 sparks flying along `dir` (XZ), coloured `color`.
-## `hidden`: bodies in front hide them (normally they are drawn over everything).
-func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0, hidden := false) -> void:
-	var p := _sparks[_spark_next]
-	p.mesh = _spark_mesh_hidden if hidden else _spark_mesh
-	_spark_next = (_spark_next + 1) % SPARK_POOL
-	p.global_position = pos
-	p.reset_physics_interpolation()
-	var d := CombatMath.flat(dir).normalized()
-	if d == Vector3.ZERO:
-		d = Vector3.FORWARD
-	p.direction = (d + Vector3(0, 0.55, 0)).normalized()
-	p.spread = 50.0 if strength < 1.5 else 85.0
-	p.initial_velocity_min = 2.5 * strength
-	p.initial_velocity_max = 6.0 * strength
+## How big hit effects are drawn: over the shoulder the lens stands closer.
+func _hit_scale() -> float:
 	var rig := _camera_rig()
-	var k := 0.6 if rig and rig.is_ots() else 1.0  # closer to the lens: smaller flecks
-	p.scale_amount_min = 0.6 * k
-	p.scale_amount_max = 1.4 * k
-	p.color = color
-	p.restart()
+	return 0.7 if rig and rig.is_ots() else 1.0
 
 
-## A hit on the raised shield. The shared sparks are untextured additive quads drawn over
-## everything, which read as white squares flickering on the shield; these are soft pale gold
-## stars that the shield and body can hide.
+## Shards flying along `dir` (XZ), coloured `color`. `hidden`: bodies in front hide them.
+func sparks(pos: Vector3, dir: Vector3, color: Color, strength := 1.0, hidden := false) -> void:
+	var k := _hit_scale()
+	hits.shards(pos, CombatMath.flat(dir).normalized() + Vector3.UP * 0.55, 0.9 if strength < 1.5 else 1.5, 8 + int(8.0 * strength),
+			Vector2(2.5, 6.5) * strength, Vector2(0.024, 0.09) * k, 0.38, color, not hidden)
+
+
+## A blow of the hero's where it lands, by its strength (Impact): a glint and a few shards; from heavy up
+## longer shards along the blow and dust at the victim's feet.
+func impact(pos: Vector3, dir: Vector3, color: Color, how: int, crit := false) -> void:
+	var k := _hit_scale()
+	var along := CombatMath.flat(dir).normalized() + Vector3.UP * 0.35
+	var big := 1.25 if crit else 1.0
+	match how:
+		Impact.HEAVY, Impact.EXPLOSIVE:
+			var most := how == Impact.EXPLOSIVE
+			hits.add(HitSparks.STAR, pos, Vector3.ZERO, Vector2.ONE * (0.62 if most else 0.46) * k * big, 0.22 if most else 0.18, color)
+			hits.shards(pos, along, 0.95, 20 if most else 14, Vector2(3.0, 9.0) if most else Vector2(2.5, 7.5), Vector2(0.034, 0.15) * k, 0.42, color)
+			hits.dust(Vector3(pos.x, _floor(pos), pos.z), CombatMath.flat(dir), 5, 1.5, 0.17 * k, DUST_COLOR)
+		_:
+			hits.add(HitSparks.STAR, pos, Vector3.ZERO, Vector2.ONE * 0.27 * k * big, 0.13, color)
+			hits.shards(pos, along, 0.8, 7, Vector2(2.0, 5.0), Vector2(0.022, 0.085) * k, 0.26, color)
+
+
+## The ground is struck: stone or ice thrown up all round, a ring of dust, and for `flash` a short light on the floor.
+func slam(pos: Vector3, reach: float, color: Color, edge: Color, flash: bool) -> void:
+	var at := Vector3(pos.x, _floor(pos), pos.z)
+	hits.shards(at + Vector3.UP * 0.1, Vector3.UP, 1.35, 30 if flash else 18, Vector2(3.0, 9.0) if flash else Vector2(2.5, 6.0), Vector2(0.032, 0.13), 0.55, color)
+	hits.dust(at, Vector3.ZERO, 12 if flash else 7, reach * (2.6 if flash else 1.8), 0.3 if flash else 0.2, DUST_COLOR)
+	if flash:
+		hits.add(HitSparks.GLOW, at + Vector3.UP * 0.05, Vector3.ZERO, Vector2.ONE * reach * 1.7, 0.22, Color(edge, 0.9), false)
+
+
+## A hit on the raised shield: soft pale gold glints that the shield and body can hide.
 func shield_sparks(pos: Vector3, dir: Vector3) -> void:
-	var p := _shield_sparks
-	p.global_position = pos
-	p.reset_physics_interpolation()
 	var d := CombatMath.flat(dir).normalized()
-	p.direction = ((d if d != Vector3.ZERO else Vector3.FORWARD) + Vector3(0, 0.55, 0)).normalized()
-	p.restart()
+	var out := (d if d != Vector3.ZERO else Vector3.FORWARD) + Vector3.UP * 0.55
+	hits.add(HitSparks.STAR, pos, Vector3.ZERO, Vector2.ONE * 0.3 * _hit_scale(), 0.14, Color(1.0, 0.86, 0.55, 0.9), false)
+	for i in 8:
+		var v := out.rotated(Vector3.UP, 0.9 * sin(i * 2.4)) * (1.6 + 0.28 * i)
+		hits.add(HitSparks.STAR, pos, v, Vector2.ONE * 0.075 * _hit_scale(), 0.24, Color(1.0, 0.86, 0.55, 0.8), false, 9.0, HitSparks.HEAD_START)
 
 
 ## Bare-fist impact at the contact: a shock ring facing the camera and a short spray of
