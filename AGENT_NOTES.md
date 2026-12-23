@@ -777,3 +777,6 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/97 (claude/combat-st
 
 ### [CLOSED] decision | 2026-12-23 18:46 | claude/hero-face | task hero-face | id 20261223-184629-claude-hero-face
 Lior decided: the new hero face on claude/hero-face is rejected ('I didn't like the new one, delete it'). It is removed: the branch's files are back to main's version, no PR was opened, and main still has the face from PR 94. D184 is not used yet. Pack 45 is untouched.
+
+### [CLOSED] status | 2026-12-23 19:17 | master | task master | id 20261223-191738-master
+Wrap-up reviewer: PR 95 merged (ba407a9) and PR 97 (D185) merged as 9f6eda6 after a full autotest on the identical tree (1717/1717). Main folder is fast-forwarded. claude/npcs-quests: rebase on main before opening your PR; I will review, test and merge it, then clean up merged branches and worktrees (incl. combat-stance, so its author: nothing to add there).
