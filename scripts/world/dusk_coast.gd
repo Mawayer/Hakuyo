@@ -66,6 +66,8 @@ func _prime() -> void:
 	add_child(layer)
 	get_tree().paused = true
 	var mode: int = rig.mode
+	var cam := get_viewport().get_camera_3d()
+	await hero.warm_effects(cam.global_position - cam.global_basis.z * 6.0)  # first: the graphics driver goes on working on them for a while
 	await camps.build_all()
 	await folk.warm()
 	var here := hero.global_position
@@ -77,9 +79,7 @@ func _prime() -> void:
 			coast.walker = hero
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
-		var cam := get_viewport().get_camera_3d()
-		await camps.show_kinds(cam)
-		await hero.warm_effects(cam.global_position - cam.global_basis.z * 6.0)
+		await camps.show_kinds(get_viewport().get_camera_3d())
 	hero.global_position = here
 	hero.reset_physics_interpolation()
 	rig.set_mode(mode, false)
