@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haru’s item ledger · Hakuyō</title>
+<style>
+@font-face{font-family:Bitter;src:url(font/Bitter.ttf) format("truetype");font-display:swap}
+*{box-sizing:border-box}html{scroll-padding-top:94px}body{margin:0;background:#161620;color:#f8ecd7;font:15px/1.55 "Segoe UI",sans-serif}
+main{max-width:1540px;padding:0 clamp(16px,4vw,66px) 65px;margin:auto}header,nav,.line,.tools,.quick,.switch,footer,.sub{display:flex;align-items:center;flex-wrap:wrap;gap:12px}header,nav,.line,footer{justify-content:space-between}
+header{padding:25px 0 18px;border-bottom:1px solid #705441}a{color:inherit;text-underline-offset:4px}a:hover{color:#ffd991}header a,footer a{font-size:14px;color:#edcb98}.logo{display:flex;align-items:center;gap:10px;letter-spacing:.19em;font:600 19px Bitter,Georgia,serif;text-transform:uppercase;letter-spacing:.16em}header svg{height:34px;width:33px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Bitter,Georgia,serif}h1{font-size:clamp(30px,4vw,52px);line-height:1.13;letter-spacing:-.04em}h2{font-size:23px}h3{font-size:16px;font-weight:650}p{color:#c0bac2}.eyebrow,.num,.label{font-size:11px;letter-spacing:.17em;text-transform:uppercase;font-weight:700;color:#e8b779}.sub{padding:28px 0;justify-content:space-between}.sub p{margin-top:10px}.sub .eyebrow{margin-bottom:9px}.quick{position:relative;gap:4px;padding:14px 22px;border-radius:4px;background:linear-gradient(120deg,#3d2b2d,#28212a);box-shadow:inset 0 0 0 1px #996443,inset 0 0 0 5px #231c25}nav{position:sticky;top:0;z-index:3;padding:14px 0;background:#161620;border-top:1px solid #3e3845;border-bottom:1px solid #453745}
+button,select,input{font:600 14px "Segoe UI",sans-serif;border:1px solid #61505a;border-radius:4px;color:#f5dbb8;background:#29232e;min-height:39px;padding:8px 13px;max-width:100%}button,select{cursor:pointer}button:hover,select:hover{border-color:#cf995b}button[aria-pressed=true]{color:#261e28;border-color:#ffe19c;background:#e5b87c}input{font-weight:400;width:228px}input::placeholder{color:#b5aab2}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #e5b36d;outline-offset:2px}.switch{gap:5px}.tools{gap:8px}
+.trays,.pair,.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tray,.sample{background:#302734;border:1px solid #50424a}.light{background:#f1dfbd;border-color:#d6b887;color:#442f29}.light .label{color:#6f4831}.tray{border-radius:6px;overflow:hidden;padding:15px 16px 18px}.tray .line{margin:0 3px 10px}.inventory{display:grid;grid-template-columns:repeat(auto-fit,minmax(40px,1fr));gap:4px}.entry,.art{display:grid;position:relative;place-items:center}.entry{min-height:42px;border-radius:3px}.entry:hover{background:#ca955b33;outline:1px solid #d5a060}.art{width:var(--s);height:var(--s);flex-shrink:0}.art img{position:absolute;width:100%;height:100%;inset:0;display:block}.art.framed .raw{width:82%;height:82%;inset:9%}.art .quest{z-index:1}.intro{margin:24px 0 13px}.num{letter-spacing:.08em;color:#c6b1a0}.label{color:#e3c7a1}.group{margin:29px 0 12px;border-bottom:1px solid #614c41;padding-bottom:9px;display:flex;align-items:baseline;gap:13px}
+.cards{gap:14px}article{min-width:0;background:#231f2a;border:1px solid #50414b;border-radius:5px;overflow:hidden}article:target{outline:2px solid #e5b87c}article .line{padding:11px 14px;gap:5px 12px}article .line span{font-size:12px;font-family:Consolas,monospace;color:#c5ac9c;overflow-wrap:anywhere}.pair{gap:0}.sample{padding:10px 6px 8px;display:flex;align-items:flex-end;justify-content:space-evenly;border:0}.sample a{display:grid;gap:5px;justify-items:center;text-decoration:none}.sample small{font-size:11px;opacity:.8;font-variant-numeric:tabular-nums}.sample a:hover small{color:#bb7544}.pair.single .sample{min-height:0;align-items:center}.hint{font-size:13px;margin-top:12px}.bottom{margin:36px 0 14px;padding:15px 0;border-top:1px solid #55464a}.inline{display:flex;gap:16px;flex-wrap:wrap}.empty{padding:22px 0}
+@media(max-width:1130px){.cards{grid-template-columns:1fr}.trays{gap:8px}.tools{flex:1}nav{position:relative}html{scroll-padding-top:12px}.sample{justify-content:center;gap:18px}}
+@media(max-width:780px){.trays{grid-template-columns:1fr}.sub{padding:20px 0}.quick{padding:8px 12px}.tools{flex-basis:100%}.sample{gap:8px}.tools>*{flex-grow:1}header{padding:17px 0}.logo{font-size:16px}}
+@media(max-width:540px){.pair:not(.single){grid-template-columns:1fr}.switch{flex-wrap:wrap}.switch button{padding:7px 10px}.tray{padding:10px}.inventory{gap:2px}.sub p{font-size:14px}.tools input{width:100%}.inline{gap:12px}.group h2{font-size:19px}.num{font-size:10px}.pair.single .sample{padding-inline:0}}
+</style></head>
+<body><main id="top">
+<header><div class="logo"><svg viewBox="0 0 40 42" fill="none" stroke="#e6b673" stroke-width="2"><path d="M20 2 38 21 20 40 2 21Z"/><path d="M12 30Q8 15 29 11Q28 30 12 30Z" fill="#f7d59a"/><path d="M9 33 24 17" stroke="#332534"/></svg>Hakuyō</div><div class="inline"><a href="atlas.png">Atlas</a><a href="items.csv">Item IDs</a><a href="NOTES.md">Notes</a></div></header>
+<div class="sub"><div><div class="eyebrow">Dusk Coast &nbsp; / &nbsp; Region 1 &nbsp; / &nbsp; Pack 41</div><h1>Haru’s item ledger</h1><p>79 items, three rarity frames, a quest marker and five leaf badges.</p></div><div class="quick" aria-label="HP potions in increasing sizes and Seafoam Draught"></div></div>
+<nav><div class="tools"><input type="search" placeholder="Find an item or ID" aria-label="Search items" id="search"><select id="category" aria-label="Item category"><option value="">All categories</option></select><select id="frame" aria-label="Rarity frame"><option value="">No frame</option><option>Common</option><option>Uncommon</option><option>Rare</option></select><button id="quest" aria-pressed="false">Quest marks</button></div><div id="sizes" class="switch"><button data-size="all" aria-pressed="true">All sizes</button><button data-size="32">32 px</button><button data-size="64">64 px</button><button data-size="128">128 px</button></div></nav>
+<div class="line intro"><h2>Inventory at 32 px</h2><span class="num" id="count" role="status"></span></div>
+<div class="trays"></div>
+<p class="hint">Select a slot to jump to its comparison. The frame selector previews one rarity across the set. Quest marks apply to quest items and the archive Leaf.</p>
+<div id="list"></div>
+<footer class="bottom"><span class="label">Hakuyō &nbsp; / &nbsp; 41</span><div class="inline"><a href="atlas.json">Atlas regions</a><a href="#top">Back to top ↑</a></div></footer>
+<script>
+const rows=/*MANIFEST*/
+const $=q=>document.querySelector(q)
+const groups=[...new Set(rows.map(r=>r.group))]
+groups.forEach(g=>$('#category').add(new Option(g,g)))
+let size='all',mark=false
+function art(r,n,frame='',marked=false){
+ const gear=r.kind==='item',overlay=gear&&frame,quest=gear&&marked&&r.group.startsWith('Quest'),root='png/'+(n===32?64:n)+'/'
+ const img=(id,cls)=>'<img alt="" class="'+cls+'" src="'+root+id+'.png">'
+ return '<span style="--s:'+n+'px" class="art'+(overlay?' framed':'')+'">'+img(r.id,'raw')+(overlay?img('frame_'+frame,'rim'):'')+(quest?img('marker_quest','quest'):'')+'</span>'
+}
+$('.quick').innerHTML=rows.slice(0,4).map((r,i)=>'<a aria-label="'+r.name+'" title="'+r.name+'" href="'+r.png128+'">'+art(r,64)+'</a>').join('')
+function render(){
+ const q=$('#search').value.trim().toLowerCase(),g=$('#category').value,frame=$('#frame').value.toLowerCase()
+ const visible=rows.filter(r=>(!g||r.group===g)&&[r.id,r.group,r.name].join(' ').toLowerCase().includes(q))
+ const samples=size==='all'?[32,64,128]:[+size]
+ $('#count').textContent=visible.length+' of '+rows.length+' entries'
+ $('.trays').innerHTML=['dark','light'].map(bg=>'<div class="tray '+bg+'"><div class="line"><span class="label">'+(bg==='light'?'Parchment':'Dark leather')+'</span><span class="label">32 px</span></div><div class="inventory">'+visible.map(r=>'<a class="entry" aria-label="'+r.name+'" title="'+r.name+' · '+r.id+'" href="#'+r.id+'">'+art(r,32,frame,mark)+'</a>').join('')+'</div></div>').join('')
+ $('#list').innerHTML=visible.length?groups.map(k=>{
+  const subset=visible.filter(r=>r.group===k)
+  if(!subset.length)return ''
+  return '<div class="group"><h2>'+k+'</h2><span class="num">'+subset.length+'</span></div><div class="cards">'+subset.map(r=>{
+   const imgs=samples.map(n=>'<a href="'+(n===128?r.png128:r.png64)+'" title="Open '+(n===128?'128':'64')+' px PNG">'+art(r,n,frame,mark)+'<small>'+n+' px</small></a>').join('')
+   return '<article id="'+r.id+'"><div class="line"><h3>'+r.name+'</h3><span>'+r.id+'</span></div><div class="pair '+(size==='all'?'':'single')+'"><div class="sample">'+imgs+'</div><div class="sample light">'+imgs+'</div></div></article>'
+  }).join('')+'</div>'
+ }).join(''):'<p class="empty">No matching entries. Try a shorter name or a different category.</p>'
+}
+$('#quest').onclick=()=>{mark=!mark;$('#quest').setAttribute('aria-pressed',mark);render()}
+$('#frame').onchange=$('#category').onchange=$('#search').oninput=render
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{size=b.dataset.size;document.querySelectorAll('[data-size]').forEach(c=>c.setAttribute('aria-pressed',c===b));render()})
+render()
+</script></main></body></html>
