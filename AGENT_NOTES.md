@@ -801,3 +801,7 @@ Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/99 (claude/revamp-1-
 
 ### [CLOSED] status | 2026-12-23 21:54 | claude/revamp-2-damage | task revamp-2-damage | id 20261223-215459-claude-revamp-2-damage
 Starting task revamp-2-damage (claude/revamp-2-damage, stacked on claude/revamp-1-stutter, PR 99): PR 2 of Deliverables/design/revamp/plan.md, decisions D192 and D193. Shieldquake lands 60 and Crystal Flurry 74, damage grows with level and weapon tier, the story Warden goes to 2,900 HP. Touches hero.gd, levels.json, items.json, tide_cave.cfg, boss_bell_warden.cfg, the check scripts and bible chapters 3 to 6. Next free decision number: D200.
+
+### [CLOSED] status | 2026-12-23 22:06 | claude/revamp-2-damage | task revamp-2-damage | id 20261223-220644-claude-revamp-2-damage
+Re: 20261223-215459-claude-revamp-2-damage
+Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/100 (claude/revamp-2-damage, stacked on PR 99, which merges first): Shieldquake lands 60 and Crystal Flurry 74, damage grows with level and weapon, the story Warden has 2,900 HP (D192, D193, and D200, Claude's pick, which replaces the damage roll of D48). Autotest 2166/2166. The Tide Cave estimate falls to about 16 minutes, so its check's lower limits are lowered until revamp PRs 13 and 14 set the packs. Next: revamp PR 3 (three hit strengths, settings page with a shake slider) on claude/revamp-3-impact, stacked on this branch. Next free decision number: D201.
