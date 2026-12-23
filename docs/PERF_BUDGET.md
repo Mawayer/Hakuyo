@@ -25,6 +25,7 @@ godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summ
 | Boss | 12,000 | 14,000 | one 1024² | 1 | 24 | 4 MB | 10 | **Proposal** (asset brief: 10 to 12k) |
 | NPC or companion | 10,000 | 12,000 | one 1024² | 1 | 24 | 3.5 MB | 6 | **Proposal** (asset brief: maiden 8 to 10k, Haru ~8k) |
 | Prop | 2,500 | 3,000 | one 512² (hero weapons may use 1024²) | 1 | 0 | 1 MB | 0 | design doc (~2k, with slack) |
+| Armor piece (helmet, hat, cape, shoulder pad) | 1,200 | 3,000 | one 512² | 1 | 0 | 1 MB | 0 | D150: at most 3 worn at once, 3,500 triangles together; 1,200 per piece approved by Lior (Dec 23) |
 
 "Files" is the `.glb` plus the textures and hand-made clips beside it.
 

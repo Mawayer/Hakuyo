@@ -144,6 +144,15 @@ var _released := false
 var hp := 100.0
 var max_hp := 100.0
 var max_mp := MP_MAX
+var potion_cd := 0.0  ## one wait for every potion
+var meal_cd := 0.0
+var meal := &""  ## the food whose bonus he has now
+var meal_left := 0.0
+var _bonus := Vector2.ZERO  ## the part of max HP and MP that comes from gear and a meal
+var _gear_now := {}  ## the totals load_combat_stats() last put on
+## What taking gear off took with it, to give back exactly that: x the points he had, y those he was missing.
+var _hp_off := Vector2.ZERO
+var _mp_off := Vector2.ZERO
 ## status_burn (Tide Cave Rooms 3-5 Casters: 3% max HP/s x 4 s; cleansed by Shiori Purify).
 var burn_time := 0.0
 var burn_dps_frac := 0.03
@@ -247,11 +256,12 @@ func _ready() -> void:
 	add_to_group("hero")
 	facing_yaw = deg_to_rad(spawn_yaw_deg)
 	rotation.y = facing_yaw
-	max_hp = Game.hero_base_hp()
+	max_hp = full_hp()
 	hp = max_hp
-	max_mp = Game.hero_base_mp()
+	max_mp = full_mp()
 	reserve.mp = max_mp
 	load_combat_stats()
+	Game.gear_changed.connect(refresh_gear)
 	Game.hero_leveled.connect(_on_leveled)
 	Game.tuning_reloaded.connect(load_combat_stats)
 	_rig = get_tree().get_first_node_in_group("camera_rig")
@@ -263,6 +273,8 @@ func _ready() -> void:
 	block_shield.visible = false
 	apply_anim_choices()
 	Game.tuning_reloaded.connect(apply_anim_choices)
+	_dress()
+	Game.gear_changed.connect(_dress)
 	visual.set_weapon_drawn(false)
 	get_parent().add_child.call_deferred(preload("res://scripts/actors/hitbox_debug.gd").new())
 	Fx.prewarm.call_deferred(global_position)
@@ -283,12 +295,139 @@ func _ready() -> void:
 
 func load_combat_stats() -> void:
 	var t := Game.tuning
-	defense = t.hero_base_defense
-	shield_defense_bonus = t.hero_shield_defense_bonus
-	crit_rate = t.crit_chance
-	crit_damage = t.crit_multiplier
-	guard_mult = t.guard_meter_mult
+	_gear_now = Game.gear_totals()
+	defense = t.hero_base_defense + _gear_now.defense
+	shield_defense_bonus = _gear_now.shield_defense
+	crit_rate = t.crit_chance + _gear_now.crit_rate
+	crit_damage = t.crit_multiplier + _gear_now.crit_damage
+	guard_mult = t.guard_meter_mult * _gear_now.guard_mult
 	refresh_guard_max()
+
+
+## Puts what is worn, gear and looks, on the model.
+func _dress() -> void:
+	visual.dress(Game.gear().worn_set(), Game.wardrobe().worn_set(), Game.wardrobe().show_helmet)
+
+
+## Max HP and MP with what is worn and eaten; also settles that this is what they now include.
+func full_hp() -> float:
+	_bonus.x = _bonus_now().x
+	_hp_off = Vector2.ZERO
+	return Game.hero_base_hp() + _bonus.x
+
+
+func full_mp() -> float:
+	_bonus.y = _bonus_now().y
+	_mp_off = Vector2.ZERO
+	return Game.hero_base_mp() + _bonus.y
+
+
+func _bonus_now() -> Vector2:
+	if Game.in_arena() and Game.arena_gear_tier >= 0:
+		return Vector2.ZERO  # the F3 switch sets whole totals
+	var g := Game.gear_totals()
+	var food := float(ItemDB.row(meal).buff.hp) if meal != &"" else 0.0
+	return Vector2(g.hp + food, g.mp)
+
+
+## A worn piece or a meal changed: its share goes on or off the stats he has. Never heals: a piece
+## taken off and put back leaves him missing what he was missing, whatever he drank in between.
+func refresh_gear() -> void:
+	if Game.gear_totals() != _gear_now:
+		load_combat_stats()
+	var now := _bonus_now()
+	var more := now - _bonus
+	_bonus = now
+	if more.y != 0.0:
+		var mp := _resized(reserve.mp, max_mp, more.y, _mp_off)
+		_mp_off = Vector2(mp.y, mp.z)
+		_set_max_mp(max_mp + more.y)
+		reserve.mp = minf(mp.x, max_mp)
+	if more.x == 0.0:
+		return
+	var was := _resized(hp, max_hp, more.x, _hp_off)
+	_hp_off = Vector2(was.y, was.z)
+	_set_max_hp(max_hp + more.x)
+	if state == State.DEAD:
+		return
+	hp = minf(was.x, max_hp)
+	hp_changed.emit(hp, max_hp)
+
+
+## (points, what is off: had, missing) after the maximum moves by `by`.
+static func _resized(points: float, most: float, by: float, off: Vector2) -> Vector3:
+	if by < 0.0:
+		var cut := maxf(points - (most + by), 0.0)
+		return Vector3(points - cut, off.x + cut, off.y - by - cut)
+	var back := minf(off.x, by)
+	var missing := minf(off.y, by - back)
+	var new_part := by - back - missing  # more than he ever took off: filled only if he is full
+	var full := points >= most and off.y <= 0.0
+	return Vector3(points + back + (new_part if full else 0.0), off.x - back, off.y - missing)
+
+
+# ---------------------------------------------------------------- potions and food
+## Drinks this potion, or the one G would choose. Returns why not, or "".
+func use_potion(id := &"") -> String:
+	var bag := Game.bag()
+	if id == &"":
+		id = bag.pick_potion(max_hp - hp)
+	if id == &"" or bag.count(id) == 0:
+		return "No potions left"
+	if state == State.DEAD:
+		return "Not now"
+	if potion_cd > 0.0:
+		return "Next potion in %d s" % ceili(potion_cd)
+	var row := ItemDB.row(id)
+	var burning: bool = row.get("cleanse", false) and has_burn()
+	if hp >= max_hp and not burning:
+		return "HP is already full"
+	bag.remove(id)
+	potion_cd = float(DataDB.table(&"items").potion_cooldown)
+	if burning:
+		cleanse_burn()
+	heal(float(row.heal))
+	return ""
+
+
+## Food: a bonus for a while, only out of combat. Eating again starts the time over.
+func eat(id: StringName) -> String:
+	if state == State.DEAD or Game.bag().count(id) == 0:
+		return "Not now"
+	if in_combat():
+		return "Not in combat"
+	if meal_cd > 0.0:
+		return "Next meal in %d s" % ceili(meal_cd)
+	Game.bag().remove(id)
+	meal = id
+	meal_left = float(ItemDB.row(id).buff.seconds)
+	meal_cd = float(ItemDB.row(id).cooldown)
+	refresh_gear()
+	Fx.ring(global_position, 1.1, KINTSUGI_GOLD, 0.34)
+	return ""
+
+
+## What a click on something in the bag does.
+func use_item(id: StringName) -> String:
+	match ItemDB.type(id):
+		"potion": return use_potion(id)
+		"food": return eat(id)
+	return ItemDB.row(id).get("unusable", "Can't be used")
+
+
+func _tick_supplies(delta: float) -> void:
+	potion_cd = maxf(potion_cd - delta, 0.0)
+	meal_cd = maxf(meal_cd - delta, 0.0)
+	if meal != &"":
+		meal_left -= delta
+		if meal_left <= 0.0:
+			_end_meal()
+
+
+func _end_meal() -> void:
+	meal = &""
+	meal_left = 0.0
+	refresh_gear()
 
 
 ## Applies max HP x guard_mult to the meter's size, keeping how full it is (D43).
@@ -480,8 +619,10 @@ func _set_max_mp(value: float) -> void:
 
 ## A new level: a flash of gold and, in the story, its HP and MP with the added part filled.
 func _on_leveled(_level: int) -> void:
-	var more_hp := 0.0 if Game.in_arena() else maxf(Game.hero_base_hp() - max_hp, 0.0)
-	var more_mp := 0.0 if Game.in_arena() else maxf(Game.hero_base_mp() - max_mp, 0.0)
+	# from level to level, never from what he has now: gear is in that
+	var was := PlayerProgress.row(Game.progress().level_before)
+	var more_hp := 0.0 if Game.in_arena() else Game.hero_base_hp() - float(was.base_hp)
+	var more_mp := 0.0 if Game.in_arena() else Game.hero_base_mp() - float(was.base_mp)
 	max_hp += more_hp
 	max_mp += more_mp
 	reserve.mp += more_mp
@@ -503,8 +644,8 @@ func reset_arena_stats() -> void:
 	block_arc_override = -1.0
 	move_speed_override = -1.0
 	load_combat_stats()
-	_set_max_hp(Game.hero_base_hp())
-	_set_max_mp(Game.hero_base_mp())
+	_set_max_hp(full_hp())
+	_set_max_mp(full_mp())
 	if state != State.DEAD:
 		hp = max_hp
 		guard_meter = guard_max
@@ -530,6 +671,7 @@ func _physics_process(delta: float) -> void:
 	bash_cd = maxf(0.0, bash_cd - delta)
 	_bash_window = maxf(0.0, _bash_window - delta)
 	_tick_quickening(delta)
+	_tick_supplies(delta)
 	reserve.mp = minf(max_mp, reserve.mp + delta * 2.0)
 	crescent_cd = maxf(0.0, crescent_cd - delta)
 	_combo_rest = maxf(_combo_rest - delta, 0.0)
@@ -766,6 +908,10 @@ func _poll_inputs(delta: float) -> void:
 		_buffer_age = 0.0
 	if _pressed(&"speed_burst"):
 		try_quickening()
+	if _pressed(&"use_potion") and not _spawner_open():  # there G spawns a monster
+		var problem := use_potion()
+		if problem != "":
+			Game.note_posted.emit(problem)
 	if role in [Role.SWORDSMAN, Role.LANCER]:
 		for action: StringName in [&"skill_r", &"shield_bash" if role == Role.LANCER else &"leaping_slash"]:
 			if _pressed(action) and _unlocked(action):
@@ -803,6 +949,11 @@ func _poll_inputs(delta: float) -> void:
 		_buffer_age = 0.0
 	if _buffer_age > Game.tuning.input_buffer_time:
 		_buffer = &""
+
+
+func _spawner_open() -> bool:
+	var spawner := get_tree().get_first_node_in_group("monster_spawner")
+	return spawner != null and spawner.visible
 
 
 ## The class's skill on this input action is open to him.
@@ -2383,6 +2534,7 @@ func _die() -> void:
 	TimeManager.request(&"hero_death", 0.3, 1.2, TimeManager.PRIO_DEATH)
 	Sfx.play(&"hero_death")
 	visual.play(&"death", 1.0, -1.0, 0.06)
+	_end_meal()
 	died.emit()
 	Game.on_hero_died()
 
@@ -2664,13 +2816,11 @@ func switch_class(next: int) -> void:
 	_combat_stride = false
 	_has_sword = role != Role.FISTS
 	_has_shield = role == Role.LANCER
-	# the Lancer fights with the pike, the Swordsman with the sword
-	if _has_sword: Game.equip_item(Game.Equipment.PIKE if role == Role.LANCER else Game.Equipment.SWORD)
-	else: Game.gear().unequip(Game.Equipment.WEAPON)
+	# each class wears its own set; bare fists none
+	Game.gear().wear_class(Game.role_name(role))
 	_weapon = Game.weapon_prop()
 	_apply_weapon()
-	if _has_shield: Game.equip_item(Game.Equipment.BUCKLER)
-	else: Game.gear().unequip(Game.Equipment.SHIELD)
+	Game.gear_changed.emit()
 	apply_anim_choices()
 	visual.set_combat_idle(false,true)
 	visual.locomote(0.0,1.0,0.05)

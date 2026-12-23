@@ -21,6 +21,7 @@ var _closing := false  # the button is held down on Close
 func _ready() -> void:
 	layer = 24
 	add_to_group(GROUP)
+	add_to_group(&"modal_window")
 	_scrim = ColorRect.new()
 	_scrim.color = SCRIM
 	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -55,6 +56,7 @@ func open() -> void:
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if spawner and spawner.visible:
 		spawner.toggle()
+	Game.close_modals(self)
 	visible = true
 	_closing = false
 	_open = 0.0

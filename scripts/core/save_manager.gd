@@ -6,8 +6,9 @@ extends Node
 ## is copied to .bak, and only then does .tmp take the slot's name. Loading takes the first of slot,
 ## .tmp and .bak that is whole; a broken slot is kept beside them as .broken.
 ##
-## The file has the story hero at the top level and the combat arena's own level and coins under
-## "arena", so nothing done in the arena reaches the story (D81).
+## The file has the story hero at the top level and the combat arena's own things under "arena", so
+## nothing done in the arena reaches the story (D81). A save from before there was a bag has no
+## "inventory" and "cosmetics": the story hero then starts with an empty one, the arena with its kit.
 
 const SLOT := "user://save_slot_1.json"
 const SCHEMA := 1
@@ -101,16 +102,33 @@ func load_slot(path := SLOT) -> bool:
 func snapshot() -> Dictionary:
 	var data := {"schema_version": SCHEMA}
 	data.merge(Game.story_progress.to_save())
-	data["equipment"] = Game.story_gear.to_save()
+	data.merge(_kit(Game.story_gear, Game.story_bag, Game.story_wardrobe))
 	data["arena"] = Game.arena_progress.to_save()
+	data.arena.merge(_kit(Game.arena_gear, Game.arena_bag, Game.arena_wardrobe))
 	return data
+
+
+static func _kit(gear: Game.Equipment, bag: Inventory, looks: Wardrobe) -> Dictionary:
+	return {"equipment": gear.to_save(), "inventory": bag.to_save(), "cosmetics": looks.to_save()}
 
 
 func restore(data: Dictionary) -> void:
 	Game.story_progress.from_save(data)
 	Game.quests_done = Game.story_progress.story_quests_done()
 	Game.story_gear.from_save(PlayerProgress._dict(data.get("equipment")))
-	Game.arena_progress.from_save(PlayerProgress._dict(data.get("arena")))
+	Game.story_bag.from_save(PlayerProgress._dict(data.get("inventory")))
+	Game.story_wardrobe.from_save(PlayerProgress._dict(data.get("cosmetics")))
+	var arena := PlayerProgress._dict(data.get("arena"))
+	Game.arena_progress.from_save(arena)
+	Game.reset_arena_kit()
+	if arena.has("equipment"):
+		Game.arena_gear.from_save(arena.equipment)
+		Game.fill_arena_starters()
+	if arena.has("inventory"):
+		Game.arena_bag.from_save(arena.inventory)
+	if arena.has("cosmetics"):
+		Game.arena_wardrobe.from_save(arena.cosmetics)
+	Game.gear_changed.emit()
 
 
 # ---------------------------------------------------------------- the file
@@ -168,10 +186,6 @@ static func _state(path: String) -> String:
 static func _whole(data: Dictionary) -> bool:
 	if not _hero_whole(data.get("hero")) or not _blocks_whole(data):
 		return false
-	if data.has("equipment"):
-		var gear: Variant = data.equipment
-		if not gear is Dictionary or not gear.get("owned", []) is Array or not gear.get("equipped", {}) is Dictionary:
-			return false
 	if data.has("arena"):
 		var arena: Variant = data.arena
 		return arena is Dictionary and _hero_whole(arena.get("hero")) and _blocks_whole(arena)
@@ -184,7 +198,10 @@ static func _hero_whole(hero: Variant) -> bool:
 
 
 static func _blocks_whole(data: Dictionary) -> bool:
-	for block: Array in [["quests", "completed", TYPE_ARRAY], ["dungeons", "cleared", TYPE_DICTIONARY]]:
+	for block: Array in [["quests", "completed", TYPE_ARRAY], ["dungeons", "cleared", TYPE_DICTIONARY],
+			["equipment", "owned", TYPE_ARRAY], ["equipment", "equipped", TYPE_DICTIONARY], ["equipment", "parked", TYPE_DICTIONARY],
+			["inventory", "items", TYPE_ARRAY], ["inventory", "quest_items", TYPE_DICTIONARY], ["inventory", "upgrades", TYPE_ARRAY],
+			["cosmetics", "unlocked", TYPE_ARRAY], ["cosmetics", "worn", TYPE_DICTIONARY]]:
 		if not data.has(block[0]):
 			continue
 		var value: Variant = data[block[0]]

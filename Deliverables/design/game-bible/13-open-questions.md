@@ -19,8 +19,10 @@ The first group blocks work that is coming soon.
 | Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
 | Does the Guardian start with the Kite Shield model, or change to it at the awakening? | Progression plan, point 4 |
 | What are the rare weapons and armor of bosses 2 and 3? Their odds are set (D158) | World systems plan |
-| What does each rarity's leaf effect look like? | D152 |
-| What are the exact stats of each armor piece? Neon's plan has a full table | Armor plan, section 4 |
+| Is pack 40b's leaf effect right for each rarity? It is in the game to look at | D152, D180 |
+| Do the armor stats feel right? Neon's table is in the game for playtest | D177 |
+| Should finds lie on the ground when the bag is full, instead of being lost? | D179 |
+| What are the Tier 2 and 3 weapons' stats? The plan has none, so only Tier 1 weapons are items | D177 |
 | Do achievements give cosmetics? | Armor plan, section 6 |
 | Is 170 coins for the Duelist's first two charms fair, when the Guardian's shield is free? | Progression plan, point 5 |
 | What does Shiori give at her shrine, now that the shield comes at Quest 2? | C2 |
@@ -89,9 +91,9 @@ The last column is what this bible uses.
 | Gathering | Older documents, and this bible until now, keep it out of Chapter 1 | In, small and without tools (D160) |
 | Crafting | Older text calls Kintsugi the only crafting | Six light recipes as well (D161) |
 | Area 1's EXP | The quest table said about 4,535; the approved plan and D168 say 4,539 | 4,539, checked by the tests |
-| Armor stats | An example row in the world systems plan gives Guardian gloves +1 defence; the armor plan gives them none | Neither. Armor stats are still a Proposal |
+| Armor stats | An example row in the world systems plan gives Guardian gloves +1 defence; the armor plan gives them none | The armor plan: none (D177) |
 | Gear slots | D5 has a ring and no gloves; D146 swaps them and renames the offhand | D146 |
-| Shield defence | D90 and the game give +4; D147 makes it +3, with +1 on the Tier 1 Armor | +4 today, D147 once armor is built |
+| Shield defence | D90 and the game give +4; D147 makes it +3, with +1 on the Tier 1 Armor | D147 in the story; the arena keeps a total of 5 with a shield (D177) |
 | Secondary prices and guard growth | Only in the approved plan, not in the design doc | The plan |
 | Dungeon chests | D66 has ordinary chests with their own drops; the boss chest rule doesn't mention them | Both kinds exist |
 | Skill runes | D57 says none in Chapter 1; a glyph-style layer is now planned for later | See question 2 |

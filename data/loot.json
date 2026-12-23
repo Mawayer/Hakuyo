@@ -1,0 +1,30 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/world-systems/plan.md sections 3 and 4",
+		"decisions": "D159, D161, D164, D176",
+		"notes": "What a kill may put in the bag; each row is its own roll, percent of 100. gear is one random armor, helmet, gloves, boots or secondary of that tier, for the hero's class only, always Blank until rarity rolls exist. A+ is tier A. A kind that isn't listed, such as a Bound Shade, drops nothing; a boss pays through its chest (next PR)."
+	},
+	"tiers": {
+		"A": {
+			"melee": {"gear": {"tier": 1, "percent": 3}, "items": [{"item": "pot_hp_small", "percent": 8}, {"item": "junk_salt_worn_buckle", "percent": 10}, {"item": "mat_sea_salt_resin", "percent": 5}]},
+			"crab": {"items": [{"item": "pot_hp_small", "percent": 8}, {"item": "mat_crab_carapace", "percent": 15}]},
+			"caster": {"gear": {"tier": 1, "percent": 3}, "items": [{"item": "pot_hp_small", "percent": 8}, {"item": "junk_charred_bead", "percent": 10}, {"item": "mat_pale_ash_pinch", "percent": 5}]},
+			"summoner": {"gear": {"tier": 1, "percent": 3}, "items": [{"item": "pot_hp_small", "percent": 8}, {"item": "pot_hp_medium", "percent": 4}, {"item": "junk_censer_link", "percent": 10}, {"item": "mat_pale_ash_pinch", "percent": 10}]},
+			"elite": {"gear": {"tier": 1, "percent": 15}, "items": [{"item": "pot_hp_medium", "percent": 25}, {"item": "junk_tide_etched_shard", "percent": 35}]}
+		},
+		"B": {
+			"melee": {"gear": {"tier": 2, "percent": 4}, "items": [{"item": "pot_hp_medium", "percent": 4}, {"item": "junk_salt_worn_buckle", "percent": 10}, {"item": "mat_sea_salt_resin", "percent": 5}]},
+			"crab": {"items": [{"item": "pot_hp_medium", "percent": 4}, {"item": "mat_crab_carapace", "percent": 15}]},
+			"caster": {"gear": {"tier": 2, "percent": 4}, "items": [{"item": "pot_hp_medium", "percent": 4}, {"item": "junk_charred_bead", "percent": 10}, {"item": "mat_pale_ash_pinch", "percent": 5}]},
+			"summoner": {"gear": {"tier": 2, "percent": 4}, "items": [{"item": "pot_hp_medium", "percent": 4}, {"item": "junk_censer_link", "percent": 10}, {"item": "mat_pale_ash_pinch", "percent": 10}]},
+			"elite": {"gear": {"tier": 2, "percent": 15}, "items": [{"item": "pot_hp_medium", "percent": 25}, {"item": "junk_tide_etched_shard", "percent": 35}]}
+		},
+		"C": {
+			"melee": {"gear": {"tier": 3, "percent": 5}, "items": [{"item": "pot_hp_medium", "percent": 4}, {"item": "junk_salt_worn_buckle", "percent": 10}, {"item": "mat_sea_salt_resin", "percent": 5}]},
+			"crab": {"items": [{"item": "pot_hp_medium", "percent": 4}, {"item": "mat_crab_carapace", "percent": 15}]},
+			"caster": {"gear": {"tier": 3, "percent": 5}, "items": [{"item": "pot_hp_medium", "percent": 4}, {"item": "junk_charred_bead", "percent": 10}, {"item": "mat_pale_ash_pinch", "percent": 5}]},
+			"summoner": {"gear": {"tier": 3, "percent": 5}, "items": [{"item": "pot_hp_medium", "percent": 4}, {"item": "junk_censer_link", "percent": 10}, {"item": "mat_pale_ash_pinch", "percent": 10}]},
+			"elite": {"gear": {"tier": 3, "percent": 15}, "items": [{"item": "pot_hp_medium", "percent": 25}, {"item": "junk_tide_etched_shard", "percent": 35}]}
+		}
+	}
+}

@@ -15,10 +15,8 @@ func _ready() -> void:
 
 func toggle() -> void:
 	visible = not visible
-	var skills := get_tree().get_first_node_in_group("skill_window") as SkillWindow
-	if visible and skills:
-		skills.close()
 	if visible:
+		Game.close_modals()
 		for l: Label in _live_keys:
 			l.text = HudKit.key_caption(Controls.key_label(_live_keys[l]))
 
@@ -58,7 +56,8 @@ static func groups() -> Array:
 			["Duelist  Q", "Crystal Flurry: last hit always crits; fast right after Hit 3 or E (%.0f s CD, half after a combo)" % Hero.FLOW_DEFAULTS.cross_cd],
 			["Duelist  E", "Passing Cut"],
 			["Duelist  R", "Blade Spiral: 4 hits all round (MP); half the cooldown right after Hit 3 or E"]]
-	var game: Array = [[&"skill_window", "Skills: every skill of your class and its key"], ["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
+	var game: Array = [[&"inventory", "Inventory: your bag, gear and looks"], [&"use_potion", "Potion: the smallest that heals you fully, or the one you pinned (10 s CD)"],
+			[&"skill_window", "Skills: every skill of your class and its key"], ["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],
 			["B", "Boss 1: The Bell Warden (2,700 HP preset, close T first)"],

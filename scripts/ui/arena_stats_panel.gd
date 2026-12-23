@@ -125,6 +125,7 @@ func _ready() -> void:
 		_label_gear()
 	# the actors reload tuning first (they connected first); then the edits go back on
 	Game.tuning_reloaded.connect(apply_overrides, CONNECT_DEFERRED)
+	Game.gear_changed.connect(apply_overrides, CONNECT_DEFERRED)
 	if Game.arena_stats_open or "--arena-stats" in OS.get_cmdline_user_args():
 		toggle()
 
@@ -209,8 +210,8 @@ func set_gear_tier(tier: int) -> void:
 	for stat: String in GEAR_STATS:
 		kept.erase(stat)
 	hero.load_combat_stats()
-	hero.set_arena_stat("max_hp", Game.hero_base_hp())
-	hero.set_arena_stat("max_mp", Game.hero_base_mp())
+	hero.set_arena_stat("max_hp", hero.full_hp())
+	hero.set_arena_stat("max_mp", hero.full_mp())
 	if tier >= 0:
 		var rows_of: Array = DataDB.table(&"gear_presets")["guardian" if hero.role == Hero.Role.LANCER else "duelist"]
 		var stats: Dictionary = rows_of[0 if hero.role == Hero.Role.FISTS else tier]
@@ -408,6 +409,9 @@ func _build() -> void:
 		set_gear_tier(Game.arena_gear_tier + 1 if Game.arena_gear_tier < 3 else -1))
 	_gear_button.name = "GearTier"
 	box.add_child(_gear_button)
+	var supplies := _button("Arena supplies", Game.arena_supplies)
+	supplies.name = "Supplies"
+	box.add_child(supplies)
 	hero_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
 	box.add_child(hero_readout)
 	box.add_child(HSeparator.new())

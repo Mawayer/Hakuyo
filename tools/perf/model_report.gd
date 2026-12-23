@@ -12,6 +12,7 @@ const CLASSES := {
 	"boss": {"tris": 12000, "verts": 14000, "tex": 1024, "materials": 1, "bones": 24, "file_mb": 4.0, "clips": 10},
 	"npc": {"tris": 10000, "verts": 12000, "tex": 1024, "materials": 1, "bones": 24, "file_mb": 3.5, "clips": 6},
 	"prop": {"tris": 2500, "verts": 3000, "tex": 512, "materials": 1, "bones": 0, "file_mb": 1.0, "clips": 0},
+	"armor_prop": {"tris": 1200, "verts": 3000, "tex": 512, "materials": 1, "bones": 0, "file_mb": 1.0, "clips": 0},
 }
 ## Models whose class the folder name alone doesn't give. Unlisted characters count as "monster".
 const CLASS_OF := {
@@ -35,7 +36,8 @@ func _init() -> void:
 
 
 func _report(id: String, dir: String, path: String, is_prop: bool) -> int:
-	var cls: String = CLASS_OF.get(id, "prop" if is_prop else "monster")
+	var worn := id.begins_with("cos_") or id.begins_with("hlm_") or id.contains("_pad_") or id.begins_with("guard_pad")
+	var cls: String = CLASS_OF.get(id, ("armor_prop" if worn else "prop") if is_prop else "monster")
 	var caps: Dictionary = CLASSES[cls]
 	var scene := load(path) as PackedScene
 	if scene == null:

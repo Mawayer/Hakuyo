@@ -66,7 +66,9 @@ func _run() -> void:
 	await _ots_tests(hero, rig, cam)
 	await _prompt_tests(hero, rig)
 	await _hud_tests(hero, rig, cam)
-	await _skill_window_tests(rig)
+	await _window_tests(rig, "skill_window", "the skill window")
+	await _window_tests(rig, "inventory_window", "the inventory")
+	await _paint_tests(hero)
 	_finish()
 
 
@@ -114,7 +116,7 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var pieces := {"hero panel": hud._hero_frame.get_global_rect(), "Shiori's strap": hud._shiori_frame.get_global_rect(),
 			"boss panel": hud._mon_panel.get_global_rect(), "skill belt": belt, "arena keys": hud._hints.arena_rect(),
 			"EXP bar": ExpBelt.WELL, "coin purse": hud._exp_belt.purse_rect(), "level banner": hud._level_banner.get_rect(),
-			"key hints": hud._hints.left_rect(), "combo card": Rect2(ChainPrompt.CARD_AT - ChainPrompt.CARD_SIZE * 0.5, ChainPrompt.CARD_SIZE).grow_individual(12, ChainPrompt.TITLE_RISE, 12, 0)}
+			"potion slot": hud._potion_slot.get_rect(), "pickups": hud._pickups.get_rect(), "key hints": hud._hints.left_rect(), "combo card": Rect2(ChainPrompt.CARD_AT - ChainPrompt.CARD_SIZE * 0.5, ChainPrompt.CARD_SIZE).grow_individual(12, ChainPrompt.TITLE_RISE, 12, 0)}
 	for a: String in pieces:
 		_check(view.encloses(pieces[a]), "%s is on screen (%s)" % [a, pieces[a]])
 		for b: String in pieces:
@@ -125,8 +127,8 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 
 ## The skill window (D154) frees the cursor in both cameras, hides the crosshair, and gives the
 ## view back when it closes.
-func _skill_window_tests(rig: Node) -> void:
-	var win := get_tree().get_first_node_in_group("skill_window") as SkillWindow
+func _window_tests(rig: Node, group: String, called: String) -> void:
+	var win := get_tree().get_first_node_in_group(group)
 	var hud := get_tree().get_first_node_in_group("hud")
 	var was: int = rig.mode
 	for mode: int in [0, 1]:
@@ -136,8 +138,13 @@ func _skill_window_tests(rig: Node) -> void:
 		win.open()
 		await _seconds(0.3)
 		var where := "over the shoulder" if mode == 1 else "isometric"
-		_check(win.visible and win._scrim.modulate.a > 0.99, "%s: the skill window opens" % where)
+		_check(win.visible and win._scrim.modulate.a > 0.99, "%s: %s opens" % [where, called])
 		_check(not Game.mouse_look_wanted() and not hud._reticle.visible, "%s: the cursor is free and the crosshair gone" % where)
+		if win is InventoryWindow:
+			var inv := win as InventoryWindow
+			var view := get_viewport().get_visible_rect()
+			_check(inv.page.spots.all(func(s: Dictionary) -> bool: return view.encloses(s.rect)), "%s: all of it is on screen" % where)
+			_check(inv.preview.texture.get_image().get_used_rect().size.y > 200, "%s: the hero stands on its deck" % where)
 		var zoom: float = rig.zoom_target
 		var wheel := InputEventMouseButton.new()
 		wheel.button_index = MOUSE_BUTTON_WHEEL_UP
@@ -154,6 +161,32 @@ func _skill_window_tests(rig: Node) -> void:
 		await _seconds(0.1)
 		_check(Game.mouse_look_wanted() == looked and hud._reticle.visible == (mode == 1), "%s: and back" % where)
 	rig.set_mode(was, false)
+
+
+## Armor is painted on a worker thread, so it reaches the model some frames after he puts it on; the
+## window's hero shares the picture. Headless runs have no pixels and can't see this.
+func _paint_tests(hero: Hero) -> void:
+	var was := hero.role
+	hero.switch_class(Hero.Role.LANCER)
+	var bag := Game.arena_bag
+	var at := -1
+	for i in bag.cells.size():
+		if bag.cells[i].get("id") == &"arm_t1_guardian_armor":
+			at = i
+	var inv := get_tree().get_first_node_in_group("inventory_window") as InventoryWindow
+	inv.open()
+	var body := func(visual: CharacterVisual) -> Texture2D: return visual.gear_look._mat.get_shader_parameter("albedo_texture")
+	var bare: Texture2D = body.call(hero.visual)
+	var problem := Game.equip_cell(at)
+	await _seconds(0.8)
+	var worn: Texture2D = body.call(hero.visual)
+	_check(problem == "" and worn != bare and worn is ImageTexture, "put on, the armor's cloth reaches the hero (%s)" % problem)
+	_check(body.call(inv.preview.visual) == worn, "and the window's hero wears the same picture")
+	Game.take_off(&"armor")
+	await _seconds(0.1)
+	_check(body.call(hero.visual) == bare, "taken off, his own clothes are back")
+	inv.close()
+	hero.switch_class(was)
 
 
 ## Where the combo prompt lands (D141): inside its safe rect by the hero in the isometric view,

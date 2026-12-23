@@ -111,11 +111,14 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 | EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (D169) |
 | Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (D169) |
 | Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP and MP under it, and the skills it opened (D169, D172) |
+| Potion slot, left of the skill belt | The potion `G` would drink now, how many, and the wait as a sweep with seconds. Its key is gold when the potion is pinned (Merging, D178) |
+| Meal | A pill under the hero panel: the food, *Max HP +5*, the time left (Merging) |
+| Finds, lower right | Up to five lines with icon and name, gear in its rarity's colour; a full bag says *left behind* in `#FFAB91` (Merging, D179) |
 | Combo counter, left | 64 px gold number, "HITS" |
 | Keys worth knowing | Bottom corners, as keycaps |
 | Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |
 
-The minimap isn't on screen because the game doesn't have it yet; the pack has art for it. Slow and stun icons and the potion timer (one timer, two icons) are Decided.
+The minimap isn't on screen because the game doesn't have it yet; the pack has art for it. Slow and stun icons are Decided.
 
 ### Skill icons
 
@@ -180,31 +183,43 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 To see the locked look in the arena: **F3 → Skill locks: By level**, and set the arena's level.
 
+### Inventory (I)
+
+**Merging** (D176). Dark planks, a red cloth banner and cloth tabs inside pack 38's bronze frame. Item icons are Astra's pack 41.
+
+| Part | Rule |
+| --- | --- |
+| Left | The hero in what he wears, on a deck at dusk; drag to turn him. Six gear slots around him, four looks under him, and the totals: HP and MP as they are now, ATK, DEF, crit, guard. HP turns `#FFAB91` at a quarter, and a hit lights the frame red |
+| Right | Tabs: Bag, Materials, Quest items, Looks. Coins, slots used and Sort below |
+| Empty slot | A faint picture of what goes there. Slots a bag upgrade opens have a padlock |
+| Gear | Its rarity's frame, and its tier in the corner. Blank stays dark so the rare ones stand out. Another class's piece is dimmed |
+| Card beside the mouse | Name in the rarity's colour, stats, the difference from the worn piece in `#ACDCC4` or `#FFAB91`, and what a click does |
+| Dragging | The picture follows the mouse and whatever takes it, the hero too, lights up in gold. Esc or a right click lets go. Outside the window it says *Let go to throw it away* |
+| HUD | The hero frame, key hints and other corner pieces hide while it is open |
+
 ### Other screens, all Decided and not built
 
 All in pack 38's look.
 
 | Screen | What it shows |
 | --- | --- |
-| Inventory, `I` (D166) | Bag, Materials and Quest Items tabs; six gear slots; four cosmetic slots; sort and compare |
 | Quest log, `J` (D167) | Styled like Haru's ledger: story quest first, goals, rewards, and the Leaf archive as a second tab |
 | Quest tracker (D167) | Under the minimap, up to three quests |
 | Minimap and map, `M` (D164) | Painted island, hero arrow, lanterns, quest marks: `!` new, `?` ready to hand in |
 | Shop (D162) | Supplies, Bags, Gear, Reforge, Keepsakes |
-| Potion slot (D159) | Beside the skill bar |
 
 Also a dialogue box with portraits, and settings with remapping, text at 100 / 125 / 150% and high-contrast telegraphs.
 
 ## Armor on the hero
 
-**Decided, not built** (D150). Armor uses the hero's own model, in two layers:
+**Merging** (D150, D180). Armor uses the hero's own model, in two layers:
 
 | Layer | Used for | Limit |
 | --- | --- | --- |
 | A: repainted body texture | Cloth, gloves, boots, whole outfits | No extra triangles |
 | B: small rigid pieces fixed to a bone | Helmets, hats, shoulder plates, short capes | Each: 1,200 triangles, one 512 px texture, one material. Worn together: 3 pieces, 3,500 triangles |
 
-**First wave:** the Tier 1 and Tier 2 sets for both classes, the Pine Cape and the Ferry Hat.
+**In the game:** the Tier 1, Tier 2 and rare armor, boots and shoulder pads of packs 40a and 40b. The helmets, hats, capes, Dusk Outfit, Shrine-Keeper's Coat and weapon skin are placeholders made by script (`tools/gear_art/`). Missing: glove looks and everything of Tier 3, which wears Tier 2's look.
 
 **Proposal** for the look: Tier 1 is plain leather and iron. Tier 2 is lacquered cedar with class colours, oxblood and bronze for the Guardian, coastal blue and silver for the Duelist. Tier 3 is dark iron with Kintsugi gold.
 

@@ -23,6 +23,9 @@ var _mp_bar: Bar
 var _guard_bar: Bar
 var _burn_badge: BurnBadge
 var _quick_pill: QuickPill
+var _meal_pill: MealPill
+var _potion_slot: PotionSlot
+var _pickups: PickupFeed
 var _shiori_frame: ShioriStrap
 var _shiori_line_panel: Panel
 var _shiori_line: Label
@@ -67,6 +70,8 @@ func _ready() -> void:
 	_skill_bar = SkillBar.new()
 	_skill_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_skill_bar)
+	_potion_slot = PotionSlot.new()
+	root.add_child(_potion_slot)
 	_exp_belt = ExpBelt.new()
 	_exp_belt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_exp_belt)
@@ -94,6 +99,10 @@ func _ready() -> void:
 	_quick_pill.size = Vector2(240, 58)
 	_quick_pill.visible = false
 	root.add_child(_quick_pill)
+	_meal_pill = MealPill.new()
+	_meal_pill.size = Vector2(240, 58)
+	_meal_pill.visible = false
+	root.add_child(_meal_pill)
 	_shiori_frame = ShioriStrap.new()
 	_shiori_frame.size = Vector2(240, 66)
 	_shiori_frame.visible = false
@@ -114,6 +123,11 @@ func _ready() -> void:
 	_combo = ComboCount.new()
 	_combo.position = Vector2(152, 527)
 	root.add_child(_combo)
+
+	_pickups = PickupFeed.new()
+	root.add_child(_pickups)
+	Game.looted.connect(func(id: StringName, n: int) -> void: _pickups.add(id, n))
+	Game.bag_full.connect(func(id: StringName) -> void: _pickups.add(id, 1, true))
 
 	# --- top centre: the boss
 	_mon_panel = BossPanel.new()
@@ -150,6 +164,7 @@ func _ready() -> void:
 	add_sibling.call_deferred(preload("res://scripts/ui/movement_lab.gd").new())
 	add_sibling.call_deferred(preload("res://scripts/ui/controls_panel.gd").new())  # H
 	add_sibling.call_deferred(SkillWindow.new())  # K
+	add_sibling.call_deferred(InventoryWindow.new())  # I
 	_bind.call_deferred()
 	_add_stats_panel.call_deferred()
 
@@ -262,6 +277,7 @@ func _process(delta: float) -> void:
 	_update_shiori_hud()
 	_combo.tick(dt)
 	_level_banner.tick(dt)
+	_pickups.tick(dt)
 	var blocked: Array[Rect2] = [Rect2(0, 0, _hero_frame.size.x + 40.0, _left_bottom)]
 	if _mon_panel.visible:
 		blocked.append(_mon_panel.get_global_rect().grow(20.0))
@@ -294,15 +310,24 @@ func _update_hero(dt: float) -> void:
 		_guard_bar.set_broken(hero.guard_broken, Game.tuning.guard_reblock_frac)
 	_quick_pill.visible = hero.quickening_active() and not _f3_open()
 	_quick_pill.set_state(hero.quickening_left, hero.quickening_frac())
+	_meal_pill.visible = hero.meal != &"" and not _f3_open()
+	_meal_pill.set_state(hero.meal, hero.meal_left)
 	_update_burn_badge()
 	_skill_bar.tick(hero, dt)
 	_skill_bar.visible = not dead
+	_potion_slot.tick(hero, _skill_bar._belt, dt)
+	_potion_slot.visible = not dead
 	_chain_prompt.tick(hero, dt, _debug_panel_open())
 	_combo_card.tick(hero, dt, _debug_panel_open())
 	_hints.visible = not dead and not _f3_open()
 	if dead:
 		_combo.set_count(0)
 	_hints.refresh()
+	# the inventory shows his HP and MP itself; what sticks out around it would only be scraps
+	var bag := get_tree().get_first_node_in_group("inventory_window") as InventoryWindow
+	var clear := 0.0 if bag and bag.visible else 1.0
+	for piece: Control in [_hero_frame, _burn_badge, _quick_pill, _meal_pill, _shiori_frame, _hints, _combo]:
+		piece.self_modulate.a = clear
 	_death_t = _death_t + dt if dead else 0.0
 	_death_card.set_loss(Game.last_death_loss)
 	_death_card.visible = _death_t > 0.9
@@ -323,10 +348,13 @@ func _update_boss() -> void:
 func _lay_left() -> void:
 	var y := maxf(_hero_frame.position.y + _hero_frame.size.y, HeroFrame.TAG_BOTTOM) + 12.0
 	# beside Shiori's strap, or in its place; clear of the F3 column
-	_burn_badge.position = Vector2(300.0 if _shiori_frame.visible or _quick_pill.visible else (392.0 if _f3_open() else 48.0), y)
+	_burn_badge.position = Vector2(300.0 if _shiori_frame.visible or _quick_pill.visible or _meal_pill.visible else (392.0 if _f3_open() else 48.0), y)
 	_quick_pill.position = Vector2(48, y)
 	if _quick_pill.visible:
 		y += _quick_pill.size.y + 8.0
+	_meal_pill.position = Vector2(48, y)
+	if _meal_pill.visible:
+		y += _meal_pill.size.y + 8.0
 	_shiori_frame.position = Vector2(48, y)
 	_shiori_line_panel.position = Vector2(48, y + _shiori_frame.size.y + 8.0)
 	_left_bottom = y + _shiori_frame.size.y
@@ -630,6 +658,36 @@ class QuickPill extends Control:
 		words.draw(self)
 
 
+## A meal's bonus and the time it still has.
+class MealPill extends Control:
+	var line := ""
+	var _drawn := []
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+	func set_state(id: StringName, left: float) -> void:
+		if id == &"":
+			return
+		line = "%d:%02d" % [ceili(left) / 60, ceili(left) % 60]
+		var state := [id, line, left / float(ItemDB.row(id).buff.seconds)]
+		if _drawn.is_empty() or state.slice(0, 2) != _drawn.slice(0, 2):
+			_drawn = state
+			queue_redraw()
+
+	func _draw() -> void:
+		if _drawn.is_empty():
+			return
+		HudKit.frame(self, &"strap", Rect2(Vector2.ZERO, size), 14.0)
+		InventoryPage.draw_item(self, _drawn[0], Rect2(4, 4, 50, 50))
+		var words := HudKit.Words.new()
+		words.add("Max HP +%d" % int(ItemDB.row(_drawn[0]).buff.hp), Vector2(61, 21), 19, HudKit.PAPER, 0, true)
+		words.add(line, Vector2(size.x - 14, 21), 19, HudKit.PAPER, 2, true)
+		HudKit.bar(self, Rect2(62, 39, 162, 7), _drawn[2], HudKit.HEAL)
+		words.draw(self)
+
+
 ## status_burn: the seconds left; gone when it is cleansed or runs out.
 class BurnBadge extends Control:
 	var remaining := 0.0
@@ -696,9 +754,10 @@ class ComboCount extends Control:
 
 ## The keys worth knowing, in the bottom corners; H lists the rest.
 class KeyHints extends Control:
-	const LEFT := [[&"skill_window", "Skills"], ["H", "Controls"], [&"camera_toggle", "Camera"]]
+	const LEFT := [[[&"inventory", "Inventory"], [&"skill_window", "Skills"]], [["H", "Controls"], [&"camera_toggle", "Camera"]]]
 	const ARENA := [[["1", ""], ["2", ""], ["3", "Class"], ["F3", "Stats"]], [["T", "Spawn"], ["B", "Boss"], ["N", "Shiori"]]]
 	const Y := 1026.0
+	const LEFT_STEP := 40.0
 	const RIGHT := 1868.0
 	var _arena := false
 	var _keys := []
@@ -713,7 +772,7 @@ class KeyHints extends Control:
 
 	## A rebound key shows at once.
 	func refresh() -> void:
-		var now := LEFT.map(func(row: Array) -> String: return _key(row[0]))
+		var now := (LEFT[0] + LEFT[1]).map(func(row: Array) -> String: return _key(row[0]))
 		if now != _keys:
 			_keys = now
 			queue_redraw()
@@ -721,9 +780,12 @@ class KeyHints extends Control:
 	## Where the two groups are, for the tests.
 	func left_rect() -> Rect2:
 		var wide := 0.0
-		for row: Array in LEFT:
-			wide += _wide([_key(row[0]), row[1]], 21) + 26.0
-		return Rect2(52, Y - 16, wide - 26.0, 32)
+		for line: Array in LEFT:
+			var x := -26.0
+			for row: Array in line:
+				x += _wide([_key(row[0]), row[1]], 21) + 26.0
+			wide = maxf(wide, x)
+		return Rect2(52, Y - 16 - LEFT_STEP, wide, 32 + LEFT_STEP)
 
 	func arena_rect() -> Rect2:
 		var wide := 0.0
@@ -742,8 +804,10 @@ class KeyHints extends Control:
 
 	func _draw_groups() -> void:
 		var x := 52.0
-		for row: Array in LEFT:
-			x = _hint(x, Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER) + 26.0
+		for i in LEFT.size():
+			x = 52.0
+			for row: Array in LEFT[i]:
+				x = _hint(x, Y - LEFT_STEP * (LEFT.size() - 1 - i), _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER) + 26.0
 		if not _arena:
 			return
 		for i in ARENA.size():

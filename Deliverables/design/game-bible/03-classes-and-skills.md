@@ -28,7 +28,9 @@ The key plan is D140, changed by D171. **Built** (D171).
 | E | – | Breakthrough | Passing Cut |
 | R | – | Guardian's Roar | Blade Spiral |
 | Shift | – | Quickening | Quickening |
+| G | Potion | Potion | Potion |
 | K | Skill window | Skill window | Skill window |
+| I | Inventory | Inventory | Inventory |
 
 The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name on screen stays Dash.
 

@@ -146,8 +146,12 @@ static func width(line: String, size: int, heavy := false) -> float:
 static func tag(on: CanvasItem, centre: Vector2, wide: float, line: String, color := GOLD, size := 18, words: Words = null) -> void:
 	var h := size + 10.0
 	var r := Rect2((centre - Vector2(wide, h) * 0.5).round(), Vector2(wide, h))
-	on.draw_rect(r, Color(DARK, color.a))
-	on.draw_rect(r, Color(STITCH, color.a), false, 1.5)
+	if color.a >= 1.0:  # filled rectangles draw together, an outline is a draw call of its own
+		on.draw_rect(r.grow(0.75), STITCH)
+		on.draw_rect(r.grow(-0.75), DARK)
+	else:
+		on.draw_rect(r, Color(DARK, color.a))
+		on.draw_rect(r, Color(STITCH, color.a), false, 1.5)
 	if words:
 		words.add(line, r.get_center(), size, color, 1, true, 0, wide - 6.0)
 	else:

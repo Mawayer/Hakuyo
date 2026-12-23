@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dfn8xtdg1160d"
+path="res://.godot/imported/t1_duelist_armor.png-a948793012f067c7db4ff020a56e741c.image"
+
+[deps]
+
+source_file="res://assets/gear/t1_duelist_armor.png"
+dest_files=["res://.godot/imported/t1_duelist_armor.png-a948793012f067c7db4ff020a56e741c.image"]
+
+[params]
+

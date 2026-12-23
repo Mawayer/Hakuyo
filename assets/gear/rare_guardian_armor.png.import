@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://phxgyh5pu8qs"
+path="res://.godot/imported/rare_guardian_armor.png-fc7f191c94c5f51f76f9a051d2e32ff4.image"
+
+[deps]
+
+source_file="res://assets/gear/rare_guardian_armor.png"
+dest_files=["res://.godot/imported/rare_guardian_armor.png-fc7f191c94c5f51f76f9a051d2e32ff4.image"]
+
+[params]
+

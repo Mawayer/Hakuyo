@@ -74,6 +74,7 @@ var twin_prop: Node3D
 var back_pair: Array[Node3D] = []
 var full_scale := Vector3.ZERO
 var twins := false
+var gear_look: GearLook  ## what he wears, once dress() was called
 
 func fit_twins(enabled: bool) -> void:
 	# the paired blades are always swords: the sword's own holder, prop and back mount, even
@@ -134,6 +135,8 @@ func _twin_look(prop: Node3D, on: bool) -> void:
 		dual.name = "TwinLook"
 		prop.add_child(dual)
 		_apply_toon(dual)
+		if gear_look:
+			gear_look.apply_skin()
 	for child in prop.get_children():
 		if child != dual and child is Node3D:
 			(child as Node3D).visible = not on
@@ -286,11 +289,24 @@ func set_quickening_glow(v: float) -> void:
 func set_screen_door(v: float) -> void:
 	for g in _geoms:
 		g.set_instance_shader_parameter("screen_door", v)
+	if gear_look:
+		gear_look.fade_leaves()
 
 
 func set_dissolve(v: float) -> void:
 	for g in _geoms:
 		g.set_instance_shader_parameter("dissolve", v)
+	if gear_look:
+		gear_look.fade_leaves()
+
+
+## Shows the worn gear and looks: slot -> item id, as Equipment and Wardrobe hold them.
+func dress(gear: Dictionary, looks: Dictionary, show_helmet := true) -> void:
+	if skeleton == null:
+		return
+	if gear_look == null:
+		gear_look = GearLook.new(self)
+	gear_look.dress(gear, looks, show_helmet)
 
 
 func has_anims() -> bool:
