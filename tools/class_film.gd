@@ -3,7 +3,7 @@ extends Node
 var h: Hero
 var m: Monster
 var rig: Node3D
-var path := "res://build/astra06"
+var path := "res://build/astra06"  ## --out=<folder>
 var dir := Vector3(0.985, 0, -0.172).normalized()
 var cam: Camera3D
 var anchor := Vector3.ZERO
@@ -12,6 +12,11 @@ var frame_id := 0
 ## --view=iso,tera,back: also film over the shoulder, or walking away from the camera (isometric)
 var view := ""
 var views := PackedStringArray([""])
+## --wear=id,id: item ids (data/items.json) put on for the takes, each on the class it is for
+var wear: PackedStringArray
+## --record=<file>: no pictures; every frame's bones and gear, for tools/gear_art/fit_check.py. Runs headless.
+var record: FileAccess
+var prefix := ""
 
 func _ready() -> void:
 	process_priority = 100
@@ -23,21 +28,56 @@ func _process(_delta: float) -> void:
 
 func _step(count: int) -> void:
 	for i in count:
-		await RenderingServer.frame_post_draw
+		if record: await get_tree().process_frame  # headless draws nothing
+		else: await RenderingServer.frame_post_draw
+
+## One line of JSON: the bones and what hangs on them, in the skeleton's space, scaled to metres.
+func _record(id: String, i: int) -> void:
+	var v := h.visual
+	var into := v.global_transform.affine_inverse()
+	var out := {"id": prefix + id, "i": i, "role": h.role, "clip": v.current_clip(), "drawn": v.weapon_drawn, "bones": {}, "props": {}}
+	for b in v.skeleton.get_bone_count():
+		out.bones[v.skeleton.get_bone_name(b)] = _flat(into * v.skeleton.global_transform * v.skeleton.get_bone_global_pose(b))
+	for key: String in v.gear_look._anchors:
+		var anchor: BoneAttachment3D = v.gear_look._anchors[key]
+		var bone := v.skeleton.find_bone(anchor.bone_name)
+		out.props[key] = _flat(into * v.skeleton.global_transform * v.skeleton.get_bone_global_pose(bone) * (anchor.get_child(0) as Node3D).transform)
+	# through the bones, not the attachment nodes, which are a frame behind
+	for held: Array in [["weapon", v.weapon_prop], ["offhand", v.twin_prop if v.twins else null], ["shield", v.shield_prop if v.shield_shown else null]]:
+		var prop: Node3D = held[1]
+		if prop == null or not prop.visible: continue
+		var at := Transform3D.IDENTITY
+		var n: Node = prop
+		while not n is BoneAttachment3D:
+			at = (n as Node3D).transform * at
+			n = n.get_parent()
+		out.props[held[0]] = _flat(into * v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v.skeleton.find_bone((n as BoneAttachment3D).bone_name)) * at)
+	record.store_line(JSON.stringify(out))
+
+
+static func _flat(t: Transform3D) -> Array:
+	var out := []
+	for c: Vector3 in [t.basis.x, t.basis.y, t.basis.z, t.origin]:
+		out.append_array([snappedf(c.x, 0.00001), snappedf(c.y, 0.00001), snappedf(c.z, 0.00001)])
+	return out
+
 
 func _save(id: String, i: int) -> void:
 	var image := get_viewport().get_texture().get_image()
 	var size := image.get_size()
 	var w := mini(size.x, int(size.y * 1.30))
 	image = image.get_region(Rect2((size.x - w) / 2, 0, w, size.y))
-	image.resize(624,480,Image.INTERPOLATE_LANCZOS)
-	image.save_png(path.path_join("%s%s_%03d.png" % [id, view, i]))
+	if size.y <= 480: image.resize(624,480,Image.INTERPOLATE_LANCZOS)
+	image.save_png(path.path_join("%s%s%s_%03d.png" % [prefix, id, view, i]))
 	if i % 6 == 0:
 		print("[film] %s %d %s %.3f" % [id, i, h.visual.current_clip(), h.visual.current_time()])
 
 
 func _run() -> void:
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--wear="): wear = arg.trim_prefix("--wear=").split(",")
+		if arg.begins_with("--out="): path = arg.trim_prefix("--out=")
+		if arg.begins_with("--record="): record = FileAccess.open(arg.trim_prefix("--record="), FileAccess.WRITE)
 		if arg.begins_with("--view="): views = arg.trim_prefix("--view=").replace("iso", "").split(",")
 	await _step(12)
 	h = get_tree().get_first_node_in_group("hero")
@@ -50,18 +90,19 @@ func _run() -> void:
 	rig = get_tree().get_first_node_in_group("camera_rig")
 	rig.set_process(false)
 	cam = get_viewport().get_camera_3d()
-	get_window().size = Vector2i(856,480)
+	get_window().size = Vector2i(1712,960) if "--sharp" in OS.get_cmdline_user_args() else Vector2i(856,480)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path))
 	set_process(true)
-	for role in [1,2,3]:
+	for role in ([1,2,3] if record == null and wear.is_empty() else []):
 		h.switch_class(role)
 		await _step(10)
 		get_viewport().get_texture().get_image().save_png(path.path_join("hud%d.png"%role))
-	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
-	panel.toggle()
-	await _step(6)
-	get_viewport().get_texture().get_image().save_png(path.path_join("stats.png"))
-	panel.toggle()
+	if record == null and wear.is_empty():
+		var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+		panel.toggle()
+		await _step(6)
+		get_viewport().get_texture().get_image().save_png(path.path_join("stats.png"))
+		panel.toggle()
 	if "--hud" in OS.get_cmdline_user_args():
 		# the H screen, at a big and a small window
 		for size: Vector2i in [Vector2i(1920,1080), Vector2i(1280,720)]:
@@ -80,6 +121,14 @@ func _run() -> void:
 		for v in views:
 			view = v
 			await _take(info[0],info[1],info[2])
+	# the Guardian's everyday moves, which the list above only has for the Duelist
+	for info in ([["idle",78],["walk",70],["run",65],["combat-run",68],["ready",88],["draw",148]] if not wear.is_empty() else []):
+		if "--only" in OS.get_cmdline_user_args() and not "g-" + info[0] in OS.get_cmdline_user_args(): continue
+		for v in views:
+			view = v
+			prefix = "g-"
+			await _take(2,info[0],info[1])
+			prefix = ""
 	print("[06] capture complete")
 	get_tree().quit()
 
@@ -88,6 +137,10 @@ func _take(role: int,id: String,n: int) -> void:
 	for a in ["block","attack","counter","crescent","skill_r","shield_bash","leaping_slash","move_down","move_right","move_up","move_left","dash","roll","step_back"]:
 		Input.action_release(a)
 	h.switch_class(role)
+	for item in wear:
+		if ItemDB.role_of(item) == Game.role_name(role): Game.gear().put_on(item)
+		elif ItemDB.role_of(item) == &"" and Game.wardrobe().unlock(item): Game.wardrobe().wear(item)
+	if not wear.is_empty(): h._dress()
 	dir = Vector3(0.97,0,0.22).normalized()
 	if id in ["return","guard","thrusts","charge","backstep"]: dir = Vector3(-0.47,0,0.88).normalized()
 	if id in ["idle","ready","crosscut"]: dir = Vector3(0.47,0,0.88).normalized()
@@ -197,4 +250,5 @@ func _take(role: int,id: String,n: int) -> void:
 			Input.action_release("block")
 		await _step(1)
 		if id in ["return","rush"] and m.hp<800 and i%6==0: print("[impact] ",id," ",i," ",m.hp)
-		if i % 2 == 0: _save(id,i)
+		if record: _record(id, i)
+		elif i % 2 == 0: _save(id,i)

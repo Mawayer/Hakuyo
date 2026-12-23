@@ -9,8 +9,9 @@ const SHIELD := &"shield"
 const SWORD := &"item_t1_weapon_sword"
 const PIKE := &"item_t1_weapon_pike"
 const BUCKLER := &"item_t1_shield_buckler"
-## Each weapon's prop section in config/assets.cfg (its model, grip, blade and back position).
-const PROP_OF := {SWORD: &"prop_sword", PIKE: &"prop_pike"}
+## The class weapons' prop sections in config/assets.cfg (grip, blade and back position). Every pike shares
+## the pike's and every pair of blades the sword's; an item's own model is its look (GearLook).
+const PROP_OF := {&"duelist": &"prop_sword", &"guardian": &"prop_pike"}
 
 var _owned := {}  ## worn, set aside for the other class, or a spare starter; never what's in the bag
 var _equipped := {}

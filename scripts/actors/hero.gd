@@ -2259,7 +2259,7 @@ func _sweep_blade(i: int, active: bool) -> void:
 	if active and role == Role.SWORDSMAN:
 		_draw_twin_trails(i != 1, i != 0) # right, left, both
 	elif active and is_sword() and _blade_trail and Game.tuning.blade_trail:
-		_blade_trail.color = KINTSUGI_GOLD if weapon_awakened else (Fx.COLOR_GOLD if role == Role.LANCER else (Fx.COLOR_FINISHER if i == 2 else Fx.COLOR_RED))
+		_blade_trail.color = KINTSUGI_GOLD if weapon_awakened else visual.trail_color(Fx.COLOR_GOLD if role == Role.LANCER else (Fx.COLOR_FINISHER if i == 2 else Fx.COLOR_RED))
 		_blade_trail.add(blade[0], blade[1])
 	if active and debug_sweep.size() < SWEEP_LOG * 2:
 		debug_sweep.append(blade[0])
@@ -3173,11 +3173,11 @@ func _draw_twin_trails(right: bool,left: bool) -> void:
 	if not Game.tuning.blade_trail: return
 	if right:
 		var b := visual.blade_world()
-		_blade_trail.color = KINTSUGI_GOLD if weapon_awakened else ICE
+		_blade_trail.color = KINTSUGI_GOLD if weapon_awakened else visual.trail_color(ICE)
 		_blade_trail.add(b[0],b[1])
 	if left:
 		var b := visual.left_blade()
-		_left_trail.color = KINTSUGI_CORE if weapon_awakened else SILVER
+		_left_trail.color = KINTSUGI_CORE if weapon_awakened else visual.trail_color(SILVER, true)
 		_left_trail.add(b[0],b[1])
 
 ## One beat of Crystal Flurry: beats 0-9 are rapid alternating cuts (no stop/shake/push,

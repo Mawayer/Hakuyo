@@ -63,6 +63,7 @@ var weapon_section := &""
 ## blade tip, sheath holder, butt]. Only the active one (set_weapon) is shown.
 var _weapons := {}
 var _idle_node: AnimationNodeBlendTree
+const OVER_CAPE := 0.075  ## metres further out for what rests on the back over a cape
 ## Bones the combat upper-body layer takes from the combat idle (legs and hips keep walking).
 const UPPER_BODY_BONES := ["Spine01", "Spine", "neck", "Head", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
 		"RightShoulder", "RightArm", "RightForeArm", "RightHand"]
@@ -72,6 +73,7 @@ var _solo := false
 var twin_holder: Node3D
 var twin_prop: Node3D
 var back_pair: Array[Node3D] = []
+var _over_cape := false
 var full_scale := Vector3.ZERO
 var twins := false
 var gear_look: GearLook  ## what he wears, once dress() was called
@@ -100,17 +102,20 @@ func fit_twins(enabled: bool) -> void:
 		for n in _all_children(twin_prop):
 			if n is GeometryInstance3D:
 				_geoms.append(n)
-		# Both slots follow the animated spine. Stagger their depth at the crossing.
+		# Both slots follow the animated spine. Stagger their depth at the crossing, and keep the grips
+		# wide enough to pass beside the hair when he runs (tools/gear_art/fit_check.py).
 		var mount := sheath.get_parent() as Node3D
 		var scale_inv := 1.0 / maxf(absf(mount.global_basis.get_scale().x),0.00001)
 		for sign_x in [1.0,-1.0]:
 			var slot := Node3D.new()
 			slot.name = "UpperBlade" if sign_x > 0 else "LowerBlade"
 			mount.add_child(slot)
-			slot.position = Vector3(0.145*sign_x,0.157,-0.148-0.019*sign_x)*scale_inv
+			slot.position = Vector3(0.192*sign_x,0.136,-0.148-0.019*sign_x-(OVER_CAPE if _over_cape else 0.0))*scale_inv
 			slot.rotation_degrees = Vector3(0,0,128.0*sign_x)
 			slot.scale = full_scale * 0.8
 			back_pair.append(slot)
+		if gear_look:
+			gear_look.arm()
 	_twin_look(prop, twins and weapon_drawn)
 	if twin_holder:
 		_twin_look(twin_prop, twins and weapon_drawn)
@@ -118,6 +123,8 @@ func fit_twins(enabled: bool) -> void:
 		twin_prop.visible = twins
 		if not twins and twin_prop.get_parent() != twin_holder:
 			twin_prop.reparent(twin_holder,false)
+	if gear_look:
+		gear_look.held_changed()
 
 ## The drawn Duelist pair wears the twin-grip version of the sword (prop_sword `twin_model`, Astra 34);
 ## everyone else, and the swords on the back, keep the shared model. Both models share pivot and tip.
@@ -128,7 +135,9 @@ func _twin_look(prop: Node3D, on: bool) -> void:
 	if dual == null:
 		if not on:
 			return
-		var scene := AssetConfig.load_resource(&"prop_sword", "twin_model") as PackedScene
+		var own: String = prop.get_meta(&"model", "")
+		var scene: PackedScene = load("res://assets/props/%s_dual/%s_dual.glb" % [own, own]) if own != "" \
+				else AssetConfig.load_resource(&"prop_sword", "twin_model") as PackedScene
 		if scene == null:
 			return
 		dual = scene.instantiate() as Node3D
@@ -136,11 +145,42 @@ func _twin_look(prop: Node3D, on: bool) -> void:
 		prop.add_child(dual)
 		_apply_toon(dual)
 		if gear_look:
+			gear_look.match_fx(dual)
 			gear_look.apply_skin()
+	var worn := prop.has_node("Look")  # the item's own model, over the config's
 	for child in prop.get_children():
 		if child != dual and child is Node3D:
-			(child as Node3D).visible = not on
+			(child as Node3D).visible = not on and (child.name == "Look") == worn
 	dual.visible = on
+
+
+## Gives a held prop another model of the same pivot, size and grip (assets/props/<model>), or with ""
+## the one in assets.cfg. The blade that hits stays as it was measured: a weapon's look changes no reach.
+func set_prop_model(prop: Node3D, model: String) -> void:
+	if prop == null or prop.get_meta(&"model", "") == model:
+		return
+	if not prop.has_meta(&"first"):  # the config's own, put aside to come back to
+		var first: Array[Node] = prop.get_children().filter(func(c: Node) -> bool: return c.name != "TwinLook" and c.name != "Look")
+		prop.set_meta(&"first", first.map(func(c: Node) -> String: return String(c.name)))
+	prop.set_meta(&"model", model)
+	for c in prop.get_children():
+		if c.name == "TwinLook" or c.name == "Look":
+			for g in _all_children(c):
+				_geoms.erase(g)
+			prop.remove_child(c)
+			c.free()
+	var look: Node3D = null
+	if model != "":
+		look = (load("res://assets/props/%s/%s.glb" % [model, model]) as PackedScene).instantiate() as Node3D
+		look.name = "Look"
+		prop.add_child(look)
+		_apply_toon(look)
+		if gear_look:
+			gear_look.match_fx(look)
+	for c: String in prop.get_meta(&"first"):
+		(prop.get_node(c) as Node3D).visible = look == null
+	if twins and (prop == twin_prop or prop == (_weapons.get(&"prop_sword", [null, null]) as Array)[1]):
+		_twin_look(prop, weapon_drawn)
 
 
 func left_blade() -> PackedVector3Array:
@@ -178,6 +218,7 @@ var _idle_mix_target := 0.0
 var idle_fade_time := 0.25
 var _weapon_bone := -1
 var _shield_holder: Node3D
+var shield_prop: Node3D
 ## False while the weapon slot is empty: the prop isn't drawn anywhere.
 var weapon_shown := true
 ## False while the shield prop is put away (hidden), e.g. during a punch: fists only.
@@ -307,6 +348,11 @@ func dress(gear: Dictionary, looks: Dictionary, show_helmet := true) -> void:
 	if gear_look == null:
 		gear_look = GearLook.new(self)
 	gear_look.dress(gear, looks, show_helmet)
+
+
+## The blade ribbon's colour: the worn weapon's own, or `otherwise`.
+func trail_color(otherwise: Color, left := false) -> Color:
+	return gear_look.trail(otherwise, left) if gear_look else otherwise
 
 
 func has_anims() -> bool:
@@ -630,11 +676,27 @@ func set_weapon_drawn(drawn: bool) -> void:
 		to.add_child(weapon_prop)
 
 
+## What rests on the back lies on top of a cape, so it sits further out while he wears one.
+func carry_over_cape(on: bool) -> void:
+	if on == _over_cape:
+		return
+	_over_cape = on
+	var slots: Array[Node3D] = back_pair.duplicate()
+	for w: Array in _weapons.values():
+		if w[5] != null:
+			slots.append(w[5])
+	for slot in slots:
+		var unit := 1.0 / maxf((slot.get_parent() as Node3D).global_basis.get_scale().x, 0.000001)
+		slot.position.z += (-OVER_CAPE if on else OVER_CAPE) * unit
+
+
 ## Shows or hides the weapon prop, in the hand and on the back alike.
 func set_weapon_shown(on: bool) -> void:
 	weapon_shown = on
 	if weapon_prop:
 		weapon_prop.visible = on
+	if gear_look:
+		gear_look.held_changed()
 
 
 ## Makes another of the character's weapon props (an assets.cfg prop_* section) the one in
@@ -672,6 +734,8 @@ func set_shield_shown(on: bool) -> void:
 	shield_shown = on
 	if _shield_holder:
 		_shield_holder.visible = on
+	if gear_look:
+		gear_look.held_changed()
 
 
 ## Jumps the current action clip to `t` seconds (e.g. holding the block pose).
@@ -1283,6 +1347,7 @@ func _attach_props() -> void:
 		_apply_toon(prop)
 		if AssetConfig.get_value(section, "shield", false):
 			_shield_holder = holder
+			shield_prop = prop
 			_shield_bone = skeleton.find_bone(bone)
 			_shield_radius = float(AssetConfig.get_value(section, "shield_radius", 0.2))
 			var sbox := _local_aabb(prop, holder)

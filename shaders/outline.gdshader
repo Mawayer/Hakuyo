@@ -28,7 +28,10 @@ float value_noise(vec2 p) {
 
 void vertex() {
 	float model_scale = length(MODEL_MATRIX[0].xyz);
-	VERTEX += normalize(NORMAL) * outline_width * (1.0 + 0.15 * quickening_glow) / max(model_scale, 0.000001);
+	// crisp-edged props bring one shared direction per point in the vertex colour, so the line doesn't tear at
+	// their hard edges (tools/gear_art/outline_normals.py); plain white: none stored
+	vec3 away = COLOR.r + COLOR.g + COLOR.b > 2.99 ? NORMAL : COLOR.rgb * 2.0 - 1.0;
+	VERTEX += normalize(away) * outline_width * (1.0 + 0.15 * quickening_glow) / max(model_scale, 0.000001);
 }
 
 void fragment() {

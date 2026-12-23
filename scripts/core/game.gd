@@ -252,7 +252,7 @@ func has_sword() -> bool:
 
 ## The equipped weapon's prop section in assets.cfg (prop_sword, prop_pike), or &"".
 func weapon_prop() -> StringName:
-	return Equipment.PROP_OF.get(gear().item_in(Equipment.WEAPON), &"")
+	return Equipment.PROP_OF.get(ItemDB.role_of(gear().item_in(Equipment.WEAPON)), &"")
 
 
 func has_shield() -> bool:
@@ -396,7 +396,9 @@ func fill_arena_starters() -> void:
 			arena_gear.grant(id, false)
 
 
-## F3 "Arena supplies": every bag upgrade, full supplies, and the class's Tier 2 set with its rare armor.
+## F3 "Arena supplies": every bag upgrade, full supplies, and everything the class can wear that has a look
+## of its own: Tiers 1 and 2, the rares and every weapon. The other class's loose pieces make room; they come
+## back when it asks.
 func arena_supplies() -> void:
 	for up: Dictionary in DataDB.table(&"items").bag.upgrades:
 		arena_bag.add_upgrade(up.id)
@@ -404,9 +406,11 @@ func arena_supplies() -> void:
 		arena_bag.add(it[0], maxi(it[1] - arena_bag.count(it[0]), 0))
 	var role := hero_role()
 	if role != &"":
-		var pieces := Loot.gear_pool(2, role)
-		pieces.append(&"arm_sea_gate_bulwark" if role == &"guardian" else &"arm_tidewalker_haori")
-		for id in pieces:
+		for i in arena_bag.cells.size():
+			var there: StringName = arena_bag.cells[i].get("id", &"")
+			if Equipment.is_gear(there) and ItemDB.role_of(there) != role:
+				arena_bag.cells[i] = {}
+		for id in Loot.arena_pool(role):
 			if arena_bag.count(id) == 0 and not arena_gear.owns(id) and arena_bag.add(id) > 0:
 				note_posted.emit("Your bag is full")
 				return

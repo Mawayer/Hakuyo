@@ -30,6 +30,18 @@ static func gear_pool(tier: int, role: StringName) -> Array[StringName]:
 	for key: String in ItemDB.items():
 		var id := StringName(key)
 		if ItemDB.type(id) == "gear" and ItemDB.tier(id) == tier and ItemDB.role_of(id) == role \
-				and ItemDB.slot(id) != &"weapon" and ItemDB.rarity(id) == "blank":
+				and ItemDB.slot(id) != &"weapon" and ItemDB.rarity(id) in ["blank", "verdant"]:
+			out.append(id)
+	return out
+
+
+## What the F3 panel hands a class to try on: its weapons and secondaries of every tier, and the armor of
+## Tiers 1 and 2 with the rares (Tier 3 armor has no look of its own yet).
+static func arena_pool(role: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for key: String in ItemDB.items():
+		var id := StringName(key)
+		if ItemDB.type(id) == "gear" and ItemDB.role_of(id) == role \
+				and (ItemDB.tier(id) < 3 or ItemDB.slot(id) in [&"weapon", &"shield"]):
 			out.append(id)
 	return out
