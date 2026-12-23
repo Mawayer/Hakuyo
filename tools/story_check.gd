@@ -89,6 +89,8 @@ func _camps() -> void:
 	var most := 0
 	for id: StringName in world.camps.camps:
 		var c: Camps.Camp = world.camps.camps[id]
+		if world.camps.retired.has(id):  # a quest's own, which comes with its quest
+			continue
 		await put(c.home)
 		for i in 120 * 30:  # the last camp may have to walk home first
 			await get_tree().physics_frame

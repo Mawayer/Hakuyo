@@ -29,6 +29,7 @@ func _run() -> void:
 		await _story_fight(role)
 	await _hard()
 	_chances()
+	_losses()
 	print("[GateCheck] %d passed, %d failed" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
 
@@ -108,7 +109,7 @@ func _story_fight(role: String) -> void:
 	for i in 30:
 		await get_tree().physics_frame
 	_check(gate.fell and Game.story_progress.exp_c > exp, "%s: he lets go, and the clear pays" % role)
-	for line: String in ["Boat's… still out.", "Not landed. Not landed.", "Can't stop. Still out.", "Still… out…", "Boat's in.", "…Landed?", "…Good."]:
+	for line: String in SeaGate.WARNS[role] + [SeaGate.FAREWELL, "Boat's… still out.", "Not landed. Not landed.", "Can't stop. Still out.", "Still… out…", "Boat's in.", "…Landed?", "…Good."]:
 		_check(gate.cards.seen.any(func(l: String) -> bool: return l.contains(line)), "%s: \"%s\" is said" % [role, line])
 	_check(not gate.spots.use("leaf"), "%s: the chest comes first" % role)
 	_check(gate.spots.use("chest"), "%s: the chest opens" % role)
@@ -150,6 +151,13 @@ func _hard() -> void:
 		TimeManager.clear_all()  # hit-stop keeps real time, which hardly passes here
 		await get_tree().physics_frame
 	_check(not is_instance_valid(b), "he doesn't stand up again" if not is_instance_valid(b) else "he is gone (state %d for %.1f s, time x%.2f)" % [b.state, b.state_time, Engine.time_scale])
+
+
+## What Shiori says after a loss.
+func _losses() -> void:
+	for it: Array in [[80, 1, "That isn't anger. He's working."], [80, 2, "He was never quick. Use that."], [60, 2, "You had him listening."],
+			[40, 2, "Your weapon remembered. So will you."], [10, 4, "So close. He almost looked up."], [10, 3, "He's as tired as you are."]]:
+		_check(SeaGate.loss_line(it[0], it[1]) == it[2], "loss %d at %d%%: %s" % [it[1], it[0], it[2]])
 
 
 ## The odds as they were decided (D142, D148, D158).

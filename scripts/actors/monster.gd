@@ -882,7 +882,7 @@ func _tick_attack(delta: float) -> Vector3:
 		var sh := swipe_shape()
 		Fx.slash(global_position + Vector3(0, sh.height, 0), _attack_dir.rotated(Vector3.UP, deg_to_rad(sh.arc_center_deg)),
 				sh.reach, sh.arc_deg, 0.3, Fx.COLOR_VIOLET, 0.22, sh.sweep < 0.0, 0.45)
-		Sfx.play(&"monster_swipe", global_position)
+		Sfx.play(&"crab_snap" if archetype == &"crab" else &"monster_swipe", global_position)
 	if state_time >= t.monster_attack_duration:
 		_set_state(State.RECOVERY)
 	return lunge

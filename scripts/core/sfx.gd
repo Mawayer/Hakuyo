@@ -14,7 +14,7 @@ const EVENTS := [
 	"skill_blade_spiral", "skill_leaping_slash",
 	"monster_windup", "monster_swipe", "monster_death",
 	"boss_bell_slam", "boss_claw_sweep", "boss_echoing_toll", "boss_echo_wave", "boss_phase2_toll",
-	"crab_snap",  # ready for the Breaker Crab, which is not in the game yet
+	"crab_snap",
 	"shiori_heal", "shiori_cleanse",
 	"sea_toll", "sea_draw", "small_bell", "stone_hum", "lantern_catch",  # the story's (tools/make_story_sounds.py)
 ]

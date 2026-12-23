@@ -19,6 +19,14 @@ const TIPS := {
 }
 const NAME_OF := {"guardian": ["H — — —", "HOLD — — —", "HOLDFAST"], "duelist": ["E — — —", "EBB & — — —", "EBB & FLOOD"]}
 const ECHO_SAYS := {"guardian": "One more pace. This one's forward.", "duelist": "I only ran the road. You finish it."}
+## Shiori before the bell, by class; after a loss, by how far he fell; and after a clear (story section 4).
+const WARNS := {
+	"guardian": ["Violet is borrowed shrine craft. Block it.", "Red is older. Hold firm, or step back."],
+	"duelist": ["Violet is borrowed shrine craft. Slip past it.", "Red is older. Go through it, not away."],
+}
+const AFTER_LOSS := [[15, "So close. He almost looked up."], [45, "Your weapon remembered. So will you."], [75, "You had him listening."], [101, "He was never quick. Use that."]]
+const FAREWELL := "He kept the sea-gate bell until the hunger stretched him… rest now."
+const AFTER_CLEAR := ["That isn't him. The cave remembers him.", "Quieter every time.", "He'd have liked you. He'd never have said."]
 const VIOLET := Color("c79bff")
 
 @onready var hero: Hero = $Hero
@@ -117,13 +125,20 @@ func _start() -> void:
 	_start_shiori(true)
 	if first:
 		warden("Boat's… still out.")
+	var left := int(story.flags.get("warden_left", 0))
+	if left > 0:
+		story.flags.erase("warden_left")
+		cards.say("Shiori", loss_line(left, int(story.flags.get("warden_losses", 1))))
+	else:
+		for line: String in WARNS.get(str(story.flag("class")), []):
+			cards.say("Shiori", line)
 
 
 func _start_shiori(at_anchor: bool) -> void:
 	arena.set_shiori_enabled(true, at_anchor)
 	var shiori := get_tree().get_first_node_in_group("shiori") as ShioriCompanion
 	if shiori:
-		shiori.quiet.assign([&"boss_defeated"])  # the ending has its own words
+		shiori.quiet.assign([&"boss_entry", &"boss_defeated"])  # said here instead, in the story's words
 
 
 func warden(line: String) -> void:
@@ -183,6 +198,7 @@ func _on_boss_died() -> void:
 	if scripted:
 		await get_tree().create_timer(3.4, false).timeout
 	_raise_chest()
+	cards.say("Shiori", _clear_line(), HudKit.JADE, 5.0 if first else StoryCards.SAY_TIME)
 	story.set_flag("landed_told")
 	Game.save_wanted.emit()
 
@@ -251,6 +267,7 @@ func _on_hero_died() -> void:
 	var best := int(story.flags.get("warden_best", 101))
 	var lost := int(story.flags.get("warden_losses", 0)) + 1
 	story.flags["warden_losses"] = lost
+	story.flags["warden_left"] = maxi(left, 1)
 	story.flags["warden_best"] = mini(best, left)
 	var line := "He fell to %d%%." % left
 	if best <= 100:
@@ -260,6 +277,28 @@ func _on_hero_died() -> void:
 	hud._death_card.lines.assign(["The bell rings on.", line, tip(lost)])
 	hud._death_card.queue_redraw()
 	Game.save_wanted.emit()
+
+
+static func loss_line(left: int, losses: int) -> String:
+	if losses == 1:
+		return "That isn't anger. He's working."
+	if losses % 3 == 0:
+		return "He's as tired as you are."
+	for it: Array in AFTER_LOSS:
+		if left < int(it[0]):
+			return it[1]
+	return AFTER_LOSS[-1][1]
+
+
+func _clear_line() -> String:
+	if first:
+		return FAREWELL
+	if hard and not story.flags.has("hard_told"):
+		story.flags["hard_told"] = true
+		return "The red lantern, and you're still standing. Hm."
+	var again := int(story.flags.get("warden_again", 0))
+	story.flags["warden_again"] = again + 1
+	return AFTER_CLEAR[0 if again == 0 else 1 + again % 2]
 
 
 func tip(losses: int) -> String:

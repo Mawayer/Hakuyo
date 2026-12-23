@@ -81,8 +81,8 @@ func _asset_tests() -> void:
 	_check(hv != null and not hv.is_placeholder, "the hero uses its real model, not a placeholder")
 
 
-## Sounds: every event has its file or takes, all 55 of them, and each one is played
-## somewhere (but the Breaker Crab's snap: there is no crab yet).
+## Sounds: every event has its file or takes, all 62 of them, and each one is played
+## somewhere.
 func _sound_tests() -> void:
 	var takes := 0
 	var silent: Array[String] = []
@@ -92,9 +92,9 @@ func _sound_tests() -> void:
 			silent.append(e)
 		else:
 			takes += (s as AudioStreamRandomizer).streams_count if s is AudioStreamRandomizer else 1
-	_check(silent.is_empty() and takes == 55, "every sound event loads, 55 files in all (%d, missing %s)" % [takes, silent])
+	_check(silent.is_empty() and takes == 62, "every sound event loads, 62 files in all (%d, missing %s)" % [takes, silent])
 	var code := ""
-	for folder in ["res://scripts/actors", "res://scripts/ui"]:
+	for folder in ["res://scripts/actors", "res://scripts/ui", "res://scripts/story"]:
 		for f in DirAccess.get_files_at(folder):
 			if f.ends_with(".gd"):
 				code += FileAccess.get_file_as_string(folder + "/" + f)
@@ -102,7 +102,7 @@ func _sound_tests() -> void:
 	for e: String in Sfx.EVENTS:
 		if not code.contains("&\"%s\"" % e):
 			unplayed.append(e)
-	_check(unplayed == ["crab_snap"], "every sound event is played from the game's code, but the crab's (%s)" % [unplayed])
+	_check(unplayed.is_empty(), "every sound event is played from the game's code (%s)" % [unplayed])
 
 
 ## A game starts at the Balanced view, and a saved zoom is only kept against that start size.
