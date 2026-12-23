@@ -1452,24 +1452,43 @@ func _update_telegraph(delta: float) -> void:
 		telegraph.set_instance_shader_parameter("flash", _tele_flash)
 
 
+static var _seen_through: Monster  # who shows through the hero now
+
+
 ## Over the shoulder, an enemy winding up behind the hero shows his edge through him, in his warning's colour (D197).
+## One at a time, for the triangle budget: the first to wind up is the first to strike.
 func _update_seen_through() -> void:
-	var on := telegraph.visible and _prewarm_frames == 0 and _behind_hero()
+	var on := telegraph.visible and _prewarm_frames == 0 and (_seen_through == self or not is_instance_valid(_seen_through)) and _behind_hero()
+	if on:
+		_seen_through = self
+	elif _seen_through == self:
+		_seen_through = null
 	var c: Variant = (telegraph.material_override as ShaderMaterial).get_shader_parameter("edge_color") if on else null
 	visual.show_through_hero(on, Color(c, 1.0) if c is Color else Color(0.85, 0.35, 1.0))
 
 
-## Further from the camera than the hero, and close to the line through both.
+## Further from the camera than the hero, and at least a tenth of him hidden by the hero on the screen: the outline
+## draws him twice more, so not for every enemy in the hero's direction.
 func _behind_hero() -> bool:
 	var rig := get_tree().get_first_node_in_group("camera_rig")
 	var h := _hero_ref()
 	if rig == null or h == null or not rig.is_ots():
 		return false
-	var eye: Vector3 = rig.camera.global_position
-	var to_me := CombatMath.flat(global_position - eye)
-	var to_hero := CombatMath.flat(h.global_position - eye)
-	var way := to_me.normalized()
-	return to_hero.dot(way) < to_me.length() and absf(to_hero.cross(way).y) < 0.5 + hit_radius()
+	var cam: Camera3D = rig.camera
+	var ahead := -cam.global_basis.z
+	var near := (h.global_position - cam.global_position).dot(ahead)
+	if near < 0.1 or (global_position - cam.global_position).dot(ahead) <= near:
+		return false
+	var me := _on_screen(cam, global_position, hit_radius(), (hurt_capsule()[1] as Vector3).y - global_position.y)
+	return me.intersection(_on_screen(cam, h.global_position, Hero.RADIUS, 1.2)).get_area() > me.get_area() * 0.1
+
+
+## The upright box round someone standing at `at`, on the screen.
+static func _on_screen(cam: Camera3D, at: Vector3, r: float, tall: float) -> Rect2:
+	var feet := cam.unproject_position(at)
+	var top := cam.unproject_position(at + Vector3.UP * tall)
+	var wide := cam.unproject_position(at + cam.global_basis.x * r).x - feet.x
+	return Rect2(feet.x - wide, top.y, wide * 2.0, feet.y - top.y)
 
 
 # ================================================================ placeholder animation

@@ -317,6 +317,7 @@ func _fight_view_tests(hero: Hero, rig: Node, monster: Monster) -> void:
 	for row: Array in [[Vector3(0.1, 0, 0.8), Monster.State.WINDUP, true, "winding up behind the hero, an enemy shows through him"],
 			[Vector3(0.1, 0, 0.8), Monster.State.CHASE, false, "not while he only walks"],
 			[Vector3(-2.0, 0, 0.8), Monster.State.WINDUP, false, "not beside him"],
+			[Vector3(0.1, 0, -2.5), Monster.State.WINDUP, false, "not far behind, where he is seen over the hero's head"],
 			[Vector3(0.1, 0, 3.0), Monster.State.WINDUP, false, "not in front of him"]]:
 		_place(monster, row[0])
 		monster.state = row[1]
@@ -324,6 +325,25 @@ func _fight_view_tests(hero: Hero, rig: Node, monster: Monster) -> void:
 		await _frames(3)
 		_check((monster.visual._geoms[0].material_overlay != null) == row[2], row[3])
 	_place(monster, Vector3(0.1, 0, 0.8))
+	await _frames(3)
+	var second := (load("res://scenes/monster.tscn") as PackedScene).instantiate() as Monster
+	second.position = Vector3(-0.1, 0, 0.8)
+	monster.get_parent().add_child(second)
+	second.set_physics_process(false)
+	await _frames(6)
+	second.state = Monster.State.WINDUP
+	second.state_time = 0.1
+	await _frames(3)
+	_check(second._behind_hero() and monster.visual._geoms[0].material_overlay != null and second.visual._geoms[0].material_overlay == null,
+			"of two behind him, only the first to wind up shows: the other would break the triangle budget")
+	monster.state = Monster.State.CHASE
+	await _frames(3)
+	_check(second.visual._geoms[0].material_overlay != null, "and the second takes over when he is done")
+	second.free()
+	monster.state = Monster.State.WINDUP
+	monster.state_time = 0.1
+	await _frames(3)
+	_check(monster.visual._geoms[0].material_overlay != null, "one who disappears doesn't keep the place")
 	rig.set_mode(0, false)
 	await _frames(3)
 	_check(monster.visual._geoms[0].material_overlay == null, "nor in the isometric view")

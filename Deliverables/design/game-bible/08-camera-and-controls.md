@@ -36,7 +36,7 @@
 
 - It starts and ends with the combat stance: 0.7 s to ease in, 1.4 s to ease out. The mouse keeps the angle the whole time.
 - Scrolling in a fight sets the fight view's own distance, and the game remembers it.
-- **An enemy winding up behind the hero shows his outline through him**, in his warning's colour. Never through a wall, another enemy or in the isometric view.
+- **An enemy winding up behind the hero shows his outline through him**, in his warning's colour. Never through a wall, another enemy or in the isometric view. If several are hidden, the first to wind up shows.
 - The switch is "Step back in fights", on the pause card's settings page. It turns off only the camera's move.
 
 ## Aim modes
