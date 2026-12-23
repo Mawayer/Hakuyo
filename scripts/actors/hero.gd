@@ -86,7 +86,7 @@ const FLOW_DEFAULTS := {
 	"slam_radius": 1.85,
 	"slam_cd": 5.00,
 	"slam_travel": 0.68,
-	"slam_power": 2.00,
+	"slam_power": 4.36,
 	"slam_stop": 0.10,
 	"slam_slow": 0.70,
 	"lancer_rate": 0.85,
@@ -112,7 +112,7 @@ const FLOW_DEFAULTS := {
 	"bash_damage": 12.0,
 	"bash_pike_damage": 20.0,
 	"fist_reach": 0.15,
-	"cross_cut_damage": 4.0,
+	"cross_cut_damage": 5.0,
 	"cross_combo_cd": 0.50,
 	"cross_slow": 0.60,
 	"block_turn": 720.0,
@@ -450,9 +450,10 @@ func move_speed() -> float:
 	return move_speed_override if move_speed_override >= 0.0 else Game.tuning.move_speed
 
 
-## Effective attack multiplier including mid-fight weapon awakening (Wanderer skips weapon buff).
+## What multiplies all of his damage: the arena's slider, his level and weapon (D193) and the awakening
+## in the Warden's fight (the Wanderer has no weapon to wake).
 func effective_attack_mult() -> float:
-	return attack_mult * (awakening_damage_mult if weapon_awakened and role != Role.FISTS else 1.0)
+	return attack_mult * Game.damage_growth() * (awakening_damage_mult if weapon_awakened and role != Role.FISTS else 1.0)
 
 
 ## Awakens the Guardian's pike+shield or Duelist's twin blades (locked: +15% flat in POC).
@@ -2747,7 +2748,7 @@ const Q_FAST_ENTRY_BLEND := 0.025
 const FLURRY_FRAMES := [7.0, 12.0, 17.0, 22.0, 27.0, 32.0, 37.0, 42.0, 47.0, 51.0, 56.0]
 ## The cuts deal flow.cross_cut_damage each. Defence comes off every one of them, so at 2 a foe with
 ## 1 defence took only 1 from each.
-const FLURRY_FAN_DAMAGE := 17.0
+const FLURRY_FAN_DAMAGE := 28.0
 ## The fan's wind-up: from the last rapid cut the blades draw back this much slower, then snap.
 const FLURRY_WIND_FROM := 51.0
 const FLURRY_WIND_TO := 55.0

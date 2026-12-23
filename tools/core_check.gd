@@ -44,6 +44,7 @@ func _run() -> void:
 	_save_tests()
 	_start_view_tests(rig)
 	await _damage_tests(hero, rig.camera)
+	_growth_tests(hero)
 	await _guard_tests(hero, rig.camera)
 	await _ai_tests(hero, rig.camera)
 	await _stance_tests(hero, rig.camera)
@@ -261,6 +262,36 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 	monster.hp = monster.max_hp
 	TimeManager.clear_all()
 	await _seconds(0.6)
+
+
+## Damage grows with level and weapon (D193), so an enemy of his own level takes about as many hits all the way.
+func _growth_tests(hero: Hero) -> void:
+	var got := []
+	for level in [1, 2, 3, 4, 5]:
+		got.append(snappedf(Game.growth_at(level), 0.001))
+	_check(got == [1.0, 1.154, 1.231, 1.385, 1.462], "growth with a first weapon, levels 1 to 5 (%s)" % [got])
+	got = [&"wpn_t2_pike", &"wpn_tidecrest_pike", &"wpn_t3_pike"].map(func(id: StringName) -> float: return snappedf(Game.growth_at(4, id), 0.001))
+	_check(got == [1.615, 1.692, 1.846], "at level 4 with a Tier 2, a rare and a Tier 3 pike (%s)" % [got])
+	_check(ItemDB.items().keys().all(func(id: String) -> bool: return ItemDB.slot(id) != &"weapon" or ItemDB.type(id) != "gear" or ItemDB.stats(id).has("hit_max")),
+			"every weapon says what it adds to a hit")
+	_check(is_equal_approx(hero.effective_attack_mult(), 1.0), "the arena hits as at level 1 (%.3f)" % hero.effective_attack_mult())
+	var cultists: Dictionary = DataDB.table(&"region1/camps").levels
+	for case: Array in [[Hero.Role.LANCER, [3, 3, 4, 4]], [Hero.Role.SWORDSMAN, [4, 5, 6, 6]]]:
+		_use(hero, case[0])
+		var combo := hero.attack_damages()
+		var hits := []
+		for level in [1, 2, 3, 4]:
+			var hp := float(cultists[str(level)].melee_hp)
+			var n := 0
+			while hp > 0.0:
+				hp -= combo[n % 3] * Game.growth_at(level) - 1.0
+				n += 1
+			hits.append(n)
+		_check(hits == case[1], "%s: combo hits for a cultist of his level, 1 to 4: %s (%s)" % [Hero.Role.find_key(case[0]), case[1], hits])
+	_use(hero, Hero.Role.LANCER)
+	var quake := hero.attack_damages()[0] * float(Hero.FLOW_DEFAULTS.slam_power)
+	_check(roundi(quake - 1.0) == 60 and quake * Game.growth_at(2) - 1.0 >= float(cultists["2"].melee_hp) and quake * Game.growth_at(3) - 1.0 < float(cultists["3"].melee_hp),
+			"one Shieldquake lands 60; it fells a cultist of his level at 1 and 2, not at 3 (%.1f)" % (quake - 1.0))
 
 
 ## The guard meter: drain, break, stagger, refill delay, the re-block threshold, and hits

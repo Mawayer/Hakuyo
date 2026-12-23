@@ -244,6 +244,15 @@ func _arena_gear(host: Node, hero: Hero) -> void:
 	hero.switch_class(Hero.Role.LANCER)
 	_check.call(Game.gear().item_in(&"shield") == &"sec_t2_kite" and Game.gear().item_in(&"armor") == &"arm_t1_guardian_armor", "back to Guardian: his pieces are back on")
 
+	b.add(&"wpn_t2_pike")
+	Game.equip_cell(_find(b, &"wpn_t2_pike"))
+	_check.call(is_equal_approx(hero.effective_attack_mult(), 8.0 / 6.5), "in the arena a Tier 2 pike counts, the level doesn't (%.3f)" % hero.effective_attack_mult())
+	Game.arena_gear_tier = 3
+	_check.call(is_equal_approx(hero.effective_attack_mult(), 1.0), "the F3 gear switch leaves it out (%.3f)" % hero.effective_attack_mult())
+	Game.arena_gear_tier = -1
+	Game.equip_cell(_find(b, Equip.PIKE))
+	b.remove(&"wpn_t2_pike")
+
 	# the F3 gear switch stands for a whole set
 	var panel := host.get_tree().get_first_node_in_group("arena_stats_panel")
 	panel.set_gear_tier(3)
@@ -645,10 +654,17 @@ func _story_gear(hero: Hero) -> void:
 	_check.call(hero.max_hp == 51.0 and hero.shield_defense_bonus == 3.0, "in the story the first kite gives its own +1 HP and +3 DEF (%s, %s)" % [hero.max_hp, hero.shield_defense_bonus])
 	_check.call(Game.equip_cell(_find(b, &"arm_t2_guardian_armor")) == "Needs level 4" and Game.equip_cell(_find(b, &"arm_t1_guardian_armor")) == "", "Tier 2 waits for level 4, Tier 1 doesn't")
 	_check.call(hero.max_hp == 55.0, "level 1 with Tier 1 armor: 55 HP")
+	_check.call(is_equal_approx(hero.effective_attack_mult(), 1.0), "level 1 with the first pike hits at 100%% (%.3f)" % hero.effective_attack_mult())
 	Game.story_progress.gain(80000)
 	_check.call(hero.max_hp == 63.0 and hero.hp == 63.0, "a level adds its whole 8 HP over the gear (%s/%s)" % [hero.hp, hero.max_hp])
 	var up := float(PlayerProgress.row(4).base_hp) - float(PlayerProgress.row(2).base_hp)
 	Game.story_progress.gain(PlayerProgress.start_c(4) - Game.story_progress.exp_c)
+	_check.call(is_equal_approx(hero.effective_attack_mult(), 9.0 / 6.5), "level 4 hits at 138%% (%.3f)" % hero.effective_attack_mult())
+	b.add(&"wpn_t2_pike")
+	var tip := InventoryTip.describe({"kind": "cell", "key": _find(b, &"wpn_t2_pike"), "id": &"wpn_t2_pike"})
+	_check.call(tip.any(func(l: Dictionary) -> bool: return l.get("stat") == "ATK" and l.value == "+46%" and l.diff == "+23%"), "the Tier 2 pike's card: ATK +46%%, 23%% more than the first (%s)" % [tip])
+	Game.equip_cell(_find(b, &"wpn_t2_pike"))
+	_check.call(is_equal_approx(hero.effective_attack_mult(), 10.5 / 6.5), "and worn he hits at 162%% (%.3f)" % hero.effective_attack_mult())
 	_check.call(hero.max_hp == 63.0 + up and Game.equip_cell(_find(b, &"arm_t2_guardian_armor")) == "", "two levels at once add both, and Tier 2 opens")
 	_check.call(Game.unlock_cosmetic(&"cos_dusk_outfit") and Game.story_wardrobe.wear(&"cos_dusk_outfit") and not Game.story_wardrobe.wear(&"cos_pine_cape"), "looks open one by one in the story")
 

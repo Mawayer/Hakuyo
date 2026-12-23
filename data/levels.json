@@ -2,7 +2,7 @@
 	"_provenance": {
 		"source": "Deliverables/design/world-systems/plan.md section 12, docs/Hakuyo-game-design.md (levels)",
 		"decisions": "D86, D125, D156, D168",
-		"notes": "exp_to_next = 800 x 1.18^(level-1), to the nearest 10. death_loss = 5% of exp_to_next, half rounds up; the core check holds the two together. weapon_min and weapon_max are not used by combat yet. level_gap: the share of a monster's EXP by how many levels the hero is above it; the last row has no upper end."
+		"notes": "exp_to_next = 800 x 1.18^(level-1), to the nearest 10. death_loss = 5% of exp_to_next, half rounds up; the core check holds the two together. weapon_min and weapon_max: the average of the two is what the level puts into every hit (Game.damage_growth, D193). level_gap: the share of a monster's EXP by how many levels the hero is above it; the last row has no upper end."
 	},
 	"progression": {
 		"exp_multiplier": 1.0,

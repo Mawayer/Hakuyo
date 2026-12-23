@@ -5,7 +5,7 @@ extends Control
 
 const WIDE := 348.0
 const PAD := 20.0
-const LABELS := {"hp": "HP", "mp": "MP", "def": "DEF", "crit_rate": "Crit", "crit_damage": "Crit damage", "guard_mult": "Guard"}
+const LABELS := {"attack": "ATK", "hp": "HP", "mp": "MP", "def": "DEF", "crit_rate": "Crit", "crit_damage": "Crit damage", "guard_mult": "Guard"}
 
 var window: InventoryWindow
 var lines: Array[Dictionary] = []  ## what is written, for the tests: {text, value, diff, ...}
@@ -35,6 +35,8 @@ static func shown_stats(id: StringName) -> Dictionary:
 	var out := {}
 	for stat: String in LABELS:
 		var v := float(s.get("defense", 0)) + float(s.get("shield_defense", 0)) if stat == "def" else float(s.get(stat, 0))
+		if stat == "attack" and ItemDB.slot(id) == &"weapon":
+			v = ItemDB.weapon_hit(id) / Game.FIRST_HIT  # its share of the ATK the bag shows
 		if stat == "guard_mult" and v > 0.0:
 			v -= 1.0  # shown as what it adds
 		if absf(v) > 0.0001:
@@ -43,7 +45,7 @@ static func shown_stats(id: StringName) -> Dictionary:
 
 
 static func stat_text(stat: String, v: float) -> String:
-	if stat in ["crit_rate", "crit_damage", "guard_mult"]:
+	if stat in ["attack", "crit_rate", "crit_damage", "guard_mult"]:
 		return "%+d%%" % roundi(v * 100.0)
 	return "%+d" % roundi(v)
 
@@ -76,8 +78,6 @@ static func describe(s: Dictionary) -> Array[Dictionary]:
 				var diff: float = float(mine.get(stat, 0.0)) - float(his.get(stat, 0.0))
 				out.append({"stat": LABELS[stat], "value": stat_text(stat, mine.get(stat, 0.0)) if mine.has(stat) else "–",
 						"diff": "" if not compares else ("same" if absf(diff) < 0.0001 else stat_text(stat, diff)), "up": diff > 0.0})
-		if mine.is_empty() and his.is_empty():
-			out.append({"text": "Your class's first weapon. It adds no stats." if ItemDB.tier(id) <= 1 else "A new look for now: it adds no stats yet."})
 		if compares:
 			out.append({"text": "Compared with %s" % ItemDB.title(worn) if worn != &"" else "Nothing worn there now", "dim": true})
 	else:

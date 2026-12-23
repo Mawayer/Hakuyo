@@ -12,8 +12,9 @@ const TYPE_NAMES := {"gear": "Gear", "potion": "Potion", "food": "Food", "scroll
 		"salvage": "Salvage", "quest": "Quest item", "cosmetic": "Cosmetic"}
 const RARITIES: Array[String] = ["blank", "verdant", "amber", "crimson", "gilded"]
 ## What a worn piece can add, in the order the screens list them.
-const STATS: Array[String] = ["hp", "mp", "defense", "shield_defense", "crit_rate", "crit_damage", "guard_mult"]
+const STATS: Array[String] = ["hit_min", "hit_max", "hp", "mp", "defense", "shield_defense", "crit_rate", "crit_damage", "guard_mult"]
 const ATLAS_CELL := 128
+const FIRST_WEAPON_HIT := 1.5  ## a Tier 1 weapon's +1 to +2, on average
 
 
 static func items() -> Dictionary:
@@ -67,6 +68,12 @@ static func stats(id: StringName) -> Dictionary:
 
 static func look(id: StringName) -> Dictionary:
 	return row(id).get("look", {})
+
+
+## What a weapon adds to a hit, on average (D142's ladder). No weapon counts as a first one.
+static func weapon_hit(id: StringName) -> float:
+	var s := stats(id)
+	return (float(s.hit_min) + float(s.hit_max)) * 0.5 if s.has("hit_max") else FIRST_WEAPON_HIT
 
 
 ## Where its picture is in assets/ui/items41/atlas.png.

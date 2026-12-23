@@ -450,6 +450,21 @@ func hero_base_mp() -> float:
 	return Hero.MP_MAX if in_arena() else float(PlayerProgress.row(story_progress.level).base_mp)
 
 
+## The hit all of his damage numbers are written for: level 1's 3 to 7 with a first weapon's +1 to +2.
+const FIRST_HIT := 6.5
+
+
+## What level and weapon make of every hit (D193): 1.0 at level 1 with a first weapon. The arena stays at level 1's,
+## so its fights stay comparable, but a better weapon counts there; its F3 gear switch leaves the worn one out.
+func damage_growth() -> float:
+	return growth_at(1 if in_arena() else story_progress.level, &"" if in_arena() and arena_gear_tier >= 0 else gear().item_in(Equipment.WEAPON))
+
+
+static func growth_at(level: int, weapon := &"") -> float:
+	var at := PlayerProgress.row(level)
+	return ((float(at.weapon_min) + float(at.weapon_max)) * 0.5 + ItemDB.weapon_hit(weapon)) / FIRST_HIT
+
+
 func on_monster_killed(m: Monster) -> void:
 	if m.has_meta("memory"):  # it fell a long time ago
 		return

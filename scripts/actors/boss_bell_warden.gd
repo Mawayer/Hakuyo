@@ -46,9 +46,9 @@ const RED_FILL := Color(0.95, 0.12, 0.18, 0.46)
 const RED_EDGE := Color(1.0, 0.28, 0.25, 0.98)
 const RED_FLASH := Color(1.0, 0.92, 0.88, 0.92)
 
-## True = 2,700 HP arena test preset (locked decision); false = 1,800 HP campaign L4.
+## True = 2,700 HP arena test preset (locked decision); false = the story's 2,900 HP at L4 (D192).
 var arena_preset := true
-## Optional explicit HP override (e.g. --boss-hp=1800); <= 0 uses preset from config.
+## Optional explicit HP override (e.g. --boss-hp=2900); <= 0 uses preset from config.
 var hp_override := -1.0
 ## The story's first fight: at 0 HP he goes down on one knee and waits for let_go() instead of dying.
 var kneels := false
@@ -143,7 +143,7 @@ func _configured_max_hp() -> float:
 	if hp_override > 0.0:
 		return hp_override
 	var b: Dictionary = cfg.boss
-	return float(b.get("arena_test_hp", 2700.0)) if arena_preset else float(b.get("campaign_hp", 1800.0))
+	return float(b.get("arena_test_hp", 2700.0)) if arena_preset else float(b.get("campaign_hp", 2900.0))
 
 
 func load_combat_stats() -> void:

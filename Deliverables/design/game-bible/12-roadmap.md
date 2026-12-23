@@ -25,7 +25,8 @@
 | PRs | What they do | State |
 | --- | --- | --- |
 | 1 | Find and fix the stutter, free draw calls, measuring tools | Merging (D199) |
-| 2 to 7 | **Combat:** a strong Q and damage that grows (D192, D193), three hit strengths, new skill effects, readable enemies (D196), a fight view over the shoulder (D197), the Warden's framing | Not built |
+| 2 | **Combat:** a strong Q, damage that grows, the Warden's health | Merging (D192, D193, D200) |
+| 3 to 7 | **Combat:** three hit strengths, new skill effects, readable enemies (D196), a fight view over the shoulder (D197), the Warden's framing | Not built |
 | 8 to 12 | **Look:** warmer shade, a new head (D194, Lior approves stills first), HUD and talk camera, fitted gear (D195, a pilot of two pieces first) | Not built |
 | 13 to 17 | **World:** Tide Cave's six rooms, the coast's dressing, map and minimap, music | Not built |
 
