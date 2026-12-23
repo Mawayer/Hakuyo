@@ -25,12 +25,23 @@ func _ready() -> void:
 	enabled = not Game.automated and get_tree().get_script() == null
 	if enabled:
 		load_slot()
+	if enabled:  # closing the window waits for the save (close_requested)
+		get_tree().auto_accept_quit = false
 	Game.save_wanted.connect(_queue)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and enabled:
-		save_slot()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not get_tree().auto_accept_quit:
+		close_requested()
+
+
+## The window's X or Alt+F4. A failed save keeps the game open on the pause card, which says so;
+## closing again leaves without it.
+func close_requested(path := SLOT) -> void:
+	if Game.is_save_failed_shown():
+		get_tree().quit()
+	elif not save_and_quit(path):
+		Game.show_save_failed()
 
 
 ## Several reasons to save in one frame make one save.
@@ -50,8 +61,8 @@ func save_slot(path := SLOT) -> Error:
 
 
 ## True when it is quitting; false when the save failed and the game stays open.
-func save_and_quit() -> bool:
-	if enabled and save_slot() != OK:
+func save_and_quit(path := SLOT) -> bool:
+	if enabled and save_slot(path) != OK:
 		return false
 	Engine.time_scale = 1.0
 	get_tree().quit()
@@ -73,9 +84,14 @@ func load_slot(path := SLOT) -> bool:
 			enabled = false
 			notice = "This save is from a newer version. Nothing will be saved"
 			return false
-		"tmp", "bak":
+		"tmp":
+			_set_aside(path)
+			DirAccess.rename_absolute(path + ".tmp", path)  # it takes the slot's name, so none is left behind
+			notice = "The last save was damaged. Loaded the backup"
+		"bak":
 			_set_aside(path)
 			notice = "The last save was damaged. Loaded the backup"
+	_remove(path + ".tmp")  # a leftover from a save that failed must never pass a later backup
 	restore(found.data)
 	return true
 
@@ -107,15 +123,19 @@ static func write_file(path: String, data: Dictionary) -> Error:
 	file.flush()
 	var err := file.get_error()
 	file.close()
+	if err == OK and FileAccess.get_file_as_string(tmp) != text:
+		err = ERR_FILE_CORRUPT
 	if err != OK:
+		_remove(tmp)
 		return err
-	if FileAccess.get_file_as_string(tmp) != text:
-		return ERR_FILE_CORRUPT
 	if _state(path) == "ok":  # a broken slot must not replace a good backup
 		err = DirAccess.copy_absolute(path, path + ".bak")
-		if err != OK:
-			return err
-	return DirAccess.rename_absolute(tmp, path)
+	if err == OK:
+		err = DirAccess.rename_absolute(tmp, path)
+	# a failed save leaves no .tmp to outrank the backup; with no good slot it is the newest save there is
+	if err != OK and _state(path) == "ok":
+		_remove(tmp)
+	return err
 
 
 ## {from, data}: from is "slot", "tmp" or "bak" for the file used, or "none", "broken" or "newer".
@@ -139,8 +159,37 @@ static func _state(path: String) -> String:
 		return "broken"
 	if version > SCHEMA:
 		return "newer"
-	var hero: Variant = data.get("hero")
-	return "ok" if hero is Dictionary and hero.get("exp") is float and hero.get("coins") is float else "broken"
+	return "ok" if _whole(data) else "broken"
+
+
+## The story hero is there, and every other block that is there has the shape to_save() gives it:
+## a damaged one must load the backup, not quietly come back empty.
+static func _whole(data: Dictionary) -> bool:
+	if not _hero_whole(data.get("hero")) or not _blocks_whole(data):
+		return false
+	if data.has("equipment"):
+		var gear: Variant = data.equipment
+		if not gear is Dictionary or not gear.get("owned", []) is Array or not gear.get("equipped", {}) is Dictionary:
+			return false
+	if data.has("arena"):
+		var arena: Variant = data.arena
+		return arena is Dictionary and _hero_whole(arena.get("hero")) and _blocks_whole(arena)
+	return true
+
+
+static func _hero_whole(hero: Variant) -> bool:
+	return hero is Dictionary and hero.get("exp") is float and hero.get("coins") is float \
+			and hero.exp >= 0.0 and hero.coins >= 0.0
+
+
+static func _blocks_whole(data: Dictionary) -> bool:
+	for block: Array in [["quests", "completed", TYPE_ARRAY], ["dungeons", "cleared", TYPE_DICTIONARY]]:
+		if not data.has(block[0]):
+			continue
+		var value: Variant = data[block[0]]
+		if not value is Dictionary or (value.has(block[1]) and typeof(value[block[1]]) != block[2]):
+			return false
+	return true
 
 
 static func _parse(path: String) -> Dictionary:
@@ -150,6 +199,18 @@ static func _parse(path: String) -> Dictionary:
 	return json.data
 
 
+## Kept for a look later as .broken; an earlier one stays, the new one taking .broken2, .broken3...
 static func _set_aside(path: String) -> void:
+	if not FileAccess.file_exists(path):
+		return
+	var aside := path + ".broken"
+	var n := 1
+	while FileAccess.file_exists(aside):
+		n += 1
+		aside = "%s.broken%d" % [path, n]
+	DirAccess.rename_absolute(path, aside)
+
+
+static func _remove(path: String) -> void:
 	if FileAccess.file_exists(path):
-		DirAccess.rename_absolute(path, path + ".broken")
+		DirAccess.remove_absolute(path)

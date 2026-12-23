@@ -32,7 +32,6 @@ The first group blocks work that is coming soon.
 | What do per-level passives and third-mend passives do? | D102, D122 |
 | Is the Guardian too much sturdier than the Duelist? Defence 5 against 1, plus a meter | C7 |
 | How do the echo's last lines and Shiori's farewell share the boss's end? The quest plan puts Shiori first | C12 |
-| Does the over-the-shoulder camera ever become the default? | D133 |
 | Easy and Hard for dungeons 2 and 3? | D131 |
 | Stronger hit-stop, as in Astra's pack 35? | Pack 35 |
 | Is the name Hakuyō free to use? | D76 |

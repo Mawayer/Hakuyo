@@ -6,7 +6,7 @@
 
 Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points and no rested EXP. Growth is automatic.
 
-Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). Which skill opens at which level is **Merging** (D172); the table is in [chapter 3](03-classes-and-skills.md). A later layer of small glyph-style tweaks per skill is Decided, not built; see [chapter 3](03-classes-and-skills.md).
+Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). Which skill opens at which level is **Built** (D172); the table is in [chapter 3](03-classes-and-skills.md). A later layer of small glyph-style tweaks per skill is Decided, not built; see [chapter 3](03-classes-and-skills.md).
 
 | Level | EXP to next | HP | MP | Weapon hit |
 | --- | --- | --- | --- | --- |
@@ -46,6 +46,8 @@ The rest is margin for deaths and skipped content. The Area 1 quest plan trims a
 | Monster tier | EXP | Coins (60% chance) |
 | --- | --- | --- |
 | A / B / C | 2 / 4 / 6 | 2 / 4 / 7 |
+
+The tiers count as level 2, 5 and 8. Tide Cave Hard's monsters are tier **A+**: level 4, the same pay as A (D175), so a level 5 hero gets the run's full `99` kill EXP. **Built** in the data; the playable dungeon is still to come.
 
 - Full EXP up to 2 levels above a monster, half at 3 to 4 above, a tenth from 5 above.
 - An elite pays three times the EXP and always 4 coins (tier A). A Bound Shade pays nothing.
@@ -109,8 +111,8 @@ This section follows Neon's plan (`Deliverables/design/progression/plan.md`), ap
 
 | Clear | Chest |
 | --- | --- |
-| First | Bigger: the first-clear rewards and the rare weapon roll |
-| Repeat | Small: the boss coins and the rare weapon roll |
+| First | Bigger: the first-clear rewards and the rare weapon and armor rolls |
+| Repeat | Small: the boss coins and the rare weapon and armor rolls |
 
 The odds and the guarantee are shown each time. Kill EXP is paid as usual.
 

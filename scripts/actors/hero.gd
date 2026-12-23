@@ -755,26 +755,26 @@ func _update_aim() -> void:
 ## A locked skill's key does nothing, not even to a press already waiting.
 func _poll_inputs(delta: float) -> void:
 	_buffer_age += delta
-	if Input.is_action_just_pressed("attack") and not _mouse_blocked() and _unlocked(&"attack"):
+	if _pressed(&"attack") and _unlocked(&"attack"):
 		_buffer = &"attack"
 		_buffer_age = 0.0
-	if Input.is_action_just_pressed("crescent") and not _mouse_blocked() and _unlocked(&"crescent"):
+	if _pressed(&"crescent") and _unlocked(&"crescent"):
 		_buffer = &"crescent"
 		_buffer_age = 0.0
-	if Input.is_action_just_pressed("counter") and not _mouse_blocked() and _unlocked(&"counter"):
+	if _pressed(&"counter") and _unlocked(&"counter"):
 		_buffer = &"counter"
 		_buffer_age = 0.0
-	if Input.is_action_just_pressed("speed_burst") and not _mouse_blocked():
+	if _pressed(&"speed_burst"):
 		try_quickening()
 	if role in [Role.SWORDSMAN, Role.LANCER]:
 		for action: StringName in [&"skill_r", &"shield_bash" if role == Role.LANCER else &"leaping_slash"]:
-			if Input.is_action_just_pressed(action) and not _mouse_blocked() and _unlocked(action):
+			if _pressed(action) and _unlocked(action):
 				_buffer = action
 				_buffer_age = 0.0
 	# the combo button is a press of the suggested skill's own key. One made a moment too early waits
 	# for the suggestion, and until then leaves the press already buffered alone
 	_combo_press = maxf(_combo_press - delta, 0.0)
-	if Input.is_action_just_pressed("combo") and not _mouse_blocked():
+	if _pressed(&"combo"):
 		_combo_press = Game.tuning.input_buffer_time
 	if _combo_press > 0.0 and chain_skill() != &"":
 		_combo_press = 0.0
@@ -834,16 +834,26 @@ func _evade_pressed() -> bool:
 	var action := evade_action()
 	if not Input.is_action_just_pressed(action):
 		return false
-	if not _mouse_blocked():
-		return true
-	return not InputMap.action_get_events(action).any(func(e: InputEvent) -> bool: return e is InputEventMouseButton)
+	return not _mouse_blocked() or not _on_mouse(action)
+
+
+func _on_mouse(action: StringName) -> bool:
+	return InputMap.action_get_events(action).any(func(e: InputEvent) -> bool: return e is InputEventMouseButton)
+
+
+## A fresh press that is the hero's: nothing while a screen is open, and a mouse button's press
+## belongs to the panel under the mouse. A key works wherever the cursor rests.
+func _pressed(action: StringName) -> bool:
+	return Input.is_action_just_pressed(action) and not Game.is_modal_open() \
+			and (not _mouse_blocked() or not _on_mouse(action))
 
 
 func _block_held() -> bool:
-	return Input.is_action_pressed("block") and not _block_latched and not _mouse_blocked() and _unlocked(&"block")
+	return Input.is_action_pressed("block") and not _block_latched and not Game.is_modal_open() \
+			and (not _mouse_blocked() or not _on_mouse(&"block")) and _unlocked(&"block")
 
 
-## The mouse is over the Movement Lab or the stats panel.
+## The mouse is over a panel, or a screen is open.
 func _mouse_blocked() -> bool:
 	return mouse_locked or Game.is_mouse_locked()
 
@@ -1659,6 +1669,7 @@ func _start_attack(i: int) -> void:
 	_stopped = false
 	_crit_sfx = false
 	_q_window = 0.0
+	_cd_reward = false  # a new swing: the last combo's half cooldown is gone, hit or miss
 	if i == 0:
 		_combo_rewarded = false
 	var dir := aim_dir
@@ -2767,6 +2778,7 @@ func _start_skill(rush: bool) -> bool:
 	var dt := get_physics_process_delta_time()
 	if rush:
 		_q_window = 0.0
+		_cd_reward = false  # Passing Cut opens its own fast Q, at the full cooldown
 		_knock = Vector3.ZERO
 		rush_cd = flow.rush_cd if role == Role.LANCER else flow.twin_rush_cd
 		_travel_left = flow.rush_range

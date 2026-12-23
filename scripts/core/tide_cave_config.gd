@@ -50,7 +50,7 @@ func room(index_1_based: int) -> Dictionary:
 ## Spawns one Tide Cave room pack into `parent` (arena testing / verification).
 ## Configures HP, damage, archetype, Burn (Rooms 3-5 Casters), D52 attack tokens, and no respawn.
 func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := true,
-		center := Vector3(0.0, 0.0, -2.2)) -> Array[Monster]:
+		center := Vector3(0.0, 0.0, -2.2), hard := false) -> Array[Monster]:
 	var rd := room(room_index)
 	var packs: Array = rd.get("packs", [])
 	if pack_index < 0 or pack_index >= packs.size():
@@ -70,6 +70,7 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 		m.archetype = StringName(String(ad.get("archetype", "melee")))
 		m.is_elite = bool(ad.get("is_elite", false))
 		m.pack_attack_tokens = tokens
+		set_rewards(m, hard)
 		m.respawn_enabled = false
 		m.applies_burn = burn_casters and m.archetype == &"caster"
 		m.burn_duration = burn_dur
@@ -106,6 +107,15 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 			)
 		out.append(m)
 	return out
+
+
+## What this monster's death pays in the Tide Cave (data/dungeons.json): the difficulty's tier and
+## EXP multiplier. Hard's HP and damage multipliers come with the playable dungeon.
+static func set_rewards(m: Monster, hard: bool) -> void:
+	var row: Dictionary = DataDB.table(&"dungeons").dungeons.tide_cave["hard" if hard else "easy"]
+	m.reward_tier = StringName(row.monster_tier)
+	m.kill_exp_mult = float(row.kill_exp_mult)
+	m.hard_mode = hard
 
 
 ## Simulates a full 7-room Tide Cave clear from config/tide_cave.cfg + real class DPS & Shiori cadence.

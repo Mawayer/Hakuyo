@@ -52,6 +52,13 @@ static func _place(p: PlayerProgress) -> float:
 	return p.level + (float(bar.x) / bar.y if bar.y > 0 else 0.0)
 
 
+## The progress lives on in Game after this HUD is gone.
+func _exit_tree() -> void:
+	if _progress and _progress.gained.is_connected(_on_gained):
+		_progress.gained.disconnect(_on_gained)
+	_progress = null
+
+
 func tick(p: PlayerProgress, dt: float) -> void:
 	var goal := _place(p)
 	if p != _progress:  # another hero's: no run-up from the last one's

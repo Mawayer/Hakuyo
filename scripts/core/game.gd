@@ -355,6 +355,13 @@ func is_mouse_locked() -> bool:
 	return not _mouse_blockers.is_empty()
 
 
+## A screen over the whole view (today the K window) takes the skill keys too; a panel under the
+## mouse takes only the mouse buttons.
+func is_modal_open() -> bool:
+	var skills := get_tree().get_first_node_in_group("skill_window")
+	return skills != null and skills.visible
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		toggle_pause()
@@ -550,9 +557,19 @@ func _on_quit_pressed() -> void:
 	if _save_failed:
 		get_tree().quit()
 	elif not SaveManager.save_and_quit():
-		_save_failed = true
-		_quit_button.text = "Not saved. Quit anyway?"
-		_quit_button.queue_redraw()
+		show_save_failed()
+
+
+## The pause card says the save failed; quitting from here leaves without it.
+func show_save_failed() -> void:
+	set_paused(true)
+	_save_failed = true
+	_quit_button.text = "Not saved. Quit anyway?"
+	_quit_button.queue_redraw()
+
+
+func is_save_failed_shown() -> bool:
+	return _save_failed and is_pause_shown()
 
 
 func _draw_pause() -> void:

@@ -15,7 +15,7 @@ There are **two classes** (D115). Before the choice the hero fights bare-fisted;
 
 ## Keys
 
-The key plan is D140, changed by D171. **Merging** (D171).
+The key plan is D140, changed by D171. **Built** (D171).
 
 | Key | Wanderer | Guardian | Duelist |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name 
 
 ### Space, the combo button
 
-**Merging** (D171). When a combo opens, the "Available combos" card shows its skill and the key to press. Space casts that skill, exactly as its own key would. With nothing suggested, Space does nothing. Pressed up to 0.25 s too early, it waits for the suggestion.
+**Built** (D171). When a combo opens, the "Available combos" card shows its skill and the key to press. Space casts that skill, exactly as its own key would. With nothing suggested, Space does nothing. Pressed up to 0.25 s too early, it waits for the suggestion.
 
 | After | Guardian | Duelist |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ This is the heart of both classes: **finish the combo, then press Q.**
 | Detail | Rule |
 | --- | --- |
 | What opens the window | The third basic hit from the moment it would land, even if it misses, or the last strike of E |
-| Also, for the Guardian | Shield Bash's pike hit opens it for Q (D141) |
+| Also, for the Guardian | Shield Bash's pike hit opens it too: a fast Q, and the Roar's 4 s cooldown (D141) |
 | What doesn't | Blocking, the first two hits, any other skill |
 | What uses it up | Casting Q or R |
 | What cancels it | A new swing, raising the guard, evading, the class attack, or being hurt |
@@ -116,7 +116,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 
 ## Quickening
 
-**Built** (D122, D155); defensive moves left out is **Merging** (D173). Both classes, on Shift, from level 5: +30% attack speed for 30 s. The 60 s cooldown starts when you press it, so it runs half the time at most. Entering a dungeon or respawning at a shrine resets it. So do dying and changing class.
+**Built** (D122, D155); defensive moves left out is **Built** (D173). Both classes, on Shift, from level 5: +30% attack speed for 30 s. The 60 s cooldown starts when you press it, so it runs half the time at most. Entering a dungeon or respawning at a shrine resets it. So do dying and changing class.
 
 | Faster (1.3×, so 23% shorter) | Unchanged |
 | --- | --- |
@@ -144,7 +144,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 
 ### Which skill opens when
 
-**Merging** (D172). The levels are Claude's picks, for playtest; each is one line in `scripts/core/skill_catalog.gd`.
+**Built** (D172). The levels are Claude's picks, for playtest; each is one line in `scripts/core/skill_catalog.gd`.
 
 | Opens at | Guardian | Duelist |
 | --- | --- | --- |

@@ -1,11 +1,12 @@
 {
 	"_provenance": {
 		"source": "docs/Hakuyo-game-design.md (monster tiers), Deliverables/design/world-systems/plan.md section 2",
-		"decisions": "D50, D58, D86, D156, D158",
-		"notes": "What a kill pays: the tier's EXP and coins, times the kind's multipliers. coin_chance is in percent. The elite's coin_mult 2 is the plan's 4 coins in tier A; tiers B and C have no elite price yet, so there it is a placeholder."
+		"decisions": "D50, D58, D86, D156, D158, D175",
+		"notes": "What a kill pays: the tier's EXP and coins, times the kind's multipliers. coin_chance is in percent. The elite's coin_mult 2 is the plan's 4 coins in tier A; tiers B and C have no elite price yet, so there it is a placeholder. A+ is the Tide Cave's level 4 monsters on Hard (D175): the same pay as A, without the cut for a level 5 hero."
 	},
 	"tiers": {
 		"A": {"level": 2, "exp": 2, "coins": 2},
+		"A+": {"level": 4, "exp": 2, "coins": 2},
 		"B": {"level": 5, "exp": 4, "coins": 4},
 		"C": {"level": 8, "exp": 6, "coins": 7}
 	},
@@ -13,6 +14,7 @@
 		"melee": {"exp_mult": 1, "coin_chance": 60, "coin_mult": 1},
 		"caster": {"exp_mult": 1, "coin_chance": 60, "coin_mult": 1},
 		"summoner": {"exp_mult": 1, "coin_chance": 60, "coin_mult": 1},
+		"crab": {"exp_mult": 1, "coin_chance": 60, "coin_mult": 1},
 		"elite": {"exp_mult": 3, "coin_chance": 100, "coin_mult": 2},
 		"shade": {"exp_mult": 0, "coin_chance": 0, "coin_mult": 0}
 	}

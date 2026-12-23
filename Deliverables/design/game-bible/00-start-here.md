@@ -8,7 +8,7 @@ This is the reference for the whole game. Read this page, then the chapter you n
 
 | | |
 | --- | --- |
-| Title / code name | Hakuyō / `ChibiValley` (Godot project and folder), repo `Mawayer/Hakuyo` |
+| Title / code name | Hakuyō, repo `Mawayer/Hakuyo`. The Godot project is the project folder |
 | Genre | 2.5D action RPG, single-player, built so online play stays possible later |
 | Hero | The Ward. The player names him |
 | Classes | Two: **Guardian** (pike and shield) and **Duelist** (twin blades). Everyone starts bare-fisted |
@@ -16,7 +16,7 @@ This is the reference for the whole game. Read this page, then the chapter you n
 | Tone | Eerie and grieving, with dry humour. Never grim-dark |
 | Engine | Godot 4.8, GL Compatibility renderer, GDScript, mouse and keyboard only |
 | What you can play today | The combat arena: both classes, the melee cultist, melee stand-ins for the caster and summoner, the first boss and the healer |
-| What doesn't exist yet | The island, dungeon scenes, quests, loot, shops, music. Levels, coins and saving are on their way in (D169) |
+| What doesn't exist yet | The island, dungeon scenes, quests, loot, shops, music. Levels, coins and saving are in (D169) |
 
 ## The six pillars
 
@@ -36,7 +36,7 @@ Every feature carries one of these labels.
 | Label | Meaning |
 | --- | --- |
 | **Built** | In the game on `main`. You can play it, unless the text says only tests reach it |
-| **Merging** | Decided and coded, on a branch that isn't merged yet. The combo button, unlocks by level and the Dec 23 combat changes carry it today (D171 to D173) |
+| **Merging** | Decided and coded, on a branch that isn't merged yet |
 | **Decided** | Settled, not built. D14 to D80 are Claude's recommendations, which Lior may overrule |
 | **Proposal** | Suggested by an agent. Not approved |
 | **Open** | Needs a decision |
@@ -107,7 +107,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 23, 2026. `main` at `c129f2e` (PR 89, decision D170), plus the Dec 23 playtest batch (D171 to D173), which is Merging. Of the armor decisions (D146 to D152) only the F3 gear switch is built, and of the world systems (D156 to D168) only step 1.
+**Snapshot:** Dec 23, 2026. `main` at `a24fb78` (PR 90, decision D173), plus the Dec 23 QA fixes (D174, D175). Of the armor decisions (D146 to D152) only the F3 gear switch is built, and of the world systems (D156 to D168) only step 1.
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 

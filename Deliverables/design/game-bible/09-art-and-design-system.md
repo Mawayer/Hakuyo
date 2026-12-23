@@ -125,7 +125,7 @@ The minimap isn't on screen because the game doesn't have it yet; the pack has a
 | --- | --- |
 | Grey, sweep and seconds | Cooling down; it flashes when it comes back |
 | Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken* |
-| Grey with a padlock | Not learned yet; a small gold tag says the level, *Lv 4* (Merging, D172) |
+| Grey with a padlock | Not learned yet; a small gold tag says the level, *Lv 4* (Built, D172) |
 | Gold edge | The skill the combo hint shows, when it's ready |
 | Blue edge `#3B8BFF`, bar above | Quickening is running; the sweep is its cooldown |
 | Two small bars above | The Duelist's roll charges |
@@ -144,7 +144,7 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 ### Available combos
 
-**Merging** (D171), in pack 38's look. It replaces the combo prompt of D141. When a combo opens, two pieces appear and count down together.
+**Built** (D171), in pack 38's look. It replaces the combo prompt of D141. When a combo opens, two pieces appear and count down together.
 
 | Piece | What it shows |
 | --- | --- |
