@@ -37,7 +37,7 @@ Weight comes from contrast. When an attack feels weak, lengthen the load or the 
 | Breakthrough, after stopping | F6, F14, F22 |
 | Guardian's Roar | F17 plant, F30 shout |
 
-These are frames in the clip. The game plays some clips slower (D135, D140), so real time is longer: Thrust, Breakthrough and Roar at 0.85×, Leaping Slash 0.75×, slow Shieldquake 0.7×, Shield Bash and slow Crystal Flurry 0.6×. Flurry's draw-back before the fan (F51 to F55) is slowed further, to 0.40 s, or 0.24 s when Q is fast.
+These are frames in the clip. The game plays the Blade Combo 1.33× faster than the pace set in D135 (D173), stretches the Dash to 0.60 s and Step Back to 0.68 s, and plays some clips slower (D135, D140), so real time is longer: Thrust, Breakthrough and Roar at 0.85×, Leaping Slash 0.75×, slow Shieldquake 0.7×, Shield Bash and slow Crystal Flurry 0.6×. Flurry's draw-back before the fan (F51 to F55) is slowed further, to 0.40 s, or 0.24 s when Q is fast.
 
 **Known quirk:** basic attacks can hit from 2 frames before the contact frame to 3 after. An enemy already in reach may be hit slightly before the blade looks like it arrives.
 

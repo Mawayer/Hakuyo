@@ -6,14 +6,16 @@ The first group blocks work that is coming soon.
 
 | # | Question | Why it matters |
 | --- | --- | --- |
-| 1 | **Which skills unlock when?** The skill window (D154) shows locked skills opening by level or quest, but D120 and D122 give the full kit at Quest 2 | With today's rule nothing is locked once you have a class. Each skill's rule is one line in `skill_catalog.gd` |
+| 1 | **Is the unlock order right?** Lior asked for skills to open with levels; the order in D172 (levels 2 to 5) is Claude's pick | Each skill's rule is one line in `skill_catalog.gd` |
 | 2 | **When do glyph-style tweaks arrive?** D57 says no runes in Chapter 1 | The window keeps room for two per skill. An "extra hit" also changes balance |
 | 3 | **How does the game open?** The aunt's passage, the broken world, or both (D15 to D21, D92, D116) | Blocks the opening scene and Quest 1 dialogue |
 | 4 | **Damage multiples for both classes** | Blocks real campaign numbers |
 
 | Later question | Source |
 | --- | --- |
-| Where exactly do the combo prompts sit on screen? To be judged by eye | Prompt plan, point 3 |
+| Should the Guardian's counter need a **timed** perfect block? Today any blocked hit opens it for 3 s | D171 |
+| Is Blade Spiral the right skill for the Duelist's combo button, now that Flurry is never suggested? | D171 |
+| Where exactly does the combo hint sit on screen? To be judged by eye | Prompt plan, point 3 |
 | Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
 | Does the Guardian start with the Kite Shield model, or change to it at the awakening? | Progression plan, point 4 |
 | What are the rare weapons and armor of bosses 2 and 3? Their odds are set (D158) | World systems plan |
@@ -44,8 +46,9 @@ The last column is what this bible uses.
 
 | Topic | Disagreement | Used here |
 | --- | --- | --- |
-| Keys | D136 put the class attack on C and D113 all evades on Space; D140 moves them | D140 |
+| Keys | D136, D113 and D140 each place the evades and class attacks differently; D171 makes Space the combo button | D171 |
 | Slow Q | D109 says Q has no slow speed; D135 and D140 give both classes one | D135, D140 |
+| Full kit | D120 and D122 give it at Quest 2; D172 opens it by level | D172 |
 | Blade Combo | Older documents and packs 34 to 36 have four cuts | Three (D135) |
 | Red slam | `boss-1/design.md` and the quest texts call it unblockable | The Guardian blocks it (D113) |
 | Boss size and arena | `boss-1/design.md` says 1.9 m, 12 × 12 m and a 3.5 m slam; Astra's room 7 is also 12 × 12 | 2.40 m, 16 × 16 m, 4.42 m (D119, D128) |

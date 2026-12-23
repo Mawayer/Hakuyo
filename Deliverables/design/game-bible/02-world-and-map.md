@@ -81,11 +81,11 @@ Each gives 1 or 2. What they make is in [chapter 5](05-progression.md).
 Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern is a free warp point, not an eighth shrine.
 
 - No enemies inside the safe radius: 12 m at the hub, 10 m in areas, 8 m in dungeons.
-- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165). The save slot itself, and saving at level-ups, quests, dungeon clears, deaths and on quitting, are **Merging** (D169); see [chapter 5](05-progression.md).
+- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165). The save slot itself, and saving at level-ups, quests, dungeon clears, deaths and on quitting, are **Built** (D169); see [chapter 5](05-progression.md).
 - Kintsugi mending and Checkpoint Scrolls (15 coins, returns you to a shrine).
 - Restoring one is free.
 
-**Dying** costs 5% of the current level's EXP bar, never a level (**Merging**, D169), and returns you to the last shrine with everything else (Decided).
+**Dying** costs 5% of the current level's EXP bar, never a level (**Built**, D169), and returns you to the last shrine with everything else (Decided).
 
 ## Story quests, Area 1
 
@@ -94,7 +94,7 @@ Times are design estimates. Old Haru gives the first four; Shiori gives the fift
 | # | Quest | What happens | EXP | Coins | Unlocks | Min |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Haru's Fine** | Clear 1A and 1B bare-fisted, bring back 3 ferry tags | 345 | 30 | Shop, hub shrine, 2 small potions | 11 |
-| 2 | **The Ruined Shrine** | Clear 1D, then a courtyard wave of 3 to 4 cultists. Meet the fallen warriors, try both classes, choose one for good. Relight the shrine, then clear 2C | 355 | 30 | Class weapon and full kit, Quickening, boots | 14 |
+| 2 | **The Ruined Shrine** | Clear 1D, then a courtyard wave of 3 to 4 cultists. Meet the fallen warriors, try both classes, choose one for good. Relight the shrine, then clear 2C | 355 | 30 | Class weapon, basics and evade; the skills follow by level (D172). Boots | 14 |
 | 3 | **Lantern Circuits** | Clear 3A, 3B and 3D, relight 3 trail lanterns. First elite | 365 | 30 | Gloves, 2 small potions | 11 |
 | 4 | **The Sea-Gate Watch** | Clear 4A, 4B and 4C, meet Issei and Shiori | 375 | 30 | Sea-Gate warp, Tide Cave Easy, 1 scroll | 11 |
 | 5 | **Tide Cave** | Clear the dungeon with Shiori | 385 + 975 | 32 + 120 | Awakened weapon, first Leaf, Amber-or-better item, large potion, Hard mode, Area 2 | 18 to 21 |

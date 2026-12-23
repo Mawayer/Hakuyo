@@ -36,7 +36,7 @@ Every feature carries one of these labels.
 | Label | Meaning |
 | --- | --- |
 | **Built** | In the game on `main`. You can play it, unless the text says only tests reach it |
-| **Merging** | Decided and coded, on a branch that isn't merged yet. Levels, coins and saving carry it today (D169, D170) |
+| **Merging** | Decided and coded, on a branch that isn't merged yet. The combo button, unlocks by level and the Dec 23 combat changes carry it today (D171 to D173) |
 | **Decided** | Settled, not built. D14 to D80 are Claude's recommendations, which Lior may overrule |
 | **Proposal** | Suggested by an agent. Not approved |
 | **Open** | Needs a decision |
@@ -107,7 +107,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 22, 2026. `main` at `651d1e8` (PR 87, decision D155), plus the armor decisions (D146 to D152) and the world systems (D156 to D168), which aren't built.
+**Snapshot:** Dec 23, 2026. `main` at `c129f2e` (PR 89, decision D170), plus the Dec 23 playtest batch (D171 to D173), which is Merging. Of the armor decisions (D146 to D152) only the F3 gear switch is built, and of the world systems (D156 to D168) only step 1.
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 

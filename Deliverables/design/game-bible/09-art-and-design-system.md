@@ -97,7 +97,7 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 | Element | Colour or size |
 | --- | --- |
 | Hero panel, top left | Portrait, class, gold "Awakened" once the weapon is |
-| Level | A tag under the portrait, "Lv. 4" (Merging, D169) |
+| Level | A tag under the portrait, "Lv. 4" (D169) |
 | HP bar | `#C7423F`, 330 × 24 px, numbers inside; its rim beats at 25% and below |
 | MP bar | `#3681B5`, for every class |
 | Guard bar, with a shield only | `#849CA5`; broken `#D47739` with a mark where blocking comes back (30%) |
@@ -108,9 +108,9 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 | Boss panel, top centre | `#AC3540`, 702 px bar, percent, gem and tag at the 45% phase line; lost letters of the name stay blank |
 | Every other enemy | Name and a 130 px bar over its head, `#CD5042`. In a crowd the nearest names win; every bar stays |
 | Skill belt, bottom centre | 80 px tiles, see below |
-| EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (Merging, D169) |
-| Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (Merging, D169) |
-| Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP and MP under it (Merging, D169) |
+| EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (D169) |
+| Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (D169) |
+| Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP and MP under it, and the skills it opened (D172) (D169) |
 | Combo counter, left | 64 px gold number, "HITS" |
 | Keys worth knowing | Bottom corners, as keycaps |
 | Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |
@@ -125,8 +125,8 @@ The minimap isn't on screen because the game doesn't have it yet; the pack has a
 | --- | --- |
 | Grey, sweep and seconds | Cooling down; it flashes when it comes back |
 | Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken* |
-| Grey with a padlock | Not learned yet |
-| Gold edge | The next skill of an open chain |
+| Grey with a padlock | Not learned yet; a small gold tag says the level, *Lv 4* (Merging, D172) |
+| Gold edge | The skill the combo hint shows, when it's ready |
 | Blue edge `#3B8BFF`, bar above | Quickening is running; the sweep is its cooldown |
 | Two small bars above | The Duelist's roll charges |
 
@@ -142,25 +142,26 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 **Built** (D155). A `#3B8BFF` light from the edges in, on the hero and everything he holds, breathing slowly while it runs. From Medium quality up the outline turns the same blue. It costs no light and no draw call (`quickening_glow` in `toon.gdshader` and `outline.gdshader`), and a hit still flashes white over it. It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
 
-### Combo prompts
+### Available combos
 
-**Built** (D141), in pack 38's look (D153). Neon's plan (`Deliverables/design/combo-prompts/plan.md`). When a chain opens, a tile pops up near the hero with the skill's icon, its key and a draining bar.
+**Merging** (D171), in pack 38's look. It replaces the combo prompt of D141. When a combo opens, two pieces appear and count down together.
 
-| Chain | Window |
+| Piece | What it shows |
 | --- | --- |
-| Third basic hit → Q | 0.8 s |
-| E → Q | 0.8 s |
-| Blocked hit → Shield Bash | 3.0 s |
-| Shield Bash → Q | 0.8 s |
-| R, as a smaller second tile marked "½ CD" | 0.8 s, only while Q is cooling down and R is ready |
+| **Card**, 404 × 116 px over the skill bar | Title plate *Available combos*, 78 px icon with a gold rim, the skill's name, its own key (large, gold) *or* Space, what the combo gives, and a bar with the time left |
+| **Tile**, 72 px beside the hero | The icon, the skill's own key and the same bar. Right of the crosshair over the shoulder; beside the hero in the isometric view |
 
-Leaping Slash → E is left out for now.
+| Combo | Skill shown | Gives | Time |
+| --- | --- | --- | --- |
+| Guardian: blocked hit | Shield Bash | *Counter* | 3.0 s |
+| Guardian: third hit, E or Shield Bash | Shieldquake | *Fast* | 0.8 s |
+| Duelist: third hit or E | Blade Spiral | *Half CD* | 0.8 s |
 
-- If the skill is cooling down, the tile shows grey with the seconds left, and lights up if it becomes ready in time.
-- One main tile of 72 px, and 54 px for R, on a gold plate. A tag says what it is: *Counter* for Shield Bash, *Fast* for Q.
-- Over the skill bar it is a wide plate with the skill's name.
-- Over the shoulder it sits right of the crosshair; in the isometric view it follows the hero.
-- **F3 → Combo prompts** moves it over the skill bar or turns it off; the choice is remembered.
+- One skill at a time; a block comes before the rest. The Roar and Crystal Flurry are never shown.
+- As it opens it pops up, a band of gold light crosses the card once, and a soft glow breathes behind it.
+- Cooling down: grey, with a sweep and the seconds, and it lights up if the skill comes back in time. Without the MP it is grey and says *Low MP*.
+- Both keys are live, so a rebound key shows at once.
+- **F3 → Combo hint** has card and tile (default), card only, or off; the choice is remembered.
 - It is hidden while the hero is hurt, guard-broken or dead, and while the F1, F3 or T panel is open.
 
 ### Skill window (K)
@@ -177,7 +178,7 @@ Leaping Slash → E is left out for now.
 | Quickening | The last row, its name in `#7CC2FF` |
 | Free space | 120 px between text and numbers, for the later glyph-style tweaks |
 
-To see the locked look in the arena: **F3 → Skill locks: Preview**.
+To see the locked look in the arena: **F3 → Skill locks: By level**, and set the arena's level.
 
 ### Other screens, all Decided and not built
 

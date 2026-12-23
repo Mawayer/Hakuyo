@@ -40,15 +40,16 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | --- | --- | --- |
 | W A S D or arrows | Move | Built |
 | Left mouse | Basic attack | Built |
-| Right mouse | Guardian: Guard. Duelist: Dash | Built |
-| Wheel click | Guardian: Step Back | Built |
-| Space | Wanderer: Roll. Guardian: Shield Bash. Duelist: Leaping Slash | Built |
+| Right mouse | Wanderer: Roll. Guardian: Guard. Duelist: Dash | Built; the Wanderer's Roll here is Merging (D171) |
+| Wheel click | Guardian: Step Back. Duelist: Leaping Slash | Built; Leaping Slash here is Merging (D171) |
+| **Space** | **Combo button:** casts the skill under "Available combos" | Merging (D171) |
+| X | Guardian: Shield Bash | Merging (D171) |
 | Q, E, R | Class skills | Built |
 | V | Change camera | Built |
 | Alt (hold) | Over the shoulder: free the cursor | Built |
 | Wheel scroll, `=` / `-` | Zoom | Built |
 | C or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built |
-| Esc | Pause. **Save & Quit** is a button on the pause card (Merging, D169) | Built |
+| Esc | Pause. **Save & Quit** is a button on the pause card (D169) | Built |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |
@@ -59,7 +60,7 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | I | Inventory, gear and cosmetics | Decided, not built |
 | J | Quest log and Leaf archive | Decided, not built |
 
-`G` is used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.
+`G` and `X` are used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.
 
 Full remapping in a settings menu is Decided, not built.
 
@@ -73,7 +74,7 @@ Full remapping in a settings menu is Decided, not built.
 | N | Shiori |
 | F1 | Movement Lab: tune movement and combat live |
 | F2 | Show hitboxes |
-| F3 | Stats panel with live sliders, and where the combo prompts show. Also the arena level and a Tier 0 to 3 gear switch (Merging, D170) |
+| F3 | Stats panel with live sliders, and where the combo hint shows. Also the arena level, skill locks by level (Merging, D172) and a Tier 0 to 3 gear switch (Built, D170) |
 | F4 | Low or Medium quality |
 | F6 | Reload tuning |
 | F7 | Passive monster |
