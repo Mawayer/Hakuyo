@@ -6,8 +6,9 @@
 Needs numpy, scipy, Pillow and numba; no Godot, no Blender, no credits. Let Godot import afterwards.
 Steps: skel, labels (what each sculpt face is) -> body (new ring topology for clothes and limbs), head (the sculpt's
 own head, cleaned and relaxed) -> asm (UVs, normals, weights from the old hero) -> maps, ao, prep (per-texel body
-position) -> paint (four parts), join -> glbout (into hero.glb, every node and clip byte for byte) -> gear (packs 40a
-and 40b painted again in body millimetres). Looks that are recolours come from tools/gear_art/make_textures.py.
+position) -> paint (four parts), join -> glbout (into hero.glb, every node and clip byte for byte) -> mark (which
+vertices are skin and hair, for the shader) -> gear (packs 40a and 40b painted again in body millimetres). Looks
+that are recolours come from tools/gear_art/make_textures.py.
 """
 import os
 import shutil
@@ -55,6 +56,7 @@ def main():
         paths.append(q)
     gear = os.path.join(ROOT, "assets", "gear")
     run(work, ("glbout", os.path.join(work, "old.glb"), ROOT))
+    run(work, ("mark",))
     run(work, ("gear", *paths, gear, "a"), ("gear", *paths, gear, "b"))
 
 

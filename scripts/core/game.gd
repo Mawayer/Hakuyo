@@ -245,7 +245,7 @@ func make_toon_material(albedo: Texture2D = null, color := Color.WHITE, hero := 
 
 static func _marked(shader: Shader) -> Shader:
 	var out := Shader.new()
-	out.code = shader.code.replace("render_mode ", "stencil_mode write, compare_always, 1;\nrender_mode ")
+	out.code = shader.code.replace("render_mode ", "#define HERO\nstencil_mode write, compare_always, 1;\nrender_mode ")
 	return out
 
 

@@ -69,6 +69,7 @@ func _run() -> void:
 	await _window_tests(rig, "skill_window", "the skill window")
 	await _window_tests(rig, "inventory_window", "the inventory")
 	await _paint_tests(hero)
+	await _shade_tests(hero, rig, cam)
 	_finish()
 
 
@@ -187,6 +188,76 @@ func _paint_tests(hero: Hero) -> void:
 	_check(body.call(hero.visual) == bare, "taken off, his own clothes are back")
 	inv.close()
 	hero.switch_class(was)
+
+
+## In the shade his skin stays warm and his hair silver (D206), measured on the screen in both cameras, from the
+## front and from his left. Two more pictures of the same pose say which pixels are which: one painted with the
+## model's marks and the light, one with the bare paint, which tells skin from eyes, brows and mouth.
+func _shade_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
+	var shader := Game.hero_toon_shader
+	var code := shader.code
+	var was_ots: bool = rig.is_ots()
+	hero.global_position = Vector3.ZERO
+	hero.combat_time = 0.0
+	hero.set_physics_process(false)
+	for layer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if layer.visible:
+			layer.visible = false
+			layer.set_meta(&"shade_test", true)
+	for ots: bool in [false, true]:
+		rig.set_process(true)
+		rig.set_mode(1 if ots else 0, false)
+		await _seconds(0.5)
+		rig.set_process(false)
+		var size := cam.size
+		var head := hero.global_position + Vector3.UP * 0.9
+		var view := Basis.from_euler(Vector3(deg_to_rad(-9.0), rig.ots_yaw, 0)) if ots else cam.global_basis
+		cam.size = 1.75
+		cam.global_transform = Transform3D(view, head + view.z * (1.9 if ots else 14.0))
+		var skin := PackedFloat32Array()
+		var hair := PackedFloat32Array()
+		for turn: float in [0.0, PI / 2]:
+			hero.facing_yaw = Hero.yaw_of(Vector3(view.z.x, 0, view.z.z)) + turn
+			hero.rotation.y = hero.facing_yaw
+			hero.reset_physics_interpolation()
+			await _seconds(0.3)
+			get_tree().paused = true
+			var shots: Array[Image] = []
+			for paint: String in ["col", "vec3(UV2, lit)", "base"]:
+				shader.code = code.replace("ALBEDO = col;", "ALBEDO = %s;" % paint)
+				await _frames(4)
+				shots.append(get_viewport().get_texture().get_image())
+			shader.code = code
+			get_tree().paused = false
+			var mid := shots[0].get_size() / 2
+			var half := int(shots[0].get_height() * 0.3)
+			for y in range(mid.y - half, mid.y + half, 2):
+				for x in range(mid.x - half, mid.x + half, 2):
+					var mark := shots[1].get_pixel(x, y)
+					var bare := shots[2].get_pixel(x, y)
+					if mark.b > 0.04:
+						continue
+					if mark.r > 0.95 and mark.g < 0.05 and bare.v > 0.8 and bare.h > 0.03 and bare.h < 0.105:
+						skin.append(wrapf(shots[0].get_pixel(x, y).h * 360.0, -180.0, 180.0))
+					elif mark.g > 0.95 and mark.r < 0.05:
+						hair.append(shots[0].get_pixel(x, y).h * 360.0)
+		cam.size = size
+		skin.sort()
+		hair.sort()
+		var where := "over the shoulder" if ots else "isometric"
+		var ends := func(hues: PackedFloat32Array) -> Vector2:
+			return Vector2(hues[int(hues.size() * 0.05)], hues[int(hues.size() * 0.95)]) if hues.size() > 100 else Vector2.INF
+		var s: Vector2 = ends.call(skin)
+		var h: Vector2 = ends.call(hair)
+		_check(s.x >= 5.0 and s.y <= 40.0, "%s: his skin stays warm in the shade, hue 5 to 40 (%s, %d pixels)" % [where, s.snapped(Vector2.ONE), skin.size()])
+		_check(h.x >= 215.0 and h.y <= 242.0, "%s: and his hair silver-blue, not violet (%s, %d pixels)" % [where, h.snapped(Vector2.ONE), hair.size()])
+	for layer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if layer.has_meta(&"shade_test"):
+			layer.visible = true
+			layer.remove_meta(&"shade_test")
+	rig.set_process(true)
+	rig.set_mode(1 if was_ots else 0, false)
+	hero.set_physics_process(true)
 
 
 ## Where the combo prompt lands (D141): inside its safe rect by the hero in the isometric view,
