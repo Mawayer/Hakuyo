@@ -16,7 +16,7 @@
 
 ## Chibi proportions
 
-![The Guardian with Astra's Kite Shield, which isn't in the game yet. Large head, small body, mitten-simple hands, clear weapon.](img/guardian.jpg)
+![The Ward in the game, from the front, the back and the isometric camera. Large head, small body, mitten-simple hands.](img/ward.jpg)
 
 - Large head, short limbs, simple hands. The silhouette must read at about 118 pixels tall.
 - Weapons are slightly oversized so an attack reads from the camera.
@@ -31,11 +31,25 @@
 | Shiori | 1.18 m | | Floor grid | 1 m |
 | Breaker Crab | 0.72 m | | | |
 
+## The Ward's model
+
+**Merging** (D181). The Shrine-Stitched Castaway, from Neon's pack 45:
+
+| Part | What it is |
+| --- | --- |
+| Hair | Large parted clumps with few, clean edges, so the outline stays calm. The fringe leaves the brows and both eyes free |
+| Face | Big amber eyes under a heavy lash, small nose and mouth, a light blush. Painted, so it costs no triangles |
+| Clothes | Cross-wrapped haori with a slit at the back, wide sleeves with indigo cuffs, a rope belt with a brass buckle, cuffed boots |
+| Scarf | A thick wrap and two flat tails down the back. The longer one carries a small stitched Hakuyō leaf; what it means is left to the story |
+| Cost | 10,622 triangles, one mesh, one material, one 1024 px texture, 24 bones |
+
+Sheathed weapons lie outside the tails. New armor is painted in body coordinates with `tools/hero_rebuild/`, never by hand on the texture sheet.
+
 ## Character colours
 
 | Character | Palette |
 | --- | --- |
-| The Ward | Silver hair, amber eyes, **crimson scarf**, ivory surcoat, indigo and tan |
+| The Ward | Silver-blue hair `#C3CBE0`, amber eyes `#E89A28`, **crimson scarf** `#C82E2C`, ivory haori `#EFE6D5`, indigo bands `#263750`, rope and leather browns `#7B4E32` |
 | Cultists | Dark cloak, red trim, white skull mask |
 | Shiori | White veil and robe, black hair, deep teal skirt |
 | Guardian effects | Cream `#FFF8DE`, pale gold `#FFD37F`, amber `#FF9E42` |

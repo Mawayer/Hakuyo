@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 23, 2026
 
+- The hero's rebuild, labelled Merging: the Shrine-Stitched Castaway body, face, hair and clothes, with the armor painted again to fit (D181): chapters 1 and 9.
 - World systems step 2, labelled Merging: the inventory on `I` (D176), worn gear and its stats (D177), potions and food (D178), monster drops (D179), armor and looks on the hero (D180): chapters 0, 2, 3, 4, 5, 8, 9, 12 and 13.
 - QA fixes: both cameras stay a player option (D174: chapters 8 and 13); Tide Cave Hard's monsters are level 4 for EXP (D175: chapters 5 and 6); the boss chest lines name the armor roll, Shield Bash also shortens the Roar's cooldown (chapters 3, 5 and 6); the Dec 23 playtest batch is merged, so its Merging labels are Built.
 - Lior's Dec 23 playtest batch, labelled Merging: Space is the combo button and the "Available combos" hint (D171), skills open by level (D172), longer evades, a shorter Guardian stagger, a faster Blade Combo, stronger Flurry cuts, and Quickening leaves defensive moves alone (D173): chapters 0, 2, 3, 4, 5, 8, 9, 10, 12 and 13.
