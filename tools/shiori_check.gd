@@ -1220,6 +1220,7 @@ func _reset_shiori_cds(shiori: Variant) -> void:
 func _spawn_temp_foe(pos: Vector3, allow_respawn := false) -> Monster:
 	var m := MONSTER_SCENE.instantiate() as Monster
 	var arena := get_tree().get_first_node_in_group("arena")
+	m.position = pos
 	arena.get_parent().add_child(m)
 	m.respawn_enabled = allow_respawn
 	m.global_position = pos

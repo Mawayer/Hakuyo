@@ -1147,6 +1147,7 @@ func configure_summoner(parent: Node, shade_cfg: Dictionary, arena_preset := tru
 		s._is_pooled_shade = true
 		s._shade_owner = self
 		s.set_meta("kind_label", String(shade_cfg.get("label", "Bound Shade")))
+		(s.get_node("CollisionShape3D") as CollisionShape3D).disabled = true  # it waits unseen and untouched
 		parent.add_child(s)
 		s.max_hp = hp_val
 		s.hp = hp_val

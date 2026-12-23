@@ -213,8 +213,6 @@ func set_shiori_enabled(enabled: bool, at_boss_anchor := false) -> CharacterBody
 	if enabled:
 		shiori_enabled = true
 		var s: Variant = SHIORI_SCENE.instantiate()
-		get_parent().add_child(s)
-		_shiori = s
 		var spot := Vector3(0.0, 0.0, 2.8)
 		if hero:
 			var behind := -hero.forward()
@@ -224,6 +222,9 @@ func set_shiori_enabled(enabled: bool, at_boss_anchor := false) -> CharacterBody
 		if at_boss_anchor and boss_mode and is_instance_valid(_boss):
 			spot = _boss.call("shiori_entry_pos")
 		spot.y = 0.0
+		s.position = spot
+		get_parent().add_child(s)
+		_shiori = s
 		s.global_position = spot
 		s.reset_physics_interpolation()
 		Fx.ring(spot, 1.2, ShioriScript.JADE, 0.38)
