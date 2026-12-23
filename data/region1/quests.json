@@ -1,0 +1,929 @@
+{
+	"_provenance": {
+		"source": "Deliverables/neon/44-region1-content/quests.json (ids, order, places, rewards), Deliverables/design/story/region1-story.md (what happens in them; wins where the two differ)",
+		"decisions": "D32, D156, D168",
+		"notes": "EXP and coins are in data/quests.json. needs is a StoryLog condition. A step is done when every goal has been seen n times; the last step is the turn-in."
+	},
+	"quests": {
+		"q1": {
+			"id": "quest_story_a1_01",
+			"kind": "story",
+			"giver": "haru",
+			"level": 1,
+			"needs": "",
+			"about": "A thirty-coin fine for a crossing booked before you were born.",
+			"items": {
+				"pot_hp_small": 2
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "note",
+					"label": "Look over what is left of your boat",
+					"at": [
+						45,
+						0.9,
+						-30
+					],
+					"goals": [
+						{
+							"what": "flag:note"
+						}
+					]
+				},
+				{
+					"id": "desk",
+					"label": "Find whoever keeps the book at Haru's Landing",
+					"at": [
+						89,
+						1.5,
+						-34
+					],
+					"goals": [
+						{
+							"what": "flag:named"
+						}
+					]
+				},
+				{
+					"id": "clear_1a",
+					"label": "Clear the roadside camp",
+					"at": [
+						60,
+						2.35,
+						-67
+					],
+					"goals": [
+						{
+							"what": "clear:1A",
+							"label": "Walkers on the roadside"
+						}
+					]
+				},
+				{
+					"id": "tags",
+					"label": "Bring back three ferry tags from the cove overlook",
+					"at": [
+						82,
+						3.5,
+						-83
+					],
+					"goals": [
+						{
+							"what": "clear:1B",
+							"label": "Cove overlook cleared"
+						},
+						{
+							"what": "got:qitem_ferry_tag",
+							"label": "Ferry tags",
+							"n": 3
+						}
+					]
+				},
+				{
+					"id": "lantern",
+					"label": "Light the shrine lantern by the pier",
+					"at": [
+						115,
+						1.5,
+						-28
+					],
+					"goals": [
+						{
+							"what": "lit:L1"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Take the tags to Old Haru",
+					"at": [
+						89,
+						1.5,
+						-34
+					],
+					"goals": [
+						{
+							"what": "talk:haru"
+						}
+					]
+				}
+			]
+		},
+		"q2": {
+			"id": "quest_story_a1_02",
+			"kind": "story",
+			"giver": "haru",
+			"level": 1,
+			"needs": "done:q1",
+			"about": "Two stone fellows on the hill. Nobody remembers what they are owed for.",
+			"items": {},
+			"class_items": {
+				"guardian": {
+					"arm_t1_guardian_boots": 1
+				},
+				"duelist": {
+					"arm_t1_duelist_boots": 1
+				}
+			},
+			"steps": [
+				{
+					"id": "clear_1d",
+					"label": "Clear the lower shrine stairs",
+					"at": [
+						66,
+						4.5,
+						-108
+					],
+					"goals": [
+						{
+							"what": "clear:1D",
+							"label": "Lower stairs cleared"
+						}
+					]
+				},
+				{
+					"id": "courtyard",
+					"label": "Drive the walkers out of the shrine courtyard",
+					"at": [
+						92,
+						12.5,
+						-148
+					],
+					"goals": [
+						{
+							"what": "clear:QC",
+							"label": "Courtyard cleared"
+						}
+					]
+				},
+				{
+					"id": "memories",
+					"label": "Touch both statues and see what they saw",
+					"at": [
+						92,
+						12.5,
+						-140
+					],
+					"goals": [
+						{
+							"what": "flag:saw_knight",
+							"label": "The Fallen Knight's memory"
+						},
+						{
+							"what": "flag:saw_swordsman",
+							"label": "The Fallen Swordsman's memory"
+						}
+					]
+				},
+				{
+					"id": "choose",
+					"label": "Take up one of their weapons, for good",
+					"at": [
+						92,
+						12.5,
+						-140
+					],
+					"goals": [
+						{
+							"what": "flag:class"
+						}
+					]
+				},
+				{
+					"id": "relight",
+					"label": "Relight the shrine lantern",
+					"at": [
+						99,
+						12.5,
+						-148
+					],
+					"goals": [
+						{
+							"what": "lit:L2"
+						}
+					]
+				},
+				{
+					"id": "clear_2c",
+					"label": "Try your weapon on the east pine trail",
+					"at": [
+						134,
+						12.5,
+						-153
+					],
+					"goals": [
+						{
+							"what": "clear:2C",
+							"label": "East pine trail cleared"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Tell Old Haru",
+					"at": [
+						89,
+						1.5,
+						-34
+					],
+					"goals": [
+						{
+							"what": "talk:haru"
+						}
+					]
+				}
+			]
+		},
+		"q3": {
+			"id": "quest_story_a1_03",
+			"kind": "story",
+			"giver": "haru",
+			"level": 2,
+			"needs": "done:q2",
+			"about": "Somebody used to walk that ridge and light those. Every dusk.",
+			"items": {
+				"pot_hp_small": 2
+			},
+			"class_items": {
+				"guardian": {
+					"arm_t1_guardian_gloves": 1
+				},
+				"duelist": {
+					"arm_t1_duelist_gloves": 1
+				}
+			},
+			"steps": [
+				{
+					"id": "ember",
+					"label": "Take an ember from the shrine lantern",
+					"at": [
+						99,
+						12.5,
+						-148
+					],
+					"goals": [
+						{
+							"what": "flag:ember"
+						}
+					]
+				},
+				{
+					"id": "lantern_3a",
+					"label": "Light the west trail lantern",
+					"at": [
+						163,
+						12.5,
+						-161
+					],
+					"goals": [
+						{
+							"what": "clear:3A",
+							"label": "West menhirs cleared"
+						},
+						{
+							"what": "lit:T1",
+							"label": "Lantern lit"
+						}
+					]
+				},
+				{
+					"id": "lantern_3b",
+					"label": "Light the lantern at the stone circle",
+					"at": [
+						193,
+						12.5,
+						-158
+					],
+					"goals": [
+						{
+							"what": "clear:3B",
+							"label": "Stone circle cleared"
+						},
+						{
+							"what": "lit:T2",
+							"label": "Lantern lit"
+						}
+					]
+				},
+				{
+					"id": "lantern_3d",
+					"label": "Light the east trail lantern",
+					"at": [
+						216,
+						12.5,
+						-181
+					],
+					"goals": [
+						{
+							"what": "clear:3D",
+							"label": "East crossing cleared"
+						},
+						{
+							"what": "lit:T3",
+							"label": "Lantern lit"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Tell Old Haru",
+					"at": [
+						89,
+						1.5,
+						-34
+					],
+					"goals": [
+						{
+							"what": "talk:haru"
+						}
+					]
+				}
+			]
+		},
+		"q4": {
+			"id": "quest_story_a1_04",
+			"kind": "story",
+			"giver": "haru",
+			"level": 3,
+			"needs": "done:q3",
+			"about": "Haru hasn't been down there since. He has a very good reason.",
+			"items": {
+				"item_checkpoint_scroll": 1
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "clear_4a",
+					"label": "Clear the upper basalt rim",
+					"at": [
+						227,
+						12.5,
+						-152
+					],
+					"goals": [
+						{
+							"what": "clear:4A",
+							"label": "Upper rim cleared"
+						}
+					]
+				},
+				{
+					"id": "clear_4b",
+					"label": "Break the summoner's camp on the terrace steps",
+					"at": [
+						255,
+						8.5,
+						-141
+					],
+					"goals": [
+						{
+							"what": "clear:4B",
+							"label": "Terrace steps cleared"
+						}
+					]
+				},
+				{
+					"id": "clear_4c",
+					"label": "Clear the lower sea stairs",
+					"at": [
+						249,
+						5,
+						-114
+					],
+					"goals": [
+						{
+							"what": "clear:4C",
+							"label": "Sea stairs cleared"
+						}
+					]
+				},
+				{
+					"id": "lantern",
+					"label": "Light the Sea-Gate lantern",
+					"at": [
+						258,
+						1.53,
+						-91
+					],
+					"goals": [
+						{
+							"what": "lit:L3"
+						}
+					]
+				},
+				{
+					"id": "issei",
+					"label": "Find Issei on the outer pier",
+					"at": [
+						249.84,
+						1.55,
+						-77.8
+					],
+					"goals": [
+						{
+							"what": "flag:rule"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Speak to the woman at the mouth of Tide Cave",
+					"at": [
+						254,
+						1.53,
+						-94.5
+					],
+					"goals": [
+						{
+							"what": "talk:shiori"
+						}
+					]
+				}
+			]
+		},
+		"q5": {
+			"id": "quest_story_a1_05",
+			"kind": "story",
+			"giver": "shiori",
+			"level": 3,
+			"needs": "done:q4",
+			"about": "Reach the bell and stop it.",
+			"items": {},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "enter",
+					"label": "Enter Tide Cave with Shiori",
+					"at": [
+						254,
+						1.53,
+						-94.5
+					],
+					"goals": [
+						{
+							"what": "flag:in_cave"
+						}
+					]
+				},
+				{
+					"id": "warden",
+					"label": "Stop the bell",
+					"at": [
+						255,
+						1.53,
+						-94
+					],
+					"goals": [
+						{
+							"what": "flag:landed_told"
+						}
+					]
+				},
+				{
+					"id": "chest",
+					"label": "Open what came up on the rope",
+					"at": [
+						255,
+						1.53,
+						-94
+					],
+					"goals": [
+						{
+							"what": "flag:chest"
+						}
+					]
+				},
+				{
+					"id": "leaf",
+					"label": "Look behind the north torii",
+					"at": [
+						255,
+						1.53,
+						-94
+					],
+					"goals": [
+						{
+							"what": "flag:leaf"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Go back out to the landing",
+					"at": [
+						254,
+						1.53,
+						-94.5
+					],
+					"goals": [
+						{
+							"what": "flag:quiet"
+						}
+					]
+				}
+			]
+		},
+		"s1": {
+			"id": "quest_side_a1_01",
+			"kind": "side",
+			"giver": "ren",
+			"level": 1,
+			"needs": "flag:named",
+			"about": "One more plank and she floats. He has been saying so for a while.",
+			"items": {
+				"pot_hp_small": 1
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "crates",
+					"label": "Bring in three cargo crates. Two lie off the beach: wait for low water",
+					"at": [
+						39,
+						0.9,
+						-16
+					],
+					"goals": [
+						{
+							"what": "got:qitem_cargo_crate",
+							"label": "Cargo crates",
+							"n": 3
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Take the crates to Ren",
+					"at": [
+						108.8,
+						1.5,
+						-40.97
+					],
+					"goals": [
+						{
+							"what": "talk:ren"
+						}
+					]
+				}
+			]
+		},
+		"s2": {
+			"id": "quest_side_a1_02",
+			"kind": "side",
+			"giver": "yuzu",
+			"level": 1,
+			"needs": "done:q2",
+			"about": "Four of them! With their horrible sleeves!",
+			"items": {
+				"pot_hp_small": 1
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "cloth",
+					"label": "Get Yuzu's cloth from the west cliff",
+					"at": [
+						24,
+						4.19,
+						-94
+					],
+					"goals": [
+						{
+							"what": "got:qitem_indigo_cloth",
+							"label": "Indigo wave cloth"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Take the cloth to Yuzu",
+					"at": [
+						84.48,
+						1.5,
+						-30.35
+					],
+					"goals": [
+						{
+							"what": "talk:yuzu"
+						}
+					]
+				}
+			]
+		},
+		"s3": {
+			"id": "quest_side_a1_03",
+			"kind": "side",
+			"giver": "sachi",
+			"level": 2,
+			"needs": "done:q2",
+			"about": "I'd like to know they're all right, she says. It sounds as if she means the bells.",
+			"items": {
+				"pot_hp_medium": 1
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "bells",
+					"label": "Follow the sound of three small bells among the pines",
+					"at": [
+						70,
+						12.5,
+						-165
+					],
+					"goals": [
+						{
+							"what": "got:qitem_offering_bell",
+							"label": "Brass bells",
+							"n": 3
+						}
+					]
+				},
+				{
+					"id": "hang",
+					"label": "Hang the bells on the shrine's east eave: the biggest nearest the sea, then the one that asks, then the one that answers",
+					"at": [
+						104,
+						12.5,
+						-141
+					],
+					"goals": [
+						{
+							"what": "flag:bells_hung"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Tell Sachi they are up",
+					"at": [
+						82.54,
+						1.5,
+						-36.86
+					],
+					"goals": [
+						{
+							"what": "talk:sachi"
+						}
+					]
+				}
+			]
+		},
+		"s4": {
+			"id": "quest_side_a1_04",
+			"kind": "side",
+			"giver": "haru",
+			"level": 2,
+			"needs": "done:q2",
+			"about": "Dull one. Salt tax. Don't read it.",
+			"items": {
+				"item_checkpoint_scroll": 1
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "page",
+					"label": "Catch the page blowing about north of the shrine",
+					"at": [
+						95,
+						12.5,
+						-190
+					],
+					"goals": [
+						{
+							"what": "got:qitem_torn_page",
+							"label": "The loose page"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Take the page to Old Haru",
+					"at": [
+						89,
+						1.5,
+						-34
+					],
+					"goals": [
+						{
+							"what": "talk:haru"
+						}
+					]
+				}
+			]
+		},
+		"s5": {
+			"id": "quest_side_a1_05",
+			"kind": "side",
+			"giver": "haru",
+			"level": 2,
+			"needs": "done:q2,flag:q3_begun",
+			"about": "First she who watches boats come in, then she who cannot bear to look…",
+			"items": {
+				"pot_hp_medium": 1
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "circle",
+					"label": "Clear the stone circle",
+					"at": [
+						193,
+						12.5,
+						-158
+					],
+					"goals": [
+						{
+							"what": "clear:3B",
+							"label": "Stone circle cleared"
+						}
+					]
+				},
+				{
+					"id": "stones",
+					"label": "Walk the stones as the rhyme says",
+					"at": [
+						193,
+						12.5,
+						-158
+					],
+					"goals": [
+						{
+							"what": "flag:stones"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Tell Old Haru what was under them",
+					"at": [
+						89,
+						1.5,
+						-34
+					],
+					"goals": [
+						{
+							"what": "talk:haru"
+						}
+					]
+				}
+			]
+		},
+		"s6": {
+			"id": "quest_side_a1_06",
+			"kind": "side",
+			"giver": "sachi",
+			"level": 2,
+			"needs": "done:s3",
+			"about": "One looked at me, love. Fish don't look at you.",
+			"items": {
+				"pot_hp_medium": 1
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "brazier",
+					"label": "Put out the violet brazier on the south cove rim",
+					"at": [
+						182,
+						12.5,
+						-131
+					],
+					"goals": [
+						{
+							"what": "clear:3C",
+							"label": "Cove rim cleared"
+						},
+						{
+							"what": "flag:doused",
+							"label": "Brazier out"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Tell Sachi what you saw in the cove",
+					"at": [
+						82.54,
+						1.5,
+						-36.86
+					],
+					"goals": [
+						{
+							"what": "talk:sachi"
+						}
+					]
+				}
+			]
+		},
+		"s7": {
+			"id": "quest_side_a1_07",
+			"kind": "side",
+			"giver": "issei",
+			"level": 3,
+			"needs": "done:q4",
+			"about": "My relief's late, he says, as if it were ten minutes.",
+			"items": {
+				"pot_hp_small": 2
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "summoner",
+					"label": "Stop the summoner on the terrace steps",
+					"at": [
+						255,
+						8.5,
+						-141
+					],
+					"goals": [
+						{
+							"what": "kill:4B3U",
+							"label": "The summoner"
+						},
+						{
+							"what": "got:qitem_censer_shard",
+							"label": "Censer shard"
+						},
+						{
+							"what": "flag:ash",
+							"label": "Ash scattered"
+						}
+					]
+				},
+				{
+					"id": "escort",
+					"label": "Light the way down for the shade that stayed",
+					"at": [
+						255,
+						8.5,
+						-141
+					],
+					"goals": [
+						{
+							"what": "flag:relief"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Speak to Issei",
+					"at": [
+						249.84,
+						1.55,
+						-77.8
+					],
+					"goals": [
+						{
+							"what": "talk:issei"
+						}
+					]
+				}
+			]
+		},
+		"s8": {
+			"id": "quest_side_a1_08",
+			"kind": "side",
+			"giver": "issei",
+			"level": 3,
+			"needs": "done:s7",
+			"about": "I want to know he can be moved.",
+			"items": {
+				"item_checkpoint_scroll": 1,
+				"cos_pine_cape": 1
+			},
+			"class_items": {},
+			"steps": [
+				{
+					"id": "cord",
+					"label": "Bring back the headland watcher's cord. Look which way he faces",
+					"at": [
+						281,
+						12.5,
+						-176
+					],
+					"goals": [
+						{
+							"what": "got:qitem_warden_cord",
+							"label": "Braided cord"
+						}
+					]
+				},
+				{
+					"id": "return",
+					"label": "Take the cord to Issei",
+					"at": [
+						249.84,
+						1.55,
+						-77.8
+					],
+					"goals": [
+						{
+							"what": "talk:issei"
+						}
+					]
+				}
+			]
+		}
+	}
+}

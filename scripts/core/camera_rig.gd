@@ -158,6 +158,13 @@ func _settings_cfg() -> ConfigFile:
 	return cfg
 
 
+## For a scene: the camera goes to look at a place on the map, `wide` metres of half-extent in view; null
+## brings it back to the hero. Over the shoulder it swings round the place instead of the hero.
+func look_at_place(place: Node3D, hero: Node3D, wide := 8.0) -> void:
+	target = place if place else hero
+	set_arena_view(wide if place else 0.0)
+
+
 ## steps > 0 zooms in, < 0 out (one step = camera_zoom_step of the view).
 func zoom_by(steps: float) -> void:
 	zoom_target = _clamp_zoom(zoom_target * pow(1.0 - Game.tuning.camera_zoom_step, steps))

@@ -140,7 +140,7 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 				_saved_cultist.collision.set_deferred("disabled", true)
 				break
 		var boss: Variant = BOSS_SCENE.instantiate()
-		boss.arena_preset = true
+		boss.arena_preset = is_combat_arena
 		boss.hp_override = hp_override if hp_override > 0.0 else Game.boss_hp_override
 		get_parent().add_child(boss)
 		_boss = boss as Monster
@@ -172,7 +172,8 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 			_shiori.on_boss_entered()
 			if not boss.died.is_connected(_shiori.on_boss_defeated):
 				boss.died.connect(_shiori.on_boss_defeated)
-		Game.note_posted.emit("Boss 1: The Bell Warden (%.0f HP arena preset)   ·   B exits boss mode" % boss.max_hp)
+		if is_combat_arena:
+			Game.note_posted.emit("Boss 1: The Bell Warden (%.0f HP arena preset)   ·   B exits boss mode" % boss.max_hp)
 		return boss
 
 	boss_mode = false
@@ -232,7 +233,8 @@ func set_shiori_enabled(enabled: bool, at_boss_anchor := false) -> CharacterBody
 				_boss.died.connect(s.on_boss_defeated)
 		else:
 			s.say(&"entry")
-		Game.note_posted.emit("Shiori joined (AI healer)   ·   N dismisses")
+		if is_combat_arena:
+			Game.note_posted.emit("Shiori joined (AI healer)   ·   N dismisses")
 		return s
 
 	shiori_enabled = false

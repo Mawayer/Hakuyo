@@ -1,0 +1,77 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/camera_rig.gd" id="1_cam"]
+[ext_resource type="Shader" path="res://shaders/floor_grid.gdshader" id="2_floor"]
+[ext_resource type="Shader" path="res://shaders/bg_gradient.gdshader" id="3_bg"]
+[ext_resource type="Script" path="res://scripts/core/sun_light.gd" id="4_sun"]
+[ext_resource type="Script" path="res://scripts/core/arena.gd" id="5_arena"]
+[ext_resource type="PackedScene" path="res://scenes/hero.tscn" id="6_hero"]
+[ext_resource type="Script" path="res://scripts/core/background.gd" id="7_bg"]
+[ext_resource type="Script" path="res://scripts/story/sea_gate.gd" id="8_gate"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="9_hud"]
+
+[sub_resource type="Environment" id="Env_1"]
+background_mode = 1
+background_color = Color(0.13, 0.11, 0.22, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.68, 0.86, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 0
+
+[sub_resource type="ShaderMaterial" id="FloorMat_1"]
+shader = ExtResource("2_floor")
+
+[sub_resource type="BoxMesh" id="FloorMesh_1"]
+material = SubResource("FloorMat_1")
+size = Vector3(9, 0.4, 9)
+
+[sub_resource type="ShaderMaterial" id="BgMat_1"]
+render_priority = -100
+shader = ExtResource("3_bg")
+
+[sub_resource type="QuadMesh" id="BgMesh_1"]
+material = SubResource("BgMat_1")
+size = Vector2(80, 50)
+
+[node name="SeaGate" type="Node3D"]
+script = ExtResource("8_gate")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_1")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+script = ExtResource("4_sun")
+light_color = Color(1, 0.9, 0.76, 1)
+light_energy = 1.1
+shadow_enabled = false
+
+[node name="Arena" type="Node3D" parent="." groups=["arena"]]
+script = ExtResource("5_arena")
+is_combat_arena = false
+
+[node name="Floor" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+cast_shadow = 0
+mesh = SubResource("FloorMesh_1")
+
+[node name="Hero" parent="." instance=ExtResource("6_hero")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7.2)
+
+[node name="CameraRig" type="Node3D" parent="." groups=["camera_rig"]]
+script = ExtResource("1_cam")
+target_path = NodePath("../Hero")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+projection = 1
+size = 9.5
+current = true
+
+[node name="Background" type="MeshInstance3D" parent="CameraRig/Camera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -150)
+cast_shadow = 0
+mesh = SubResource("BgMesh_1")
+script = ExtResource("7_bg")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("9_hud")

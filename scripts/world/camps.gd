@@ -25,6 +25,8 @@ class Camp:
 
 ## Camps that stay empty for good, once their quest has settled them.
 var retired := {}
+## Camps that don't mind the hero until they are hit or called.
+var docile := {}
 ## Single monsters that stay away for good: the summoner of 4B, the elite of 4D.
 var gone := {}
 var camps := {}
@@ -62,6 +64,35 @@ func _ready() -> void:
 		var k: Dictionary = table.kinds[kind]
 		if k.has("attack"):
 			AssetConfig.borrow_monster(k.section, "res://assets/characters/%s/%s.glb" % [kind, kind], k.height, k.attack, k.get("clips", {}))
+
+
+## A camp that isn't on the map's own list: the story's.
+func add_camp(id: StringName, home: Vector3, leash: float, tokens: int, title: String, spots: Array, kind: String, level: int) -> Camp:
+	var c := Camp.new()
+	c.id = id
+	c.home = home
+	c.leash = leash
+	c.tokens = tokens
+	c.title = title
+	for i in spots.size():
+		var m := Marker3D.new()
+		m.set_meta("map_id", "%s%d" % [id, i + 1])
+		m.set_meta("model", kind)
+		m.set_meta("level", level)
+		add_child(m)
+		m.global_position = spots[i]
+		c.spots.append(m)
+	camps[id] = c
+	return c
+
+
+## Wakes a camp's anger, whatever it was doing.
+func rouse(id: StringName) -> void:
+	docile.erase(id)
+	for m in (camps[id] as Camp).beasts:
+		if m.is_in_group("enemy") and m.state == Monster.State.IDLE:
+			m._set_state(Monster.State.NOTICE)
+			m.wake_camp()
 
 
 func is_down(id: StringName) -> bool:
@@ -133,6 +164,7 @@ func _wake(c: Camp) -> void:
 	for m in c.beasts:
 		if not gone.has(m.get_meta("spot")):
 			m.wake_at_home()
+			m.docile = docile.has(c.id)
 
 
 func _sleep(c: Camp) -> void:
@@ -161,12 +193,13 @@ func _build(c: Camp, spot: Marker3D) -> void:
 	m.home = spot.global_position
 	m.leash_m = c.leash
 	m.pack_attack_tokens = c.tokens
-	m.reward_tier = StringName(table.tiers[String(c.id).left(1)])
+	m.reward_tier = StringName(table.tiers.get(String(c.id).left(1), "A"))
 	m.respawn_enabled = false
 	m.set_meta("kind_label", kind.label)
 	m.set_meta("spot", StringName(spot.get_meta("map_id")))
 	m.spawn_yaw_deg = rad_to_deg(Hero.yaw_of(CombatMath.flat(c.home - spot.global_position + Vector3(0.01, 0, 0))))
 	m.position = spot.global_position
+	m.docile = docile.has(c.id)
 	add_child(m)
 	m.max_hp = roundf(float(at_level.melee_hp) * float(kind.hp))
 	m.hp = m.max_hp

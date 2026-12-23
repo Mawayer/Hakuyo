@@ -19,6 +19,8 @@ var hero_name := ""
 var flags := {}  ## name -> true, or a word or number
 var active := {}  ## key -> {"step": int, "seen": {what: times}}
 var tracked := ""  ## the quest the tracker shows
+## Whether something is so already (a camp down, a lantern lit) when a step starts waiting for it.
+var known := func(_what: String, _n: int) -> bool: return false
 
 
 static func table() -> Dictionary:
@@ -55,8 +57,18 @@ func start(key: String) -> bool:
 	if tracked == "" or String(quest(key).kind) == "story":
 		tracked = key
 	started.emit(key)
+	_look_around(key)
 	changed.emit()
 	return true
+
+
+## A step begins: what it waits for may have been done before.
+func _look_around(key: String) -> void:
+	for g: Dictionary in step(key).goals:
+		var what: String = g.what
+		if (what.begins_with("flag:") and flags.has(what.trim_prefix("flag:"))) or known.call(what, int(g.get("n", 1))):
+			active[key].seen[what] = int(g.get("n", 1))
+	_try_step(key)
 
 
 func step(key: String) -> Dictionary:
@@ -101,6 +113,7 @@ func _try_step(key: String) -> void:
 		active[key].step = int(active[key].step) + 1
 		active[key].seen = {}
 		stepped.emit(key)
+		_look_around(key)
 
 
 ## The last step's parts are all done: only the turn-in is left.
@@ -156,7 +169,7 @@ func _holds_one(word: String) -> bool:
 		"open": return can_start(arg)
 		"ready": return is_ready(arg)
 		"step": return is_active(arg) and step_id(arg) == p[2]
-		"flag": return bool(flags.get(arg, false)) if p.size() < 3 else str(flags.get(arg, "")) == p[2]
+		"flag": return str(flags.get(arg, "")) == p[2] if p.size() > 2 else (flags.has(arg) and str(flags[arg]) not in ["", "false", "0"])
 		"level": return Game.story_progress.level >= int(arg)
 		"class": return flags.has("class") if arg == "" else str(flags.get("class", "")) == arg
 		"has": return Game.story_bag.count(StringName(arg)) > 0

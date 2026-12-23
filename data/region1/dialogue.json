@@ -1,0 +1,1772 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/story/region1-story.md, and the lines of Deliverables/neon/44-region1-content/dialogue that it keeps",
+		"notes": "entry: the first whose condition (StoryLog.holds) is true opens. A line starting with * is told, not spoken. do: actions joined by |, done when the node's last line has been read; 'x>node' goes on to that node when x is over. A node without choices ends the talk."
+	},
+	"people": {
+		"haru": {
+			"entry": [
+				{
+					"if": "step:q1:note",
+					"to": "early"
+				},
+				{
+					"if": "step:q1:desk",
+					"to": "desk"
+				},
+				{
+					"if": "step:q1:return",
+					"to": "q1_done"
+				},
+				{
+					"if": "active:q1",
+					"to": "q1_wait"
+				},
+				{
+					"if": "flag:landed,!flag:landed_haru",
+					"to": "landed"
+				},
+				{
+					"if": "open:q2",
+					"to": "q2_offer"
+				},
+				{
+					"if": "step:q2:return",
+					"to": "q2_done"
+				},
+				{
+					"if": "open:q3",
+					"to": "q3_offer"
+				},
+				{
+					"if": "step:q3:return",
+					"to": "q3_done"
+				},
+				{
+					"if": "step:s4:return",
+					"to": "s4_done"
+				},
+				{
+					"if": "step:s5:return",
+					"to": "s5_done"
+				},
+				{
+					"if": "open:q4",
+					"to": "q4_offer"
+				},
+				{
+					"if": "active:q2",
+					"to": "q2_wait"
+				},
+				{
+					"if": "active:q3",
+					"to": "q3_wait"
+				},
+				{
+					"if": "active:q4",
+					"to": "q4_wait"
+				},
+				{
+					"if": "done:q3,!done:q4,!level:3",
+					"to": "not_ready"
+				},
+				{
+					"if": "done:q2,!done:q3,!level:2",
+					"to": "not_ready"
+				},
+				{
+					"if": "flag:landed",
+					"to": "after"
+				},
+				{
+					"if": "",
+					"to": "hub"
+				}
+			],
+			"nodes": {
+				"early": {
+					"lines": [
+						"You've left something on the shingle. Boats don't walk back for things.",
+						"Go and look. Then come and drip here."
+					]
+				},
+				"desk": {
+					"lines": [
+						"Dry off before you drip on the ledger. Name?"
+					],
+					"do": "ask_name>desk_2"
+				},
+				"desk_2": {
+					"lines": [
+						"…Huh.",
+						"*He turns the pages back, not forward. Then he turns the book around.",
+						"*{Name}. The ink has gone brown with age. The date is today's.",
+						"*Under it, a second line in the same hand: — — —"
+					],
+					"choices": [
+						{
+							"say": "That's my aunt's writing.",
+							"to": "desk_aunt"
+						},
+						{
+							"say": "That ink is older than I am.",
+							"to": "desk_ink"
+						},
+						{
+							"say": "I've never been here in my life.",
+							"to": "desk_never"
+						}
+					]
+				},
+				"desk_aunt": {
+					"lines": [
+						"Then your aunt owes me a fare."
+					],
+					"choices": [
+						{
+							"say": "…",
+							"to": "desk_3"
+						}
+					]
+				},
+				"desk_ink": {
+					"lines": [
+						"Salt ages things. Don't squint at an old man's book.",
+						"*He closes it a little too fast."
+					],
+					"choices": [
+						{
+							"say": "…",
+							"to": "desk_3"
+						}
+					]
+				},
+				"desk_never": {
+					"lines": [
+						"Book says \"Returning\". It's been rained on and sat on. It's never been wrong."
+					],
+					"choices": [
+						{
+							"say": "…",
+							"to": "desk_3"
+						}
+					]
+				},
+				"desk_3": {
+					"lines": [
+						"Somebody was expecting you.",
+						"So you've a reservation. What you haven't got is a permit. Thirty coins.",
+						"You haven't got thirty coins.",
+						"You've got hands, though."
+					],
+					"choices": [
+						{
+							"say": "What do I do with them?",
+							"to": "q1_offer"
+						}
+					]
+				},
+				"q1_offer": {
+					"lines": [
+						"Those masked walkers down the south meadow road keep my ferry tags. Whatever's on them, they rub it off.",
+						"Clear the roadside camp and the cove overlook. Bring back three tags.",
+						"Empty hands? Good. Watch their wind-up and keep your boots moving."
+					],
+					"choices": [
+						{
+							"say": "Three tags. Right.",
+							"do": "flag:named"
+						}
+					]
+				},
+				"q1_wait": {
+					"lines": [
+						"Tags are at the cove overlook past the roadside camp. Mind the big crab.",
+						"And light the little shrine by the pier on your way back. It's been out a while."
+					]
+				},
+				"q1_done": {
+					"lines": [
+						"Two of these never had names. Nine boats in forty tides. Empty, all of them. Seen once, and then gone.",
+						"This one's yours. Another tide and you'd have been rubbed out.",
+						"*He takes a brush and inks the rest of your name back in.",
+						"There. You're you again. Mind you stay that way."
+					],
+					"choices": [
+						{
+							"say": "Forty tides?",
+							"to": "q1_tides"
+						},
+						{
+							"say": "What do I owe you now?",
+							"to": "q1_pay"
+						}
+					]
+				},
+				"q1_tides": {
+					"lines": [
+						"Since the weather turned."
+					],
+					"choices": [
+						{
+							"say": "…",
+							"to": "q1_pay"
+						}
+					]
+				},
+				"q1_pay": {
+					"lines": [
+						"Fine's paid. Take these, you've earned the change. My crates are open to you."
+					],
+					"do": "finish:q1"
+				},
+				"q2_offer": {
+					"lines": [
+						"Two stone fellows on the steps up there. We carved them because we were grateful.",
+						"Nobody remembers what for. It's a bad feeling, owing a stone.",
+						"Clear the stairs and the courtyard. Relight the shrine, then try the east trail."
+					],
+					"choices": [
+						{
+							"say": "I'll go up.",
+							"do": "start:q2"
+						},
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Later."
+						}
+					]
+				},
+				"q2_wait": {
+					"lines": [
+						"Climb past the lower stairs to Pine Shore Shrine. Don't rush the courtyard."
+					],
+					"choices": [
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Heading up now."
+						}
+					]
+				},
+				"q2_done": {
+					"lines": [
+						"Shrine's lit. Even the lanterns down here burned a shade warmer.",
+						"Old steel fits your hand better than empty knuckles. Name's half gone, though.",
+						"Take these boots. I've unpacked gear to match your path."
+					],
+					"choices": [
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Thank you."
+						}
+					],
+					"do": "finish:q2"
+				},
+				"q3_offer": {
+					"lines": [
+						"Somebody used to walk that ridge and light those. Every dusk. Which was always.",
+						"Take an ember up from the shrine. Three lanterns: west, circle, east.",
+						"Stand by them till they catch. It's a small fire and it's had a hard life.",
+						"Careful at the east crossing. A tall one in braided rope walks there."
+					],
+					"choices": [
+						{
+							"say": "I'll carry it.",
+							"do": "start:q3|flag:q3_begun"
+						},
+						{
+							"say": "Any errands?",
+							"to": "errands",
+							"if": "done:q2"
+						},
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Later."
+						}
+					]
+				},
+				"q3_wait": {
+					"lines": [
+						"Three trail lanterns on the Standing Stones: west, circle, and east."
+					],
+					"choices": [
+						{
+							"say": "Any errands?",
+							"to": "errands",
+							"if": "done:q2"
+						},
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Back to the ridge."
+						}
+					]
+				},
+				"q3_done": {
+					"lines": [
+						"Saw the ridge from here. I counted them. Three. I counted again. Three, every time."
+					],
+					"choices": [
+						{
+							"say": "I saw where the weather comes from.",
+							"to": "q3_bell"
+						}
+					]
+				},
+				"q3_bell": {
+					"lines": [
+						"…",
+						"There's a bell. All right? There's a bell. We stopped saying so because it felt like answering.",
+						"*He pushes a pair of gloves across the desk without looking up."
+					],
+					"do": "finish:q3"
+				},
+				"not_ready": {
+					"lines": [
+						"You're not ready for the stairs. Go and be useful to somebody.",
+						"Ren, Yuzu, Sachi. They'll all have something. They always do."
+					],
+					"choices": [
+						{
+							"say": "Any errands?",
+							"to": "errands",
+							"if": "done:q2"
+						},
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Later."
+						}
+					]
+				},
+				"q4_offer": {
+					"lines": [
+						"One last light went cold down at the Sea-Gate, below the terraces. Issei still keeps the outer pier there.",
+						"I haven't been down there since. I've a very good reason."
+					],
+					"choices": [
+						{
+							"say": "What is it?",
+							"to": "q4_why"
+						}
+					]
+				},
+				"q4_why": {
+					"lines": [
+						"I'm afraid of it.",
+						"*He hands you the matches, and holds on to the box a second too long."
+					],
+					"choices": [
+						{
+							"say": "I'll bring the matches back.",
+							"do": "start:q4"
+						},
+						{
+							"say": "Any errands?",
+							"to": "errands",
+							"if": "done:q2"
+						},
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Give me a minute."
+						}
+					]
+				},
+				"q4_wait": {
+					"lines": [
+						"Down the volcanic stairs, east past the stones. Break the watch on the steps.",
+						"Light the lantern. Then find Issei."
+					],
+					"choices": [
+						{
+							"say": "Any errands?",
+							"to": "errands",
+							"if": "done:q2"
+						},
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "On my way."
+						}
+					]
+				},
+				"errands": {
+					"lines": [
+						"Since you're walking inland anyway, I've a couple of loose ends."
+					],
+					"choices": [
+						{
+							"say": "Tell me about the page.",
+							"to": "s4_offer",
+							"if": "open:s4"
+						},
+						{
+							"say": "Where did the page go?",
+							"to": "s4_wait",
+							"if": "step:s4:page"
+						},
+						{
+							"say": "Tell me about the standing stones.",
+							"to": "s5_offer",
+							"if": "open:s5"
+						},
+						{
+							"say": "The stones again?",
+							"to": "s5_wait",
+							"if": "active:s5"
+						},
+						{
+							"say": "Never mind."
+						}
+					]
+				},
+				"s4_offer": {
+					"lines": [
+						"Page blew out. Dull one. Salt tax. Don't read it, you'll nod off and be eaten.",
+						"Yuzu saw it go north, past the clearing behind the shrine."
+					],
+					"choices": [
+						{
+							"say": "I'll catch it.",
+							"do": "start:s4"
+						},
+						{
+							"say": "Later."
+						}
+					]
+				},
+				"s4_wait": {
+					"lines": [
+						"North of the timber clearing, in the brush. It moves about. Paper does."
+					]
+				},
+				"s4_done": {
+					"lines": [
+						"Well? Let's have it."
+					],
+					"choices": [
+						{
+							"say": "It was salt tax. I nearly nodded off.",
+							"to": "s4_kind",
+							"do": "flag:page:sewn"
+						},
+						{
+							"say": "You cut this out.",
+							"to": "s4_true",
+							"do": "flag:page:cut"
+						}
+					]
+				},
+				"s4_kind": {
+					"lines": [
+						"*He takes it without looking at you.",
+						"Told you.",
+						"Next tide I'll sew it back in."
+					],
+					"choices": [
+						{
+							"say": "One of them wore this scarf.",
+							"to": "s4_scarf",
+							"do": "flag:page:scarf"
+						},
+						{
+							"say": "*Keep it to yourself.*",
+							"to": "s4_pay"
+						}
+					]
+				},
+				"s4_true": {
+					"lines": [
+						"I rowed two women across a bad sea and never asked who they were.",
+						"If it isn't written, I don't have it. I don't have their faces."
+					],
+					"choices": [
+						{
+							"say": "One of them wore this scarf.",
+							"to": "s4_scarf",
+							"do": "flag:page:scarf"
+						},
+						{
+							"say": "*Keep it to yourself.*",
+							"to": "s4_pay"
+						}
+					]
+				},
+				"s4_scarf": {
+					"lines": [
+						"*He looks at it. He picks up the pen, and his hand isn't steady.",
+						"*He writes it down."
+					],
+					"choices": [
+						{
+							"say": "…",
+							"to": "s4_pay"
+						}
+					]
+				},
+				"s4_pay": {
+					"lines": [
+						"Here. Something for your trouble."
+					],
+					"do": "finish:s4"
+				},
+				"s5_offer": {
+					"lines": [
+						"The fishermen had a rhyme for walking those stones. I've the first half of it.",
+						"First she who watches boats come in,",
+						"then she who cannot bear to look…",
+						"*He trails off."
+					],
+					"choices": [
+						{
+							"say": "…then she who's lost her head with grief. Don't touch her. Walk round. Close the book.",
+							"to": "s5_offer2"
+						}
+					]
+				},
+				"s5_offer2": {
+					"lines": [
+						"*He puts down his cup.",
+						"Where did you learn that?"
+					],
+					"choices": [
+						{
+							"say": "It was a lullaby.",
+							"to": "s5_offer3"
+						}
+					]
+				},
+				"s5_offer3": {
+					"lines": [
+						"…Was it.",
+						"Clear the circle first. Then walk it, since you know how it goes."
+					],
+					"choices": [
+						{
+							"say": "I will.",
+							"do": "start:s5"
+						},
+						{
+							"say": "Later."
+						}
+					]
+				},
+				"s5_wait": {
+					"lines": [
+						"The circle first. Then the stones, the way your lullaby has it."
+					]
+				},
+				"s5_done": {
+					"lines": [
+						"A timetable.",
+						"All that bowing and circling, and it's a timetable.",
+						"*He reads the bottom line twice.",
+						"\"The bell is rung while any boat is out.\" …Hm. Take your pay."
+					],
+					"do": "finish:s5"
+				},
+				"landed": {
+					"lines": [
+						"*Haru has been waiting with the pen. He writes one word beside your name, Landed, and blows on the ink.",
+						"That line under yours. Same hand, same day. She booked two seats.",
+						"It's gone to blanks. But I know a pair when I see one.",
+						"Do I cross her off?"
+					],
+					"choices": [
+						{
+							"say": "Cross her off.",
+							"to": "landed_2",
+							"do": "flag:aunt_line:crossed"
+						},
+						{
+							"say": "Leave it open.",
+							"to": "landed_cup",
+							"do": "flag:aunt_line:open"
+						}
+					]
+				},
+				"landed_cup": {
+					"lines": [
+						"*He nods, and sets a second cup on the desk."
+					],
+					"choices": [
+						{
+							"say": "…",
+							"to": "landed_2"
+						}
+					]
+				},
+				"landed_2": {
+					"lines": [
+						"One thing. If you hear your name from up on the headland, don't answer it.",
+						"My father's rule. I always thought it was about wolves."
+					],
+					"do": "flag:landed_haru"
+				},
+				"after": {
+					"lines": [
+						"Whole pier's warmer. I don't care for how quiet it is."
+					],
+					"choices": [
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Any errands?",
+							"to": "errands",
+							"if": "done:q2"
+						},
+						{
+							"say": "Take care, Haru."
+						}
+					]
+				},
+				"hub": {
+					"lines": [
+						"Still breathing. Saves me crossing a line out."
+					],
+					"choices": [
+						{
+							"say": "Show me the shop.",
+							"do": "shop",
+							"if": "done:q1"
+						},
+						{
+							"say": "Any errands?",
+							"to": "errands",
+							"if": "done:q2"
+						},
+						{
+							"say": "Just passing through."
+						}
+					]
+				}
+			}
+		},
+		"daikichi": {
+			"entry": [
+				{
+					"if": "!flag:named",
+					"to": "early"
+				},
+				{
+					"if": "flag:bowl",
+					"to": "bowl"
+				},
+				{
+					"if": "",
+					"to": "first"
+				}
+			],
+			"nodes": {
+				"early": {
+					"lines": [
+						"Welcome, welcome! You're dripping on the radishes! Go and see Haru, then come and be hungry!"
+					]
+				},
+				"first": {
+					"lines": [
+						"Sit! Eat! No? Not hungry? Everybody's hungry, they just haven't noticed!",
+						"Potions? No, no. Haru sells the potions. I sell the reason to stay alive.",
+						"*There is one more bowl on the counter than there are people in the village."
+					],
+					"choices": [
+						{
+							"say": "Who is that one for?",
+							"to": "who",
+							"do": "flag:bowl"
+						},
+						{
+							"say": "Another time."
+						}
+					]
+				},
+				"who": {
+					"lines": [
+						"No idea! Somebody always turns up!"
+					]
+				},
+				"bowl": {
+					"lines": [
+						"There you are! That one's yours. It was always yours, it just hadn't met you!"
+					]
+				}
+			}
+		},
+		"ren": {
+			"entry": [
+				{
+					"if": "!flag:named",
+					"to": "early"
+				},
+				{
+					"if": "open:s1",
+					"to": "s1_offer"
+				},
+				{
+					"if": "step:s1:return",
+					"to": "s1_done"
+				},
+				{
+					"if": "active:s1",
+					"to": "s1_wait"
+				},
+				{
+					"if": "flag:landed,flag:ren:told",
+					"to": "after_told"
+				},
+				{
+					"if": "flag:landed,flag:ren:kind",
+					"to": "after_kind"
+				},
+				{
+					"if": "",
+					"to": "idle"
+				}
+			],
+			"nodes": {
+				"early": {
+					"lines": [
+						"Watch your boots, pine shavings everywhere.",
+						"Go square yourself with Old Haru first, then come and see me."
+					]
+				},
+				"s1_offer": {
+					"lines": [
+						"Mending her. Been mending her since before the weather turned.",
+						"One more plank. Three more crates and she floats.",
+						"One washed up by your wreck. Two went down just off the beach. You'll only reach those when the sea draws back."
+					],
+					"choices": [
+						{
+							"say": "I'll bring them in.",
+							"do": "start:s1"
+						},
+						{
+							"say": "Later."
+						}
+					]
+				},
+				"s1_wait": {
+					"lines": [
+						"One by the split hull, two off the sand. When the water goes out, be quick about it."
+					]
+				},
+				"s1_done": {
+					"lines": [
+						"Tight cedar grain. Salt hasn't even softened the corners.",
+						"*While he fits the planks, you look at the hull. The holes are round, clean, and drilled from the inside.",
+						"*There is an auger under the bench with fresh cedar on it."
+					],
+					"choices": [
+						{
+							"say": "These were drilled.",
+							"to": "s1_told",
+							"do": "flag:ren:told"
+						},
+						{
+							"say": "She's nearly there.",
+							"to": "s1_kind",
+							"do": "flag:ren:kind"
+						}
+					]
+				},
+				"s1_told": {
+					"lines": [
+						"*He goes red, then laughs, then has to sit down.",
+						"…Don't tell Haru."
+					],
+					"do": "finish:s1"
+				},
+				"s1_kind": {
+					"lines": [
+						"*He looks at you a second too long. He knows you know.",
+						"Nearly there. Yes. One more plank."
+					],
+					"do": "finish:s1"
+				},
+				"after_told": {
+					"lines": [
+						"*The skiff is in the water. Ren is in it, holding on to both sides and grinning.",
+						"She floats! I'm not letting go of anything, but she floats!"
+					]
+				},
+				"after_kind": {
+					"lines": [
+						"One more plank. Haru's got a second-hand auger in his window, if you know anybody. Two coins."
+					]
+				},
+				"idle": {
+					"lines": [
+						"She'll float before the lanterns go up. You'll see."
+					]
+				}
+			}
+		},
+		"yuzu": {
+			"entry": [
+				{
+					"if": "!flag:named",
+					"to": "early"
+				},
+				{
+					"if": "open:s2",
+					"to": "s2_offer"
+				},
+				{
+					"if": "step:s2:return,flag:shirt",
+					"to": "s2_shirt"
+				},
+				{
+					"if": "step:s2:return",
+					"to": "s2_done"
+				},
+				{
+					"if": "active:s2",
+					"to": "s2_wait"
+				},
+				{
+					"if": "done:s2,flag:shirt",
+					"to": "idle_shirt"
+				},
+				{
+					"if": "done:s2",
+					"to": "idle_done"
+				},
+				{
+					"if": "",
+					"to": "idle"
+				}
+			],
+			"nodes": {
+				"early": {
+					"lines": [
+						"Bad weather.",
+						"*The sky is clear. She has three pegs in her mouth and won't look at the sea."
+					]
+				},
+				"s2_offer": {
+					"lines": [
+						"The wind took my best indigo cloth and the walkers took it from the wind!",
+						"Four of them! With their horrible sleeves! Up at the west cliff tent!"
+					],
+					"choices": [
+						{
+							"say": "I'll get it back.",
+							"do": "start:s2"
+						},
+						{
+							"say": "Give me a moment."
+						}
+					]
+				},
+				"s2_wait": {
+					"lines": [
+						"West cliff, off the south meadow road! Indigo, with waves on! You can't miss it, it's the nice one!"
+					]
+				},
+				"s2_done": {
+					"lines": [
+						"Not even torn! And it's been pegged. Properly pegged. Who taught THEM to peg?",
+						"Take these, take these, my wrist aches just looking at you."
+					],
+					"do": "finish:s2"
+				},
+				"s2_shirt": {
+					"lines": [
+						"Not even torn! And what's this great big grey thing?",
+						"*She turns it over to laugh at the size of it, and stops at the elbow.",
+						"That's my stitch! I sew elbows twice.",
+						"Who did I sew an elbow for? I haven't got anyone with arms like that!",
+						"…I'll wash it anyway. It might be somebody's."
+					],
+					"do": "finish:s2"
+				},
+				"idle_shirt": {
+					"lines": [
+						"Mind the grey one! It's got the best pegs."
+					]
+				},
+				"idle_done": {
+					"lines": [
+						"Double knots now! Oh, I saw a blue page blow out of Haru's book, off to the north pines."
+					]
+				},
+				"idle": {
+					"lines": [
+						"Careful! That indigo still runs when it's damp!"
+					]
+				}
+			}
+		},
+		"sachi": {
+			"entry": [
+				{
+					"if": "!flag:named",
+					"to": "early"
+				},
+				{
+					"if": "open:s3",
+					"to": "s3_offer"
+				},
+				{
+					"if": "step:s3:return",
+					"to": "s3_done"
+				},
+				{
+					"if": "active:s3",
+					"to": "s3_wait"
+				},
+				{
+					"if": "open:s6",
+					"to": "s6_offer"
+				},
+				{
+					"if": "step:s6:return",
+					"to": "s6_done"
+				},
+				{
+					"if": "active:s6",
+					"to": "s6_wait"
+				},
+				{
+					"if": "flag:landed,done:s3",
+					"to": "after"
+				},
+				{
+					"if": "done:s3",
+					"to": "idle_done"
+				},
+				{
+					"if": "",
+					"to": "idle"
+				}
+			],
+			"nodes": {
+				"early": {
+					"lines": [
+						"Mind the line, love. Half these knots are still wet from the cove.",
+						"Haru's waving at you. He only waves at debts."
+					]
+				},
+				"s3_offer": {
+					"lines": [
+						"Three brass bells, love. The walkers have my bells. I'd like to know they're all right.",
+						"*It sounds as if she means the bells.",
+						"Up in the pines behind the shrine. You'll hear them before you see them."
+					],
+					"choices": [
+						{
+							"say": "I'll listen for them.",
+							"do": "start:s3"
+						},
+						{
+							"say": "Maybe later."
+						}
+					]
+				},
+				"s3_wait": {
+					"lines": [
+						"Biggest nearest the sea. Then the one that sounds like it's asking. Then the one that answers.",
+						"On the shrine's east eave, where there's wind. Have you found them all?"
+					]
+				},
+				"s3_done": {
+					"lines": [
+						"There. Hear that? I can, from here.",
+						"They weren't stolen, love. I tied them on.",
+						"So I'd know where they'd got to. People put a bell on a cat, don't they?",
+						"But I can't hear them any more, not over the weather. Up there the wind can do it for me."
+					],
+					"choices": [
+						{
+							"say": "One of them faded.",
+							"to": "s3_leaf"
+						},
+						{
+							"say": "What are their names?",
+							"to": "s3_names"
+						}
+					]
+				},
+				"s3_leaf": {
+					"lines": [
+						"You saw the leaf go up? Didn't it look lighter, after?",
+						"I'm not telling you to stop, love. I'm telling you I count."
+					],
+					"do": "finish:s3"
+				},
+				"s3_names": {
+					"lines": [
+						"Not outdoors."
+					],
+					"choices": [
+						{
+							"say": "One of them faded.",
+							"to": "s3_leaf"
+						}
+					]
+				},
+				"s6_offer": {
+					"lines": [
+						"Violet sparks are coming down on my water, and the fish have gone odd.",
+						"One looked at me, love. Fish don't look at you.",
+						"There's a brazier up on the south rim. Put it out for me?"
+					],
+					"choices": [
+						{
+							"say": "I'll put it out.",
+							"do": "start:s6"
+						},
+						{
+							"say": "Not right now."
+						}
+					]
+				},
+				"s6_wait": {
+					"lines": [
+						"South rim, right over the water. They'll not like you touching it. Get them off it first."
+					]
+				},
+				"s6_done": {
+					"lines": [
+						"In a row? All facing in?",
+						"Then they're not wrecked, are they, love. They're put away."
+					],
+					"choices": [
+						{
+							"say": "Mine broke.",
+							"to": "s6_steer"
+						},
+						{
+							"say": "What should I do about the brazier?",
+							"to": "s6_light"
+						}
+					]
+				},
+				"s6_steer": {
+					"lines": [
+						"Yours had somebody in it. Did you try to steer?"
+					],
+					"choices": [
+						{
+							"say": "What should I do about the brazier?",
+							"to": "s6_light"
+						}
+					]
+				},
+				"s6_light": {
+					"lines": [
+						"Leave it cold. Or light it with your own ember, for the boats. You'd see that from the headland, love.",
+						"So would anything else, wouldn't it?"
+					],
+					"choices": [
+						{
+							"say": "I'll light it. Amber, this time.",
+							"to": "s6_lit",
+							"do": "flag:rim_light"
+						},
+						{
+							"say": "Leave it cold.",
+							"to": "s6_cold"
+						}
+					]
+				},
+				"s6_lit": {
+					"lines": [
+						"Then I'll fish under it. Somebody should."
+					],
+					"do": "finish:s6"
+				},
+				"s6_cold": {
+					"lines": [
+						"Dark water's honest, anyway."
+					],
+					"do": "finish:s6"
+				},
+				"after": {
+					"lines": [
+						"Did you hear them? All three at once, right over the cove.",
+						"I counted. I'm still counting."
+					]
+				},
+				"idle_done": {
+					"lines": [
+						"Wind's on the bells tonight. Watch yourself at the Sea-Gate, love. Tide runs fast under those stones."
+					]
+				},
+				"idle": {
+					"lines": [
+						"A net's only holes tied together, love. Same as this village."
+					]
+				}
+			}
+		},
+		"issei": {
+			"entry": [
+				{
+					"if": "step:q4:issei",
+					"to": "rule"
+				},
+				{
+					"if": "!done:q3",
+					"to": "early"
+				},
+				{
+					"if": "step:s7:return",
+					"to": "s7_done"
+				},
+				{
+					"if": "open:s7",
+					"to": "s7_offer"
+				},
+				{
+					"if": "active:s7",
+					"to": "s7_wait"
+				},
+				{
+					"if": "step:s8:return,flag:headland:spared",
+					"to": "s8_spared"
+				},
+				{
+					"if": "step:s8:return",
+					"to": "s8_killed"
+				},
+				{
+					"if": "open:s8",
+					"to": "s8_offer"
+				},
+				{
+					"if": "active:s8",
+					"to": "s8_wait"
+				},
+				{
+					"if": "flag:landed",
+					"to": "after"
+				},
+				{
+					"if": "",
+					"to": "idle"
+				}
+			],
+			"nodes": {
+				"early": {
+					"lines": [
+						"Keep your boots flat on the wet basalt.",
+						"Light the landing lantern first if you mean to stay down here."
+					]
+				},
+				"rule": {
+					"lines": [
+						"While a boat's out, the bell rings. When it's in, I swing three and the bell stops. That's the whole job.",
+						"He always gave one more after, very soft. I never asked who for.",
+						"Forty tides ago it stopped being soft."
+					],
+					"choices": [
+						{
+							"say": "My boat's in. What's left of it.",
+							"to": "rule_try"
+						}
+					]
+				},
+				"rule_try": {
+					"lines": [
+						"*Issei looks at you. Then he turns to the water and swings his lantern: one, two, three."
+					],
+					"do": "toll>rule_2"
+				},
+				"rule_2": {
+					"lines": [
+						"*The bell tolls anyway.",
+						"…He's stopped looking."
+					],
+					"do": "flag:rule"
+				},
+				"s7_offer": {
+					"lines": [
+						"That summoner on the terrace steps keeps calling, and shades keep coming. Like a roll-call.",
+						"Stop it. Bring me what's left of the censer, and scatter the ash.",
+						"I'd go. I'm on watch. My relief's late."
+					],
+					"choices": [
+						{
+							"say": "I'll stop it.",
+							"do": "start:s7"
+						},
+						{
+							"say": "Not right now."
+						}
+					]
+				},
+				"s7_wait": {
+					"lines": [
+						"The terrace steps. The one reading the list. Then the ash.",
+						"If one of them stays, bring it a light. I would want one."
+					]
+				},
+				"s7_done": {
+					"lines": [
+						"*The shade walks straight past you to the end of the pier, turns to the sea, and lifts its arm to exactly the height of a lantern.",
+						"You're late.",
+						"…I stand relieved.",
+						"*And he sits down. No one has ever seen Issei sit down."
+					],
+					"choices": [
+						{
+							"say": "Let it keep the watch.",
+							"to": "s7_stay",
+							"do": "flag:relief_kept"
+						},
+						{
+							"say": "Put out the lamp. Let it go home.",
+							"to": "s7_go"
+						}
+					]
+				},
+				"s7_stay": {
+					"lines": [
+						"*It swings the three beside him.",
+						"Two on the pier. As it should be."
+					],
+					"do": "finish:s7"
+				},
+				"s7_go": {
+					"lines": [
+						"*Issei cups the flame for a moment. It goes up as a single pale mote.",
+						"I'll keep it alone, then. Sitting down."
+					],
+					"do": "finish:s7"
+				},
+				"s8_offer": {
+					"lines": [
+						"A tall one in braided rope paces the north-east headland, by the closed road.",
+						"Bring me his cord. I want to know he can be moved."
+					],
+					"choices": [
+						{
+							"say": "I'll go and look.",
+							"do": "start:s8"
+						},
+						{
+							"say": "I'll gear up first."
+						}
+					]
+				},
+				"s8_wait": {
+					"lines": [
+						"Past the terraces, up on the headland. Only a finisher or a skill will stagger him.",
+						"Look which way he's facing, first."
+					]
+				},
+				"s8_spared": {
+					"lines": [
+						"*Issei weighs the cord in his hand.",
+						"Good. Leave him up there."
+					],
+					"do": "finish:s8"
+				},
+				"s8_killed": {
+					"lines": [
+						"*Issei weighs the cord in his hand, and is quiet for a while.",
+						"Then who's got the headland?"
+					],
+					"do": "finish:s8"
+				},
+				"after": {
+					"lines": [
+						"*He looks at the water for a long time.",
+						"One, two, three. And nothing answers.",
+						"I'd got used to him."
+					]
+				},
+				"idle": {
+					"lines": [
+						"Three swings means safe harbour. I have not swung three in a long while."
+					]
+				}
+			}
+		},
+		"shiori": {
+			"entry": [
+				{
+					"if": "!done:q3",
+					"to": "early"
+				},
+				{
+					"if": "active:q4,!step:q4:return",
+					"to": "early"
+				},
+				{
+					"if": "step:q4:return",
+					"to": "q4"
+				},
+				{
+					"if": "open:q5",
+					"to": "q5_offer"
+				},
+				{
+					"if": "active:q5",
+					"to": "q5_gate"
+				},
+				{
+					"if": "done:q5",
+					"to": "after"
+				},
+				{
+					"if": "",
+					"to": "not_ready"
+				}
+			],
+			"nodes": {
+				"early": {
+					"lines": [
+						"*A pale woman stands one step inside the cave. The hem of her robe stops exactly at the threshold.",
+						"*She lifts a hand, and points up at the dark lantern."
+					]
+				},
+				"q4": {
+					"lines": [
+						"You're wet. Everyone arrives wet."
+					],
+					"choices": [
+						{
+							"say": "It was you. On the beach.",
+							"to": "q4_2"
+						}
+					],
+					"do": "flag:met_shiori"
+				},
+				"q4_2": {
+					"lines": [
+						"I can keep a place. I can't hold out a hand. I'm sorry about the water.",
+						"Shiori. It's an old word for the thing that keeps your place in a book.",
+						"Who tied that scarf?"
+					],
+					"choices": [
+						{
+							"say": "My aunt.",
+							"to": "q4_3"
+						}
+					]
+				},
+				"q4_3": {
+					"lines": [
+						"…It's a keeper's knot. Three people could tie it.",
+						"Ask me at my shrine. It's the one room he keeps quiet.",
+						"And don't call out to him. While he has the rope, he hears only the bell."
+					],
+					"do": "finish:q4"
+				},
+				"not_ready": {
+					"lines": [
+						"Not yet. Come back steadier.",
+						"The village has things for you to do. So do you."
+					]
+				},
+				"q5_offer": {
+					"lines": [
+						"The bell is at the bottom. I'll walk with you as far as he lets me.",
+						"When he stops, other things stop with him. Finish what you're carrying."
+					],
+					"choices": [
+						{
+							"say": "Walk with me.",
+							"do": "start:q5|cave:easy"
+						},
+						{
+							"say": "I need to finish some things."
+						}
+					]
+				},
+				"q5_gate": {
+					"lines": [
+						"Bring potions. I'll keep your thread tied."
+					],
+					"choices": [
+						{
+							"say": "Take me in.",
+							"do": "cave:easy"
+						},
+						{
+							"say": "Not yet."
+						}
+					]
+				},
+				"after": {
+					"lines": [
+						"That isn't him in there now. The cave remembers him. Memory hits just as hard."
+					],
+					"choices": [
+						{
+							"say": "Take me in.",
+							"do": "cave:easy"
+						},
+						{
+							"say": "The red lantern. Hard.",
+							"do": "cave:hard",
+							"if": "done:q5"
+						},
+						{
+							"say": "Rest quietly, Shiori."
+						}
+					]
+				}
+			}
+		},
+		"knight": {
+			"entry": [
+				{
+					"if": "flag:landed,flag:class:guardian",
+					"to": "victory"
+				},
+				{
+					"if": "flag:class:guardian",
+					"to": "mine"
+				},
+				{
+					"if": "flag:class",
+					"to": "quiet"
+				},
+				{
+					"if": "step:q2:memories,!flag:saw_knight",
+					"to": "touch"
+				},
+				{
+					"if": "step:q2:memories",
+					"to": "seen"
+				},
+				{
+					"if": "step:q2:choose",
+					"to": "offer"
+				},
+				{
+					"if": "",
+					"to": "before"
+				}
+			],
+			"nodes": {
+				"before": {
+					"lines": [
+						"*A weathered stone warrior kneels beside the left pillar, kite shield angled out.",
+						"The courtyard is not yet quiet."
+					]
+				},
+				"touch": {
+					"lines": [
+						"*The stone is warm.",
+						"The lanterns went out from the water inward. Someone had to hold the step."
+					],
+					"choices": [
+						{
+							"say": "Lay a hand on the shield.",
+							"do": "memory:guardian"
+						},
+						{
+							"say": "Step back."
+						}
+					]
+				},
+				"seen": {
+					"lines": [
+						"Someone had to hold the step. Did they get to the boat?",
+						"*The other statue is still waiting."
+					]
+				},
+				"offer": {
+					"lines": [
+						"Iron remembers a blow longer than bone does. Let their violet strike the rim.",
+						"*The pike and the kite shield. Take them, and this path is yours for good."
+					],
+					"choices": [
+						{
+							"say": "They got to the boat.",
+							"to": "offer_told"
+						},
+						{
+							"say": "Show me again.",
+							"do": "memory:guardian"
+						},
+						{
+							"say": "Not yet."
+						}
+					]
+				},
+				"offer_told": {
+					"lines": [
+						"…",
+						"…Good. Then take it. It was heavy."
+					],
+					"choices": [
+						{
+							"say": "Take up the pike and shield. I am a Guardian.",
+							"do": "class:guardian"
+						},
+						{
+							"say": "Not yet."
+						}
+					]
+				},
+				"mine": {
+					"lines": [
+						"*Only quiet stone. The echo rests inside your grip."
+					]
+				},
+				"quiet": {
+					"lines": [
+						"*The stone warrior's visor inclines once, and is still."
+					]
+				},
+				"victory": {
+					"lines": [
+						"The watch is yours now. Carry the name forward."
+					]
+				}
+			}
+		},
+		"swordsman": {
+			"entry": [
+				{
+					"if": "flag:landed,flag:class:duelist",
+					"to": "victory"
+				},
+				{
+					"if": "flag:class",
+					"to": "quiet"
+				},
+				{
+					"if": "step:q2:memories,!flag:saw_swordsman",
+					"to": "touch"
+				},
+				{
+					"if": "step:q2:memories",
+					"to": "seen"
+				},
+				{
+					"if": "step:q2:choose",
+					"to": "offer"
+				},
+				{
+					"if": "",
+					"to": "before"
+				}
+			],
+			"nodes": {
+				"before": {
+					"lines": [
+						"*A stone swordsman rests against the altar steps, twin cuts scoring the flagstone.",
+						"Quiet the courtyard first."
+					]
+				},
+				"touch": {
+					"lines": [
+						"*The stone is cold as running water.",
+						"My shield split at the surf line. Turned out I was faster without the iron."
+					],
+					"choices": [
+						{
+							"say": "Take hold of the blades.",
+							"do": "memory:duelist"
+						},
+						{
+							"say": "Step back."
+						}
+					]
+				},
+				"seen": {
+					"lines": [
+						"I got the road clear. I never saw them reach it.",
+						"*The other statue is still waiting."
+					]
+				},
+				"offer": {
+					"lines": [
+						"A wall only tells them where you plan to be. Two blades leave nothing to catch.",
+						"*The twin blades. Take them, and this path is yours for good."
+					],
+					"choices": [
+						{
+							"say": "They got to the boat.",
+							"to": "offer_told"
+						},
+						{
+							"say": "Show me again.",
+							"do": "memory:duelist"
+						},
+						{
+							"say": "Not yet."
+						}
+					]
+				},
+				"offer_told": {
+					"lines": [
+						"…",
+						"…Good. Then take the pair. I was done running anyway."
+					],
+					"choices": [
+						{
+							"say": "Take up the twin blades. I am a Duelist.",
+							"do": "class:duelist"
+						},
+						{
+							"say": "Not yet."
+						}
+					]
+				},
+				"quiet": {
+					"lines": [
+						"*The pale figure tilts its head in a brief salute, then is stone again."
+					]
+				},
+				"victory": {
+					"lines": [
+						"Clean cut. The steel finally remembers what it was forged for."
+					]
+				}
+			}
+		},
+		"lantern": {
+			"entry": [
+				{
+					"if": "",
+					"to": "ask"
+				}
+			],
+			"nodes": {
+				"ask": {
+					"lines": [
+						"*The flame leans towards you, as if it had been waiting."
+					],
+					"choices": [
+						{
+							"say": "Rest here.",
+							"do": "rest"
+						},
+						{
+							"say": "Follow the light to Haru's Landing.",
+							"do": "travel:L1",
+							"if": "flag:lit_L1"
+						},
+						{
+							"say": "Follow the light to Pine Shore Shrine.",
+							"do": "travel:L2",
+							"if": "flag:lit_L2"
+						},
+						{
+							"say": "Follow the light to the Sea-Gate.",
+							"do": "travel:L3",
+							"if": "flag:lit_L3"
+						},
+						{
+							"say": "Leave it."
+						}
+					]
+				}
+			}
+		},
+		"eave": {
+			"entry": [
+				{
+					"if": "",
+					"to": "first"
+				}
+			],
+			"nodes": {
+				"first": {
+					"lines": [
+						"*Three hooks under the east eave. The first hangs out over the cove.",
+						"\"Biggest nearest the sea. Then the one that sounds like it's asking. Then the one that answers.\""
+					],
+					"choices": [
+						{
+							"say": "The middle one. Its note goes up at the end.",
+							"do": "hang:2",
+							"to": "second"
+						},
+						{
+							"say": "The small one. Its note comes down again.",
+							"do": "hang:3",
+							"to": "second"
+						},
+						{
+							"say": "The heavy one. A single low note, and it stays.",
+							"do": "hang:1",
+							"to": "second"
+						}
+					]
+				},
+				"second": {
+					"lines": [
+						"*The second hook."
+					],
+					"choices": [
+						{
+							"say": "The small one. Its note comes down again.",
+							"do": "hang:3",
+							"to": "third"
+						},
+						{
+							"say": "The middle one. Its note goes up at the end.",
+							"do": "hang:2",
+							"to": "third"
+						},
+						{
+							"say": "The heavy one. A single low note, and it stays.",
+							"do": "hang:1",
+							"to": "third"
+						}
+					]
+				},
+				"third": {
+					"lines": [
+						"*The last hook, nearest the door."
+					],
+					"choices": [
+						{
+							"say": "The heavy one. A single low note, and it stays.",
+							"do": "hang:1"
+						},
+						{
+							"say": "The small one. Its note comes down again.",
+							"do": "hang:3"
+						},
+						{
+							"say": "The middle one. Its note goes up at the end.",
+							"do": "hang:2"
+						}
+					]
+				}
+			}
+		}
+	}
+}

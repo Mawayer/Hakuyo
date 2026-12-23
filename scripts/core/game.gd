@@ -69,6 +69,12 @@ var arena_wardrobe := Wardrobe.new()
 var loot_rng := RandomNumberGenerator.new()
 ## Level, EXP and coins, split like the gear: the story hero's, and the arena's own (D81).
 var story_progress := PlayerProgress.new()
+## Region 1's story: his name, quests under way, and what was done and decided.
+var story := StoryLog.new()
+## While he lives a statue's memory he carries its weapons; his own gear waits here, and is what gets saved.
+var kept_gear: Equipment
+## A scene or a talk that needs him still: no walking, no evading, no attacks.
+var hero_held := false
 var arena_progress := PlayerProgress.new()
 var last_death_loss := 0  ## EXP the last death took, in hundredths, for the death card
 var quests_done := 0  ## the number of the last finished story quest
@@ -289,6 +295,13 @@ func wardrobe() -> Wardrobe:
 	return arena_wardrobe if in_arena() else story_wardrobe
 
 
+## The class the hero starts a scene with: the arena's launch flag, or the one chosen at the shrine.
+func first_role() -> int:
+	if in_arena():
+		return start_class
+	return {"guardian": Hero.Role.LANCER, "duelist": Hero.Role.SWORDSMAN}.get(str(story.flag("class")), Hero.Role.FISTS)
+
+
 ## The class as the item table spells it; bare fists are "".
 static func role_name(role: int) -> StringName:
 	return {Hero.Role.LANCER: &"guardian", Hero.Role.SWORDSMAN: &"duelist"}.get(role, &"")
@@ -437,6 +450,8 @@ func hero_base_mp() -> float:
 
 
 func on_monster_killed(m: Monster) -> void:
+	if m.has_meta("memory"):  # it fell a long time ago
+		return
 	var p := progress()
 	var had := Vector2i(p.exp_c, p.coins)
 	if m.clears_dungeon != &"":
@@ -672,7 +687,18 @@ func _sync_mouse_mode() -> void:
 func restart() -> void:
 	TimeManager.clear_all()
 	set_paused(false)
+	hero_held = false
 	get_tree().reload_current_scene()
+
+
+## To another scene: the island, the cave or the combat arena.
+func travel(scene: String) -> void:
+	TimeManager.clear_all()
+	set_paused(false)
+	hero_held = false
+	_mouse_blockers.clear()
+	save_wanted.emit()
+	get_tree().change_scene_to_file.call_deferred(scene)
 
 
 # ---------------------------------------------------------------- pause

@@ -295,7 +295,7 @@ func _ready() -> void:
 	_travel_probe.collision_mask = 1 | 4
 	_travel_probe.margin = 0.002
 	if _arena:
-		switch_class(Game.start_class)
+		switch_class(Game.first_role())
 
 
 func load_combat_stats() -> void:
@@ -849,7 +849,7 @@ func shield_disc() -> Array:
 
 func _read_move_input() -> Vector3:
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if v == Vector2.ZERO or _rig == null:
+	if v == Vector2.ZERO or _rig == null or Game.hero_held:
 		return Vector3.ZERO
 	var right: Vector3 = _rig.ground_right()
 	var up: Vector3 = _rig.ground_up()
@@ -991,7 +991,7 @@ func evade_action() -> StringName:
 ## An evade on a mouse button is the panel's click while the mouse is over one; on a key it never is.
 func _evade_pressed() -> bool:
 	var action := evade_action()
-	if not Input.is_action_just_pressed(action):
+	if not Input.is_action_just_pressed(action) or Game.hero_held:
 		return false
 	return not _mouse_blocked() or not _on_mouse(action)
 
@@ -1003,7 +1003,7 @@ func _on_mouse(action: StringName) -> bool:
 ## A fresh press that is the hero's: nothing while a screen is open, and a mouse button's press
 ## belongs to the panel under the mouse. A key works wherever the cursor rests.
 func _pressed(action: StringName) -> bool:
-	return Input.is_action_just_pressed(action) and not Game.is_modal_open() \
+	return Input.is_action_just_pressed(action) and not Game.is_modal_open() and not Game.hero_held \
 			and (not _mouse_blocked() or not _on_mouse(action))
 
 
@@ -2780,7 +2780,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if spawner and spawner.visible: return
 	var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-	if code in [KEY_1,KEY_2,KEY_3] and state != State.DEAD:
+	if code in [KEY_1,KEY_2,KEY_3] and state != State.DEAD and Game.in_arena():
 		switch_class(code - KEY_1 + 1)
 		get_viewport().set_input_as_handled()
 

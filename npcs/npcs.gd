@@ -34,6 +34,8 @@ func _ready() -> void:
 		n.hide()
 		n.process_mode = PROCESS_MODE_DISABLED
 		cast.append(n)
+	if not Game.story.holds("flag:met_shiori"):
+		person("shiori").data.merge({"name": "— — —", "role": ""}, true)
 	Game.quality_changed.connect(_outline)
 	_outline(Game.quality)
 	var layer := CanvasLayer.new()
@@ -125,6 +127,26 @@ func talk(panel := true) -> bool:
 	if panel: tags.say(_talking)
 	talk_started.emit(_talking.id)
 	return true
+
+
+func person(key: String) -> R1Npc:
+	for n in cast:
+		if n.id == key: return n
+	return null
+
+
+## Nobody knows her name until she says it: the plates are painted again once she has.
+func name_shiori() -> void:
+	var she := person("shiori")
+	var known: bool = Game.story.holds("flag:met_shiori")
+	if (she.data.name == "Shiori") == known: return
+	she.data.name = "Shiori" if known else "— — —"
+	she.data.role = "Keeper of the place" if known else ""
+	var layer := tags.get_parent()
+	tags.queue_free()
+	tags = R1NpcTags.new()
+	tags.root = self
+	layer.add_child(tags)
 
 
 func is_talking() -> bool:

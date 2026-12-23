@@ -58,6 +58,16 @@ var home := Vector3.ZERO
 var leash_m := 0.0
 var camp := &""
 var going_home := false
+## Doesn't mind the hero until one of its camp is hit or called (wake_camp).
+var docile := false
+## Where a docile one strolls, round and round; empty: it stands.
+var wander: Array[Vector3] = []
+const STROLL := 0.8  ## m/s
+const BOW_TIME := 3.0
+const BOW_LEAN := 0.5  ## radians
+var _bow_t := 0.0
+var _bow_to := Vector3.ZERO
+var _hesitate := 0.0
 var pack_attack_tokens := 0  ## 0 = unlimited (standalone arena); 1-2 in Tide Cave rooms (D52)
 var respawn_enabled := true  ## false for Tide Cave room waves so a cleared room stays cleared
 var archetype := &"melee"  ## &"melee", &"caster", &"summoner", &"shade", &"elite"
@@ -531,6 +541,9 @@ func _process(delta: float) -> void:
 		visual.set_flash(_flash * Game.tuning.flash_scale)
 	_update_telegraph(delta)
 	_update_pose()
+	var lean := -BOW_LEAN if _bow_t > 0.0 else 0.0
+	if visual.rotation.x != lean and (state == State.IDLE or lean == 0.0) and leash_m > 0.0:
+		visual.rotation.x = move_toward(visual.rotation.x, lean, delta * 1.8)
 
 
 func _set_state(s: State) -> void:
@@ -605,7 +618,14 @@ func _decel(delta: float) -> void:
 func _tick_idle(delta: float) -> void:
 	if _move_vel != Vector3.ZERO:
 		_decel(delta)
+	if _bow_t > 0.0:
+		_bow_t -= delta
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(_bow_to), deg_to_rad(300.0) * delta)
+		return
 	var h := _hero_ref()
+	if docile:
+		_stroll(delta, h)
+		return
 	if h == null or h.state == Hero.State.DEAD:
 		return
 	var dx := h.global_position.x - global_position.x
@@ -621,12 +641,51 @@ func _tick_idle(delta: float) -> void:
 		wake_camp()
 
 
+## The great bell rings. One that isn't fighting turns to it and bows; one that is stands lost for a second,
+## unless its blow is already coming: what the player is reading never changes.
+func hear_toll(from: Vector3) -> void:
+	match state:
+		State.IDLE:
+			_bow_t = BOW_TIME
+			_bow_to = CombatMath.flat(from - global_position)
+		State.NOTICE, State.CHASE:
+			if not _summoning:
+				_hesitate = 1.0
+
+
+func is_bowing() -> bool:
+	return _bow_t > 0.0
+
+
+## A docile one walks its round, and stands and looks at a hero who comes up to it.
+func _stroll(delta: float, h: Hero) -> void:
+	if wander.is_empty():
+		return
+	var to := CombatMath.flat(wander[0] - global_position)
+	if h and h.global_position.distance_to(global_position) < 2.6:
+		_decel(delta)
+		_face_hero(delta, 200.0)
+	elif to.length() < 0.4 or state_time > 9.0:
+		wander.append(wander.pop_front())
+		state_time = 0.0
+	else:
+		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(to), deg_to_rad(160.0) * delta)
+		_move_vel = _move_vel.move_toward(to.normalized() * STROLL, delta * 4.0)
+	if visual.has_anims():
+		_locomote()
+
+
 ## One of a camp saw the hero or was hit: the rest come too.
 func wake_camp() -> void:
+	docile = false
+	_bow_t = 0.0
 	if camp == &"":
 		return
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var m := e as Monster
+		if m and m.camp == camp:
+			m.docile = false
+			m._bow_t = 0.0
 		if m and m != self and m.camp == camp and m.state == State.IDLE:
 			m._set_state(State.NOTICE)
 
@@ -665,6 +724,10 @@ func _tick_chase(delta: float) -> void:
 	var t := Game.tuning
 	var h := _hero_ref()
 	if leash_m > 0.0 and _tick_leash(delta, h):
+		return
+	if _hesitate > 0.0:
+		_hesitate -= delta
+		_decel(delta)
 		return
 	if h == null or h.state == Hero.State.DEAD:
 		_set_state(State.IDLE)
