@@ -97,6 +97,7 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 | Element | Colour or size |
 | --- | --- |
 | Hero panel, top left | Portrait, class, gold "Awakened" once the weapon is |
+| Level | A tag under the portrait, "Lv. 4" (Merging, D169) |
 | HP bar | `#C7423F`, 330 × 24 px, numbers inside; its rim beats at 25% and below |
 | MP bar | `#3681B5`, for every class |
 | Guard bar, with a shield only | `#849CA5`; broken `#D47739` with a mark where blocking comes back (30%) |
@@ -107,11 +108,14 @@ Astra's fuller skill effects (pack 20) are approved as a direction but not in th
 | Boss panel, top centre | `#AC3540`, 702 px bar, percent, gem and tag at the 45% phase line; lost letters of the name stay blank |
 | Every other enemy | Name and a 130 px bar over its head, `#CD5042`. In a crowd the nearest names win; every bar stays |
 | Skill belt, bottom centre | 80 px tiles, see below |
+| EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (Merging, D169) |
+| Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (Merging, D169) |
+| Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP and MP under it (Merging, D169) |
 | Combo counter, left | 64 px gold number, "HITS" |
 | Keys worth knowing | Bottom corners, as keycaps |
 | Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |
 
-Not on screen because the game doesn't have them yet: level, EXP and the minimap. The pack has art for all three. Slow and stun icons and the potion timer (one timer, two icons) are Decided.
+The minimap isn't on screen because the game doesn't have it yet; the pack has art for it. Slow and stun icons and the potion timer (one timer, two icons) are Decided.
 
 ### Skill icons
 

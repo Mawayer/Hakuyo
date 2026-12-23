@@ -1,0 +1,174 @@
+class_name PlayerProgress
+extends RefCounted
+## One hero's level, EXP, coins, finished quests and cleared dungeons. The story hero has one and
+## so does the combat arena (Game.progress() picks). Every number comes from data/: levels, monsters,
+## quests and dungeons.
+##
+## EXP is one running total in HUNDREDTHS (exp_c), because a tenth of a 2 EXP monster is 0.2. The
+## level follows from the total and is never stored on its own.
+
+signal leveled_up(level: int)
+signal gained(exp_c: int, coins: int)
+
+var exp_c := 0
+var level := 1
+var coins := 0
+var quests: Array[String] = []  ## ids of the finished quests
+var clears := {}  ## dungeon id -> ["easy", "hard"], the difficulties cleared
+
+
+# ---------------------------------------------------------------- the curve
+static func max_level() -> int:
+	return (DataDB.table(&"levels").levels as Array).size()
+
+
+## A level's row in data/levels.json.
+static func row(at_level: int) -> Dictionary:
+	return DataDB.table(&"levels").levels[clampi(at_level, 1, max_level()) - 1]
+
+
+## The total (hundredths) at which a level starts.
+static func start_c(at_level: int) -> int:
+	var sum := 0
+	for i in range(1, clampi(at_level, 1, max_level())):
+		sum += int(row(i).exp_to_next) * 100
+	return sum
+
+
+static func level_at(total_c: int) -> int:
+	var at := 1
+	while at < max_level() and total_c >= start_c(at + 1):
+		at += 1
+	return at
+
+
+## This level's bar in hundredths: x of y. At the cap y is 0.
+func bar_c() -> Vector2i:
+	return Vector2i(exp_c - start_c(level), int(row(level).exp_to_next) * 100)
+
+
+# ---------------------------------------------------------------- gaining
+func gain(add_c: int, add_coins := 0) -> void:
+	add_c = maxi(add_c, 0)
+	add_coins = maxi(add_coins, 0)
+	if add_c == 0 and add_coins == 0:
+		return
+	var was := level
+	exp_c = mini(exp_c + add_c, start_c(max_level()))
+	level = level_at(exp_c)
+	coins += add_coins
+	gained.emit(add_c, add_coins)
+	if level > was:
+		leveled_up.emit(level)
+
+
+## The share of a monster's EXP, in percent, for a hero this many levels above it.
+static func gap_percent(above: int) -> int:
+	for step: Dictionary in DataDB.table(&"levels").progression.level_gap:
+		if not step.has("up_to") or above <= int(step.up_to):
+			return int(step.percent)
+	return 0
+
+
+static func _scaled(exp_points: float) -> int:
+	return roundi(exp_points * 100.0 * float(DataDB.table(&"levels").progression.exp_multiplier))
+
+
+## What a kill pays a hero of this level: [EXP in hundredths, coins]. `roll` (0 to 1) decides the coins.
+static func kill_reward(tier: StringName, kind: StringName, hero_level: int, roll: float, exp_mult := 1.0) -> Array[int]:
+	var t: Dictionary = DataDB.table(&"monsters").tiers[String(tier)]
+	var k: Dictionary = DataDB.table(&"monsters").kinds[String(kind)]
+	var share := gap_percent(hero_level - int(t.level)) / 100.0
+	var pays := int(k.coin_chance) >= 100 or roll * 100.0 < float(k.coin_chance)  # randf() can be 1.0
+	return [_scaled(float(t.exp) * float(k.exp_mult) * exp_mult * share), int(t.coins) * int(k.coin_mult) if pays else 0]
+
+
+func reward_kill(tier: StringName, kind: StringName, roll := randf(), exp_mult := 1.0) -> void:
+	var pay := kill_reward(tier, kind, level, roll, exp_mult)
+	gain(pay[0], pay[1])
+
+
+## Pays a quest once. False when it is unknown or already paid.
+func complete_quest(id: String) -> bool:
+	var quest: Dictionary = DataDB.table(&"quests").quests.get(id, {})
+	if quest.is_empty():
+		push_error("[PlayerProgress] unknown quest %s" % id)
+		return false
+	if id in quests:
+		return false
+	quests.append(id)
+	gain(_scaled(float(quest.rewards.exp)), int(quest.rewards.coins))
+	return true
+
+
+## The number of the last story quest done; it opens skills.
+func story_quests_done() -> int:
+	var last := 0
+	for id in quests:
+		last = maxi(last, int(DataDB.table(&"quests").quests.get(id, {}).get("order", 0)))
+	return last
+
+
+## A dungeon's boss fell: the clear EXP the first time only, its coins every time.
+func clear_dungeon(id: String, hard := false) -> void:
+	var dungeon: Dictionary = DataDB.table(&"dungeons").dungeons[id]
+	var difficulty := "hard" if hard else "easy"
+	var done: Array = clears.get(id, [])
+	var pay := int(dungeon[difficulty].coins)
+	if difficulty not in done:
+		pay += int(dungeon[difficulty].first_coins)
+	var first := done.is_empty()
+	if difficulty not in done:
+		clears[id] = done + [difficulty]
+	gain(_scaled(float(dungeon.clear_exp)) if first else 0, pay)
+
+
+# ---------------------------------------------------------------- losing
+## Takes this level's death loss, never past the start of the level. Returns what went (hundredths).
+func lose_on_death() -> int:
+	var lost := mini(int(row(level).death_loss) * 100, exp_c - start_c(level))
+	exp_c -= lost
+	return lost
+
+
+## For testing (the F3 panel): the start of a level, with no level-up fanfare.
+func set_level(to: int) -> void:
+	level = clampi(to, 1, max_level())
+	exp_c = start_c(level)
+
+
+# ---------------------------------------------------------------- saving
+## "level" is there for people reading the file; loading goes by "exp".
+func to_save() -> Dictionary:
+	return {
+		"hero": {"level": level, "exp": exp_c / 100.0, "coins": coins},
+		"quests": {"completed": quests.duplicate()},
+		"dungeons": {"cleared": clears.duplicate(true)},
+	}
+
+
+## Reads what to_save() wrote. Missing or odd parts count as nothing done.
+func from_save(data: Dictionary) -> void:
+	var hero := _dict(data.get("hero"))
+	exp_c = clampi(roundi(_number(hero.get("exp")) * 100.0), 0, start_c(max_level()))
+	level = level_at(exp_c)
+	coins = maxi(int(_number(hero.get("coins"))), 0)
+	quests.clear()
+	var done: Variant = _dict(data.get("quests")).get("completed")
+	if done is Array:
+		for id: Variant in done:
+			if id is String and id not in quests:
+				quests.append(id)
+	clears.clear()
+	var cleared := _dict(_dict(data.get("dungeons")).get("cleared"))
+	for id: Variant in cleared:
+		if cleared[id] is Array:
+			clears[id] = ["easy", "hard"].filter(func(d: String) -> bool: return d in cleared[id])
+
+
+static func _dict(value: Variant) -> Dictionary:
+	return value if value is Dictionary else {}
+
+
+static func _number(value: Variant) -> float:
+	return float(value) if value is float or value is int else 0.0

@@ -1,0 +1,15 @@
+{
+	"_provenance": {
+		"source": "Deliverables/design/world-systems/plan.md sections 2 and 12, docs/Hakuyo-game-design.md (bosses)",
+		"decisions": "D123, D126, D131, D156, D158",
+		"notes": "Paid when the boss falls. clear_exp only once, on the first clear; coins on every clear; first_coins once per difficulty. kill_exp_mult is for the monsters inside."
+	},
+	"dungeons": {
+		"tide_cave": {
+			"name": "Tide Cave",
+			"clear_exp": 975,
+			"easy": {"coins": 120, "first_coins": 0, "kill_exp_mult": 1.0},
+			"hard": {"coins": 180, "first_coins": 100, "kill_exp_mult": 1.5}
+		}
+	}
+}

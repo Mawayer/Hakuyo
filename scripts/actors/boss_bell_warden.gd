@@ -93,6 +93,7 @@ var _slow_t := 0.0
 func _ready() -> void:
 	add_to_group("enemy")
 	add_to_group("boss")
+	clears_dungeon = &"tide_cave"
 	set_meta("kind_label", "The Bell Warden")
 	_breath_t = fposmod(float(get_instance_id()) * 0.618, BREATH_PERIOD * 2.0)
 	_arena = get_tree().get_first_node_in_group("arena")

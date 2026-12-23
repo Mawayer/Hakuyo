@@ -34,6 +34,10 @@ func _run() -> void:
 	hero.load_combat_stats()
 	_asset_tests()
 	_sound_tests()
+	_data_tests()
+	_curve_tests()
+	_reward_tests()
+	_save_tests()
 	_start_view_tests(rig)
 	await _damage_tests(hero, rig.camera)
 	await _guard_tests(hero, rig.camera)
@@ -41,6 +45,7 @@ func _run() -> void:
 	await _stance_tests(hero, rig.camera)
 	await _swipe_tests(hero, rig.camera)
 	await _death_tests(hero)
+	await _progress_tests(hero)
 	await _body_tests(hero)
 	await _attack_tests(hero)
 	await _ui_tests(hero)
@@ -1596,6 +1601,7 @@ func _ui_tests(hero: Hero) -> void:
 	await _ticks(20)
 	Input.action_release(&"move_right")
 	_check(get_tree().paused and Game.is_pause_shown() and hero.global_position == at, "pause stops the game and shows the panel")
+	_check(Game._quit_button.is_visible_in_tree() and Game._quit_button.text == "Save & Quit" and Game._quit_button.can_process(), "with Save & Quit under it")
 	Game._unhandled_input(esc)
 	_check(not get_tree().paused and not Game.is_pause_shown(), "pausing again resumes")
 
@@ -1813,6 +1819,240 @@ func _popup(txt: String) -> Label3D:
 		if l.visible and l.text == txt:
 			return l
 	return null
+
+
+# ================================================================ levels, EXP, coins, saving
+const TEST_SAVE := "user://core_check_save.json"
+
+
+## Every data/ table is a JSON object that says where its numbers come from.
+func _data_tests() -> void:
+	var files := Array(DirAccess.get_files_at("res://data")).filter(func(f: String) -> bool: return f.ends_with(".json"))
+	_check(files.size() >= 5, "the data tables are there (%s)" % [files])
+	for f: String in files:
+		var t := DataDB.table(StringName(f.get_basename()))
+		_check(t.get("_provenance") is Dictionary and str(t._provenance.get("source", "")) != "", "data/%s has its _provenance" % f)
+	_check(PlayerProgress.row(3).exp_to_next is int and DataDB.whole([1.0, 1.5]) == [1, 1.5], "whole numbers load as ints")
+
+
+func _curve_tests() -> void:
+	var total := 0
+	var plan := [0, 800, 1740, 2850, 4160, 5710, 7540, 9700, 12250, 15260]
+	_check(PlayerProgress.max_level() == 10, "the table has 10 levels")
+	for n in range(1, 11):
+		var row := PlayerProgress.row(n)
+		_check(int(row.level) == n and PlayerProgress.start_c(n) == plan[n - 1] * 100 and total == plan[n - 1], "level %d starts at %d EXP" % [n, plan[n - 1]])
+		_check(int(row.base_hp) == 50 + 8 * (n - 1) and int(row.base_mp) == 30 + 3 * (n - 1), "level %d: %d HP, %d MP" % [n, row.base_hp, row.base_mp])
+		var need := int(row.exp_to_next)
+		if n < 10:
+			_check(need == roundi(80.0 * pow(1.18, n - 1)) * 10, "level %d needs %d: 800 x 1.18^%d" % [n, need, n - 1])
+		# 5% with the half rounded up, in whole numbers: (5 x need + 50) / 100
+		_check(int(row.death_loss) == (5 * need + 50) / 100, "level %d: a death costs %d of %d" % [n, row.death_loss, need])
+		total += need
+	var p := PlayerProgress.new()
+	var ups: Array[int] = []
+	p.leveled_up.connect(func(n: int) -> void: ups.append(n))
+	p.gain(79999)
+	_check(p.level == 1 and ups.is_empty(), "a hundredth short of 800 EXP is still level 1")
+	p.gain(1)
+	_check(p.level == 2 and ups == [2] and p.bar_c() == Vector2i(0, 94000), "800 EXP is level 2, with an empty bar")
+	p.gain(9999999)
+	_check(p.level == 10 and p.exp_c == 1526000 and ups == [2, 10] and p.lose_on_death() == 0, "EXP stops at the cap, where a death costs nothing")
+
+	# dying
+	for row: Array in [[1310 * 100, 4, 66], [47 * 100, 2, 47], [2000, 2, 20], [0, 3, 0]]:
+		p.set_level(row[1])
+		p.exp_c += mini(row[0], p.bar_c().y - 1)
+		var had := p.exp_c
+		var lost := p.lose_on_death()
+		_check(lost == row[2] * 100 and p.exp_c == had - lost and PlayerProgress.level_at(p.exp_c) == row[1],
+				"level %d with %.2f EXP in the bar loses %.2f and stays level %d" % [row[1], (had - PlayerProgress.start_c(row[1])) / 100.0, lost / 100.0, row[1]])
+
+
+## The plan's walk through Region 1, paid from the data: 4,539 EXP and level 5.
+func _reward_tests() -> void:
+	for row: Array in [[-1, 100], [2, 100], [3, 50], [4, 50], [5, 10], [8, 10]]:
+		_check(PlayerProgress.gap_percent(row[0]) == row[1], "%d levels above a monster: %d%% of its EXP" % row)
+	for row: Array in [[&"A", &"melee", 4, 0.59, 1.0, [200, 2]], [&"A", &"melee", 4, 0.6, 1.0, [200, 0]], [&"A", &"melee", 5, 0.0, 1.0, [100, 2]],
+			[&"A", &"caster", 7, 0.0, 1.0, [20, 2]], [&"B", &"summoner", 7, 0.0, 1.0, [400, 4]], [&"C", &"melee", 10, 0.0, 1.0, [600, 7]],
+			[&"A", &"elite", 4, 0.99, 1.0, [600, 4]], [&"A", &"shade", 1, 0.0, 1.0, [0, 0]], [&"A", &"melee", 4, 0.9, 1.5, [300, 0]]]:
+		var pay := PlayerProgress.kill_reward(row[0], row[1], row[2], row[3], row[4])
+		_check(pay == Array(row[5], TYPE_INT, &"", null), "tier %s %s at level %d, roll %.2f, x%.1f: %s (EXP in hundredths, coins)" % [row[0], row[1], row[2], row[3], row[4], pay])
+
+	var p := PlayerProgress.new()
+	# [quests, normal kills, elites, EXP after it, level after it]
+	for zone: Array in [[["story_a1_01", "side_a1_01", "side_a1_02"], 40, 0, 720, 1], [["story_a1_02", "side_a1_03", "side_a1_04"], 45, 0, 1475, 2],
+			[["story_a1_03", "side_a1_05", "side_a1_06"], 54, 1, 2279, 3], [["story_a1_04", "side_a1_07", "side_a1_08"], 54, 1, 3113, 4]]:
+		for id: String in zone[0]:
+			_check(p.complete_quest("quest_" + id), "quest_%s pays" % id)
+		for i in zone[1]:
+			p.reward_kill(&"A", &"melee", 1.0)
+		for i in zone[2]:
+			p.reward_kill(&"A", &"elite", 1.0)
+		_check(p.exp_c == zone[3] * 100 and p.level == zone[4], "after this area: %.2f EXP, level %d (plan: %d, level %d)" % [p.exp_c / 100.0, p.level, zone[3], zone[4]])
+	for i in 30:
+		p.reward_kill(&"A", &"melee", 1.0)
+	p.reward_kill(&"A", &"elite", 1.0)
+	var coins := p.coins
+	p.clear_dungeon("tide_cave")
+	_check(p.coins - coins == 120, "the Bell Warden pays 120 coins on Easy")
+	p.complete_quest("quest_story_a1_05")
+	_check(p.exp_c == 453900 and p.level == 5 and p.bar_c().x == 37900, "Region 1 ends at 4,539 EXP: level 5 with 379 in the bar (%.2f)" % (p.exp_c / 100.0))
+	_check(p.coins == 314 + 120 + 12, "its quests pay 314 coins, the boss 120 and three elites 12 (%d)" % p.coins)
+	_check(p.story_quests_done() == 5, "all five story quests are done")
+	var before := p.exp_c
+	_check(not p.complete_quest("quest_story_a1_05") and p.exp_c == before, "a quest pays once")
+	p.clear_dungeon("tide_cave")
+	_check(p.exp_c == before and p.coins == 446 + 120, "a second clear pays its coins and no clear EXP")
+	p.clear_dungeon("tide_cave", true)
+	_check(p.exp_c == before and p.coins == 566 + 280, "the first Hard clear pays 180 and 100 more")
+	p.clear_dungeon("tide_cave", true)
+	_check(p.coins == 846 + 180, "and 180 after that")
+
+
+func _wipe_test_save() -> void:
+	for tail: String in ["", ".tmp", ".bak", ".broken"]:
+		if FileAccess.file_exists(TEST_SAVE + tail):
+			DirAccess.remove_absolute(TEST_SAVE + tail)
+
+
+func _write_raw(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
+
+
+## In its own file: an automated run never reads or writes the player's slot.
+func _save_tests() -> void:
+	_check(not SaveManager.enabled, "an automated run leaves the player's save alone")
+	_check(SaveManager.SLOT == "user://save_slot_1.json", "the slot is save_slot_1.json")
+	_wipe_test_save()
+	var kept := SaveManager.snapshot()
+	var story := Game.story_progress
+	_check(not SaveManager.load_slot(TEST_SAVE) and SaveManager.notice == "", "no file: a new game, and nothing to say about it")
+
+	# round trip
+	story.gain(311320, 442)
+	story.complete_quest("quest_story_a1_02")
+	story.clear_dungeon("tide_cave")
+	Game.story_gear.grant(Game.Equipment.PIKE)
+	Game.arena_progress.gain(90050, 7)
+	var full := SaveManager.snapshot()
+	_check(SaveManager.save_slot(TEST_SAVE) == OK and FileAccess.file_exists(TEST_SAVE), "a save is written")
+	_check(not FileAccess.file_exists(TEST_SAVE + ".tmp"), "its .tmp became the slot")
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(TEST_SAVE))
+	_check(raw.schema_version == 1.0 and raw.hero.level == float(story.level) and is_equal_approx(raw.hero.exp, story.exp_c / 100.0),
+			"the file has schema_version 1, the level and the EXP (%s)" % [raw.hero])
+	SaveManager.restore({})
+	_check(story.exp_c == 0 and story.level == 1 and story.coins == 0 and Game.quests_done == 0 and not Game.story_gear.owns(Game.Equipment.PIKE), "an empty state is a new game")
+	_check(SaveManager.load_slot(TEST_SAVE) and SaveManager.snapshot() == full and SaveManager.notice == "", "loading brings everything back: EXP to the hundredth, coins, quests, clears and gear")
+	_check(Game.quests_done == 2 and Game.story_gear.item_in(Game.Equipment.WEAPON) == Game.Equipment.PIKE, "with Quest 2's skills and the pike in hand")
+	_check(Game.arena_progress.exp_c == 90050 and Game.arena_progress.coins == 7 and Game.arena_progress.level == 2, "and the arena's own level and coins, apart from the story's")
+
+	# the second save keeps the first as .bak
+	var first := FileAccess.get_file_as_string(TEST_SAVE)
+	story.gain(0, 100)
+	SaveManager.save_slot(TEST_SAVE)
+	_check(FileAccess.get_file_as_string(TEST_SAVE + ".bak") == first, "the next save keeps the last one as .bak")
+
+	# damage
+	var good := FileAccess.get_file_as_string(TEST_SAVE)
+	for bad: Array in [["cut short", good.left(good.length() / 2)], ["empty", ""], ["not a save", "[1, 2]"], ["without its version", good.replace("schema_version", "x")],
+			["with a word for EXP", good.replace("\"exp\": ", "\"exp\": \"many\", \"was\": ")]]:
+		_write_raw(TEST_SAVE, bad[1])
+		SaveManager.restore({})
+		var ok := SaveManager.load_slot(TEST_SAVE)
+		_check(ok and SaveManager.snapshot() == full and SaveManager.notice != "", "a slot %s: the backup loads, and the player is told" % bad[0])
+		_check(FileAccess.get_file_as_string(TEST_SAVE + ".broken") == bad[1], "and the damaged file is kept aside")
+	_write_raw(TEST_SAVE, "{")
+	SaveManager.save_slot(TEST_SAVE)
+	_check(FileAccess.get_file_as_string(TEST_SAVE + ".bak") == first, "saving over a damaged slot doesn't cost the good backup")
+
+	# the power went between writing .tmp and renaming it
+	DirAccess.rename_absolute(TEST_SAVE, TEST_SAVE + ".tmp")
+	_check(SaveManager.load_slot(TEST_SAVE) and SaveManager.snapshot() == full, "with only a whole .tmp, that loads")
+	_write_raw(TEST_SAVE + ".tmp", good.left(40))
+	_check(SaveManager.load_slot(TEST_SAVE) and SaveManager.snapshot() == full, "with a half-written .tmp, the backup does")
+
+	# nothing left to read
+	_write_raw(TEST_SAVE, "{")
+	_write_raw(TEST_SAVE + ".bak", "{")
+	SaveManager.restore({})
+	_check(not SaveManager.load_slot(TEST_SAVE) and story.level == 1 and SaveManager.notice != "", "slot and backup both damaged: a new game, and the player is told")
+	_wipe_test_save()
+
+	# a newer game's save is neither read nor written over
+	var newer := good.replace("\"schema_version\": 1", "\"schema_version\": 99")
+	_write_raw(TEST_SAVE, newer)
+	SaveManager.enabled = true
+	var read := SaveManager.load_slot(TEST_SAVE)
+	_check(not read and not SaveManager.enabled and FileAccess.get_file_as_string(TEST_SAVE) == newer, "a newer version's save is left alone, and saving is off")
+	SaveManager.enabled = false
+	SaveManager.notice = ""
+	_check(SaveManager.write_file("user://no_such_folder/save.json", full) != OK, "a save that can't be written says so")
+	_wipe_test_save()
+	SaveManager.restore(kept)
+
+
+## The same in play: kills, the boss, levels and deaths in the arena and outside it (D81).
+func _progress_tests(hero: Hero) -> void:
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	var arena := get_tree().get_first_node_in_group("combat_arena")
+	var story := Game.story_progress
+	var mine := Game.arena_progress
+	mine.from_save({})
+	monster._die()
+	_check(mine.exp_c == 200 and mine.coins in [0, 2] and story.exp_c == 0 and story.coins == 0, "an arena kill pays 2 EXP to the arena hero and nothing to the story")
+	_check(monster.reward_kind() == &"melee" and monster.reward_tier == &"A", "the cultist is a tier A melee monster")
+	monster.is_elite = true
+	monster._die()
+	_check(mine.exp_c == 800, "an elite pays 6")
+	monster.is_elite = false
+	monster.archetype = &"shade"
+	monster._die()
+	_check(mine.exp_c == 800, "a Bound Shade pays nothing")
+	monster.archetype = &"melee"
+
+	var hp := hero.max_hp
+	var hud := get_tree().get_first_node_in_group("hud")
+	mine.gain(80000)
+	await _ticks(4)
+	_check(mine.level == 2 and hero.max_hp == hp and hero.max_mp == Hero.MP_MAX, "a level in the arena changes no stats")
+	_check(hud._level_banner.visible and hud._level_banner.line == "Level 2", "and the banner says it")
+
+	# outside the arena
+	arena.remove_from_group("combat_arena")
+	hero._set_max_hp(Game.hero_base_hp())
+	_check(hero.max_hp == 50.0, "a new story hero has 50 HP")
+	hero.hp = 20.0
+	hero.reserve.mp = 10.0
+	story.gain(80000)
+	_check(hero.max_hp == 58.0 and hero.hp == 28.0 and hero.max_mp == 33.0 and hero.reserve.mp == 13.0, "story level 2: 58 HP and 33 MP, the added part filled (%s / %s)" % [hero.hp, hero.max_hp])
+	story.gain(10000)
+	hero._die()
+	_check(story.exp_c == 85300 and Game.last_death_loss == 4700 and story.level == 2, "a death takes 47 EXP at level 2 (%.2f left)" % (story.exp_c / 100.0))
+	_check(Game.complete_quest("quest_story_a1_02") and Game.quests_done == 2 and Game.is_skill_unlocked(&"thrust", 2) and not Game.complete_quest("quest_story_a1_02"),
+			"finishing Quest 2 opens the class's skills, once")
+	arena.add_to_group("combat_arena")
+	SaveManager.restore({})
+	TimeManager.clear_all()
+	hero.switch_class(hero.role)
+	hero.reset_arena_stats()
+	hero.hp = hero.max_hp
+	_check(hero.max_hp == hp and hero.state != Hero.State.DEAD, "and the arena's hero is as he was")
+
+	# the F3 gear switch (D151)
+	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
+	for row: Array in [[Hero.Role.LANCER, 1, 112.0, 5.0], [Hero.Role.LANCER, 3, 145.0, 7.0], [Hero.Role.SWORDSMAN, 2, 118.0, 3.0], [Hero.Role.LANCER, 0, 100.0, 1.0]]:
+		_use(hero, row[0])
+		panel.set_gear_tier(row[1])
+		_check(hero.max_hp == row[2] and hero.defense + hero.shield_defense_bonus == row[3], "gear tier %d: %d HP, %d defence" % [row[1], hero.max_hp, hero.defense + hero.shield_defense_bonus])
+	panel.set_gear_tier(-1)
+	_check(hero.max_hp == hp and hero.defense == Game.tuning.hero_base_defense and hero.shield_defense_bonus == Game.tuning.hero_shield_defense_bonus, "and back to the arena's own")
+	for i in 10 * Engine.physics_ticks_per_second:
+		if monster.state != Monster.State.DEAD:
+			break
+		await get_tree().physics_frame
 
 
 func _ticks(n: int) -> void:

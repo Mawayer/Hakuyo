@@ -2,7 +2,7 @@
 
 ## Where the game is
 
-**Combat is ahead; the world hasn't started.** The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, loot, quests, saves and the island exist only as designs and previews.
+**Combat is ahead; the world hasn't started.** The arena has both classes, the melee cultist, a full boss and a healer. Casters, summoners, shades and elites are coded, but only tests use them. Levels, coins and saving are coded and waiting for the merge (D169). Loot, quests and the island exist only as designs and previews.
 
 ## What's next
 
@@ -13,14 +13,14 @@
 | Done | **The HUD in pack 38's look** | Merged (D153) |
 | Done | **Skill window on `K`** | Merged (D154) |
 | Done | **Quickening** on Shift | Merged (D155). Still to come: its own sound |
-| Next | **World systems**, eight steps, below | Decided (D156) |
+| Now | **World systems**, eight steps, below | Decided (D156). Step 1 Merging |
 | Later | **Glyph-style tweaks** in the skill window: small changes per skill | Decided in outline |
 
 **Needed before the campaign uses the skill window:** which skill unlocks at which level or quest.
 
 ### World systems: the build order
 
-**Decided, not built** (D156). One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
+**Decided** (D156); step 1 is **Merging** (D169, D170), the rest not built. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
 
 | Step | What it adds |
 | --- | --- |
@@ -47,7 +47,7 @@ Also waiting, in no agreed order:
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
 | Weapon ladder, rare drops and the boss chest with visible odds | Decided. World systems step 3 |
 | Armor, gloves and cosmetics (D146 to D152) | Decided. World systems step 2. First wave of models: Tier 1 and 2 sets, Pine Cape, Ferry Hat |
-| Tier 0 to 3 gear switch on the F3 panel (D151) | Decided, for testing armor in the arena |
+| Tier 0 to 3 gear switch on the F3 panel (D151) | Merging (D170), with the armor plan's proposed stats |
 
 ### Reported from the Dec 22 call
 
@@ -64,10 +64,10 @@ From the project plan. A phase starts when the previous gate passes. In practice
 | # | Phase | Scope | Gate | State |
 | --- | --- | --- | --- | --- |
 | 0 | Combat proof | One hero, one enemy | Lior's hands-on check | Built; hands-on checks still open |
-| 1 | Foundation | Commands, data tables, stable IDs, level 1 numbers | Tests pass, feel unchanged | Guard meter done, the rest not started |
+| 1 | Foundation | Commands, data tables, stable IDs, level 1 numbers | Tests pass, feel unchanged | Guard meter done; data tables started with levels, monsters, quests and dungeons |
 | 2 | Dark look | Dusk palette, painted floor and backdrop | Matches the target at 60 FPS on Low | Not started |
 | 3 | Combat depth | Packs, casters, skills, status effects, potions, boss | 6 enemies fun and smooth | Mostly built. Potions and status icons missing |
-| 4 | Systems | Levels, loot, coins, shop, shrines, saves, screens | Fight, loot, level, save, reload | Not started |
+| 4 | Systems | Levels, loot, coins, shop, shrines, saves, screens | Fight, loot, level, save, reload | Levels, coins and the save slot Merging. The rest not started |
 | 5 | Area 1 slice | Hub, Area 1, Tide Cave, levels 1 to 5 | Start to first boss in about 2.6 hours | Designed, previewed |
 | 6 | Areas 2 and 3 | Two more areas, dungeons and bosses | Whole chapter in 8 to 9 hours | Framework only |
 | 7 | Polish | Audio, accessibility, testing, title check | Release candidate | Not started |

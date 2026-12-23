@@ -31,6 +31,8 @@ var _mon_bar: Bar
 var _mon_name: Label
 var _skill_bar: SkillBar
 var _chain_prompt: ChainPrompt
+var _exp_belt: ExpBelt
+var _level_banner: LevelBanner
 var _combo: ComboCount
 var _hints: KeyHints
 var _death_card: DeathCard
@@ -64,6 +66,9 @@ func _ready() -> void:
 	_skill_bar = SkillBar.new()
 	_skill_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_skill_bar)
+	_exp_belt = ExpBelt.new()
+	_exp_belt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_exp_belt)
 	_chain_prompt = ChainPrompt.new()
 	root.add_child(_chain_prompt)
 	_hints = KeyHints.new()
@@ -126,6 +131,13 @@ func _ready() -> void:
 	Game.note_posted.connect(func(text: String) -> void:
 		_note.text = text
 		_note_t = 2.0)
+	if SaveManager.notice != "":
+		_note.text = SaveManager.notice
+		_note_t = 6.0
+		SaveManager.notice = ""
+	_level_banner = LevelBanner.new()
+	root.add_child(_level_banner)
+	Game.hero_leveled.connect(_on_hero_leveled)
 
 	_death_card = DeathCard.new()
 	_death_card.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -206,6 +218,12 @@ func _on_weapon_awakened(awakened: bool) -> void:
 		_awaken_banner.modulate.a = 0.0
 
 
+## In the arena a level changes no stats, so the banner names none.
+func _on_hero_leveled(level: int) -> void:
+	var row := PlayerProgress.row(level)
+	_level_banner.show_level(level, "" if Game.in_arena() else "HP %d   ·   MP %d" % [row.base_hp, row.base_mp])
+
+
 func _process(delta: float) -> void:
 	if _note_t > 0.0:
 		_note_t = maxf(_note_t - delta, 0.0)
@@ -232,6 +250,7 @@ func _process(delta: float) -> void:
 		bar.tick(dt)
 	_update_shiori_hud()
 	_combo.tick(dt)
+	_level_banner.tick(dt)
 	var blocked: Array[Rect2] = [Rect2(0, 0, _hero_frame.size.x + 40.0, _left_bottom)]
 	if _mon_panel.visible:
 		blocked.append(_mon_panel.get_global_rect().grow(20.0))
@@ -246,14 +265,16 @@ func _update_hero(dt: float) -> void:
 	_hp_bar.set_value(hero.hp / hero.max_hp)
 	_hp_bar.set_readout("%d / %d" % [ceili(hero.hp), ceili(hero.max_hp)])
 	_hp_bar.urgent = not dead and hero.hp / hero.max_hp <= LOW_HP
-	var mp: float = hero.reserve.mp if hero.reserve else Hero.MP_MAX
-	_mp_bar.set_value(mp / Hero.MP_MAX)
-	_mp_bar.set_readout("%d / %d" % [floori(mp), roundi(Hero.MP_MAX)])
+	var mp: float = hero.reserve.mp if hero.reserve else hero.max_mp
+	_mp_bar.set_value(mp / hero.max_mp)
+	_mp_bar.set_readout("%d / %d" % [floori(mp), roundi(hero.max_mp)])
 	var shield := hero.has_shield_equipped()  # no shield, no block (D103)
 	if _guard_bar.visible != shield:
 		_guard_bar.visible = shield
 		_hero_frame.queue_redraw()
-	if _hero_frame.set_state(ROLES[hero.role], hero.weapon_awakened and hero.role != Hero.Role.FISTS, shield):
+	_exp_belt.tick(Game.progress(), dt)
+	_exp_belt.visible = not dead
+	if _hero_frame.set_state(ROLES[hero.role], hero.weapon_awakened and hero.role != Hero.Role.FISTS, shield, _exp_belt.shown_level()):
 		_lay_left()
 	if shield:
 		var guard := hero.guard_meter / maxf(hero.guard_max, 0.01)
@@ -271,6 +292,7 @@ func _update_hero(dt: float) -> void:
 		_combo.set_count(0)
 	_hints.refresh()
 	_death_t = _death_t + dt if dead else 0.0
+	_death_card.set_loss(Game.last_death_loss)
 	_death_card.visible = _death_t > 0.9
 	_death_card.modulate.a = clampf((_death_t - 0.9) / 0.5, 0.0, 1.0)
 
@@ -287,7 +309,7 @@ func _update_boss() -> void:
 
 ## Stacks what hangs under the hero's frame, whose height depends on the guard bar.
 func _lay_left() -> void:
-	var y := _hero_frame.position.y + _hero_frame.size.y + 12.0
+	var y := maxf(_hero_frame.position.y + _hero_frame.size.y, HeroFrame.TAG_BOTTOM) + 12.0
 	# beside Shiori's strap, or in its place; clear of the F3 column
 	_burn_badge.position = Vector2(300.0 if _shiori_frame.visible or _quick_pill.visible else (392.0 if _f3_open() else 48.0), y)
 	_quick_pill.position = Vector2(48, y)
@@ -470,7 +492,10 @@ class Bar extends Control:
 class HeroFrame extends Control:
 	const SHORT := 121.0
 	const TALL := 150.0  ## with the guard bar
+	const TAG_AT := Vector2(22, 121)  ## the level, under the portrait
+	const TAG_BOTTOM := 168.0  ## on screen
 	var _role := "Wanderer"
+	var _level := 1
 	var _awakened := false
 
 	func _init() -> void:
@@ -479,10 +504,11 @@ class HeroFrame extends Control:
 		size = Vector2(455, SHORT)
 
 	## True when the height or the text changed.
-	func set_state(role: String, awakened: bool, guard: bool) -> bool:
+	func set_state(role: String, awakened: bool, guard: bool, level: int) -> bool:
 		var tall := TALL if guard else SHORT
-		if role == _role and awakened == _awakened and size.y == tall:
+		if role == _role and awakened == _awakened and size.y == tall and level == _level:
 			return false
+		_level = level
 		_role = role
 		_awakened = awakened
 		size.y = tall
@@ -499,6 +525,7 @@ class HeroFrame extends Control:
 			HudKit.picture(self, HudKit.GEM, Vector2(x - 14, 26), 20.0)
 			words.add("Awakened", Vector2(431, 26), 19, HudKit.GOLD, 2, true)
 		paint_bars(self, words)
+		HudKit.tag(self, TAG_AT, 80.0, "Lv. %d" % _level, HudKit.GOLD, 18, words)
 		words.draw(self)
 
 	## The bars sitting on a panel: every well, then every fill.
@@ -736,9 +763,19 @@ class KeyHints extends Control:
 
 ## "You fell", over a dimmed field.
 class DeathCard extends Control:
+	var _loss := 0
+
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color("0c0d1a8c"))
 		HudKit.title_card(self, "You fell", &"restart", "Rise again")
+		if _loss > 0:
+			HudKit.text(self, "%s EXP lost" % Game.exp_text(_loss), Vector2(960, 672), 26, HudKit.ROSE, 1, true, 7)
+
+	## EXP the death took, in hundredths.
+	func set_loss(exp_c: int) -> void:
+		if exp_c != _loss:
+			_loss = exp_c
+			queue_redraw()

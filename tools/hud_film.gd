@@ -6,7 +6,8 @@ extends Node
 
 const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain", "bar_prompt",
 		"crowd", "boss", "help", "pause", "death", "stats", "spawner", "quick_guardian", "quick_duelist",
-		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked"]
+		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked",
+		"exp_gain", "level_up", "exp_max"]
 
 var hero: Hero
 var arena: Node
@@ -39,6 +40,7 @@ func _run() -> void:
 	rig = get_tree().get_first_node_in_group("camera_rig")
 	hud = get_tree().get_first_node_in_group("hud")
 	hero.god_mode = true
+	_set_exp(4, 675, 442)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
 	var mode := Game.chain_prompt_mode
@@ -61,7 +63,17 @@ func _run() -> void:
 	get_tree().quit()
 
 
+func _set_exp(level: int, points: int, coins: int) -> void:
+	var p := Game.arena_progress
+	p.set_level(level)
+	p.exp_c += points * 100
+	p.coins = coins
+
+
 func _reset() -> void:
+	_set_exp(4, 675, 442)
+	Game.last_death_loss = 0
+	hud._level_banner._t = 0.0
 	get_tree().paused = false
 	Game.set_paused(false)
 	arena.set_boss_mode(false)
@@ -160,7 +172,16 @@ func _pose(shot: String) -> void:
 			get_tree().get_first_node_in_group("skill_window").open()
 		"pause":
 			Game.set_paused(true)
+		"exp_gain":  # part of the way up
+			Game.arena_progress.gain(34500, 30)
+			await _sec(0.02)
+		"level_up":
+			Game.arena_progress.gain(97500, 120)
+			await _sec(0.75)
+		"exp_max":
+			_set_exp(10, 0, 12345)
 		"death":
+			Game.last_death_loss = 6600
 			hud._death_t = 3.0
 			hero.state = Hero.State.DEAD
 			await _sec(0.05)

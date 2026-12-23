@@ -65,6 +65,8 @@ const HERO_ROWS := [
 	["sword_arc", "Blade Combo arc", 20, 180, 5, 1.0, "%.0f °"],
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
+	["max_mp", "Max MP", 10.0, 100.0, 1.0, 1.0, "%.0f"],
+	["level", "Level (EXP to its start)", 1.0, 10.0, 1.0, 1.0, "%.0f"],
 	["attack", "Attack scale", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
 	["attack_speed", "Attack speed", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
 	["defense", "Defense", 0.0, 50.0, 1.0, 1.0, "%.0f"],
@@ -75,6 +77,8 @@ const HERO_ROWS := [
 	["block_arc", "Block angle", 0.0, 180.0, 5.0, 1.0, "%.0f°"],
 	["move_speed", "Move speed", 1.0, 6.0, 0.1, 1.0, "%.1f"],
 ]
+## What the gear switch sets.
+const GEAR_STATS: Array[String] = ["max_hp", "max_mp", "defense", "shield_defense", "crit_rate", "crit_damage", "guard_mult"]
 const ENEMY_ROWS := [
 	["hp", "HP", 0.0, 5000.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 5000.0, 10.0, 1.0, "%.0f"],
@@ -95,6 +99,8 @@ var _left: PanelContainer
 var _right: PanelContainer
 var _header: PanelContainer
 var _passive_button: Button
+var _gear_button: Button
+var _gear_role := -1  ## the class the gear stats on the hero are for
 ## "hero:stat" / "enemy:stat" -> {slider, value, minus, plus, row}
 var rows := {}
 var _refresh_t := 0.0
@@ -162,7 +168,7 @@ func set_stat(side: String, stat: String, value: float) -> void:
 
 
 func _remember(slot: String, stat: String, value: float) -> void:
-	if stat == "hp":
+	if stat in ["hp", "level"]:  # the level is kept in Game.arena_progress
 		return
 	if not Game.arena_stats.has(slot):
 		Game.arena_stats[slot] = {}
@@ -183,8 +189,31 @@ func _apply_slot(actor: Node, slot: String) -> void:
 		actor.set_arena_stat(stat, edits[stat])
 
 
+## The gear switch (D151): puts a tier's whole-hero stats (data/gear_presets.json) on the arena
+## hero, the class's own. Tier -1 is the arena's usual stats; bare fists have no gear to wear.
+func set_gear_tier(tier: int) -> void:
+	Game.arena_gear_tier = tier
+	_gear_role = hero.role
+	var kept: Dictionary = Game.arena_stats.get("hero", {})
+	for stat: String in GEAR_STATS:
+		kept.erase(stat)
+	hero.load_combat_stats()
+	hero.set_arena_stat("max_hp", Game.hero_base_hp())
+	hero.set_arena_stat("max_mp", Game.hero_base_mp())
+	if tier >= 0:
+		var rows_of: Array = DataDB.table(&"gear_presets")["guardian" if hero.role == Hero.Role.LANCER else "duelist"]
+		var stats: Dictionary = rows_of[0 if hero.role == Hero.Role.FISTS else tier]
+		for stat: String in GEAR_STATS:
+			hero.set_arena_stat(stat, float(stats[stat]))
+			_remember("hero", stat, hero.get_arena_stat(stat))
+	_gear_button.text = "Gear: %s" % ("Arena" if tier < 0 else "Tier %d" % tier)
+	refresh()
+
+
 func reset_defaults() -> void:
 	Game.arena_stats.clear()
+	Game.arena_gear_tier = -1
+	_gear_button.text = "Gear: Arena"
 	hero.reset_arena_stats()
 	for m: Node in enemies():
 		m.reset_arena_stats()
@@ -298,6 +327,8 @@ func refresh() -> void:
 
 
 func _process(delta: float) -> void:
+	if hero and Game.arena_gear_tier >= 0 and hero.role != _gear_role:
+		set_gear_tier(Game.arena_gear_tier)
 	if not visible or hero == null:
 		return
 	# the Movement Lab (F1) covers the right side
@@ -359,6 +390,10 @@ func _build() -> void:
 				Game.skill_unlock_overrides.erase(id)
 		lock_caption.call())
 	box.add_child(locks)
+	_gear_button = _button("Gear: Arena", func() -> void:
+		set_gear_tier(Game.arena_gear_tier + 1 if Game.arena_gear_tier < 3 else -1))
+	_gear_button.name = "GearTier"
+	box.add_child(_gear_button)
 	hero_readout = _label("", 13, Color(0.95, 1.0, 0.85), true)
 	box.add_child(hero_readout)
 	box.add_child(HSeparator.new())

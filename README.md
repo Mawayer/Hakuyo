@@ -80,6 +80,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Mouse cursor | Skills turn the hero to the cursor as they are cast and go that way. The Guardian's guard follows it. It aims nothing else |
 | F10 | Cycles the aim: hybrid (default), WASD only, full mouse aim (`--mouse-aim` starts there) |
 | F3, "Voices" box | Hero and monster cries (hurt, death, wind-up growl). On at every start (D139) |
+| F3, "Gear" button | Arena / Tier 0 / 1 / 2 / 3: the armor plan's proposed stats for your class (D170, `data/gear_presets.json`) |
 | F3, "Combo prompts" button | Where the combo prompt shows: beside the hero / over the skill bar / off (D141) |
 | Shift | Quickening (Guardian, Duelist; D155): attacks and skills 30% faster for 30 s, 60 s cooldown |
 | Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
@@ -98,7 +99,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | N | Toggle Shiori, the untouchable AI healer follower (combat arena; also `--shiori`; works with `B` / `--boss`, D112) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
-| Esc | Pause / resume (the game also pauses when the window loses focus) |
+| Esc | Pause / resume (the game also pauses when the window loses focus). **Save & Quit** is on the pause card |
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
 | F2 | Hitbox view: body capsules (white hero, violet monster; cyan = invulnerable), the live blade (yellow), the blade's swept path for the last swing (red), the monster's hand (pink), yellow crosses where hits landed; green arrow = facing, pink ring = aim point |
 | F3 | Stats panel: live combat numbers and editable stats, with FPS, frame time, draw calls and triangles. In the combat arena (elsewhere: the performance lines only) |
@@ -118,6 +119,10 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases (monsters push apart and ring the hero, D113), then **winds up for 0.8 s** (D113; was 0.7 s) while a violet sector fills on the floor: he crouches and raises his left fist, and a violet light grows in it (D138). It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window), bent over from the swing. In a fight he stands in a low, swaying stance; before one, a standing monster looks left and right about every 7 s, and breathes and sways a little in between. When it dies (with no pause or slow motion): dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
 **HUD** (Astra pack 38, D153; `scripts/ui/hud.gd`, drawn with `hud_kit.gd`): top left the hero's panel with portrait, class, HP, MP and, with a shield, the guard bar; under it Shiori's strap and the burn tag. A boss gets the panel at the top centre; every other enemy has its name and bar over its head. HP bars keep what was just lost in amber for a moment before it drains. The combo counter is on the left, the skill bar at the bottom, key hints in the bottom corners. When the hero dies: "You fell", `Enter` to rise again. `--hud-film` (below) takes stills of every state.
+
+**Level, EXP and coins** (D169; `scripts/core/player_progress.gd`, `scripts/ui/exp_belt.gd`): the level is a tag under the portrait, the EXP bar runs under the skill bar and the coins sit beside it. A cultist pays 2 EXP and, 60% of the time, 2 coins; the Bell Warden 120 coins every time and 975 EXP the first. EXP is less from 3 levels above a monster. Dying costs 5% of the level's bar. The arena has a level and coins of its own, which change no stats and never reach the story. Every number is in `data/*.json` (`scripts/core/data_db.gd` reads them).
+
+**Saving** (D169; `scripts/core/save_manager.gd`): one slot, `%APPDATA%\Godot\app_userdata\ChibiValley\save_slot_1.json`, written at level-ups, boss clears, quests, deaths and on closing the game. It is written to `.tmp` first and the last good save stays as `.bak`; a damaged slot is kept as `.broken` and the backup loads. Automated runs never touch it. To start over, delete the `save_slot_1.json*` files.
 
 **Skill window** (`K`, D154; `scripts/ui/skill_window.gd`): every skill of the current class with its key, cooldown and a sentence; locked ones are grey under a padlock with what unlocks them. `Esc` or `K` closes it; the game doesn't pause. Skills, their text and their unlock rules are one table, `scripts/core/skill_catalog.gd`. The arena has everything unlocked; **F3 → Skill locks: Preview** locks two skills per class to see how it looks.
 
@@ -159,7 +164,7 @@ How the jog works: legs blend from idle to walk to run with speed. At top speed 
 Combat arena only. The left column is the hero, the right one the enemy (pick one, or "Apply edits to all"), with the performance lines above it. The game keeps running: clicks on a panel belong to it, clicks elsewhere attack and block.
 
 - **Readouts:** HP, guard meter, state and clip, block, attack / Defense, and the last hit taken and dealt (raw, after Defense, what reached HP or the guard meter, crit, blocked).
-- **Hero:** HP, max HP, attack scale, attack speed (a multiplier on swing and combo speed), Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed.
+- **Hero:** HP, max HP, attack scale, attack speed (a multiplier on swing and combo speed), Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed, max MP, and the arena level (setting it moves the EXP to that level's start; it is saved).
 - **Enemy:** HP, max HP, attack, Defense, Crit Rate, Crit Damage, move speed; respawn and passive buttons.
 - **Session only:** nothing is written to `config/tuning.tres`. Edits survive a restart and F6, and are gone when the game closes. **Reset Defaults** goes back to the tuning values.
 - While the Movement Lab (F1) is open, the enemy column is hidden so the two don't overlap.

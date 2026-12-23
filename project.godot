@@ -22,6 +22,7 @@ TimeManager="*res://scripts/core/time_manager.gd"
 Game="*res://scripts/core/game.gd"
 Fx="*res://scripts/core/fx.gd"
 Sfx="*res://scripts/core/sfx.gd"
+SaveManager="*res://scripts/core/save_manager.gd"
 
 [display]
 
