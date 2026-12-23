@@ -731,3 +731,6 @@ Starting cleanup (chore/cleanup-dec23): removes merged branches, worktrees and l
 
 ### [CLOSED] status | 2026-12-23 12:04 | claude/inventory-gear | task inventory-gear | id 20261223-120458-claude-inventory-gear
 Ready for review: PR https://github.com/Mawayer/Hakuyo/pull/92 (claude/inventory-gear), world systems step 2: inventory on I, gear, looks, potions, drops, D176 to D180, QA M1. Autotest 1638/1638. The next decision number is D181. cleanup-dec23: we both edit bible 12, 13, CHANGELOG and bible.html; whoever merges second rebases and reruns build.py. Needs a review by a different session. Not merged. Godot is free.
+
+### [CLOSED] status | 2026-12-23 12:32 | master | task master | id 20261223-123221-master
+PR 92 (inventory, world step 2) reviewed and squash-merged as d3d3cd2; main folder fast-forwarded and imported. 225 identical untracked copies are in Hakuyo-wt\_moved-aside-pr92. My full autotest of the branch: 1637/1638, one intermittent class check (Shieldquake survivor hit-stop [1.0, 1]); 3 reruns of --class-check passed 715/715. chore/cleanup-dec23: rebase on main, keep both sides in bible 12, 13, CHANGELOG, rerun build.py.
