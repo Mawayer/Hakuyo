@@ -17,7 +17,9 @@ godot --path . -s tools/perf/stress_test.gd -- --enemies=monster:4,caster:1,summ
 godot --path . -s tools/perf/walk_test.gd -- --order=iso,tera --from=40 --metres=40
 ```
 
-Leave the PC alone while the last two run. Anything else that draws (a browser, a chat window filling with text) puts 20 to 50 ms frames into them, for as long as it goes on.
+A new or changed skill effect: `godot --path . --fixed-fps 60 --quit-after 9000 -s tools/perf/effects_probe.gd -- --role=2|3 --out=<csv> --shots=<folder>` counts its draws and triangles and photographs it in both cameras (add `--coast=40` for uneven ground). At most 4 draws and 4,000 triangles a skill.
+
+Leave the PC alone while these two run. Anything else that draws (a browser, a chat window filling with text) puts 20 to 50 ms frames into them, for as long as it goes on.
 
 `godot` is the Godot 4.8 console executable. Put both results in the PR of any task that adds a model or raises the number of enemies. Change a cap here and in `tools/perf/model_report.gd` together; only Lior approves raising one.
 
@@ -153,3 +155,28 @@ What the slow frames were: a camp's monsters being made as the hero came near (4
 | Guardian | 144 | **129** | 120 / 73 | 120 / 67 |
 
 The 1% lows of this test move by about 10 between runs, so only the draws are a result.
+
+## The skill effects (D202, Dec 23)
+
+What one skill puts on the screen at its busiest, on three enemies, sparks and ground mark included (`tools/perf/effects_probe.gd`; the same in both cameras, give or take 50 triangles):
+
+| Guardian | Draws | Triangles | Duelist | Draws | Triangles |
+| --- | --- | --- | --- | --- | --- |
+| Thrust combo | 3 | 222 | Blade Combo | 3 | 298 |
+| Shieldquake | 3 | 1,082 | Crystal Flurry | 4 | 956 |
+| Breakthrough | 2 | 136 | Passing Cut | 3 | 516 |
+| Guardian's Roar | 2 | 1,592 | Blade Spiral | 3 | 802 |
+| Shield Bash | 2 | 266 | Leaping Slash | 3 | 1,084 |
+
+A skill's mesh is drawn anew at most 60 times a second. The slowest single drawing of each took 0.1 to 2.7 ms in the last runs. In earlier ones, while the probe was saving a photograph every frame, one took 12 ms and two took 6 to 8.
+
+**The crowd test** against the version before (12 enemies and the maiden, Low, the two versions taking turns, two rounds, starter look and full gear averaged):
+
+| Class | Most draws before | After | Average / 1% low before | After |
+| --- | --- | --- | --- | --- |
+| Duelist | 146 | 144 | 119 / 64 | 116 / 63 |
+| Guardian | 132 | 132 | 115 / 60 | 114 / 61 |
+
+- **No clear cost.** The averages differ by 1 to 3%. The PC itself slowed by about 10% during the second round, for both versions, and single runs of the Duelist differed by up to 11%.
+- The most draws, 144, are inside the 148 the revamp plan allowed after this step.
+- **The walk** on the coast road is unchanged: 102 to 108 FPS before and 105 to 111 after, 61 to 66 at the 1% low before and 64 to 69 after, no frame over 33 ms in either.
