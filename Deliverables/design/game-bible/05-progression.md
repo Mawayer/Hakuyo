@@ -56,10 +56,10 @@ The rest is margin for deaths and skipped content. The Area 1 quest plan trims a
 
 **Merging** (D169).
 
-- **The arena has its own level and coins.** You level up there, but nothing you earn reaches the story (D81). Its stats stay at 100 HP and 30 MP at every level, so fights stay comparable.
-- **In the story** a level raises HP and MP, and fills the added part. *Pick.*
+- **The arena has its own level and coins** (Lior, D169). You level up there, but nothing you earn reaches the story (D81). Its stats stay at 100 HP and 30 MP at every level, so fights stay comparable (*pick*).
+- **In the story** a level raises HP and MP. Mid-fight too, you get only the new HP and MP: **no full heal** (Lior, D169).
 - The weapon hit column is in the data, but combat doesn't use it yet: attacks still use the arena's damage.
-- Until drops are built (step 3), a kill puts its coins straight into your purse.
+- For now a kill puts its coins straight into your purse (Lior, D169). Drops are step 3.
 - All numbers are in `data/*.json`: `levels`, `monsters`, `quests`, `dungeons`.
 
 ### Saving

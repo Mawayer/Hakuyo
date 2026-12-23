@@ -2,6 +2,10 @@
 
 Newest first. One line per change, with the decision or approval behind it.
 
+## Dec 23, 2026
+
+- Lior settled three points of D169: the arena's level and coins stay apart from the story, a level-up adds only the new HP and MP (no full heal), and coins go straight to the purse for now: chapter 5.
+
 ## Dec 22, 2026
 
 - World systems step 1, labelled Merging: levels, EXP, coins and saving (D169) and the F3 gear switch (D170): chapters 0, 2, 5, 8, 9, 12 and 13.
