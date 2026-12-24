@@ -1,7 +1,11 @@
 """Rebuilds the hero (pack 45, Direction A) from the approved sculpt: mesh, weights, texture, armor paint.
 
-    python tools/hero_rebuild/build.py <work folder>          everything, 5 to 10 minutes
-    python tools/hero_rebuild/build.py <work folder> paint    only the texture and the armor, after changing a colour
+    python tools/hero_rebuild/build.py <work folder> --old-head          everything, 5 to 10 minutes
+    python tools/hero_rebuild/build.py <work folder> paint --old-head    only the texture and the armor, after changing a colour
+
+IT WRITES THE OLD HEAD INTO THE GAME. The hero in the game is this script's output, then tails.py (D211), then
+new_head/ (D212, with the steps its build.py lists after it). Run them all in that order, or he goes back to the head
+before D212, his scarf sinks into his back, and the armor sheets paint over his head again. Without --old-head it stops.
 
 Needs numpy, scipy, Pillow and numba; no Godot, no Blender, no credits. Let Godot import afterwards.
 Steps: skel, labels (what each sculpt face is) -> body (new ring topology for clothes and limbs), head (the sculpt's
@@ -31,6 +35,9 @@ def run(work, *steps):
 
 
 def main():
+    if "--old-head" not in sys.argv:
+        sys.exit("Stopped, nothing written. This puts the head from before D212 into the game. To rebuild the body, add "
+                 "--old-head, then run tails.py and new_head/build.py with the steps listed in it.")
     work = os.path.abspath(sys.argv[1])
     os.makedirs(os.path.join(work, "r"), exist_ok=True)
     if "paint" not in sys.argv[2:]:
