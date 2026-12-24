@@ -1,4 +1,4 @@
-"""Candidate head, fourth board: pack 45's test model (hair, face shape) on today's body, with the changes Lior asked for on the first three
+"""Candidate head, fifth board: pack 45's test model (hair, face shape) on today's body, with the changes Lior asked for on the first four
 boards: see the README next to this folder."""
 from r import *
 from PIL import ImageFilter, ImageDraw
@@ -20,22 +20,56 @@ def nose(V,which):
     """a small nose that rises from the bridge in one slope and ends in a tip that turns up a little"""
     x,y,z=V.T; near=which&(np.abs(x)<.03)&(z>.13)&(y>.806)&(y<.885); c=near&(np.abs(x)<.0125); o=np.argsort(y[c]); u,i_=np.unique(y[c].round(3),return_inverse=True); m=np.zeros(len(u)); np.maximum.at(m,i_,z[c]); f=np.exp(-(np.abs(x)/.0155)**2.4)
     V[near,2]=(z+(np.interp(y,*NOSE)-np.interp(y,u,m))*f)[near]
-    # the test model has a small ledge under its own mouth, which catches ink: smooth it from the lip to the chin
-    x,y,z=V.T; q=which&(np.abs(x)<.045)&(z>.13)&(y>.772)&(y<.812); k=ss_(.045,.030,np.abs(x))*ss_(.772,.782,y)*ss_(.812,.804,y); V[q,2]=(z*(1-k)+(np.interp(y,[.765,.775,.785,.795,.805,.823],[.156,.166,.1745,.1815,.1865,.193])-8*x*x)*k)[q]
-# the drawing's jaw: half its width at a height above the chin, both as a share of the head's height (after its turnaround)
-CHIN=.765; HEAD=1.2-CHIN; JAW=([0,.01,.02,.035,.05,.07,.09,.11,.13,.15,.17,.20],[.045,.078,.112,.156,.189,.217,.240,.257,.270,.280,.288,.300])  # a touch fuller low down: the game's cameras look down on him, which sharpens a chin
-def jaw(V,which,F):
-    """the chin rises, and the lower face follows the drawing's outline; the neck and the ears keep their width"""
+    # the test model has a small ledge under its own mouth, which catches ink, and a point on its chin: one round front from the lip down
+    x,y,z=V.T.copy(); a=np.abs(x); q=which&(a<.062)&(z>.11)&(y>.755)&(y<.812); k=ss_(.062,.036,a)*ss_(.812,.804,y)*ss_(.11,.13,z)
+    V[q,2]=(z*(1-k)+(np.interp(y,[.755,.765,.775,.785,.795,.805,.823],[.128,.147,.1615,.1730,.1808,.1862,.193])-8*x*x)*k)[q]
+    x,y,z=V.T.copy(); a=np.radians(TILT); q=which&(np.abs(x)<.085)&(z>.060)&(y>.745)&(y<.800); V[q,1]=np.maximum(y,(EDGE[0]+EDGE[1]*x*x+z*np.sin(a))/np.cos(a))[q]  # its lower edge is the drawing's curve, and nothing under it shows below that
+# the drawing's jaw: half its width at a height above the chin, both as a share of the head's height (its turnaround: full, round cheeks
+# and a small soft chin). It is fitted as the camera over his shoulder sees it, TILT degrees from above, because a chin looks sharper from there
+EDGE=(.7180,4.6); CHIN=.765; HEAD=1.2-CHIN; TILT=12.; JAW=([0,.004,.01,.02,.035,.05,.07,.09,.11,.13,.15,.17,.20],[.015,.040,.064,.095,.134,.167,.203,.233,.253,.268,.280,.290,.300])
+def split(V,UV,inv,F,sel):
+    """each chosen face in four, its neighbours cut to match: enough points for a round cheek. Gives the new arrays and each face's parent"""
+    w=inv[F]; key=lambda a,b:(min(a,b),max(a,b)); cut={key(w[t,k],w[t,(k+1)%3]) for t in np.flatnonzero(sel) for k in range(3)}; ids={}; mid={}; V=list(V); UV=list(UV); inv=list(inv); G=[]; par=[]; top=max(inv)+1
+    def m(a,b):
+        k=key(a,b)
+        if k not in mid:
+            q=key(inv[a],inv[b]); ids.setdefault(q,top+len(ids)); mid[k]=len(V); V.append((V[a]+V[b])/2); UV.append((UV[a]+UV[b])/2); inv.append(ids[q])
+        return mid[k]
+    for t,f in enumerate(F):
+        c=[key(w[t,k],w[t,(k+1)%3]) in cut for k in range(3)]; s=sum(c); f=list(f)
+        if s==0: o=[f]
+        elif s==3: a,b,d=f; x,y,z=m(a,b),m(b,d),m(d,a); o=[[a,x,z],[x,b,y],[z,y,d],[x,y,z]]
+        elif s==1: k=c.index(True); a,b,d=f[k],f[(k+1)%3],f[(k+2)%3]; x=m(a,b); o=[[a,x,d],[x,b,d]]
+        else: k=(c.index(False)+1)%3; a,b,d=f[k],f[(k+1)%3],f[(k+2)%3]; x,y=m(a,b),m(b,d); o=[[a,x,d],[x,y,d],[x,b,y]]
+        G+=o; par+=[t]*len(o)
+    return np.array(V),np.array(UV),np.array(inv),np.array(G),np.array(par)
+def jaw(V,which,F,inv):
+    """the chin rises, the lower face is smoothed round, its cheeks fill out, and its outline is fitted to the drawing's; the neck and the ears stay"""
     x,y,z=V.T.copy(); ear=ss_(.785,.815,y)*ss_(.060,.020,z)*ss_(.125,.150,np.abs(x)); out=ss_(.050,.082,np.hypot(x,z))*(1-ear); V[which,1]=(y+(CHIN-.751)*ss_(.715,.745,y)*(1-ss_(.765,.86,y)))[which]
-    F=F[(ear[F]<.02).all(1)&(z[F]>.0).all(1)]; ys=np.arange(CHIN+.006,CHIN+.22*HEAD,.005); goal=np.interp((ys-CHIN)/HEAD,*JAW)*HEAD; x0=V[:,0].copy(); K=np.ones(len(ys))
-    def widths():
-        P=V[F]; o=[]
-        for h in ys: o.append(max((np.abs(A[c,0]+(B[c,0]-A[c,0])*((h-A[c,1])/(B[c,1]-A[c,1]))).max() for A,B in((P[:,0],P[:,1]),(P[:,1],P[:,2]),(P[:,2],P[:,0])) for c in[(A[:,1]-h)*(B[:,1]-h)<0] if c.any()),default=.0))
-        return np.array(o)
-    first=widths()
-    for _ in range(6):
-        K=np.clip(K*np.clip(goal/np.maximum(widths(),.005),.8,1.1),.42,1.); K=np.convolve(np.pad(K,1,'edge'),[.2,.6,.2],'valid'); k=1-(1-np.interp(V[:,1],ys,K))*ss_(CHIN+.23*HEAD,CHIN+.13*HEAD,V[:,1]); V[which,0]=(x0*(1-(1-k)*out))[which]
-    f=lambda a:(a[::3]*1000).round().astype(int); print('jaw, mm: before',f(first),'goal',f(goal),'now',f(widths()),'k',K[::3].round(2))
+    lobe=ss_(.798,.818,y)*ss_(.088,.060,z)*ss_(.106,.120,np.abs(x))  # the ear and its lobe keep their shape
+    n=inv.max()+1; E=np.unique(np.sort(np.vstack([inv[F[:,[0,1]]],inv[F[:,[1,2]]],inv[F[:,[2,0]]]]),axis=1),axis=0); deg=np.bincount(E.ravel(),minlength=n); W=np.zeros((n,3)); W[inv]=V; k=np.zeros(n); k[inv]=out*(1-lobe)*ss_(.872,.840,V[:,1])*ss_(-.035,.005,z)*which; k=k[:,None]
+    def smooth(W,times):
+        for i in range(2*times):
+            s=np.zeros((n,3)); np.add.at(s,E[:,0],W[E[:,1]]); np.add.at(s,E[:,1],W[E[:,0]]); W=W+k*(.55 if i%2==0 else -.57)*np.where(deg[:,None]>0,s/np.maximum(deg,1)[:,None]-W,0)
+        return W
+    W=smooth(W,10); X,Y,Z=W.T; b=np.exp(-((np.abs(X)-.088)/.036)**2-((Y-.812)/.026)**2)*(Z>.03)*k[:,0]; W=W+CHEEK/1000*b[:,None]*np.stack([np.sign(X)*.55,-.15*np.ones(n),.80*np.ones(n)],1)
+    f=inv[F[(ear[F]<.02).all(1)&(z[F]>.0).all(1)]]; ca,sa=np.cos(np.radians(TILT)),np.sin(np.radians(TILT)); front=np.unique(f); up=lambda W:W[:,1]*ca-W[:,2]*sa; lo=up(W)[front][np.hypot(W[front,0],W[front,2])>.09].min(); hs=np.arange(.004,.215,.008)*HEAD; goal=np.interp(hs/HEAD,*JAW)*HEAD
+    o_=np.zeros(n); o_[inv]=out*which
+    def widths(W):
+        u=up(W); lo=u[front][np.hypot(W[front,0],W[front,2])>.09].min(); P=W[f]; U=u[f]; o=[]
+        for h in lo+hs:
+            m=0.
+            for i,j in((0,1),(1,2),(2,0)):
+                c=(U[:,i]-h)*(U[:,j]-h)<0
+                if c.any(): m=max(m,np.abs(P[c,i,0]+(P[c,j,0]-P[c,i,0])*((h-U[c,i])/(U[c,j]-U[c,i]))).max())
+            o.append(m)
+        return np.array(o),lo
+    first,_=widths(W); K=np.ones(len(hs))
+    for i in range(14):
+        a,lo=widths(W); r=np.clip(goal/np.maximum(a,.004),.85,1.18); r=np.convolve(np.pad(r,1,'edge'),[.25,.5,.25],'valid'); r=1+(r-1)*ss_(.225*HEAD,.16*HEAD,hs); q=np.interp(up(W)-lo,hs,r,right=1.); W=W.copy(); W[:,0]*=1+(q-1)*o_
+        if i in(4,9): W=smooth(W,1)
+    now,_=widths(W); V[which]=W[inv][which]; g=lambda a:(a[::3]*1000).round().astype(int); print('jaw as seen, mm: before',g(first),'goal',g(goal),'now',g(now))
+CHEEK=5.
 C0=np.array([0,.93,-.01])
 def shell(P):
     """how far the hair reaches from the middle of the head in every direction: 5 degree steps"""
@@ -93,9 +127,13 @@ def build(out,lift=.52,scale=1.065,log=True):
     skin=skin|lie
     for _ in range(2): m=np.array([np.mean(skin[q]) if q else skin[i] for i,q in enumerate(nb)]); skin=np.where(m>.9,True,np.where(m<.1,False,skin))
     # ---- the fringe rises over the eyes, so they show from above as well
+    c_=V[F].mean(1); lone=~skin&np.isin(w,np.unique(w[skin])).all(1)&(np.abs(c_[:,0])>.095)&(np.abs(c_[:,0])<.150)&(c_[:,1]>.82)&(c_[:,1]<.868)&(c_[:,2]>.085); skin=skin|lone  # slivers of hair colour that lie in the cheek
+    if log: print('slivers on the cheek',lone.sum())
+    V,UV,inv,F,par=split(V,UV,inv,F,skin&(c_[:,1]<.838)&(c_[:,1]>.725)&(c_[:,2]>-.01)&(np.hypot(c_[:,0],c_[:,2])>.055)&~((np.abs(c_[:,0])>.112)&(c_[:,2]<.075)&(c_[:,1]>.806))); w=inv[F]; skin,ce,n,ar,r_,gg,b_=(a[par] for a in(skin,ce,n,ar,r_,gg,b_))
     hv=np.unique(F[~skin]); sv=np.unique(F[skin]); only=np.setdiff1d(np.unique(w[~skin]),np.unique(w[skin])); q=np.isin(inv,only)&np.isin(np.arange(len(V)),hv)
     x,y,z=V.T; col=ss_(.016,.045,np.abs(x))*ss_(.165,.125,np.abs(x))*ss_(.06,.11,z); top=1.01; y2=top-(top-y)*(1-(1-lift)*col*ss_(top,top-.05,y)); mid=(1-ss_(.012,.05,np.abs(x)))*ss_(.06,.11,z); y2=np.where(y<top,y2+mid*(top-y)*.26*ss_(top,top-.05,y),y2); V[q,1]=y2[q]
-    sk_=np.isin(inv,np.unique(w[skin])); jaw(V,sk_,F[skin]); skull(V,np.isin(inv,only)); nose(V,np.isin(inv,np.setdiff1d(np.unique(w[skin]),np.unique(w[~skin]))))
+    sk_=np.isin(inv,np.unique(w[skin])); jaw(V,sk_,F[skin],inv); skull(V,np.isin(inv,only));
+    nose(V,np.isin(inv,np.setdiff1d(np.unique(w[skin]),np.unique(w[~skin]))))
     P0=V.copy()  # guide millimetres, before the scale: the paint uses these
     # ---- texture pieces
     piece=comps(len(V),F); az=np.degrees(np.arctan2(ce[:,0],ce[:,2]+.03)); face=skin&(np.abs(az)<80)&(ce[:,2]>.0)&(n[:,1]>-.80)&(ce[:,1]>.735)&(n[:,2]>-.15); face|=skin&(np.abs(ce[:,0])<.12)&(ce[:,2]>.05)&(ce[:,1]>.75)&(ce[:,1]<.92)
@@ -165,10 +203,10 @@ def build(out,lift=.52,scale=1.065,log=True):
     q=KD==2; O[q]=N0[q]*.55+d[q]*.45; O/=np.linalg.norm(O,axis=1,keepdims=True)
     ow=1-.75*ss_(.05,.6,conc); inner=ss_(.35,-.1,(N0*d).sum(1)); ow*=1-.85*inner; ow[KD==2]*=LINE["hair"]
     # none on the face itself: its outline comes from the jaw, the ears and, from the side, nose and brow
-    X_,Y_,Z_=Pg.T; q=KD==0; eye=ss_(.155,.135,np.abs(X_))*ss_(.835,.850,Y_); edge=np.maximum(ss_(.085,.145,np.abs(X_)),ss_(.806,.766,Y_)); mouth=ss_(.060,.030,np.abs(X_))*ss_(.782,.797,Y_)*ss_(.840,.822,Y_); ow[q]=((.36+.64*edge)*(1-eye)*(1-.8*mouth))[q]; tip=np.exp(-(X_/.020)**2)*ss_(.819,.834,Y_)*ss_(.872,.850,Y_); under=ss_(.062,.040,np.abs(X_))*ss_(.768,.778,Y_)*ss_(.822,.806,Y_); ow=np.where(q,ow*(1-under),ow); ow[q]=np.maximum(ow,.34*tip)[q]
+    X_,Y_,Z_=Pg.T; q=KD==0; eye=ss_(.155,.135,np.abs(X_))*ss_(.835,.850,Y_); edge=np.maximum(ss_(.085,.145,np.abs(X_)),ss_(.806,.766,Y_)); mouth=ss_(.060,.030,np.abs(X_))*ss_(.782,.797,Y_)*ss_(.840,.822,Y_); ow[q]=((.36+.64*edge)*(1-eye)*(1-.8*mouth))[q]; tip=np.exp(-(X_/.020)**2)*ss_(.819,.834,Y_)*ss_(.872,.850,Y_); under=ss_(.062,.040,np.abs(X_))*ss_(.768,.778,Y_)*ss_(.822,.806,Y_); ow=np.where(q,ow*(1-under),ow); ow[q]=np.maximum(ow,.12*tip)[q]
     q=(KD==1)&(Y_>.84)&(Z_>.02); ow[q]=0
-    q=~lk&(np.abs(X_)>.100)&(Z_>.0)&(Y_<.880)&(Y_>.795); ow[q]*=np.where(KD<2,.10,.30)[q]  # between his cheek and the side strands
-    q=(KD<2)&(Y_<CHIN+.010); ow[q]*=.55  # the chin now stands clear of the scarf: a finer line under it
+    q=~lk&(np.abs(X_)>.100)&(Z_>.0)&(Y_<.880)&(Y_>.795); ow[q]*=np.where(KD<2,ss_(.070,.045,Z_),.30)[q]  # between his cheek and the side strands
+    q=KD<2; ow[q]*=(1-.62*ss_(.850,.815,Y_)*ss_(.0,.03,Z_))[q]  # the drawing's fine line round cheeks and chin
     q=(KD==2)&~lk&(np.abs(X_)<.08)&(Z_>.08)&(Y_>.86)&(Y_<1.03); ow[q]*=.25  # the model's own fringe under the middle locks: no ink of its own showing through
     O[lk]=LN; ow[lk]=LINE["lock"]*np.concatenate(LI)[src[lk]-m0]
     # ---- the paint
@@ -190,7 +228,7 @@ def gmap(F,U,S,vals):
         I[y0:y1,x0:x1][m]=t; B[y0:y1,x0:x1][m]=np.stack([b0[m],b1[m],b2[m]],1)
     return I,B
 HAIR=[s2('8c93a4'),s2('d3d7df'),s2('fbfcfe')]
-EYE=dict(wide=1.14,tall=.98,up=17.)
+EYE=dict(wide=1.05,tall=.98,up=17.)
 EY_=(((315,472),(325,463),(340,451),(355,445),(370,443),(372,433),(392,433),(408,440),(424,454),(427,473),(427,490),(424,505),(418,520),(408,533),(398,539),(380,538),(365,533),(350,525),(338,510),(330,499),(322,483)),-134.,318.,1.25,445.,1.314),(((675,467),(665,460),(650,449),(632,441),(615,438),(612,428),(580,428),(556,438),(540,456),(539,470),(540,486),(546,495),(549,510),(556,523),(568,532),(585,537),(605,537),(620,533),(638,526),(646,513),(652,502),(660,488),(669,474)),46.,545.,1.443,440.,1.357)
 def paint(tex,T,F,U,SU,KD,Pg,NV,N0,gain):
     S=1024; I,B=gmap(F,U,S,None); ok=I>=0; f=F[I[ok]]; b=B[ok]; mix=lambda A:(A[f]*b[...,None]).sum(1); pos=mix(Pg)*1000; nr=mix(N0); suv=mix(SU)*1024-.5; kd=KD[f[:,0]]; x,y,z=pos.T
