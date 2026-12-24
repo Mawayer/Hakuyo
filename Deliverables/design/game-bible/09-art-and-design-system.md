@@ -107,12 +107,12 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 
 **Merging** (D202): Astra's painted effects (pack 20) are in the game for every skill of both classes, and drawn the same way in both cameras.
 
-![The skills' effects on the coast. Top row, Guardian: Shieldquake as it lands and a third of a second later, Guardian's Roar over the shoulder, Shield Bash. Bottom row, Duelist: Crystal Flurry's fan, Blade Spiral, Leaping Slash's landing over the shoulder, Passing Cut.](img/effects.jpg)
+![The skills' effects on the coast. Top row, Guardian: Shieldquake as it lands and a moment later, Guardian's Roar over the shoulder, Shield Bash. Bottom row, Duelist: Crystal Flurry's fan, Blade Spiral, Leaping Slash's landing over the shoulder, Passing Cut.](img/effects.jpg)
 
 | Skill | What you see |
 | --- | --- |
 | Thrust, Blade Combo | A glint along the pike. The blades' own wakes, and an X on the last hit |
-| Shieldquake | A flash on the floor, cracks of gold light, a ring at the real reach, then dark cracks |
+| Shieldquake | One gold shockwave out to the real reach, and sparks off the shield's rim (D209) |
 | Breakthrough, Passing Cut | A low wake and dust behind the run. Chevrons on the pike's hits; the two real cuts of the blades |
 | Guardian's Roar | A ghost knight at the hero's back and rings that run out to the real reach |
 | Shield Bash, broken guard | The shield's crest thrown forward. The crest in pieces |
@@ -120,7 +120,8 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | Blade Spiral, Leaping Slash | The blades' rings, ice for the right hand and blue for the left. A ring of ice at the landing |
 
 - **Sparks grow with the hit:** 8 for a light one, 20 for a heavy one, 26 for an explosive one. Heavy and explosive hits also raise dust.
-- **The ground remembers only the explosive skills:** Shieldquake's cracks and Crystal Flurry's frost stay for 1.5 s. Marks always lie under the enemies' warnings.
+- **The ground remembers only Crystal Flurry:** its frost stays for 1.5 s. Marks always lie under the enemies' warnings.
+- **Kept for an upgrade of Shieldquake** (D209): a flash on the floor, cracks of gold light, dust, and dark cracks that stay for 1.5 s. It is built and tested, and nothing in the game turns it on yet.
 - Rings and marks stop at walls, and end where the hit ends.
 
 ## Interface
