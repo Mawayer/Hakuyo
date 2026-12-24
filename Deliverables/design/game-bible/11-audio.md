@@ -7,8 +7,8 @@
 | Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139). Six more **Merging** (D203), and four for the Warden (D205) |
 | Footsteps | Built, for the hero |
 | Voice acting | None, by design. Text blips are Decided, not built |
-| Music | **None in the game.** Six tracks are planned with ready prompts |
-| Listening check | As of the last team note (Dec 22), nobody had listened to the new sounds in the game |
+| Music | Three of ten tracks, **Merging** (D220). See "Music" below |
+| Listening check | As of the last team note (Dec 22), nobody had listened to the new sounds in the game, nor to the music in it |
 
 ## Sound identity
 
@@ -70,19 +70,33 @@ They are made by `tools/make_story_sounds.py`. They were levelled by measurement
 
 "Voices" in the `F3` panel covers the hero's hurt and death and the monsters' wind-up and death sounds. It is on by default.
 
-## Music plan
+## Music
 
-**Proposal.** Nothing has been generated. Japanese instruments with dark ambience, one looping track per place, instrumental only, mastered to −16 LUFS (−14.5 for boss tracks, −17.5 for Shiori and the cave).
+**Merging** (D220). One track plays at a time. It follows the place he is in, and a fight and the Bell Warden come before that. Three of the ten tracks exist, all from Lior's takes of Dec 23. Until the others do, the next best one plays, so no part of the coast or the cave is silent by accident.
 
-| Track | Tempo | Key | Loop | Character |
-| --- | --- | --- | --- | --- |
-| Combat arena | 118 BPM | D Hirajōshi | 1:05 | Focused, poised |
-| Dusk Coast | 86 BPM | A In-sen | 1:52 | Wistful, eerie, a little warm |
-| Tide Cave | 74 BPM | D In-sen | 1:44 | Submerged dread |
-| Bell Warden, phase 1 | 132 BPM | D In-sen | 1:27 | Solemn and heavy |
-| Bell Warden, phase 2 | 132 BPM | D In-sen | 1:27 | Tragic, golden, faster |
-| Shiori | 68 BPM, 3/4 | D Hirajōshi | 1:11 | Tender |
+| Track | Plays | State |
+| --- | --- | --- |
+| `dusk_coast` | The whole coast | **Merging.** 1:29, 86 BPM |
+| `tide_cave` | Tide Cave | **Merging.** 1:40, 86 BPM |
+| `boss_warden_p1` | The Warden's fight | **Merging.** 1:20, 132 BPM |
+| `boss_warden_p2` | The Warden, once the weapon wakes | Missing. The first track goes on |
+| `overland_combat` | Any fight with a pack | Missing. The place's music goes on |
+| `village` | Haru's Landing | Missing: the coast's |
+| `pine_shrine` | Pine Shore Shrine | Missing: the coast's |
+| `shiori_theme` | Talking with Shiori, the cave's shrine, after the Warden | Missing: the coast's or the cave's |
+| `shipwreck` | The beach, in the first quest | If credits are left: the coast's |
+| `cave_combat` | Fights in the cave | If credits are left |
 
-Both boss tracks share tempo and key, so the awakening can cross from one to the other on the beat in 0.8 s.
+**How it changes**
 
-Full prompts are in `Deliverables/audio/01-sound-pass/MUSIC_PLAN.md`. Astra's earlier sound previews (packs 25 and 26) aren't used.
+- A new place is followed after 1 s, with a fade of 2 s. Its music goes on from where it was left.
+- A fight's track comes in on the beat in 0.4 s, and ends 4 s after the last blow. A swing at the air is no fight.
+- It drops 6 dB under a talk and the pause card, and 12 dB under the Warden's toll and after a death.
+- **Silence is kept for four moments:** the crossing, up to the look out to sea; the Warden on his knees; the seconds after he lets go; and the scene on the landing after the letter, until the title.
+- The settings page has a **Music** slider from 0 to 100%. The game remembers it.
+
+**How it sits under the sounds.** Measured, not yet listened to: every warning and hit stands at least 3 dB over the loudest moments of the music in its own pitch, and 8 dB or more over the usual ones, apart from footsteps. The closest is the Warden's wind-up, so his music plays 2 dB lower.
+
+**To add a track:** make it with the prompt in `Deliverables/audio/01-sound-pass/MUSIC_PLAN.md`, then cut, encode and name it as that plan says. Nothing in the code changes.
+
+Astra's earlier sound previews (packs 25 and 26) aren't used.
