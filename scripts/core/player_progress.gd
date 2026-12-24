@@ -7,6 +7,8 @@ extends RefCounted
 ## EXP is one running total in HUNDREDTHS (exp_c), because a tenth of a 2 EXP monster is 0.2. The
 ## level follows from the total and is never stored on its own.
 
+const DIFFICULTIES: Array[String] = ["easy", "medium", "hard"]  ## a dungeon's, as data/dungeons.json has them
+
 signal leveled_up(level: int)
 signal gained(exp_c: int, coins: int)
 
@@ -15,7 +17,7 @@ var level := 1
 var level_before := 1  ## the level the last level-up started from: one kill can be worth several
 var coins := 0
 var quests: Array[String] = []  ## ids of the finished quests
-var clears := {}  ## dungeon id -> ["easy", "hard"], the difficulties cleared
+var clears := {}  ## dungeon id -> the DIFFICULTIES cleared
 
 
 # ---------------------------------------------------------------- the curve
@@ -125,12 +127,11 @@ func story_quests_done() -> int:
 
 
 ## A dungeon's boss fell: the clear EXP the first time only, its coins every time.
-func clear_dungeon(id: String, hard := false) -> void:
+func clear_dungeon(id: String, difficulty := "easy") -> void:
 	var dungeon: Dictionary = DataDB.table(&"dungeons").dungeons.get(id, {})
 	if dungeon.is_empty():
 		push_error("[PlayerProgress] unknown dungeon %s" % id)
 		return
-	var difficulty := "hard" if hard else "easy"
 	var done: Array = clears.get(id, [])
 	var pay := int(dungeon[difficulty].coins)
 	if difficulty not in done:
@@ -181,7 +182,7 @@ func from_save(data: Dictionary) -> void:
 	var cleared := _dict(_dict(data.get("dungeons")).get("cleared"))
 	for id: Variant in cleared:
 		if cleared[id] is Array:
-			clears[id] = ["easy", "hard"].filter(func(d: String) -> bool: return d in cleared[id])
+			clears[id] = DIFFICULTIES.filter(func(d: String) -> bool: return d in cleared[id])
 
 
 static func _dict(value: Variant) -> Dictionary:

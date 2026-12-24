@@ -138,18 +138,18 @@ The Bell Warden's chest can hold **Frostleaf** (Duelist) or the **Tidecrest Pike
 
 It can also hold a rare Armor piece, rolled separately from the weapon (D148, D158): the **Sea-Gate Bulwark** (Guardian) or the **Tidewalker Haori** (Duelist).
 
-| Rare armor | Easy | Hard |
-| --- | --- | --- |
-| Chance | 10% | 25% |
-| Each miss adds | 5% | 12.5% |
-| Certain by | Clear 8 | Clear 4 |
+| Rare armor | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| Chance | 10% | 17% | 25% |
+| Each miss adds | 5% | 8.5% | 12.5% |
+| Certain by | Clear 8 | Clear 6 | Clear 4 |
 
-A duplicate armor pays 40 coins and a duplicate weapon 60, and Haru can reforge it to Tier 3 with its look kept. The first Hard clear pays 100 coins extra.
+A duplicate armor pays 40 coins and a duplicate weapon 60, and Haru can reforge it to Tier 3 with its look kept. The first Medium clear pays 50 coins extra and the first Hard clear 100.
 
-| | Easy | Hard |
-| --- | --- | --- |
-| Chance | 8%, +4% per miss | 20%, +10% per miss |
-| Certain by | 10th clear | 5th clear |
+| | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| Chance | 8%, +4% per miss | 14%, +7% per miss | 20%, +10% per miss |
+| Certain by | 10th clear | 7th clear | 5th clear |
 
 A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look can be kept as a skin. Bosses 2 and 3 start at 10%, add 5% a miss and are certain by clear 8. Boss 2's rare armor is a helmet and Boss 3's is gloves; what the items are is **Open**.
 
@@ -266,8 +266,8 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 
 | Item | Price |
 | --- | --- |
-| Potion: small / medium / large (heals 10 / 25 / 50) | 4 / 10 / 20 |
-| Seafoam Draught: removes Burn, +12 HP | 12 |
+| Potion: small / medium / large (heals 30 / 40 / 50% of max HP, D225) | 4 / 10 / 20 |
+| Seafoam Draught: removes Burn, heals 40% | 12 |
 | Salted Pine Skewer: +5 max HP for 10 minutes, eaten out of combat | Not sold |
 | Checkpoint Scroll: 2 s to use, not in a boss fight | 15 |
 | Bags: Ferry Satchel / Cedar Pack / Keeper's Trunk (+3 slots each) | 75 / 150 / 300 |
@@ -278,7 +278,7 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 - **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). **Built:** tabs Buy, Sell and Reforge. Tier 1 armor from Quest 2, Tier 2 and keepsakes after Boss 1, bags one after another. He sells no weapons.
 - Coins are picked up by walking over them, items with `F`.
 
-**Planned** (agreed Dec 24): potions heal a share of max HP, half at once and half over 5 s, with a 15 s wait ([chapter 4](04-combat-systems.md)).
+*Proposal:* the prices are still those of the fixed amounts, so a small potion is now the cheapest healing by far at every level. Whether they should cost more is to be tuned.
 
 ## Fashion
 

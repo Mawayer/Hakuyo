@@ -31,7 +31,7 @@ var down := 0  ## how many rooms have fallen
 var hero: Hero
 var ground: CaveFloor
 var rig: Node3D
-var hard := false
+var difficulty := "easy"
 var fighting_warden := false
 var _cave: Node3D
 var _chains: MeshInstance3D  ## Astra's, across the north torii
@@ -39,17 +39,23 @@ var _seal: MeshInstance3D  ## across the way back while the Warden fights
 var _env: Environment
 
 
-## Forgets a run: the Warden has fallen, or the other difficulty was chosen.
+## Forgets a run: the Warden has fallen, or another difficulty was chosen.
 static func forget(story: StoryLog) -> void:
 	story.flags.erase("cave_cleared")
 	story.flags.erase("cave_shrine")
 
 
-func setup(h: Hero, on: CaveFloor, camera_rig: Node3D, env: Environment, is_hard: bool) -> void:
+## The difficulty of the run he is on. A save from before Medium only knew "cave_hard".
+static func chosen(story: StoryLog) -> String:
+	var it := str(story.flags.get("cave_difficulty", "hard" if story.flags.get("cave_hard", false) else "easy"))
+	return it if it in PlayerProgress.DIFFICULTIES else "easy"
+
+
+func setup(h: Hero, on: CaveFloor, camera_rig: Node3D, env: Environment, level: String) -> void:
 	hero = h
 	ground = on
 	rig = camera_rig
-	hard = is_hard
+	difficulty = level
 	_env = env
 	down = int(Game.story.flags.get("cave_cleared", 0))
 	_cave = SCENE.instantiate()
@@ -190,7 +196,7 @@ func _build(room: int, k: int) -> void:
 	for m: Marker3D in marks.get_children():
 		if m.get_meta("role", "") != "s":
 			spots.append(m.position + HOME)
-	var pack := config.spawn_pack(self, room, k, false, Vector3.ZERO, hard, spots)
+	var pack := config.spawn_pack(self, room, k, false, Vector3.ZERO, difficulty, spots)
 	for m in pack:
 		m.camp = StringName("room%d_%d" % [room, k + 1])
 		m.home = m.global_position

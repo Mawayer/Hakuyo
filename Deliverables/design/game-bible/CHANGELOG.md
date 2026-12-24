@@ -4,6 +4,8 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- Tide Cave has a Medium difficulty, and potions heal a percent of max HP, as Lior asked, Built (D225): chapters 4, 5, 6, 12 and 13.
+- The old design doc says C for Breakthrough and Passing Cut and 15 s between potions, as Lior asked.
 - The balance audit's fixes, as Lior asked, Built (D224): no level gates, more EXP, a 30% damage floor, shield defence 2, Shiori heals less, the Warden at 4,200 HP, Flurry's cooldown halved once, a stronger Shield Bash, a 9% faster pike combo, Hard on every monster of the cave, the weapon woken once, and growth at level 8: chapters 2 to 7, 12 and 13.
 - Mana is gone for both classes: no bar, no costs, none on gear or levels. Only cooldowns limit skills, as Lior asked, Built (D223): chapters 3, 4, 5, 6, 9, 12 and 13.
 - The Pine Cape is out of the game and out of S8's reward until it has a new design, as Lior asked, labelled Merging (D222): chapters 2, 5, 12 and 13.

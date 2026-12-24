@@ -101,12 +101,15 @@ func _bag() -> void:
 	_check.call(b.pick_potion(5.0) == &"pot_seafoam_draught", "a draught when it is all there is")
 	for id: StringName in [&"pot_hp_large", &"pot_hp_small", &"pot_hp_medium"]:
 		b.add(id, 2)
-	_check.call(b.pick_potion(8.0) == &"pot_hp_small" and b.pick_potion(11.0) == &"pot_hp_medium" and b.pick_potion(26.0) == &"pot_hp_large" and b.pick_potion(300.0) == &"pot_hp_large",
+	_check.call(b.pick_potion(8.0) == &"pot_hp_small" and b.pick_potion(31.0) == &"pot_hp_medium" and b.pick_potion(41.0) == &"pot_hp_large" and b.pick_potion(300.0) == &"pot_hp_large",
 			"G picks the smallest potion that covers what is missing")
+	_check.call(b.pick_potion(31.0, 145.0) == &"pot_hp_small", "which depends on his max HP")
+	for row: Array in [[&"pot_hp_small", 22.0], [&"pot_hp_medium", 30.0], [&"pot_hp_large", 37.0], [&"pot_seafoam_draught", 30.0]]:
+		_check.call(ItemDB.potion_heal(row[0], 74.0) == row[1], "%s heals %d of 74 HP" % row)
 	b.pin_potion(&"pot_seafoam_draught")
 	_check.call(b.pick_potion(40.0) == &"pot_seafoam_draught", "a pinned one goes first")
 	b.remove(&"pot_seafoam_draught", 2)
-	_check.call(b.pick_potion(40.0) == &"pot_hp_large" and b.potion_pin == &"pot_seafoam_draught", "until it runs out, and the pin stays for the next")
+	_check.call(b.pick_potion(41.0) == &"pot_hp_large" and b.potion_pin == &"pot_seafoam_draught", "until it runs out, and the pin stays for the next")
 
 
 func _wardrobe() -> void:
@@ -330,7 +333,7 @@ func _potions(hero: Hero) -> void:
 	hero.potion_cd = 0.0
 	_check.call(hero.use_potion() == "HP is already full" and b.count(&"pot_hp_small") == 10, "at full HP G wastes nothing")
 	hero.hp = 40.0
-	_check.call(hero.use_potion() == "" and hero.hp == 65.0 and b.count(&"pot_hp_large") == 2, "60 HP short: G drinks the large one, and half of its 50 HP comes at once (%s)" % hero.hp)
+	_check.call(hero.use_potion() == "" and hero.hp == 65.0 and b.count(&"pot_hp_large") == 2, "60 HP short: G drinks the large one, and half of its 50% comes at once (%s)" % hero.hp)
 	_check.call(hero.use_potion(&"pot_hp_small").begins_with("Next potion in 15") and b.count(&"pot_hp_small") == 10 and hero.potion_cd == 15.0, "15 s between potions, whichever")
 	hero._tick_supplies(1.0)
 	_check.call(is_equal_approx(hero.hp, 70.0), "then 5 HP a second (%s)" % hero.hp)
@@ -343,7 +346,7 @@ func _potions(hero: Hero) -> void:
 	_check.call(hero.use_potion(&"pot_hp_small").begins_with("Next potion in 1 s"), "still waiting after 14.99 s")
 	hero._tick_supplies(0.02)
 	hero.hp = 98.0
-	_check.call(hero.use_potion(&"pot_hp_small") == "" and hero.hp == hero.max_hp and hero.potion_left == 5.0, "the next one works after 15 s, and never passes full HP")
+	_check.call(hero.use_potion(&"pot_hp_small") == "" and hero.hp == hero.max_hp and hero.potion_left == 15.0, "the next one works after 15 s, and never passes full HP")
 	hero.hp = 1.0
 	hero.state = Hero.State.DEAD
 	hero._tick_supplies(1.0)
@@ -668,8 +671,10 @@ func _window(host: Node, hero: Hero) -> void:
 	win.page.hot = win.page.spot("cell", 18)
 	win._pin()
 	_check.call(b.potion_pin == &"", "and again lets it go")
+	hero.hp = hero.max_hp * 0.5
+	var drunk := ItemDB.potion_heal(&"pot_hp_small", hero.max_hp) * 0.5
 	_right(win, "cell", 18)
-	_check.call(b.count(&"pot_hp_small") == 9 and is_equal_approx(hero.hp, hero.max_hp - 5.0) and hero.potion_cd > 14.0, "a right click drinks one")
+	_check.call(b.count(&"pot_hp_small") == 9 and is_equal_approx(hero.hp, hero.max_hp * 0.5 + drunk) and hero.potion_cd > 14.0, "a right click drinks one")
 	_drag(win, _middle(win, "cell", 18), Vector2(40, 700))
 	_check.call(win.asking.get("n") == 9 and b.count(&"pot_hp_small") == 9, "dragged out of the window it asks first")
 	_left(win, "no")

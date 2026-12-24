@@ -14,7 +14,7 @@ Everything here is **Built** in the arena unless marked.
 
 **Built** (D147, D177, D224): the Guardian's shield gives 2 and his Tier 1 Armor 1, so his total in the story is 4. In the arena a shield brings the total to at least 4 without armor. The shield used to give 3, and small hits on him fell to 1. Worn gear also raises max HP, crit and the guard meter; the numbers are in [chapter 5](05-progression.md).
 
-A potion heals half its amount at once and the other half over 5 s, and all of them share a 15 s wait, **Built** (D210). A hit doesn't stop the second half; death does. The Seafoam Draught also puts out Burn, at once.
+A potion heals a share of max HP: small 30%, medium 40%, large 50%, and the Seafoam Draught 40% (**Built**, D225). Half comes at once and the other half over 5 s, and all of them share a 15 s wait (**Built**, D210). A hit doesn't stop the second half; death does. The Seafoam Draught also puts out Burn, at once.
 
 Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits. That is why Flurry's rapid cuts of 2 showed as 1 each; they deal 5 now, 4 after defence (D192, **Built**).
 
@@ -26,14 +26,6 @@ Growth comes from the hero's level and weapon (D193, **Built**, [chapter 5](05-p
 | 2 | 62 | 3 (was 4) | 5 | 69, falls |
 | 3 | 78 | 4 (was 5) | 6 | 74 |
 | 4 | 95 | 4 (was 6) | 6 (was 8) | 84 |
-
-**Planned** (agreed Dec 24):
-
-| What | On `main` | Planned |
-| --- | --- | --- |
-| Potions | Heal a flat amount, half at once and half over 5 s; 15 s wait (D210) | Small 30% of max HP, medium 40%, large 50%, Seafoam Draught 40% |
-
-The two halves and the 15 s wait are **Built** (D210). Healing by percent isn't.
 
 ## Guard meter
 
@@ -183,11 +175,11 @@ In the arena the cultist has 160 HP; the spawner's caster has 128, its summoner 
 
 2.40 m tall, bare clawed gauntlets, in a 16 × 16 m arena. **Built in the arena** (`B`).
 
-| | Campaign | Arena test | Hard |
-| --- | --- | --- | --- |
-| HP | 4,200 | 2,700 | 6,720 |
+| | Story, Easy | Medium | Hard | Arena test |
+| --- | --- | --- | --- | --- |
+| HP | 4,200 | 5,460 | 6,720 | 2,700 |
 
-**Built** (D224; changes D128 and D192): the story's HP went from 1,800 to 2,900 with the hero's damage, and to 4,200 so the fight lasts 2 to 3 minutes. Hard is 1.6 times Easy. His size, reach and timing are as they were. Medium is **Planned**.
+**Built** (D224; changes D128 and D192): the story's HP went from 1,800 to 2,900 with the hero's damage, and to 4,200 so the fight lasts 2 to 3 minutes. Hard is 1.6 times Easy. His size, reach and timing are as they were. Medium gives him 5,460 (D225).
 
 | Attack | Warning | Damage | Shape | Rest after | Cooldown |
 | --- | --- | --- | --- | --- | --- |
@@ -211,7 +203,7 @@ He is slow, heavy and fair: every attack is readable, and none can be interrupte
 
 ### In the story
 
-**Built** (D186, D188). At the Sea-Gate he has the campaign's HP, or on Hard 1.6 times that and 35% more damage. The first time he reaches zero he kneels instead of falling, until you tell him the boat is in ([chapter 6](06-dungeons-and-difficulty.md)). Outdoors his bell makes every walker stop and bow ([chapter 2](02-world-and-map.md)).
+**Built** (D186, D188). At the Sea-Gate he has the campaign's HP and damage, and more of both on Medium and Hard ([chapter 6](06-dungeons-and-difficulty.md)). The first time he reaches zero he kneels instead of falling, until you tell him the boat is in ([chapter 6](06-dungeons-and-difficulty.md)). Outdoors his bell makes every walker stop and bow ([chapter 2](02-world-and-map.md)).
 
 ### Later bosses
 

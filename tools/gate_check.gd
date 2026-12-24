@@ -347,7 +347,11 @@ func _story_fight(role: String) -> void:
 
 
 func _hard() -> void:
-	Game.story.flags["cave_hard"] = true
+	Game.story.flags["cave_hard"] = true  # as a save from before Medium has it
+	_check(CaveRooms.chosen(Game.story) == "hard", "an older save's Hard is still Hard")
+	Game.story.flags["cave_difficulty"] = "medium"
+	_check(CaveRooms.chosen(Game.story) == "medium", "and what is chosen now counts first")
+	Game.story.flags["cave_difficulty"] = "hard"
 	CaveRooms.forget(Game.story)
 	await _open_scene()
 	var m: Monster = gate.cave.rooms[0].packs[0][0]
@@ -355,7 +359,7 @@ func _hard() -> void:
 	await _open_gate()
 	gate.hero.god_mode = true
 	var b := gate.boss
-	_check(is_equal_approx(b.max_hp, 6720.0) and is_equal_approx(b.damage_mult, 1.35) and b.hard_mode and not b.kneels, "Hard: 1.6 x HP, 1.35 x damage, and he doesn't kneel")
+	_check(is_equal_approx(b.max_hp, 6720.0) and is_equal_approx(b.damage_mult, 1.35) and b.difficulty == "hard" and not b.kneels, "Hard: 1.6 x HP, 1.35 x damage, and he doesn't kneel")
 	_check(is_equal_approx(b.attack_damage(), 10.0 * 1.35), "the readout of his damage has Hard in it (%.2f)" % b.attack_damage())
 	b.respawn()
 	_check(is_equal_approx(b.max_hp, 6720.0) and b.hp == b.max_hp, "and he would come back with Hard's HP (%.0f)" % b.max_hp)
@@ -390,7 +394,8 @@ func _losses() -> void:
 ## The odds as they were decided (D142, D148, D158).
 func _chances() -> void:
 	var s := Game.story
-	for it: Array in [["weapon", false, 8.0, 10], ["weapon", true, 20.0, 5], ["armor", false, 10.0, 8], ["armor", true, 25.0, 4]]:
+	for it: Array in [["weapon", "easy", 8.0, 10], ["weapon", "medium", 14.0, 7], ["weapon", "hard", 20.0, 5],
+			["armor", "easy", 10.0, 8], ["armor", "medium", 17.0, 6], ["armor", "hard", 25.0, 4]]:
 		s.flags["miss_" + it[0]] = 0
 		_check(BossChest.odds(it[0], it[1]) == {"chance": it[2], "left": it[3]}, "%s starts at %s%%" % [it[0], it[2]])
 		s.flags["miss_" + it[0]] = int(it[3]) - 1

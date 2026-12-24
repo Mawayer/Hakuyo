@@ -9,31 +9,30 @@ Three dungeons, one at the end of each area. Only Tide Cave is designed. All sev
 - Re-enter as often as you like, with no cooldown.
 - Leaving puts you back beside Shiori.
 
-## Easy and Hard
+## Easy, Medium and Hard
 
-For Tide Cave only. Dungeons 2 and 3 are decided after playtesting it (D131).
+**Built** (Medium is D225). For Tide Cave only. Dungeons 2 and 3 are decided after playtesting it (D131).
 
-| | Easy | Hard |
-| --- | --- | --- |
-| Unlocks | Quest 4 | After one Easy clear |
-| Monster and boss HP | 1.0× | 1.6× |
-| Monster and boss damage | 1.0× | 1.35× |
-| Kill EXP | 1.0× | 1.5× |
-| Monster level, for the EXP cut (D175, D224) | 4 | 4 |
-| Boss coins, every clear | 120 | 180 |
-| First clear bonus | 975 EXP + 385 story EXP | 100 coins |
+| | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| Unlocks | Quest 4 | After one Easy clear | After one Easy clear |
+| Shiori calls it | "Take me in." | The amber lantern | The red lantern |
+| Monster and boss HP | 1.0× | 1.3× | 1.6× |
+| Monster and boss damage | 1.0× | 1.17× | 1.35× |
+| Kill EXP | 1.0× | 1.25× | 1.5× |
+| Monster level, for the EXP cut (D175, D224) | 4 | 4 | 4 |
+| Boss coins, every clear | 120 | 150 | 180 |
+| First clear bonus | 975 EXP + 385 story EXP | 50 coins | 100 coins |
+| Rare weapon in the chest: chance, more per miss, certain within | 8%, 4%, 10 clears | 14%, 7%, 7 clears | 20%, 10%, 5 clears |
+| Rare armor in the chest | 10%, 5%, 8 clears | 17%, 8.5%, 6 clears | 25%, 12.5%, 4 clears |
 
-Repeat clears pay kill EXP and a small chest with the boss coins and the rare weapon and armor rolls; the first clear's chest is bigger. The odds are shown on the chest (D143). See [chapter 5](05-progression.md). Warning times, attack shapes and Shiori's healing are the same on Hard.
+Repeat clears pay kill EXP and a small chest with the boss coins and the rare weapon and armor rolls; the first clear's chest is bigger. The odds are shown on the chest (D143). See [chapter 5](05-progression.md). Warning times, attack shapes and Shiori's healing are the same on all three. A miss counts for the next clear whichever difficulty it was.
 
 The open world has no difficulty setting.
 
-### Planned difficulty (agreed Dec 24)
+### What the difficulty reaches
 
-**Planned.** Three difficulties: **Easy, Medium and Hard**. Medium sits between the other two. Its multipliers, rewards and how it unlocks are to be tuned.
-
-### What Hard reaches
-
-**Built** (D224). Hard's HP and damage count for everything in the cave: the packs, the Bound Shades a summoner calls, and the Warden, also if he stands up again. His F3 damage readout includes them.
+**Built** (D224). Its HP and damage count for everything in the cave: the packs, the Bound Shades a summoner calls, and the Warden, also if he stands up again. His F3 damage readout includes them.
 
 ## Tide Cave
 

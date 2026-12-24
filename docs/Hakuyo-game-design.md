@@ -158,8 +158,8 @@ Combat is the core of the game. The Ward starts unclassed on bare fists (the Fis
 | Mouse | Hybrid aim (default): the hero faces and attacks the way WASD moves him; a skill turns him to the cursor as it is cast | Built |
 | Left mouse button | Attack, the class's combo (Fist Combo, Thrust, Blade Combo) | Built |
 | Right mouse button (hold) | Guard (Guardian only, Kite Shield); the shield follows the mouse and stops every boss attack including the red Bell Slam (D113) | Built |
-| Space | Roll (bare fists / *Wanderer*), Step Back (Guardian) or Dash (Duelist); **cancels any skill in progress** (`Q`, `E`, `R`, Roar) if a charge is ready (D113); i-frames evade red slams (D119) | Built |
-| Q, E, R | Class skills: Guardian Q (Shieldquake), E (Breakthrough), R (Guardian's Roar, D112, D113, D120); Duelist Q (**Crystal Flurry**, D109), E (Passing Cut, *2 hits, D114*), R (Blade Spiral, *2 turns D113*); bare fists none | Built |
+| Space | Roll (bare fists / *Wanderer*), Step Back (Guardian) or Dash (Duelist); **cancels any skill in progress** (`Q`, `C`, `R`, Roar) if a charge is ready (D113); i-frames evade red slams (D119) | Built |
+| Q, C, R | Class skills: Guardian Q (Shieldquake), C (Breakthrough), R (Guardian's Roar, D112, D113, D120); Duelist Q (**Crystal Flurry**, D109), C (Passing Cut, *2 hits, D114*), R (Blade Spiral, *2 turns D113*); bare fists none | Built |
 | Shift | **Quickening**: `+30%` attack speed for `30 s`, `60 s` CD (Guardian & Duelist only; unlocks at Quest 2, resets on dungeon entry & shrine respawn, D122; rebindable) | Decided, not built |
 | M | Toggle painted Region 1 island map (D121; rebindable) | Decided, not built |
 | 1, 2, 3 | Combat arena only, for testing: switch to *Wanderer* (bare fists), Guardian or Duelist | Built |
@@ -203,7 +203,7 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 
 - **Decided:** only the Guardian can block. The Wanderer and the Duelist have no block and no guard meter.
 - **Decided, built:** the right mouse button raises the **Kite Shield** (its model is still the round buckler; Astra 12 is not applied yet) and covers a fixed 120° arc in front, 60° on each side (D84). The hero stays planted while blocking and is not knocked back; the shield turns after the mouse cursor (720°/s), in every aim mode, and thrusts thrown from the guard go the same way.
-- **Decided (D109):** blocking a hit does **not** ready fast Shieldquake; raising Guard clears any armed fast-Q window. Fast Q (`F5`) triggers only after the last combo hit or after **E**.
+- **Decided (D109):** blocking a hit does **not** ready fast Shieldquake; raising Guard clears any armed fast-Q window. Fast Q (`F5`) triggers only after the last combo hit or after **C**.
 - **Decided, built:** blocking needs a shield in the shield slot; without one the button does nothing and the guard meter bar is hidden (D103).
 - **Decided, built:** the guard meter. A blocked hit takes its full damage (after crit and Defense) from the meter, and HP takes nothing. The meter equals max HP (a tuning multiplier, 1.0 now, lets shield tiers raise it later). It starts refilling 2 s after the hero stops blocking and is full about 4 s later.
 - **Decided, built:** emptying the meter breaks the guard: a 0.5 s stagger in which the hero cannot act, and no blocking again until the meter is back to 30%. While the meter is empty, hits go to HP.
@@ -221,7 +221,7 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 | Guardian | Step Back, about 1.42 m | The whole step (`0.48 s`) | 1 charge, **`4.0 s`** *(D113; was 1.5 s)* |
 | Duelist | Dash, 1.5 m in 0.40 s | The whole dash | 2 charges, one back every **`4.5 s`** *(D113; was 2.25 s)* |
 
-**Built (D113):** pressing **Space cancels any skill in progress** (`Q`, `E`, `R`, Guardian's Roar) into Roll, Dash, or Step Back if a charge is ready (a cooldown already started stays spent). Once started, a Roll, Dash or Step Back cannot be interrupted, passes through monsters (solid terrain still stops it), and its **invulnerability frames evade red attacks** such as the Bell Warden's Crimson Bell Slam (D119). Post-hit i-frames do not protect against red or unblockable hits.
+**Built (D113):** pressing **Space cancels any skill in progress** (`Q`, `C`, `R`, Guardian's Roar) into Roll, Dash, or Step Back if a charge is ready (a cooldown already started stays spent). Once started, a Roll, Dash or Step Back cannot be interrupted, passes through monsters (solid terrain still stops it), and its **invulnerability frames evade red attacks** such as the Bell Warden's Crimson Bell Slam (D119). Post-hit i-frames do not protect against red or unblockable hits.
 
 ### Resources
 
@@ -230,7 +230,7 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 | HP | 50 | Grows 8 per level to 122 at level 10; shields and armour add more |
 | MP | 30 | Grows 3 per level to 57 at level 10; regenerates 2 per second and gains 1 per basic attack swing that lands (once per swing, not per monster; skills give none) |
 | Guard meter | 1× max HP | Refills fully in 4 s, starting 2 s after the block is lowered |
-| Potions | HP only, 10 s shared cooldown | Small, medium and large heal 10, 25 and 50 HP; bought or dropped; shrines do not refill them; a stack holds 100 |
+| Potions | HP only, 15 s shared cooldown | Small, medium and large heal 10, 25 and 50 HP; bought or dropped; shrines do not refill them; a stack holds 100 |
 
 The POC uses 100 HP and 30 MP, and its HP must change to the value above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (3%), Crit Damage (1.25×), Defense (starts at 1), Magic Defense and Regeneration Rate. Movement speed stays fixed.
 
@@ -254,19 +254,19 @@ Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white a
 
 ## Class skills
 
-Skills belong to the two classes (Guardian and Duelist); there is no skill tree and no skill points, and the bare-fisted start (*Wanderer*) has none. A skill on cooldown or without MP does nothing. **Built (D109, D113):** the Guardian's Q **always plays at `1.0×` speed**; the Duelist's does so only with the fast entry below, and at **`0.6×`** (`cross_slow`) otherwise (D135). Pressing Q **only** within **`0.8 s`** (`q_fast_entry_window`, D113; was `0.35 s`) after the **last combo hit** (Guardian Thrust 3 / Duelist Blade Combo Hit 3) or right after **E** (Breakthrough / Passing Cut) skips preparation and starts at clip frame **`F5`**. Raising Guard or blocking a hit does **not** arm fast Q. **Built (D113):** casting **`R`** (Guardian's Roar or Blade Spiral) within that same **`0.8 s`** window after `E` or the last combo hit cuts its cooldown in half (**`4 s`** instead of **`8 s`**; R never speeds up or skips frames). **Built (D113):** pressing **Space cancels any skill in progress** (`Q`, `E`, `R`, Guardian's Roar) into the class dodge if a charge is ready. **Built (D109):** Duelist's Hit 3 landing halves Crystal Flurry's cooldown (running or next cast). **Quickening** (`Shift`, `+30%` attack speed, `30 s` active / `60 s` CD, Guardian & Duelist only) **unlocks at Quest 2** and **resets cooldown & active timer on dungeon entry and shrine respawn** (D122; not built). Values are the POC's and are tuning values.
+Skills belong to the two classes (Guardian and Duelist); there is no skill tree and no skill points, and the bare-fisted start (*Wanderer*) has none. A skill on cooldown or without MP does nothing. **Built (D109, D113):** the Guardian's Q **always plays at `1.0×` speed**; the Duelist's does so only with the fast entry below, and at **`0.6×`** (`cross_slow`) otherwise (D135). Pressing Q **only** within **`0.8 s`** (`q_fast_entry_window`, D113; was `0.35 s`) after the **last combo hit** (Guardian Thrust 3 / Duelist Blade Combo Hit 3) or right after **C** (Breakthrough / Passing Cut) skips preparation and starts at clip frame **`F5`**. Raising Guard or blocking a hit does **not** arm fast Q. **Built (D113):** casting **`R`** (Guardian's Roar or Blade Spiral) within that same **`0.8 s`** window after `C` or the last combo hit cuts its cooldown in half (**`4 s`** instead of **`8 s`**; R never speeds up or skips frames). **Built (D113):** pressing **Space cancels any skill in progress** (`Q`, `C`, `R`, Guardian's Roar) into the class dodge if a charge is ready. **Built (D109):** Duelist's Hit 3 landing halves Crystal Flurry's cooldown (running or next cast). **Quickening** (`Shift`, `+30%` attack speed, `30 s` active / `60 s` CD, Guardian & Duelist only) **unlocks at Quest 2** and **resets cooldown & active timer on dungeon entry and shrine respawn** (D122; not built). Values are the POC's and are tuning values.
 
 | Class | Key | Skill | Damage in the POC | MP | Cooldown | What it does |
 | --- | --- | --- | --- | --- | --- | --- |
-| Guardian | Q | Shieldquake | 28 | 0 | 5 s | Short leap that slams the Kite Shield rim down: hits everything within 1.85 m and stuns non-bosses for 1.5 s. No block needed; fast `F5` entry within `0.8 s` after Thrust 3 or E only (D109, D113) |
-| Guardian | E | Breakthrough | 9, 10, 13 | 0 | 5 s | Runs up to 3.6 m until he reaches an enemy, then makes three quick thrusts. With none, thrusts at the end point; arms the `0.8 s` fast-Q / short-R window |
+| Guardian | Q | Shieldquake | 28 | 0 | 5 s | Short leap that slams the Kite Shield rim down: hits everything within 1.85 m and stuns non-bosses for 1.5 s. No block needed; fast `F5` entry within `0.8 s` after Thrust 3 or C only (D109, D113) |
+| Guardian | C | Breakthrough | 9, 10, 13 | 0 | 5 s | Runs up to 3.6 m until he reaches an enemy, then makes three quick thrusts. With none, thrusts at the end point; arms the `0.8 s` fast-Q / short-R window |
 | Guardian | R | Guardian's Roar | `1.2×` Thrust 1 (`16.8` raw) | 0 | **`8 s`** *(`4 s` in `0.8 s` combo window, D113)* | Plain taunt (D112): `1.0 s` cast (plant `F17`, shout at **`0.5 s` / `F30`**), larger shockwave, `6.0 m` `360°` AoE, `0.25 s` micro-flinch, `6.0 s` forced taunt + `+120` threat, turns every enemy in range to face the hero (D113), except one already winding up or attacking (D114). Unlocks at Quest 2 (D120) |
-| Duelist | Q | **Crystal Flurry** (`twin_cross`) | `10 × 2.5` raw + `12.0` fan (`26.0` net vs DEF 1) | 0 | 4 s | Planted 10 rapid alternating cuts (`1.42 m` / `96°`, no stagger/push) + F56 crystal fan (`1.85 m` / `120°`, brief hit-stop/shake/push). Fast `F5` entry (`1.0 s` cast) within `0.8 s` after Hit 3 or E only (D109, D113), otherwise a slow `1.8 s` cast (D135); Hit 3 halves CD |
-| Duelist | E | Passing Cut | **`10 + 14`** (two strikes, D114) | 0 | 3 s | Runs up to 3.6 m, then cuts through everyone in front and arms the `0.8 s` fast-Q / short-R window (two strikes on `twin_impact` frames `5` and `13` after the stop, push and stagger on the second hit, fast Q armed after it; D114, Astra pack 34) |
+| Duelist | Q | **Crystal Flurry** (`twin_cross`) | `10 × 2.5` raw + `12.0` fan (`26.0` net vs DEF 1) | 0 | 4 s | Planted 10 rapid alternating cuts (`1.42 m` / `96°`, no stagger/push) + F56 crystal fan (`1.85 m` / `120°`, brief hit-stop/shake/push). Fast `F5` entry (`1.0 s` cast) within `0.8 s` after Hit 3 or C only (D109, D113), otherwise a slow `1.8 s` cast (D135); Hit 3 halves CD |
+| Duelist | C | Passing Cut | **`10 + 14`** (two strikes, D114) | 0 | 3 s | Runs up to 3.6 m, then cuts through everyone in front and arms the `0.8 s` fast-Q / short-R window (two strikes on `twin_impact` frames `5` and `13` after the stop, push and stagger on the second hit, fast Q armed after it; D114, Astra pack 34) |
 | Duelist | R | Blade Spiral | `24.2` × 2 turns (`2.20×` Hit 1 per turn) | 9 | **`8 s`** *(`4 s` in `0.8 s` combo window, D113)* | **`1.86 m`** radius (+20%), **two full turns**, hitting each enemy in range **twice** (D113); the push comes with the second turn (D114, Astra pack 34) |
 | Both | Shift | **Quickening** | — | 0 | 60 s | `+30%` attack speed for `30 s` (cooldown from activation; resets on dungeon entry & shrine respawn); unlocks at Quest 2 (D122; not built) |
 
-Shieldquake, Breakthrough, Guardian's Roar and Passing Cut cannot be interrupted or staggered by enemy hits (though the hero still takes damage); **any** skill (`Q`, `E`, `R`, Roar) can be cancelled by the player pressing **Space** when a dodge charge is ready (D113).
+Shieldquake, Breakthrough, Guardian's Roar and Passing Cut cannot be interrupted or staggered by enemy hits (though the hero still takes damage); **any** skill (`Q`, `C`, `R`, Roar) can be cancelled by the player pressing **Space** when a dodge charge is ready (D113).
 
 **Decided (Dec 21, OQ-1 / D120, D122):** Guardian's Roar (`R`) and Quickening (`Shift`) unlock at **Quest 2** with the full kit; later levels add small passive bonuses besides HP/MP/weapon hit *(exact per-level passive values still open)*. The old list of seven skills (Crescent, Dash, Whirlwind spin, Shield Counter, Ground slam, Aggro Call, Burst; D57, D83) no longer applies. Level 7 unlocks tier 3 gear and level 10 is the cap.
 
@@ -319,7 +319,7 @@ Boss HP is sized for a fight of about 2.5 to 4 minutes, assuming the hero attack
 | Where | Only in dungeon 1; she appears when the hero enters. The hub, the areas and dungeons 2 and 3 are solo |
 | Behaviour | **Built (D112):** **untouchable** — enemies never target or hit her; no Spirit bar, no 0-Spirit fade or Reform, no attacker cap, no flinch/evade, no hit barks, no Spirit Knit self-heal (replaces targetable/Spirit part of D110). Follows calmly `2.0–3.0 m` behind the hero (`2.2–3.4 m` in combat), never backs away from him, slides along walls and never sticks at the arena edge (`follow-fix.md`). Uses Astra pack 33 heal leaves and off-screen speech line |
 | Healing | 12% of the hero's max HP every 3 s while he is below 70% HP, plus a 40% heal at `≤ 35%` HP on a 20 s cooldown; she also cleanses Burn (`6 s` CD, D120) |
-| Design role | Potions heal only 8 to 20% of max HP and have a 10 s cooldown, so the healer stays needed |
+| Design role | Potions heal only 8 to 20% of max HP and have a 15 s cooldown, so the healer stays needed |
 
 No other companion ships in chapter 1. Chapter 2 adds a shrine-guardian tank in a dungeon first, then a damage dealer (D68). Companion roles are data, not code, and a real player replaces an AI companion by becoming the command source for the same role (D69).
 
@@ -409,7 +409,7 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 
 ### Potions
 
-HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). They are bought or dropped and shrines do not refill them. A 10 s cooldown is shared by all tiers, and G is the default key. A small potion drops 8% of the time from any kill, a medium one 4% from tier B and C monsters, and a large one only from dungeon chests and bosses. MP potions are left out for now.
+HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). They are bought or dropped and shrines do not refill them. A 15 s cooldown is shared by all tiers, and G is the default key. A small potion drops 8% of the time from any kill, a medium one 4% from tier B and C monsters, and a large one only from dungeon chests and bosses. MP potions are left out for now.
 
 ### Inventory
 
@@ -435,7 +435,7 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 | Element | Status | Notes |
 | --- | --- | --- |
 | HP bar, portrait, dodge pip, combo counter | Built | Drawn from code |
-| MP and skill cooldowns (Q, E, R) | Partly built | The arena shows them as text; the bar and icons are not built |
+| MP and skill cooldowns (Q, C, R) | Partly built | The arena shows them as text; the bar and icons are not built |
 | Guard meter bar | Built | A thin bar under the HP bar; amber with a 30% mark while broken |
 | Potion cooldown timer and status icons (slow, stun, burn) | Decided, not built | One timer, three icons |
 | Minimap / compass & `M` map | Decided, not built (D121) | Top-right corner compass plus a **painted island map toggled on `M`** (replaces D71) showing landmarks, warp lanterns, dungeon NPCs and player position |

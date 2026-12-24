@@ -19,10 +19,10 @@
 		"gilded": {"name": "Gilded", "color": "f5c84b"}
 	},
 	"items": {
-		"pot_hp_small": {"name": "Small HP Potion", "type": "potion", "icon": [4, 4], "stack": 100, "price": 4, "heal": 10, "text": "Restores 10 HP: half at once, half over 5 s."},
-		"pot_hp_medium": {"name": "Medium HP Potion", "type": "potion", "icon": [140, 4], "stack": 100, "price": 10, "heal": 25, "text": "Restores 25 HP: half at once, half over 5 s."},
-		"pot_hp_large": {"name": "Large HP Potion", "type": "potion", "icon": [276, 4], "stack": 100, "price": 20, "heal": 50, "text": "Restores 50 HP: half at once, half over 5 s."},
-		"pot_seafoam_draught": {"name": "Seafoam Draught", "type": "potion", "icon": [412, 4], "stack": 50, "price": 12, "heal": 12, "cleanse": true, "text": "Puts out Burn and restores 12 HP: half at once, half over 5 s."},
+		"pot_hp_small": {"name": "Small HP Potion", "type": "potion", "icon": [4, 4], "stack": 100, "price": 4, "heal_percent": 30, "text": "Restores 30% of max HP: half at once, half over 5 s."},
+		"pot_hp_medium": {"name": "Medium HP Potion", "type": "potion", "icon": [140, 4], "stack": 100, "price": 10, "heal_percent": 40, "text": "Restores 40% of max HP: half at once, half over 5 s."},
+		"pot_hp_large": {"name": "Large HP Potion", "type": "potion", "icon": [276, 4], "stack": 100, "price": 20, "heal_percent": 50, "text": "Restores 50% of max HP: half at once, half over 5 s."},
+		"pot_seafoam_draught": {"name": "Seafoam Draught", "type": "potion", "icon": [412, 4], "stack": 50, "price": 12, "heal_percent": 40, "cleanse": true, "text": "Puts out Burn and restores 40% of max HP: half at once, half over 5 s."},
 		"food_salted_pine_skewer": {"name": "Salted Pine Skewer", "type": "food", "icon": [548, 4], "stack": 50, "price": 10, "buff": {"hp": 5, "seconds": 600}, "cooldown": 30, "text": "+5 max HP for 10 minutes. Only out of combat."},
 		"item_checkpoint_scroll": {"name": "Checkpoint Scroll", "type": "scroll", "icon": [684, 4], "stack": 20, "price": 15, "unusable": "Needs a lit shrine", "text": "Returns you to the last shrine you lit."},
 		"mat_dusk_sage": {"name": "Dusk Sage", "type": "material", "icon": [820, 4], "stack": 100, "sell": 1, "text": "A bitter herb that opens at sundown."},

@@ -680,9 +680,10 @@ func choose_class(role: String) -> void:
 
 
 func enter_cave(difficulty: String) -> void:
-	if bool(story.flag("cave_hard")) != (difficulty == "hard"):
+	if CaveRooms.chosen(story) != difficulty:
 		CaveRooms.forget(story)
-	story.flags["cave_hard"] = difficulty == "hard"
+	story.flags.erase("cave_hard")
+	story.flags["cave_difficulty"] = difficulty
 	story.flags["at"] = "gate"
 	story.set_flag("in_cave")
 	Game.travel("res://scenes/sea_gate.tscn")

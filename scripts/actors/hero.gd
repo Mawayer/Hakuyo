@@ -380,7 +380,7 @@ static func _resized(points: float, most: float, by: float, off: Vector2) -> Vec
 func use_potion(id := &"") -> String:
 	var bag := Game.bag()
 	if id == &"":
-		id = bag.pick_potion(max_hp - hp)
+		id = bag.pick_potion(max_hp - hp, max_hp)
 	if id == &"" or bag.count(id) == 0:
 		return "No potions left"
 	if state == State.DEAD:
@@ -396,9 +396,10 @@ func use_potion(id := &"") -> String:
 	potion_cd = float(rules.potion_cooldown)
 	if burning:
 		cleanse_burn()
-	potion_left = float(row.heal) * float(rules.potion_slow_part)
+	var whole := ItemDB.potion_heal(id, max_hp)
+	potion_left = whole * float(rules.potion_slow_part)
 	_potion_rate = potion_left / float(rules.potion_slow_seconds)
-	heal(float(row.heal) - potion_left)
+	heal(whole - potion_left)
 	return ""
 
 

@@ -511,7 +511,7 @@ func on_monster_killed(m: Monster) -> void:
 	var p := progress()
 	var had := Vector2i(p.exp_c, p.coins)
 	if m.clears_dungeon != &"":
-		p.clear_dungeon(m.clears_dungeon, m.hard_mode)
+		p.clear_dungeon(m.clears_dungeon, m.difficulty)
 		save_wanted.emit()
 	else:
 		p.reward_kill(m.reward_tier, m.reward_kind(), randf(), m.kill_exp_mult)

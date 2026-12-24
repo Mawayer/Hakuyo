@@ -44,7 +44,7 @@ var tales: CaveTales
 var talk: TalkBox
 var boss: BossBellWarden
 var first := true  ## the story's own fight
-var hard := false
+var difficulty := "easy"
 var opened := false  ## this run's chest
 var fell := false  ## he is gone
 var scripted := true
@@ -63,7 +63,7 @@ func _ready() -> void:
 	story = Game.story
 	scripted = not Game.automated
 	first = not story.holds("flag:landed")
-	hard = bool(story.flag("cave_hard")) and story.is_done("q5")
+	difficulty = CaveRooms.chosen(story) if story.is_done("q5") else "easy"
 	spots = StorySpots.new()
 	add_child(spots)
 	spots.hero = hero
@@ -75,7 +75,7 @@ func _ready() -> void:
 	add_child.call_deferred(tracker)
 	cave = CaveRooms.new()
 	add_child(cave)
-	cave.setup(hero, arena, rig, ($WorldEnvironment as WorldEnvironment).environment, hard)
+	cave.setup(hero, arena, rig, ($WorldEnvironment as WorldEnvironment).environment, difficulty)
 	talk = TalkBox.new()
 	add_child.call_deferred(talk)
 	talk.acted.connect(_on_said)
@@ -175,11 +175,11 @@ func _place_warden() -> void:
 	boss.returns = false
 	boss.kneels = first
 	boss.wakes_weapon = first
-	boss.hard_mode = hard
-	if hard:
-		boss.damage_mult = TideCaveConfig.HARD_DAMAGE
-		boss.hp_mult = TideCaveConfig.HARD_HP
-		boss.reset_hp()
+	boss.difficulty = difficulty
+	var rules := TideCaveConfig.difficulty_row(difficulty)
+	boss.damage_mult = rules.damage_mult
+	boss.hp_mult = rules.hp_mult
+	boss.reset_hp()
 	if not first:
 		boss.cfg.boss.display_name = "THE BELL WARDEN"
 	boss.move_started.connect(func(id: StringName) -> void: last_move = id)
@@ -335,7 +335,7 @@ func _raise_chest() -> void:
 	_chest = StoryProps.chest(done)
 	add_child(_chest)
 	_chest.position = CHEST
-	spots.spots.chest.say = "Open  ·  %s  ·  %s" % [BossChest.odds_text("weapon", hard), BossChest.odds_text("armor", hard)]
+	spots.spots.chest.say = "Open  ·  %s  ·  %s" % [BossChest.odds_text("weapon", difficulty), BossChest.odds_text("armor", difficulty)]
 	if not done:
 		Fx.ring(CHEST, 1.6, HudKit.GOLD, 0.6)
 		Fx.shake(0.25)
@@ -343,7 +343,7 @@ func _raise_chest() -> void:
 
 func open_chest() -> void:
 	opened = true
-	var got := BossChest.open(hard, story.is_active("q5"), Game.loot_rng, give)
+	var got := BossChest.open(difficulty, story.is_active("q5"), Game.loot_rng, give)
 	_chest.queue_free()
 	_chest = StoryProps.chest(true)
 	add_child(_chest)
@@ -422,7 +422,7 @@ static func loss_line(left: int, losses: int) -> String:
 func _clear_line() -> String:
 	if first:
 		return FAREWELL
-	if hard and not story.flags.has("hard_told"):
+	if difficulty == "hard" and not story.flags.has("hard_told"):
 		story.flags["hard_told"] = true
 		return "The red lantern, and you're still standing. Hm."
 	var again := int(story.flags.get("warden_again", 0))

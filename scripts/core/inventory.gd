@@ -196,13 +196,13 @@ var _potions_known := false
 
 ## The potion G would use for this much missing HP: the pinned one while there are any, else the
 ## smallest HP potion that covers it, else the biggest there is. A draught only when it's all he has.
-func pick_potion(missing: float) -> StringName:
+func pick_potion(missing: float, max_hp := 100.0) -> StringName:
 	if potion_pin != &"" and count(potion_pin) > 0:
 		return potion_pin
 	var heals := potions().filter(func(id: StringName) -> bool: return not ItemDB.row(id).get("cleanse", false))
-	heals.sort_custom(func(a: StringName, b: StringName) -> bool: return ItemDB.row(a).heal < ItemDB.row(b).heal)
+	heals.sort_custom(func(a: StringName, b: StringName) -> bool: return ItemDB.row(a).heal_percent < ItemDB.row(b).heal_percent)
 	for id: StringName in heals:
-		if float(ItemDB.row(id).heal) >= missing:
+		if ItemDB.potion_heal(id, max_hp) >= missing:
 			return id
 	if not heals.is_empty():
 		return heals[-1]
