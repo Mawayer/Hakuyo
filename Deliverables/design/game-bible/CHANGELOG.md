@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- Music for the coast, Tide Cave and the Bell Warden, and a slider for it, labelled Merging (D220): chapters 0, 8, 11 and 12.
 - A minimap, and the island's painted map on `M` with travel by lantern, labelled Merging (D219): chapters 2, 8, 9 and 12.
 - Something to see every 20 m of the coast road, lamps that come back with the lanterns, and a thinner haze over the shoulder, labelled Merging (D218): chapters 2, 8, 12 and 13.
 - The rooms of Tide Cave tell their story: the flood, the one lamp, the kneeling walkers, the two stirrings and the Bookmark, labelled Merging (D217): chapters 1, 6, 7, 12 and 13.

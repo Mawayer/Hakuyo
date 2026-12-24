@@ -98,3 +98,13 @@ These are approved and kept on purpose; no script or scene uses them until Area 
 ## The island's map
 
 `assets/ui/map/dusk_coast.png` and `marks.png`: made by `tools/map/map_paint.py` from Astra's photo of the island from above (`Deliverables/astra/42-region1-map/qa/overhead.png`) and the compass frame of pack 38; the marks are drawn by the script. No credits spent. Imported with mipmaps, as the minimap draws them small.
+
+## Music
+
+`assets/music/*.ogg`: **music generated with Stable Audio** (web, Free plan, 2026-12-23) from the takes and prompts listed in `Deliverables/audio/music/SOURCES.md`. Cut to a loop and levelled with `tools/music/loop_cut.py`, encoded with `tools/music/to_ogg.py`. The raw takes stay outside Git. A Steam release must declare AI content.
+
+| File | From the take | Cut |
+| --- | --- | --- |
+| `dusk_coast.ogg` | `dusk_coast_loop.wav` | 32 bars from 14.60 s, -16 LUFS |
+| `tide_cave.ogg` | `tide_cave_loop.wav` | 36 bars from 13.90 s, -17.5 LUFS |
+| `boss_warden_p1.ogg` | `boss_warden_p1_loop.wav` | 44 bars from 57.23 s, -14.5 LUFS |

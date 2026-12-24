@@ -91,6 +91,7 @@ func _ready() -> void:
 	spots.add("leaf", TORII + Vector3(0, 0, 1.0), "Look behind the torii", "step:q5:leaf", read_leaf, null).reach = 2.6
 	spots.add("out", WAY_OUT, "Go back out", "!flag:none", leave, null, 0.6, func() -> bool: return fell and _may_leave()).reach = 1.8
 	spots.add("entry", cave.anchor("Entry") + Vector3(0, 0, 0.6), "Go back out", "!flag:none", leave, null, 0.6, _may_leave).reach = 1.8
+	Music.follow(self, music)
 	hero.died.connect(_on_hero_died)
 	cave.entered.connect(_on_room)
 	if story.is_active("q5") and not first:  # he came back for the chest and the letter
@@ -102,6 +103,15 @@ func _ready() -> void:
 		_start_shiori.call_deferred()
 	else:
 		_open.call_deferred()
+
+
+## What fits where he is, best first (Music). Nothing plays while the Warden kneels and until he is gone.
+func music() -> Array[String]:
+	if (is_instance_valid(boss) and boss.kneeling) or (fell and _chest == null):
+		return []
+	if fell or talk.visible or cave.here == CaveRooms.SHRINE:
+		return ["shiori_theme", "tide_cave"]
+	return ["tide_cave"]
 
 
 ## The cave as he finds it: the Warden at his bell, the rooms still standing, and Shiori beside him.

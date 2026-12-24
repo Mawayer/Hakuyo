@@ -110,7 +110,7 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Wheel scroll, `=` / `-` | Zoom | Built |
 | Z or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built; the key was C (D207) |
 | Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
-| Esc, then **Settings** | The settings page: a **Camera shake** slider from 0 to 100%, for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Merging (D201) |
+| Esc, then **Settings** | The settings page: a **Music** slider (**Merging**, D220) and a **Camera shake** slider, each from 0 to 100%. The second is for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Merging (D201) |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |

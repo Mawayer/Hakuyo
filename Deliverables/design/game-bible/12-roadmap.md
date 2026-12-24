@@ -32,7 +32,7 @@
 | 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Merging (D204) |
 | 7 | **Combat:** the Warden's framing and sounds | Merging (D205) |
 | 8 to 12 | **Look:** warmer shade, a new head (**Merging**, D212), HUD and talk camera (**Merging**, D213), fitted gear for every set (**Merging**, D214, D215) | Merging |
-| 13 to 17 | **World:** Tide Cave's rooms (**Merging**, D216) and what each tells (**Merging**, D217), the coast's sights and lamps (**Merging**, D218), map and minimap (**Merging**, D219), music | All but the music is built |
+| 13 to 17 | **World:** Tide Cave's rooms (**Merging**, D216) and what each tells (**Merging**, D217), the coast's sights and lamps (**Merging**, D218), map and minimap (**Merging**, D219), music (**Merging**, D220) | Built. Five of the eight tracks the first area needs are missing |
 
 ### World systems: the build order
 
@@ -57,7 +57,8 @@ Also waiting, in no agreed order:
 | --- | --- |
 | Fuller skill effects | Astra 20 delivered |
 | Real models for the elite, shade and crab | Built, from Astra 16. The cinder caster waits for the cave |
-| Listening to the new sounds in the game, then music | Sounds Built, music planned |
+| Listening to the new sounds and the music in the game | Sounds Built, music **Merging** (D220) |
+| Five more music tracks: fight, village, Warden phase 2, Shiori, Pine Shore Shrine | Prompts ready; Lior makes them in Stable Audio |
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
 | Weapon ladder, rare drops and the boss chest with visible odds | Decided. World systems step 3. The weapons' looks are Built (D182) |

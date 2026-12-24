@@ -332,3 +332,7 @@ The same 70 m of road as above, from 200 m on, with up to 10 enemies awake, on L
 - **Every mark and the frame are on one sheet**, so another foe or lantern on it costs no draw. Keep new marks on that sheet.
 - **Over the shoulder 3 draws are left** of the budget of 150 in the biggest fight on the road. The next thing that is drawn there has to save as much elsewhere.
 - **The two pictures** take about 15 MB of video memory with their smaller sizes.
+
+## Music (D220, Dec 24)
+
+The same 70 m of road, over the shoulder, on Low, one after the other on a quiet machine: **104 FPS, 67 at the 1% low with music; 104 and 63 without it.** Isometric with music: 102 and 60. A track is an OGG of about 2 MB that the sound thread decodes while it plays, so it costs no measurable frame time.
