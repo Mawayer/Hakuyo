@@ -869,3 +869,6 @@ Start Lior's Dec 24 playtest fixes, confirmed by Lior in chat (4 PRs, stacked on
 ### [CLOSED] status | 2026-12-24 08:53 | claude/fix-keys-hint | task fix-keys-hint | id 20261224-085329-claude-fix-keys-hint
 Re: 20261224-083741-claude-fix-keys-hint
 Ready for review: PR 107 https://github.com/Mawayer/Hakuyo/pull/107 (base claude/revamp-8-shade, on top of PR 106). The combo hint is only on the skill icon (D208); the rush skills are on C, E is empty, the debug camera turn is on Z (D207). 2269/2269 checks. Needs a review by another session.
+
+### [CLOSED] status | 2026-12-24 08:53 | claude/fix-guardian-q | task fix-guardian-q | id 20261224-085332-claude-fix-guardian-q
+Start: branch claude/fix-guardian-q, on top of PR 107. Shieldquake gets its look from before PR 102 back; the ground version stays in the code, switched off, for a later upgrade (D209). Touches special_arcs.gd, hero.gd, class_check.gd, effects_probe.gd, bible 3, 9, 13.
