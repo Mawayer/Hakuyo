@@ -82,16 +82,12 @@ var _last_hero_state := -1
 var _bark_cds := {}
 var _bark_next := {}  ## trigger -> index of the next line when a trigger has several
 var _bark_timer := 0.0
-var _bark_in_hud := false  ## the HUD shows the line while she is off screen
 
 ## Single pooled ImmediateMesh for Shiori's jade cast ring & tether arc (1 draw call).
 var _fx_mesh := ImmediateMesh.new()
 var _fx_node: MeshInstance3D
 var _fx_mat := StandardMaterial3D.new()
 var _fx_drawing := false
-var _bark_label: Label3D
-const BARK_PIXEL := 0.0032
-const BARK_TEXT_PX := 21.0  ## on the 1080-high canvas
 
 @onready var visual: CharacterVisual = $Visual
 @onready var blob: GroundShadow = $BlobShadow
@@ -113,7 +109,6 @@ func _ready() -> void:
 		rotation.y = facing_yaw
 		_last_hero_state = _hero.state
 	_build_fx()
-	_build_bark_label()
 	visual.turns_hips = true
 	if visual.has_anims():
 		visual.locomote(0.0, 1.0, 0.0)
@@ -169,11 +164,6 @@ func _physics_process(delta: float) -> void:
 			_bark_cds[k] = left
 	if _bark_timer > 0.0:
 		_bark_timer = maxf(_bark_timer - delta, 0.0)
-		if _bark_label:
-			_bark_label.visible = _bark_timer > 0.0 and not _bark_in_hud
-			_size_bark()
-			_bark_label.modulate.a = clampf(_bark_timer / BARK_FADE, 0.0, 1.0)
-			_bark_label.outline_modulate.a = _bark_label.modulate.a
 
 	# Delay chasing when hero starts a Dash or Rush (0.25 s) so she doesn't glide through enemies.
 	if _hero.state in [Hero.State.DASH, Hero.State.RUSH] and not (_last_hero_state in [Hero.State.DASH, Hero.State.RUSH]):
@@ -655,31 +645,13 @@ func say(trigger: StringName) -> bool:
 	_bark_cds[trigger] = _d("speech", "bark_cooldown", 8.0)
 	last_bark = line
 	_bark_timer = 3.2
-	if _bark_label:
-		_bark_label.text = line
-		_bark_label.visible = not _bark_in_hud
-		_bark_label.modulate.a = 1.0
-		_bark_label.outline_modulate.a = 1.0
 	bark_posted.emit(line)
 	return true
 
 
-## Seconds the current line has left (0 = nothing being said).
+## Seconds the current line has left (0 = nothing being said). The HUD shows it, under her strap (D213).
 func bark_time_left() -> float:
 	return _bark_timer
-
-
-## Where her overhead line hangs; the HUD takes the line over while this is off screen.
-func bark_anchor() -> Vector3:
-	return visual.global_position + Vector3.UP * 1.57
-
-
-func set_bark_in_hud(on: bool) -> void:
-	if on == _bark_in_hud:
-		return
-	_bark_in_hud = on
-	if _bark_label:
-		_bark_label.visible = _bark_timer > 0.0 and not on
 
 
 func _set_state(next: State) -> void:
@@ -720,31 +692,6 @@ func _update_visual(delta: float) -> void:
 	var pos := 1.0 + clampf((sp - 0.7) / 1.4, 0.0, 1.0)
 	var rate := clampf(sp / lerpf(walk_ref, run_ref, pos - 1.0), 0.35, 2.2)
 	visual.locomote(pos, rate, 0.2)
-
-
-## From above the view is flat, so the line keeps one height on screen at any zoom.
-func _size_bark() -> void:
-	var cam := get_viewport().get_camera_3d()
-	if cam and cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
-		_bark_label.pixel_size = BARK_TEXT_PX * cam.size / (1080.0 * _bark_label.font_size)
-	else:
-		_bark_label.pixel_size = BARK_PIXEL
-
-
-func _build_bark_label() -> void:
-	_bark_label = Label3D.new()
-	_bark_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_bark_label.no_depth_test = true
-	_bark_label.pixel_size = BARK_PIXEL
-	_bark_label.font = HudKit.body
-	_bark_label.font_size = 42
-	_bark_label.outline_size = 10
-	_bark_label.modulate = Color(0.84, 1.0, 0.92, 1.0)
-	_bark_label.outline_modulate = Color(0.06, 0.18, 0.13, 1.0)
-	_bark_label.position = Vector3(0, 1.72, 0)
-	_bark_label.render_priority = 42
-	_bark_label.visible = false
-	add_child(_bark_label)
 
 
 func _build_fx() -> void:

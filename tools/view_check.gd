@@ -80,6 +80,7 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var view := get_viewport().get_visible_rect()
 	var foe := get_tree().get_first_node_in_group("enemy") as Monster
 	foe.passive = true
+	foe.hp = foe.max_hp * 0.6  # a bar shows only over one that is hurt or fighting (D213)
 	hero.switch_class(Hero.Role.LANCER)
 	hero.global_position = Vector3.ZERO
 	hero.reset_physics_interpolation()
@@ -103,6 +104,22 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 			await _seconds(0.1)
 			_check(hud._enemy_bars._rows.any(func(r: Array) -> bool: return (r[1] as Rect2).get_center().y < view.get_center().y - 60.0),
 					"isometric: an enemy above the hero on screen has its bar (%d shown)" % hud._enemy_bars.shown)
+	var bars: EnemyBars = hud._enemy_bars
+	rig.set_mode(1, false)
+	foe.global_position = hero.global_position + hero.forward() * 2.5
+	foe.reset_physics_interpolation()
+	await _seconds(0.3)
+	var alone := bars.names
+	var plate: Rect2 = (bars._rows[0][1] as Rect2) if bars._rows else Rect2()
+	var named := Rect2(plate.get_center().x - 40.0, plate.position.y - 27.0, 80.0, 20.0)
+	_check(alone == 1 and not bars._covers_someone(named, foe) and bars._covers_someone(bars._bodies[foe], hero) and bars._covers_someone(bars._bodies[hero], foe),
+			"an enemy's name shows (%d), but never over someone else's body" % alone)
+	foe.hp = foe.max_hp
+	foe._set_state(Monster.State.IDLE)
+	_check(not EnemyBars.wanted(foe), "an enemy at its post, unhurt, has no bar")
+	foe._set_state(Monster.State.CHASE)
+	_check(EnemyBars.wanted(foe), "and has one as soon as it fights")
+	foe._set_state(Monster.State.IDLE)
 	rig.set_mode(was, false)
 	var belt: Rect2 = hud._skill_bar._belt
 	var pieces := {"hero panel": hud._hero_frame.get_global_rect(), "Shiori's strap": hud._shiori_frame.get_global_rect(),
