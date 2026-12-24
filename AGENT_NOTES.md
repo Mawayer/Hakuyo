@@ -1010,3 +1010,6 @@ Lior said yes in chat: removed the 15 merged branches of this round (claude/reva
 
 ### [CLOSED] status | 2026-12-24 19:58 | master | task master | id 20261224-195803-master
 Lior asked in chat: PR 123 rebased onto main (autotest 2610/2610), reviewed and merged, then PR 120 merged too (120 landed first). main = 0789f04. Deleted claude/fix-pike-upright (local, GitHub, worktree). claude/shelve-pine-cape was rebased and force-pushed, so its worktree Hakuyo-wt\shelve-pine-cape now holds the old commit 5dc5587; nothing there needs saving. Godot is free.
+
+### [CLOSED] status | 2026-12-24 19:59 | claude/no-mana | task no-mana | id 20261224-195931-claude-no-mana
+Started the Dec 24 fix batch (Lior's 14 items), as a stack of small PRs that merge in order: (1) claude/no-mana, then balance, Medium + percent potions, skill points, camera + controls, Roar/mark/pike speed, Tide Cave length, HUD pieces. They touch hero.gd, hud.gd, game.gd, tide_cave.cfg, the class/core/boss/gate checks, the bible and DECISIONS (from D223). Please say so here before editing those files.
