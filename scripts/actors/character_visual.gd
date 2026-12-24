@@ -102,16 +102,17 @@ func fit_twins(enabled: bool) -> void:
 		for n in _all_children(twin_prop):
 			if n is GeometryInstance3D:
 				_geoms.append(n)
-		# Both slots follow the animated spine. Stagger their depth at the crossing, and keep the grips
-		# wide enough to pass beside the hair when he runs (tools/gear_art/fit_check.py).
+		# Both slots follow the animated spine. Stagger their depth at the crossing. The grips stand off his
+		# back, below the hair and clear of his arms when he runs, and the blades lean in so that the tips
+		# rest close to him (D212; tools/gear_art/fit_check.py).
 		var mount := sheath.get_parent() as Node3D
 		var scale_inv := 1.0 / maxf(absf(mount.global_basis.get_scale().x),0.00001)
 		for sign_x in [1.0,-1.0]:
 			var slot := Node3D.new()
 			slot.name = "UpperBlade" if sign_x > 0 else "LowerBlade"
 			mount.add_child(slot)
-			slot.position = Vector3(0.192*sign_x,0.136,-0.148-0.019*sign_x-(OVER_CAPE if _over_cape else 0.0))*scale_inv
-			slot.rotation_degrees = Vector3(0,0,128.0*sign_x)
+			slot.position = Vector3(0.192*sign_x,0.106,-0.210-0.019*sign_x-(OVER_CAPE if _over_cape else 0.0))*scale_inv
+			slot.basis = Basis(Vector3.RIGHT,deg_to_rad(-8.0))*Basis(Vector3.BACK,deg_to_rad(138.0*sign_x))
 			slot.scale = full_scale * 0.8
 			back_pair.append(slot)
 		if gear_look:
