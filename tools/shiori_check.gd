@@ -460,14 +460,7 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 		m.hp = 500.0
 		m.max_hp = 500.0
 	await _ticks(3)
-	var hit_rec := [-1, 0.0]  # [hit_tick, hit_dmg] boxed so lambda mutates by reference
-	var on_front_hit := func(info: HitInfo) -> void:
-		if int(hit_rec[0]) < 0:
-			hit_rec[0] = 0
-			hit_rec[1] = info.damage
-	f_front.damaged.connect(on_front_hit)
-	var crit_before := hero.crit_rate
-	hero.crit_rate = 0.0  # a random crit (3%) failed the damage check
+	var hit_tick := -1
 
 	Input.action_press("skill_r")
 	await _ticks(2)
@@ -478,25 +471,17 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 	for k in roundi(1.3 / dt): # the cast is over at 1.18 s
 		await _ticks(1)
 		tick_idx += 1
-		if int(hit_rec[0]) == 0:
-			hit_rec[0] = tick_idx
-	f_front.damaged.disconnect(on_front_hit)
-	hero.crit_rate = crit_before
-
-	var hit_tick: int = int(hit_rec[0])
-	var hit_dmg: float = float(hit_rec[1])
+		if hit_tick < 0 and f_front.taunt_target == hero:
+			hit_tick = tick_idx
 	var hit_time := float(hit_tick) * dt
 	var expect_f30 := 30.0 / 60.0 / float(Hero.FLOW_DEFAULTS.roar_rate)
-	var expect_net := maxf(1.0, hero.attack_damages()[0] * float(Hero.FLOW_DEFAULTS.roar_power) - f_front.defense)
 	_check(entered_roar and roar_cd_ok,
 			"Guardian's Roar starts knight_roar, 8 s CD (state=%d, clip=%s, cd=%.2f)" % [
 				hero.state, String(hero.visual.current_clip()), hero.r_cd])
 	_check(hit_tick > 0 and absf(hit_time - expect_f30) <= dt * 2.5,
-			"Guardian's Roar damage lands on F30 (%.3f s at its speed; got %.3f s)" % [expect_f30, hit_time])
-	_check(absf(hit_dmg - expect_net) < 0.25,
-			"Guardian's Roar deals 1.2x Thrust 1 damage (got %.2f net vs %.2f expected)" % [hit_dmg, expect_net])
-	_check(f_front.hp < 500.0 and f_back.hp < 500.0 and is_equal_approx(f_out.hp, 500.0),
-			"Guardian's Roar hits 360 deg within 6.0 m and misses at 6.8 m (front=%.1f, back=%.1f, out=%.1f)" % [
+			"Guardian's Roar taunts on F30 (%.3f s at its speed; got %.3f s)" % [expect_f30, hit_time])
+	_check(f_front.hp == 500.0 and f_back.hp == 500.0 and f_out.hp == 500.0 and f_out.taunt_target == null,
+			"Guardian's Roar draws attention only: no damage (D228), and nothing at 6.8 m (front=%.1f, back=%.1f, out=%.1f)" % [
 				f_front.hp, f_back.hp, f_out.hp])
 	_check(f_front.taunt_target == hero and f_back.taunt_target == hero
 			and f_front.taunt_time > 5.0 and f_back.taunt_time > 5.0
@@ -507,7 +492,7 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 	# Resists interrupt (takes damage during ROAR, shout still fires)
 	hero.r_cd = 0.0
 	hero.hp = hero.max_hp
-	f_front.hp = 500.0
+	f_front.taunt_time = 0.0
 	Input.action_press("skill_r")
 	await _ticks(2)
 	Input.action_release("skill_r")
@@ -519,7 +504,7 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 	hero.receive_hit(inc)
 	var kept_roar := hero.state == Hero.State.ROAR and hero.hp < hero.max_hp
 	await _sec(1.25)
-	_check(kept_roar and f_front.hp < 500.0,
+	_check(kept_roar and f_front.taunt_time > 4.0,
 			"Guardian's Roar resists interrupt: hero takes damage but shout still lands")
 
 	# R never speeds up (after Thrust 3 or after E Breakthrough, clip still starts at 0.0 s)
@@ -749,9 +734,9 @@ func _summoner_shade_tests(arena: Node, hero: Hero, shiori: Variant, base_cultis
 	await _sec(0.75)
 	var all_taunted := wave1.size() == 2
 	for s in wave1:
-		if s.taunt_target != hero or s.taunt_time <= 4.5 or s.hp >= s.max_hp:
+		if s.taunt_target != hero or s.taunt_time <= 4.5 or s.hp < s.max_hp:
 			all_taunted = false
-	_check(all_taunted, "Guardian's Roar damages, and taunts (6 s) summoned Bound Shades")
+	_check(all_taunted, "Guardian's Roar taunts (6 s) summoned Bound Shades too, and hurts none")
 
 	# Alive cap (2): keep Wave 1 alive past full 8.0 s interval + 1.0 s cast -> still 2 alive, 2 total
 	summoner._attack_cd = 99.0

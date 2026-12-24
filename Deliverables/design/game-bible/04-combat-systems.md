@@ -62,7 +62,7 @@ Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for
 | Strength | Hits | Freeze on screen | Camera push | Zoom |
 | --- | --- | --- | --- | --- |
 | Light | First two combo hits, Blade Spiral, first Passing Cut, first two of Breakthrough | About 50 ms (Guardian's combo up to 80) | 3.5 px | None |
-| Heavy | Last combo hit, second Passing Cut, last of Breakthrough, Shield Bash, Roar, Leaping Slash | About 85 ms | 9 px | 3.5% |
+| Heavy | Last combo hit, second Passing Cut, last of Breakthrough, Shield Bash, Leaping Slash | About 85 ms | 9 px | 3.5% |
 | Explosive | Shieldquake, Crystal Flurry's fan | About 115 ms, 67 ms on a kill | 18 px | 5% |
 
 - The camera moves the way the blow goes, and down for Shieldquake, the Roar and Leaping Slash's landing. Pixels are counted on a 1080-line screen and are the same in both cameras.

@@ -5,7 +5,7 @@ extends Node
 ## Bigger than the screen works too: the window is borderless.
 
 const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain",
-		"combo_shieldquake", "combo_spiral", "bar_locked", "settings", "controls", "look_around", "closest",
+		"combo_shieldquake", "combo_spiral", "bar_locked", "settings", "controls", "look_around", "closest", "mark", "roar",
 		"crowd", "boss", "help", "pause", "death", "stats", "spawner", "quick_guardian", "quick_duelist",
 		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked",
 		"exp_gain", "level_up", "exp_max",
@@ -112,13 +112,13 @@ func _pose(shot: String) -> void:
 	Game.reset_arena_kit()
 	if shot in ["wanderer", "skills_wanderer", "inv_wanderer"]:
 		role = Hero.Role.FISTS
-	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist", "quick_duelist", "combo_spiral", "inv_duelist", "inv_looks"]:
+	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist", "quick_duelist", "combo_spiral", "inv_duelist", "inv_looks", "mark"]:
 		role = Hero.Role.SWORDSMAN
 	hero.switch_class(role)
 	hero.global_position = Vector3.ZERO
 	hero.hp = hero.max_hp * 0.83
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
-	if shot == "crowd":
+	if shot in ["crowd", "mark", "roar"]:
 		for kind in 4:
 			spawner.spawn(kind, 2 if kind < 3 else 1, false)
 	elif shot == "boss":
@@ -224,6 +224,16 @@ func _pose(shot: String) -> void:
 			_near = rig.get(_zoom_name())
 			rig._zoom_input(30.0)
 			await _sec(0.8)
+		"mark":  # the Duelist's, on the nearest of a pack
+			var foe := get_tree().get_first_node_in_group("enemy") as Monster
+			foe.global_position = Vector3(0.5, 0, -1.4)
+			hero.mark(foe)
+			await _sec(0.5)
+		"roar":
+			Input.action_press(&"skill_r")
+			await _sec(0.1)
+			Input.action_release(&"skill_r")
+			await _sec(0.75)
 		"exp_gain":  # part of the way up
 			Game.arena_progress.gain(34500, 30)
 			await _sec(0.02)
