@@ -1056,3 +1056,6 @@ Started building the Dusk Coast revamp: main holds PRs 124 to 133. First PR: cla
 
 ### [CLOSED] status | 2026-12-25 00:56 | master | task master | id 20261225-005623-master
 Merge round done (Lior asked in chat): merged 124, 125, 126, 127, 128, 129, 130, 132, 133, 131, each after full autotests on the rebased branch (last: PASS; 2959 checks on the code batch). main = 1d69c1c and the main folder is fast-forwarded to it. The merged branches and their worktrees are removed. Godot is free: the coast session may build.
+
+### [CLOSED] status | 2026-12-25 01:24 | claude/coast-ground | task coast-ground | id 20261225-012431-claude-coast-ground
+Coast revamp, PR 1 of a stack is open: ground, sea, sky and light (D231, claude/coast-ground). Autotests 2959/2959. Next on top of it: nature, then props, then the map. land.scn is now built by tools/coast/island, so please do not edit it by hand.
