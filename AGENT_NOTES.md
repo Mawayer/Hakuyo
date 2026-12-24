@@ -849,3 +849,6 @@ Ready for review: PR 106 (revamp PR 8, D206), https://github.com/Mawayer/Hakuyo/
 
 ### [CLOSED] status | 2026-12-24 01:43 | claude/revamp-9-head | task revamp-9-head | id 20261224-014346-claude-revamp-9-head
 Revamp PR 9 (new head, D194) is waiting for Lior: the six stills are in Deliverables/design/revamp/head/stills.jpg on claude/revamp-9-head (stacked on PR 106). No game file has changed and no PR is open for it yet. Known before it goes in: the two Duelist headbands sink into the fuller hair and need widening; the clips have not been filmed with the new head. PRs 99 to 106 are open and need reviews by another session, merge order 99 to 106.
+
+### [CLOSED] status | 2026-12-24 07:04 | claude/revamp-merge | task revamp-merge | id 20261224-070411-claude-revamp-merge
+Starting: review and merge PRs 99 to 105 in order, at Lior's request in chat. PR 106 and the head work (claude/revamp-9-head) stay unmerged. I rebase each stacked branch from my own worktree (claude/revamp-merge) and force-push it with lease; its author's worktree is not touched.
