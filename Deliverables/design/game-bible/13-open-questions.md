@@ -26,7 +26,6 @@ The first group blocks work that is coming soon.
 | What are the Tier 2 and 3 weapons' stats? The plan has none, so only Tier 1 weapons are items | D177 |
 | Do achievements give cosmetics? | Armor plan, section 6 |
 | Is 170 coins for the Duelist's first two charms fair, when the Guardian's shield is free? | Progression plan, point 5 |
-| What does Shiori give at her shrine, now that the shield comes at Quest 2? | C2 |
 | Does Shiori appear at later shrines? | OD-6 |
 | How much does Chapter 1 reveal about the aunt? | OD-2 |
 | Do shrines, boards and landmarks give quests? | OD-5 |

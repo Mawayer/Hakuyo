@@ -79,7 +79,7 @@ The arena keeps the older single line.
 | In the arena | Built. Toggle with `N`, or start with `--shiori` |
 | Heal effects | Built: leaves in the three colours above |
 | In Tide Cave | Built: she fights beside you at the Sea-Gate |
-| What she gives at her shrine | **Proposal:** the Bookmark, a jade leaf that carries her words elsewhere. Waits for room 6 |
+| What she gives at her shrine | The Bookmark, a jade leaf that carries her words elsewhere. **Merging** (D217): she gives it in room 6. Her far lines don't look like handwriting yet |
 | Later shrines | **Open** (OD-6) |
 
 Later companions, from Chapter 2: a shrine-guardian tank first, then a damage dealer (D68). Roles are data, so a real player could one day fill one.

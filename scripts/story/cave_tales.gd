@@ -40,7 +40,7 @@ var _sheets: Array[MeshInstance3D] = []
 var _water: ShaderMaterial
 var _rang := false
 var _bow_left := -1.0
-var hooks_side := Vector3.ZERO  ## where Shiori stands to talk about them
+var _hooks_at := Vector3.INF
 
 
 func setup(on: SeaGate) -> void:
@@ -54,7 +54,7 @@ func setup(on: SeaGate) -> void:
 		add_child(hooks)
 		hooks.position = cave.anchor("ShrineRespawn") + Vector3(-3.3, 0, -1.9)
 		hooks.rotation.y = PI * 0.5
-		hooks_side = hooks.position + Vector3(0.3, 0, 1.35)
+		_hooks_at = hooks.position
 		gate.spots.add("hooks", hooks.position, "Look at the three hooks", "!flag:bookmark,!flag:landed", gate.talk_hooks, null).reach = 2.2
 
 
@@ -182,6 +182,26 @@ func _on_cleared(room: int) -> void:
 				gate.story.flags["cave_told_lamps"] = true
 				for line: String in SAYS.lamps:
 					gate.cards.say("Shiori", line)
+
+
+## Where Shiori stands to tell him of the hooks: near them, a step from him, with the light on her face.
+func beside_hooks(him: Vector3) -> Vector3:
+	var sun := get_tree().get_first_node_in_group("sun") as Node3D
+	var light := CombatMath.flat(sun.global_basis.z).normalized() if sun else Vector3.BACK
+	var floor := cave.rooms[CaveRooms.SHRINE - 1].floor.grow(-0.6)
+	var best := him + Vector3(0, 0, -1.5)
+	var most := -INF
+	for i in 16:
+		var to := Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0)  # from her to him
+		var at := him - to * 1.5
+		var far := CombatMath.flat(at - _hooks_at).length()
+		if not floor.has_point(Vector2(at.x, at.z)) or far < 0.9:
+			continue
+		var good := to.dot(light) - far * 0.35
+		if good > most:
+			most = good
+			best = at
+	return best
 
 
 ## The weapon remembers a little more of its name: once each in a story.

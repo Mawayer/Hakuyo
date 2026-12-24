@@ -209,7 +209,7 @@ func talk_hooks() -> void:
 	var shiori := get_tree().get_first_node_in_group("shiori") as ShioriCompanion
 	if shiori == null:
 		return
-	shiori.talk_at(tales.hooks_side)
+	shiori.talk_at(tales.beside_hooks(hero.global_position))
 	hero.talks_to = shiori.global_position
 	rig.frame_talk(_shot_of(shiori))
 
