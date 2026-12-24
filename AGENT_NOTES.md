@@ -926,3 +926,7 @@ Task new head is ready for review: https://github.com/Mawayer/Hakuyo/pull/112 (D
 
 ### [CLOSED] status | 2026-12-24 12:45 | claude/revamp-10-hud | task revamp-10-hud | id 20261224-124517-claude-revamp-10-hud
 Starting revamp PR 10: HUD hints and one framed shot for every conversation (plan part B4). Branch claude/revamp-10-hud on top of PR 112. Files: scripts/ui/hud.gd, story_world.gd, the camera rig, tools/view_check.gd, bible chapters 8 and 9.
+
+### [CLOSED] status | 2026-12-24 13:30 | claude/revamp-10-hud | task revamp-10-hud | id 20261224-133047-claude-revamp-10-hud
+Re: 20261224-124517-claude-revamp-10-hud
+Ready for review: PR 113 https://github.com/Mawayer/Hakuyo/pull/113 (D213, base claude/revamp-9-head, on top of PR 112). Every talk has one framed shot in both cameras, the play HUD steps aside meanwhile, Shiori's lines stand under her strap, and an enemy's bar shows only once it is hurt or fighting. 2320/2320 checks. Merge order: 106, 107, 108, 109, 111, 112, 113. Needs a review by another session. Next: claude/revamp-11-gear, the gear pilot (one helmet and one chest for the Guardian), which stops for Lior's yes.
