@@ -32,7 +32,7 @@
 | 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Merging (D204) |
 | 7 | **Combat:** the Warden's framing and sounds | Merging (D205) |
 | 8 to 12 | **Look:** warmer shade, a new head (**Merging**, D212), HUD and talk camera (**Merging**, D213), fitted gear for every set (**Merging**, D214, D215) | Merging |
-| 13 to 17 | **World:** Tide Cave's six rooms, the coast's dressing, map and minimap, music | Not built |
+| 13 to 17 | **World:** Tide Cave's rooms (**Merging**, D216), the coast's dressing, map and minimap, music | Rooms walkable, their own ideas not built |
 
 ### World systems: the build order
 
@@ -47,7 +47,7 @@
 | 5 | People, dialogue, quest log, all 13 Area 1 quests (Built, D186) |
 | 6 | The playable Dusk Coast and fast travel (Built). Left: minimap and map |
 | 7 | Gathering and light crafting |
-| 8 | The playable Tide Cave. Its last room is Built (D188). Left: rooms 1 to 6 |
+| 8 | The playable Tide Cave. Its last room is Built (D188), rooms 1 to 6 are **Merging** (D216). Left: each room's own idea |
 
 **Needed from Astra:** hats, capes and outfits to replace the placeholders, four portraits of islanders and two of the warriors, a painted map, then gathering icons and spots, and a boss chest model.
 

@@ -56,14 +56,8 @@ func _build_filter() -> void:
 ## Behind a card, the camps' monsters are made and everything the island shows is drawn once in both cameras,
 ## the fights included, so nothing stutters in later.
 func _prime() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 50
-	var cover := ColorRect.new()
-	cover.color = Color("112934")
-	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cover.draw.connect(func() -> void: HudKit.text(cover, "The Dusk Coast", Vector2(960, 540), 44, HudKit.PAPER, 1, true))
-	layer.add_child(cover)
-	add_child(layer)
+	var card := LoadingCard.new("The Dusk Coast")
+	add_child(card)
 	get_tree().paused = true
 	var mode: int = rig.mode
 	await camps.build_all()
@@ -87,7 +81,7 @@ func _prime() -> void:
 	rig.set_mode(mode, false)
 	await RenderingServer.frame_post_draw
 	get_tree().paused = false
-	layer.queue_free()
+	card.queue_free()
 
 
 ## His feet on the steps of the two stairs, whose collision is a ramp.
