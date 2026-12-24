@@ -893,3 +893,7 @@ Start: branch claude/fix-pike-scarf, on top of PR 109. The stowed pike sits agai
 
 ### [CLOSED] status | 2026-12-24 09:23 | docs/bible-update | task bible-update | id 20261224-092338-docs-bible-update
 Task bible-update (docs only): PR open on docs/bible-update, bible brought to fedc1f0 with the Dec 24 decisions as Planned. It touches bible chapters that PRs 107 to 109 also edit: whoever merges second rebases and rebuilds bible.html. Needs a review by another session.
+
+### [CLOSED] status | 2026-12-24 09:29 | claude/fix-pike-scarf | task fix-pike-scarf | id 20261224-092903-claude-fix-pike-scarf
+Re: 20261224-091011-claude-fix-pike-scarf
+Ready for review: PR 111 https://github.com/Mawayer/Hakuyo/pull/111 (base claude/fix-potions, on top of PR 109). The stowed pike rests on his back and the scarf tails stay out of his body and above his heels (D211). hero.glb changed: tail points only. 2281/2281 checks. Needs a review by another session. All six of Lior's Dec 24 playtest fixes are now in PRs 107, 108, 109 and 111; merge order 106, 107, 108, 109, 111.
