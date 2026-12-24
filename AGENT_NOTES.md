@@ -920,3 +920,6 @@ Hero's head: sixth board pushed on claude/revamp-9-head (Deliverables/design/rev
 
 ### [CLOSED] status | 2026-12-24 12:03 | claude/revamp-9-head | task revamp-9-head | id 20261224-120334-claude-revamp-9-head
 Hero's head: seventh board pushed on claude/revamp-9-head (Deliverables/design/revamp/head/stills.jpg): no hair stands straight out at the sides any more. Pictures only, nothing in the game changed; waiting for Lior's yes.
+
+### [CLOSED] status | 2026-12-24 12:44 | claude/revamp-9-head | task revamp-9-head | id 20261224-124446-claude-revamp-9-head
+Task new head is ready for review: https://github.com/Mawayer/Hakuyo/pull/112 (D212), on top of PR 111. The approved head is in the game on this branch, with helmets, headbands, hats, stowed swords, armor paint and the HUD portrait fitted to it. Autotests: all checks passed. Merge order: 106, 107, 108, 109, 111, 112. It needs a review by another session.
