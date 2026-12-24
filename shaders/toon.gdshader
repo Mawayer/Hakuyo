@@ -2,6 +2,8 @@
 // Light comes from global shader uniforms (sun_direction, sun_color, shade_color)
 // instead of the engine's realistic lighting: lit side = albedo * warm sun,
 // shadow side = albedo * cool violet, separated by a soft band.
+// The hero's copy (HERO, set in game.gd) shades his skin warm and his hair silver instead (D206):
+// tools/hero_rebuild/mark.py marks both in the model's second UV set, x = skin and y = hair.
 // Per-instance: flash (the edge lit by a hit), dissolve (death dissolve).
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_opaque, shadows_disabled;
@@ -12,6 +14,10 @@ global uniform vec4 shade_color;
 
 uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, hint_default_white;
 uniform vec4 albedo_color : source_color = vec4(1.0);
+#ifdef HERO
+uniform vec3 skin_shade = vec3(1.52, 1.48, 0.98); // times shade_color
+uniform vec3 hair_shade = vec3(1.23, 1.38, 1.09);
+#endif
 uniform float band_threshold = 0.1;
 uniform float band_softness = 0.07;
 uniform float highlight_threshold = 0.62;
@@ -63,7 +69,11 @@ void fragment() {
 	float ndl = dot(normalize(world_normal), normalize(sun_direction));
 	float lit = smoothstep(band_threshold - band_softness, band_threshold + band_softness, ndl);
 	float hi = smoothstep(highlight_threshold - band_softness, highlight_threshold + band_softness, ndl);
-	vec3 col = base * mix(shade_color.rgb, sun_color.rgb, lit);
+	vec3 shade = shade_color.rgb;
+#ifdef HERO
+	shade *= vec3(1.0) + (skin_shade - 1.0) * UV2.x + (hair_shade - 1.0) * UV2.y;
+#endif
+	vec3 col = base * mix(shade, sun_color.rgb, lit);
 	col += base * hi * highlight_strength;
 	float side = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float rim = pow(side, rim_power) * rim_strength;

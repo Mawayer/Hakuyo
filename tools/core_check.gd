@@ -82,9 +82,23 @@ func _asset_tests() -> void:
 		_check(v == null or not v.is_placeholder, "enemy %s uses its real model, not a placeholder" % m.name)
 	var hv = get_tree().get_first_node_in_group("hero").get("visual")
 	_check(hv != null and not hv.is_placeholder, "the hero uses its real model, not a placeholder")
+	# the warm shade (D206) needs both marks in every mesh he swaps between as his hands open and close
+	var poses := 0
+	var marked := 0
+	for set_of: Array in hv._hand_meshes:
+		for mesh: ArrayMesh in set_of.slice(1):
+			var marks = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+			var skin := 0
+			var hair := 0
+			for m: Vector2 in (marks if marks != null else PackedVector2Array()):
+				skin += int(m.x > 0.99 and m.y < 0.01)
+				hair += int(m.y > 0.99 and m.x < 0.01)
+			poses += 1
+			marked += int(skin > 500 and hair > 1000)
+	_check(poses == 5 and marked == poses, "his skin and hair are marked for the shader in every hand pose (%d of %d)" % [marked, poses])
 
 
-## Sounds: every event has its file or takes, all 68 of them, and each one is played
+## Sounds: every event has its file or takes, all 72 of them, and each one is played
 ## somewhere.
 func _sound_tests() -> void:
 	var takes := 0
