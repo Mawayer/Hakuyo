@@ -887,3 +887,6 @@ Start: branch claude/fix-potions, on top of PR 108. A potion heals half at once 
 ### [CLOSED] status | 2026-12-24 09:10 | claude/fix-potions | task fix-potions | id 20261224-091008-claude-fix-potions
 Re: 20261224-090448-claude-fix-potions
 Ready for review: PR 109 https://github.com/Mawayer/Hakuyo/pull/109 (base claude/fix-guardian-q, on top of PR 108). A potion heals half at once and half over 5 s, 15 s between potions (D210, changes D178). 2279/2279 checks. Needs a review by another session.
+
+### [CLOSED] status | 2026-12-24 09:10 | claude/fix-pike-scarf | task fix-pike-scarf | id 20261224-091011-claude-fix-pike-scarf
+Start: branch claude/fix-pike-scarf, on top of PR 109. The stowed pike sits against the back and the scarf tails in hero.glb stop sinking into it (D211). Touches hero.glb (tail points only), assets.cfg [prop_pike] sheath lines, tools/hero_rebuild, bible 9. claude/revamp-9-head will be rebuilt on the new hero.glb.
