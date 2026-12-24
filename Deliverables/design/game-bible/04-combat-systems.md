@@ -14,7 +14,7 @@ Everything here is **Built** in the arena unless marked.
 
 **Built** (D147, D177): in the story the Guardian's shield gives 3 and his Tier 1 Armor 1, so the geared total stays 5. In the arena a shield still brings the total to at least 5 without armor. Worn gear also raises max HP and MP, crit and the guard meter; the numbers are in [chapter 5](05-progression.md).
 
-A potion heals at once, and all of them share a 10 s wait (**Built**, D178). The Seafoam Draught also puts out Burn.
+A potion heals half its amount at once and the other half over 5 s, and all of them share a 15 s wait, **Merging** (D210). A hit doesn't stop the second half; death does. The Seafoam Draught also puts out Burn, at once.
 
 Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits. That is why Flurry's rapid cuts of 2 showed as 1 each; they deal 5 now, 4 after defence (D192, **Merging**).
 

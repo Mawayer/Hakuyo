@@ -272,7 +272,7 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 | Bags: Ferry Satchel / Cedar Pack / Keeper's Trunk (+3 slots each) | 75 / 150 / 300 |
 | Selling back | 25% of the price; junk and ingots at full value |
 
-- **Built** (D159, D178): potions share a 10 s cooldown, stack to 100 and are drunk with `G`. It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. No MP potions. The skewer's bonus doesn't stack and ends on death.
+- **Built** (D159, D178): potions stack to 100 and are drunk with `G`. How they heal and the wait between them are in [chapter 4](04-combat-systems.md) (D210). It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. No MP potions. The skewer's bonus doesn't stack and ends on death.
 - **Built** (D166, D176): the bag holds 20 slots, 29 with all three bags. Materials share it; quest items and cosmetics take no slots.
 - **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). **Built:** tabs Buy, Sell and Reforge. Tier 1 armor from Quest 2, Tier 2 and keepsakes after Boss 1, bags one after another. He sells no weapons.
 - Coins are picked up by walking over them, items with `F`.

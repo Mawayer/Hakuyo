@@ -106,7 +106,7 @@ The last column is what this bible uses.
 
 | Document | What to ignore |
 | --- | --- |
-| `docs/Hakuyo-game-design.md` | Says the camera is fixed. Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200). Says every kill pauses nothing; Q's does (D201) |
+| `docs/Hakuyo-game-design.md` | Says the camera is fixed, and gives potions a 10 s wait; it is 15 s (D210). Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200). Says every kill pauses nothing; Q's does (D201) |
 | `docs/Hakuyo-project-plan.md` | Its "current state" table and sound checklist |
 | `docs/QA_REPORT.md`, `docs/V2-*.md` | History only |
 | Tide Cave clear times | Calculated before D135, D140, D192 and D193 |

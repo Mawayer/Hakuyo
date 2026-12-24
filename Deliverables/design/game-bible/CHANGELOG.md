@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- A potion heals half at once and half over 5 s, and the next one waits 15 s, as Lior asked after playing, labelled Merging (D210): chapters 4, 5 and 13.
 - Shieldquake looks again as it did before Astra's pack 20, and the version that breaks the ground waits for an upgrade, as Lior asked after playing, labelled Merging (D209): chapters 3, 9 and 13.
 - The combo hint is only on the skill's own icon, and the rush skills move from E to C with E left empty, as Lior asked after playing, labelled Merging (D207, D208): chapters 0, 3, 8, 9 and 13.
 - In the shade the hero's skin stays warm and his hair silver-blue instead of violet, labelled Merging (D206): chapter 9.

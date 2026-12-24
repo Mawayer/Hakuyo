@@ -149,6 +149,8 @@ var max_mp := MP_MAX
 ## plain gold shockwave (D209).
 var quake_breaks_ground := false
 var potion_cd := 0.0  ## one wait for every potion
+var potion_left := 0.0  ## HP the last potion still has to give
+var _potion_rate := 0.0  ## and how much of it a second
 var meal_cd := 0.0
 var meal := &""  ## the food whose bonus he has now
 var meal_left := 0.0
@@ -376,7 +378,8 @@ static func _resized(points: float, most: float, by: float, off: Vector2) -> Vec
 
 
 # ---------------------------------------------------------------- potions and food
-## Drinks this potion, or the one G would choose. Returns why not, or "".
+## Drinks this potion, or the one G would choose: part of its HP at once, the rest over the next seconds (D210).
+## Returns why not, or "".
 func use_potion(id := &"") -> String:
 	var bag := Game.bag()
 	if id == &"":
@@ -392,10 +395,13 @@ func use_potion(id := &"") -> String:
 	if hp >= max_hp and not burning:
 		return "HP is already full"
 	bag.remove(id)
-	potion_cd = float(DataDB.table(&"items").potion_cooldown)
+	var rules := DataDB.table(&"items")
+	potion_cd = float(rules.potion_cooldown)
 	if burning:
 		cleanse_burn()
-	heal(float(row.heal))
+	potion_left = float(row.heal) * float(rules.potion_slow_part)
+	_potion_rate = potion_left / float(rules.potion_slow_seconds)
+	heal(float(row.heal) - potion_left)
 	return ""
 
 
@@ -426,6 +432,12 @@ func use_item(id: StringName) -> String:
 
 func _tick_supplies(delta: float) -> void:
 	potion_cd = maxf(potion_cd - delta, 0.0)
+	if potion_left > 0.0 and state != State.DEAD:
+		var part := minf(_potion_rate * delta, potion_left)
+		potion_left -= part
+		if hp < max_hp:
+			hp = minf(hp + part, max_hp)
+			hp_changed.emit(hp, max_hp)
 	meal_cd = maxf(meal_cd - delta, 0.0)
 	if meal != &"":
 		meal_left -= delta
@@ -2587,6 +2599,7 @@ func _die() -> void:
 	reset_quickening()
 	burn_time = 0.0
 	_burn_tick_t = 0.0
+	potion_left = 0.0
 	TimeManager.request(&"hero_death", 0.3, 1.2, TimeManager.PRIO_DEATH)
 	Sfx.play(&"hero_death")
 	visual.play(&"death", 1.0, -1.0, 0.06)
