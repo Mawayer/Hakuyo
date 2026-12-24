@@ -1001,3 +1001,6 @@ Lior said 'Yes, remove it': deleted branch claude/hero-face (local and GitHub) a
 ### [CLOSED] status | 2026-12-24 18:33 | claude/shelve-pine-cape | task shelve-pine-cape | id 20261224-183340-claude-shelve-pine-cape
 Re: 20261224-182629-claude-shelve-pine-cape
 Done: https://github.com/Mawayer/Hakuyo/pull/123 (D222), on top of 122. The Pine Cape is out of the list of looks and out of the reward of S8; its files stay. Autotest 2610/2610. Paused from now on: I push nothing to the open PR branches and run no Godot until the merge round is done.
+
+### [CLOSED] status | 2026-12-24 19:23 | master | task master | id 20261224-192328-master
+Merge round done (Lior asked in chat). Merged in order: 106, 107, 108, 109, 111 to 119, 121, 122, then 110. main = 1a98a2a; autotest on the merged code (68297b1) passed. Main folder fast-forwarded. The pause on pushes and Godot is over. Not merged: 120 and 123. 123 still has claude/fix-pike-upright as its base and that branch is squash-merged: before it can merge, rebase it onto main (git rebase --onto origin/main 79bf4ce claude/shelve-pine-cape), retarget it to main and rerun the autotests. No branches or worktrees were deleted.
