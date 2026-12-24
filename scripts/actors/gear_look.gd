@@ -1,7 +1,8 @@
 class_name GearLook
 extends RefCounted
 ## Dresses one CharacterVisual in what is worn. Cloth is painted over the body's own texture (patches in
-## assets/gear), hats, helmets, capes and shoulder pads are rigid pieces hung on a bone, the weapon and the
+## assets/gear), hats, helmets, capes and shoulder pads are rigid pieces hung on a bone, a fitted chest bends
+## with his own bones (D195, tools/gear_art/fitted.py), the weapon and the
 ## shield wear their item's own model (or the weapon skin's), and gear above Blank lets leaves drift (D152).
 ## Looks only: stats are Game.gear_totals(). An outfit covers armor, gloves and boots; a hat covers the helmet.
 ## The armor pieces and the shoulder fit are packs 40a and 40b, the weapons pack 39 (Deliverables/astra,
@@ -9,11 +10,12 @@ extends RefCounted
 
 const FX: Array[StringName] = [&"flash", &"screen_door", &"dissolve"]
 const PAINTED_MOST := 6
+const UNDER_CAPE := "_under_cape"  ## a fitted chest's second mesh, without its shoulder plates
 static var _painted := {}  ## patch names -> the body wearing them: the hero and the window's share it
 static var _waiting := {}  ## patch names -> the looks that asked for them while they are being painted
 static var _tasks := {}
 
-var pieces := {}  ## what hangs on him now, for the tests: key ("head", "cape", a pad's name) -> prop name
+var pieces := {}  ## what hangs on him now, for the tests: key ("head", "cape", "chest", a pad's name) -> prop name
 var patches: Array[String] = []  ## and what is painted on
 var skin := {}  ## weapon section -> texture name
 var arms := {}  ## prop section -> the model shown, "" for the one in assets.cfg
@@ -22,7 +24,7 @@ var _vis: CharacterVisual
 var _body: MeshInstance3D
 var _mat: ShaderMaterial
 var _base: Texture2D
-var _anchors := {}  # key -> BoneAttachment3D
+var _anchors := {}  # key -> BoneAttachment3D, or a fitted piece's holder
 var _pads := []  # [part, shoulder bone, elbow bone, bind pose, side, rest height, inverse bind]
 var _leaves: RarityLeaves
 var _held := {}  # slot -> the item whose model shows: &"weapon", &"shield"
@@ -62,7 +64,10 @@ func dress(gear: Dictionary, looks: Dictionary, show_helmet := true) -> void:
 	# a cape lies over the shoulders, so the pads go: never more than three pieces at once (D150)
 	for pad: String in ItemDB.look(armor).get("pads", []) if want["cape"] == "" else []:
 		want["pad_l" if pad.ends_with("_l") else "pad_r"] = pad
-	for key: String in ["head", "cape", "pad_l", "pad_r"]:
+	var fit: String = ItemDB.look(armor).get("fit", "")
+	if fit != "":  # its shoulder plates go under a cape too
+		want["chest"] = fit + (UNDER_CAPE if want["cape"] != "" else "")
+	for key: String in ["head", "cape", "chest", "pad_l", "pad_r"]:
 		_hang(key, want.get(key, ""))
 	_vis.carry_over_cape(want["cape"] != "")
 
@@ -148,7 +153,7 @@ func _hang(key: String, prop: String) -> void:
 	if pieces.get(key, "") == prop:
 		return
 	if _anchors.has(key):
-		var old: BoneAttachment3D = _anchors[key]
+		var old: Node3D = _anchors[key]
 		for g in old.find_children("*", "GeometryInstance3D", true, false):
 			_vis._geoms.erase(g)
 			if g is MeshInstance3D:
@@ -160,7 +165,12 @@ func _hang(key: String, prop: String) -> void:
 	pieces.erase(key)
 	if prop != "":
 		pieces[key] = prop
-		_mount(key, load("res://assets/props/%s/%s.glb" % [prop, prop]))
+		var file := prop.trim_suffix(UNDER_CAPE)
+		var scene: PackedScene = load("res://assets/props/%s/%s.glb" % [file, file])
+		if key == "chest":
+			_wear(key, prop, scene)
+		else:
+			_mount(key, scene)
 	var fits := _vis.skeleton.skeleton_updated.is_connected(_fit)
 	if _pads.is_empty() == fits:
 		if fits:
@@ -170,7 +180,27 @@ func _hang(key: String, prop: String) -> void:
 	_fit()
 
 
-## Every piece is modelled in the body mesh's own space, so its bone's bind pose puts it in place.
+## A fitted piece is a mesh on his own skeleton: it brings the same bones in the same order.
+func _wear(key: String, prop: String, scene: PackedScene) -> void:
+	var from := scene.instantiate()
+	var made := from.find_child(prop, true, false) as MeshInstance3D
+	var part := MeshInstance3D.new()
+	part.mesh = made.mesh
+	part.skin = made.skin
+	from.free()
+	var holder := Node3D.new()
+	holder.name = "Gear_" + key
+	_body.get_parent().add_child(holder)
+	holder.transform = _body.transform
+	holder.add_child(part)
+	part.skeleton = part.get_path_to(_vis.skeleton)
+	part.custom_aabb = _body.custom_aabb
+	_anchors[key] = holder
+	_vis._apply_toon(holder)
+	match_fx(holder)
+
+
+## Every rigid piece is modelled in the body mesh's own space, so its bone's bind pose puts it in place.
 func _mount(key: String, scene: PackedScene) -> void:
 	var sk := _vis.skeleton
 	var side := {"pad_l": "Left", "pad_r": "Right"}.get(key, "") as String

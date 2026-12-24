@@ -48,7 +48,7 @@ func _table() -> void:
 		var files: Array = [look.get("patch", "")] + (look.get("skin", {}) as Dictionary).values()
 		for f: String in files:
 			ok = ok and (f == "" or ResourceLoader.exists("res://assets/gear/%s.png" % f))
-		for f: String in [look.get("prop", "")] + look.get("pads", []):
+		for f: String in [look.get("prop", ""), look.get("fit", "")] + look.get("pads", []):
 			ok = ok and (f == "" or ResourceLoader.exists("res://assets/props/%s/%s.glb" % [f, f]))
 		if not ok:
 			odd.append(key)
@@ -428,6 +428,8 @@ func _packs(host: Node, hero: Hero) -> void:
 				shown = shown and look.pieces.values().has(want.prop)
 			if want.has("patch"):
 				shown = shown and look.patches.has(want.patch)
+			if want.has("fit"):
+				shown = shown and look.pieces.get("chest", "") == want.fit
 			for pad: String in want.get("pads", []):
 				shown = shown and look.pieces.values().has(pad)
 			if not shown:
