@@ -159,6 +159,7 @@ func _twin_look(prop: Node3D, on: bool) -> void:
 static var _aura: ShaderMaterial = _make_aura()
 var _lit: Array[GeometryInstance3D] = []  # the weapons' meshes while Quickening lights them
 static var _models := {}  ## kept, so a weapon worn before goes on without reading the disk
+static var _asked := {}  ## those being read on a thread
 
 
 static func _make_aura() -> ShaderMaterial:
@@ -169,8 +170,18 @@ static func _make_aura() -> ShaderMaterial:
 
 static func _model(model: String) -> PackedScene:
 	if not _models.has(model):
-		_models[model] = load("res://assets/props/%s/%s.glb" % [model, model])
+		var file := "res://assets/props/%s/%s.glb" % [model, model]
+		_models[model] = ResourceLoader.load_threaded_get(file) if _asked.erase(model) else load(file)
 	return _models[model]
+
+
+## Reads weapons ahead on a thread: the first time one was taken up, the game stood still for 20 to 80 ms.
+static func fetch_models(models: Array) -> void:
+	for model: String in models:
+		var file := "res://assets/props/%s/%s.glb" % [model, model]
+		if not _models.has(model) and not _asked.has(model) and ResourceLoader.exists(file) \
+				and ResourceLoader.load_threaded_request(file) == OK:
+			_asked[model] = true
 
 
 ## Gives a held prop another model of the same pivot, size and grip (assets/props/<model>), or with ""

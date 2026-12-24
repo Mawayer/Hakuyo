@@ -299,6 +299,8 @@ func _process(_delta: float) -> void:
 	_env.fog_enabled = over
 	if over:
 		rig.camera.far = CAMERA_FAR
+	# over the shoulder the camera may look through the chains that closed behind him: they'd cross out the fight
+	_seal.visible = fighting_warden and not (over and rig.camera.global_position.z > _seal.global_position.z)
 
 
 func close_gate() -> void:
