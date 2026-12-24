@@ -5,9 +5,10 @@ extends Control
 
 signal closed
 
-const PANEL := Rect2(560, 536, 800, 264)
+const PANEL := Rect2(560, 427, 800, 373)
 const LEFT := 610.0
 
+var music: HSlider
 var shake: HSlider
 var fight_view: Button
 
@@ -16,6 +17,12 @@ func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	visible = false
+	music = HudKit.slider(380.0)
+	music.position = Vector2(850, 457)
+	music.value_changed.connect(func(v: float) -> void:
+		Game.set_music_volume(v)
+		queue_redraw())
+	add_child(music)
 	shake = HudKit.slider(380.0)
 	shake.position = Vector2(850, 566)
 	shake.value_changed.connect(func(v: float) -> void:
@@ -40,6 +47,7 @@ func open() -> void:
 
 
 func _show_values() -> void:
+	music.set_value_no_signal(Game.music_volume)
 	shake.set_value_no_signal(Game.camera_shake)
 	fight_view.text = "On" if Game.fight_camera else "Off"
 	queue_redraw()
@@ -52,7 +60,11 @@ func close() -> void:
 
 func _draw() -> void:
 	HudKit.frame(self, &"panel", PANEL, 26.0)
-	var y := shake.position.y + shake.size.y * 0.5
+	var y := music.position.y + music.size.y * 0.5
+	HudKit.text(self, "Music", Vector2(LEFT, y), 28, HudKit.PAPER, 0, true)
+	HudKit.text(self, "%d%%" % roundi(Game.music_volume * 100.0), Vector2(PANEL.end.x - 50, y), 28, HudKit.GOLD, 2, true)
+	HudKit.text(self, "How loud the music is. The sounds of a fight stay as they are.", Vector2(LEFT, y + 52), 21, HudKit.MUTED)
+	y = shake.position.y + shake.size.y * 0.5
 	HudKit.text(self, "Camera shake", Vector2(LEFT, y), 28, HudKit.PAPER, 0, true)
 	HudKit.text(self, "%d%%" % roundi(Game.camera_shake * 100.0), Vector2(PANEL.end.x - 50, y), 28, HudKit.GOLD, 2, true)
 	HudKit.text(self, "How far a hit moves and zooms the camera. At 0% it stays still.", Vector2(LEFT, y + 52), 21, HudKit.MUTED)

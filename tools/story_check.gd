@@ -32,7 +32,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	world = get_tree().get_first_node_in_group("story_world")
 	hero = world.hero
-	var parts := {"road": _walk_the_road, "sights": _sights, "map": _map, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories, "views": _talk_views}
+	var parts := {"road": _walk_the_road, "sights": _sights, "map": _map, "music": _music, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories, "views": _talk_views}
 	for id: String in parts:
 		if _only == "" or _only == id:
 			await parts[id].call()
@@ -432,6 +432,144 @@ func _talk_early() -> void:
 
 ## The map on M and the minimap (D219): the picture lies where the land does, the marks say what the story says, and a
 ## burning lantern takes him there.
+## The loops come round without a seam, and the music follows the place, the fight, a talk, the toll and the scenes.
+func _music() -> void:
+	var s := Game.story
+	var story := world.story
+	for track: String in Music.TRACKS:
+		if Music.has(track):
+			_loop(track, (Music._players[track] as AudioStreamPlayer).stream)
+	_check(Music.has("dusk_coast") and Music.has("tide_cave") and Music.has("boss_warden_p1"), "the coast, the cave and the Warden have music")
+	_new_game()
+	var on := func(seconds: float) -> void:
+		for i in ceili(seconds / 0.05):
+			Music._process(0.05)
+	var hears := func(track: String) -> bool:
+		return Music.now == track and Music._gain.keys().all(func(t: String) -> bool: return is_equal_approx(Music._gain[t], 1.0 if t == track else 0.0))
+	var stand := func(p: Vector3) -> void:
+		hero.global_position = p
+		hero.reset_physics_interpolation()
+	stand.call(StoryWorld.BEACH)
+	on.call(4.0)
+	_check(hears.call("dusk_coast"), "the beach has the coast's music (%s)" % Music.now)
+	_check(is_equal_approx(Music.duck, 0.0), "and nothing holds it down")
+
+	# a place with its own track, and what takes its turn while the track isn't there
+	var coast: AudioStream = Music._players.dusk_coast.stream
+	stand.call(StoryWorld.LANTERNS.L1.at)
+	on.call(4.0)
+	_check(hears.call("village" if Music.has("village") else "dusk_coast"), "the village plays its own track, or the coast's until there is one")
+	var lent: Array[String] = []
+	for track: String in ["village", "overland_combat"]:
+		if not Music.has(track):
+			Music.add_track(track, coast)
+			lent.append(track)
+	on.call(1.0)
+	_check(Music._gain.village > 0.0 and Music._gain.dusk_coast > 0.0, "one place's music fades into the next's")
+	on.call(3.0)
+	_check(hears.call("village") and Music._players.dusk_coast.stream_paused, "and the last one waits where it was")
+	stand.call(StoryWorld.BEACH)
+	on.call(Music.STAY * 0.5)
+	stand.call(StoryWorld.LANTERNS.L1.at)
+	on.call(Music.STAY * 0.8)
+	_check(Music.now == "village", "a step over the border changes nothing")
+
+	# a fight
+	hero.enter_combat()
+	on.call(1.5)
+	_check(Music.now == "village", "a swing at the air is no fight")
+	stand.call((world.camps.camps.values()[0] as Camps.Camp).home)
+	world.camps.paused = false
+	for i in 40:
+		await get_tree().physics_frame
+	hero.god_mode = true
+	for i in 240:
+		if Music._fighting():
+			break
+		hero.enter_combat()
+		await get_tree().physics_frame
+	hero.enter_combat()
+	_check(Music._fighting(), "a pack is after him")
+	on.call(1.6)
+	_check(hears.call("overland_combat"), "a fight has its own music (%s)" % Music.now)
+	hero.combat_time = 0.0
+	on.call(Music.AFTER_FIGHT - 0.5)
+	_check(Music.now == "overland_combat", "it goes on for a moment after the last blow")
+	on.call(4.0)
+	_check(Music.now != "overland_combat" and not Music._players.overland_combat.playing, "then it ends, to start over the next time (%s)" % Music.now)
+	hero.god_mode = false
+	world.camps.paused = true
+	world.camps.sleep_all()
+	for track in lent:
+		Music._players[track].queue_free()
+		for of: Dictionary in [Music._players, Music._gain, Music._speed]:
+			of.erase(track)
+	if Music.now in lent:
+		Music.now = ""
+
+	# what it makes room for
+	stand.call(StoryWorld.BEACH)
+	on.call(5.0)
+	Sfx.play(&"sea_toll")
+	on.call(1.0)
+	_check(Music.duck == Music.HUSH_DB, "the toll is heard over the music (%.0f dB)" % Music.duck)
+	on.call(4.0)
+	_check(Music.duck == 0.0, "which comes back after it")
+	Game.set_paused(true)
+	on.call(1.0)
+	_check(Music.duck == Music.TALK_DB and hears.call("dusk_coast"), "it is softer behind the pause card")
+	Game.set_paused(false)
+	story.talk_to("haru")
+	on.call(1.0)
+	_check(Music.duck == Music.TALK_DB, "and under a talk")
+	story.talk.close()
+	on.call(1.0)
+	story.still = true
+	on.call(2.5)
+	_check(hears.call(""), "a scene can ask for silence")
+	story.still = false
+	on.call(4.0)
+	_check(hears.call("dusk_coast"), "and the music comes back after it")
+
+	# the slider
+	var bus := AudioServer.get_bus_index(Music.BUS)
+	_check(is_equal_approx(AudioServer.get_bus_volume_db(bus), Music.BUS_DB), "it plays at %.0f dB" % Music.BUS_DB)
+	Game.settings_page._show_values()
+	Game.settings_page.music.value = 0.0
+	on.call(0.1)
+	_check(AudioServer.get_bus_volume_db(bus) <= -80.0, "the settings' slider turns it off")
+	Game.settings_page.music.value = 1.0
+	on.call(0.1)
+	_check(is_equal_approx(AudioServer.get_bus_volume_db(bus), Music.BUS_DB) and Game.music_volume == 1.0, "and on again")
+
+
+## Where the loop comes round it must sound as the piece does when it simply goes on: the file holds half a second more.
+func _loop(track: String, stream: AudioStreamOggVorbis) -> void:
+	var rate := stream.packet_sequence.sampling_rate
+	var step := AudioServer.get_mix_rate() / rate
+	var long := stream.beat_count * 60.0 / stream.bpm if stream.bpm > 0.0 else 0.0
+	_check(stream.loop and stream.beat_count > 0 and stream.get_length() - long > 0.4, "%s: it loops, before its file ends" % track)
+	if long <= 0.0:
+		return
+	var on := stream.duplicate() as AudioStreamOggVorbis
+	on.loop = false
+	var heard: Array[PackedVector2Array] = []
+	for st: AudioStreamOggVorbis in [stream, on]:
+		var play := st.instantiate_playback()
+		play.start(long - 0.2)
+		var got := PackedVector2Array()
+		while got.size() < rate * 0.5:
+			got.append_array(play.mix_audio(step, 1024))
+		heard.append(got)
+		play.stop()
+	var off := 0.0
+	var loud := 0.0
+	for i in int(rate * 0.5):
+		off = maxf(off, (heard[0][i] - heard[1][i]).length())
+		loud = maxf(loud, heard[1][i].length())
+	_check(off < loud * 0.12, "%s: no seam where it comes round (off by %.3f of %.3f)" % [track, off, loud])
+
+
 func _map() -> void:
 	var s := Game.story
 	var story := world.story

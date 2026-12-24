@@ -44,6 +44,7 @@ var memory: MemoryScene
 var scripted := true  ## scenes play and the bell keeps its own time; off in automated runs
 var toll_in := TOLL_EVERY
 var busy := false  ## a scene is on
+var still := false  ## no music: the crossing, and what comes after the letter
 var _glows := {}
 var _road_known := false  ## the road's lamps have been set once, as the map opened
 
@@ -90,6 +91,7 @@ func _ready() -> void:
 	add_child(side)
 	_put_lanterns()
 	_put_main_spots()
+	Music.follow(self, music)
 	world.camps.cleared.connect(_on_cleared)
 	world.camps.fell.connect(_on_fell)
 	story.changed.connect(_on_changed)
@@ -151,6 +153,19 @@ func _on_hero_died() -> void:
 
 
 # ---------------------------------------------------------------- what the story asks of the world
+## What fits where he is, best first (Music).
+func music() -> Array[String]:
+	if still:
+		return []
+	if talk.visible and talk.who == "shiori":
+		return ["shiori_theme", "dusk_coast"]
+	match IslandMap.place(world.hero.global_position):
+		"Haru's Landing": return ["village", "dusk_coast"]
+		"Pine Shore Shrine": return ["pine_shrine", "dusk_coast"]
+		"Shipwreck Beach" when not story.is_done("q1"): return ["shipwreck", "dusk_coast"]
+	return ["dusk_coast"]
+
+
 ## What was done before a step began to wait for it.
 ## The log outlives the island: in the cave nobody is left to ask.
 func _exit_tree() -> void:
@@ -610,6 +625,7 @@ func look(at: Vector3, seconds: float, wide := 8.5) -> void:
 
 func _opening() -> void:
 	busy = true
+	still = true
 	story.start("q1")
 	await cards.play([
 		{"text": "\"When you turn eighteen,\" she always said, \"I'll tell you all of it.\"", "hold": 6.0, "skip": true},
@@ -623,6 +639,7 @@ func _opening() -> void:
 	busy = false
 	toll()
 	await look(Vector3(41, 0, -7), 5.0, 7.0)
+	still = false
 	Game.save_wanted.emit()
 
 
@@ -675,6 +692,7 @@ func enter_cave(difficulty: String) -> void:
 ## Out on the landing after the letter. The sea is flat, and someone says his name.
 func _quiet() -> void:
 	busy = true
+	still = true
 	Game.hero_held = true
 	await wait(1.2)
 	say("Issei", "*One, two, three. This time nothing answers.*".replace("*", ""), HudKit.MUTED, 3.6)
@@ -693,6 +711,7 @@ func _quiet() -> void:
 	await wait(3.8)
 	story.set_flag("quiet")
 	finish("q5")
+	still = false
 	await cards.play([{"text": "THE DUSK COAST", "look": "title", "under": "The headland road is open", "hold": 6.0}])
 	Game.hero_held = false
 	busy = false

@@ -297,10 +297,14 @@ func _story_fight(role: String) -> void:
 	_check(gate.boss.max_hp == 2900.0 and gate.boss.kneels, "%s: the story's Warden (%d HP)" % [role, gate.boss.max_hp])
 	_check(get_tree().get_first_node_in_group("shiori") != null, "%s: Shiori is with him" % role)
 	_check(s.step_id("q5") == "warden", "%s: the quest waits for the bell" % role)
+	_check(Music.now == "boss_warden_p1", "%s: his music starts with the fight (%s)" % [role, Music.now])
 	await _down_to(0.7)
 	_check(not hero.weapon_awakened, "%s: the weapon sleeps" % role)
 	await _down_to(0.4)
 	_check(hero.weapon_awakened, "%s: it wakes at 45%%" % role)
+	for i in 300:
+		await get_tree().physics_frame
+	_check(Music.now == ("boss_warden_p2" if Music.has("boss_warden_p2") else "boss_warden_p1"), "%s: his music goes on, or rises (%s)" % [role, Music.now])
 	await _down_to(0.1)
 	var exp := Game.story_progress.exp_c
 	for i in 400:
@@ -317,6 +321,7 @@ func _story_fight(role: String) -> void:
 	for i in 1100:
 		await get_tree().physics_frame
 	_check(gate.boss.kneeling and hero.hp >= hero.max_hp * 0.5, "%s: he waits, and does no harm" % role)
+	_check(Music.now == "" and Music._gain.values().max() == 0.0, "%s: nothing plays while he kneels (%s)" % [role, Music.now])
 	_check(gate.cards.seen.any(func(l: String) -> bool: return l.contains("He won't take it from me")), "%s: Shiori says who has to" % role)
 	_check(not gate.spots.use("out"), "%s: no leaving him there" % role)
 	_check(gate.spots.use("tell"), "%s: F tells him" % role)

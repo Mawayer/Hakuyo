@@ -43,6 +43,7 @@ var start_ots_camera := false
 const SETTINGS := "user://settings.cfg"
 var combo_hint := true  ## see set_combo_hint
 var camera_shake := 1.0  ## see set_camera_shake
+var music_volume := 1.0  ## see set_music_volume
 var fight_camera := true  ## see set_fight_camera
 ## The toon shader that also marks its pixels in the stencil buffer. The hero wears it, so an enemy winding up
 ## behind him can show through him and nothing else (shaders/seen_through.gdshader).
@@ -170,6 +171,7 @@ func _ready() -> void:
 		combo_hint = bool(cfg.get_value("ui", "combo_hint", str(cfg.get_value("ui", "chain_prompt_mode", "")) != "off"))  # the old setting
 		camera_shake = clampf(float(cfg.get_value("camera", "shake", 1.0)), 0.0, 1.0)
 		fight_camera = bool(cfg.get_value("camera", "fight_view", true))
+		music_volume = clampf(float(cfg.get_value("audio", "music", 1.0)), 0.0, 1.0)
 	get_tree().root.size_changed.connect(_apply_render_scale)
 	_apply_quality()
 	if _cli_screenshot_path != "":
@@ -184,6 +186,16 @@ func set_camera_shake(amount: float) -> void:
 		var cfg := ConfigFile.new()
 		cfg.load(SETTINGS)
 		cfg.set_value("camera", "shake", camera_shake)
+		cfg.save(SETTINGS)
+
+
+## 0 is no music, 1 is as it was mixed. Saved like the shake.
+func set_music_volume(amount: float) -> void:
+	music_volume = clampf(amount, 0.0, 1.0)
+	if not automated:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS)
+		cfg.set_value("audio", "music", music_volume)
 		cfg.save(SETTINGS)
 
 
