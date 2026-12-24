@@ -30,6 +30,9 @@ var world: DuskCoast
 var story: StoryLog
 var spots: StorySpots
 var talk: TalkBox
+var _clear := Node3D.new()  ## where the scenery opens for a talk's camera
+var _scenery: Array[Array] = []  ## [mesh node, its box on the map, whether it opens so]
+const TALK_SIGHT := 6.0
 var cards: StoryCards
 var shop: ShopWindow
 var sea: LowWater
@@ -70,6 +73,7 @@ func _ready() -> void:
 	talk.acted.connect(do)
 	talk.closed.connect(_on_talk_closed)
 	talk.named.connect(func(_n: String) -> void: Game.save_wanted.emit())
+	add_child(_clear)
 	memory = MemoryScene.new()
 	memory.world = self
 	add_child(memory)
@@ -264,17 +268,85 @@ const NAMES := {"haru": "Old Haru", "daikichi": "Daikichi", "sachi": "Sachi", "r
 	"knight": "The Fallen Knight", "swordsman": "The Fallen Swordsman", "lantern": "The lantern", "eave": "The east eave"}
 
 
+## Those who are no townspeople, for the camera: their place, which way they look (degrees, NAN for a thing), how tall
+## and how wide they are.
+const STATUES := {"knight": [Vector3(87.5, 12.5, -140.0), 0.0, 3.7, 1.7], "swordsman": [Vector3(96.5, 12.5, -140.0), 0.0, 3.7, 1.7],
+	"eave": [SideQuests.EAVE, NAN, 2.4, 1.8]}
+
+
 func talk_to(id: String) -> bool:
 	var speaker: String = NAMES.get(id, "Shiori" if story.holds("flag:met_shiori") else "— — —")
 	if not talk.open(id, speaker):
 		return false
+	_frame_talk(id)
 	story.happen("talk:" + id)
 	if world.folk.nearest and world.folk.nearest.id == id:
 		world.folk.talk(false)
 	return true
 
 
+## One shot for every talk (D213): the speaker's face and the hero, in both cameras. They turn to each other.
+func _frame_talk(id: String, at := Vector3.INF) -> void:
+	var shot := TalkShot.new()
+	var person := world.folk.person(id)
+	shot.hero = world.hero.global_position
+	if person:
+		shot.at = person.global_position
+		shot.face = person.talk_yaw(shot.hero)
+		shot.tall = person.data.height
+	elif STATUES.has(id):
+		shot.at = STATUES[id][0]
+		shot.face = deg_to_rad(STATUES[id][1])
+		shot.tall = STATUES[id][2]
+		shot.wide = STATUES[id][3]
+	else:
+		shot.at = at
+		shot.face = NAN
+		shot.tall = 2.3
+	shot.scenery = _around(shot.at)
+	var view := world.get_viewport().get_visible_rect().size
+	shot.find(world.rig.camera.global_basis, view.x / maxf(view.y, 1.0))
+	world.hero.talks_to = shot.at
+	world.folk.tags.visible = false
+	world.rig.frame_talk(shot)
+	_clear.global_position = shot.clear_point()
+	world.coast.walker = _clear
+
+
+## What stands within a talk's sight of `at`, as triangles: the island's own meshes and what the townsfolk work with. Asking
+## for a mesh's triangles the first time takes a few milliseconds, so ready_talks does it behind the loading card.
+func _around(at: Vector3) -> Array[Array]:
+	if _scenery.is_empty():
+		for m: MeshInstance3D in world.coast.find_children("*", "MeshInstance3D", true, false):
+			if m.mesh:
+				_scenery.append([m, m.global_transform * m.get_aabb(), m.get_parent().name == &"Island"])
+		for n in world.folk.cast:
+			for m: MeshInstance3D in n.things():
+				_scenery.append([m, m.global_transform * m.get_aabb(), false])
+	var out: Array[Array] = []
+	var reach := AABB(at - Vector3(TALK_SIGHT, 0.2, TALK_SIGHT), Vector3(TALK_SIGHT * 2.0, 4.0, TALK_SIGHT * 2.0))
+	for s in _scenery:
+		if (s[1] as AABB).intersects(reach):
+			var tris: TriangleMesh = s[0].mesh.generate_triangle_mesh()
+			if tris:
+				out.append([tris, s[0].global_transform.affine_inverse(), s[2]])
+	return out
+
+
+func ready_talks() -> void:
+	for n in world.folk.cast:
+		_around(n.global_position)
+	for id: String in STATUES:
+		_around(STATUES[id][0])
+	for id: String in LANTERNS:
+		_around(LANTERNS[id].at)
+
+
 func _on_talk_closed(who: String) -> void:
+	world.rig.end_talk()
+	world.coast.walker = world.hero
+	world.hero.talks_to = null
+	world.folk.tags.visible = true
 	world.folk.stop_talk()
 	if who == "shiori":
 		world.folk.name_shiori()
@@ -286,7 +358,7 @@ func _put_lanterns() -> void:
 		var l: Dictionary = LANTERNS[id]
 		spots.add("light_" + id, l.at, "Light the lantern", "%s,!flag:lit_%s" % [l.when, id], light.bind(id), null, 1.2,
 				func() -> bool: return id != "L1" or not story.is_active("q1") or story.step_id("q1") in ["clear_1a", "tags", "lantern", "return"])
-		spots.add("rest_" + id, l.at, "Rest", "flag:lit_%s" % id, func() -> void: talk.open("lantern", l.title))
+		spots.add("rest_" + id, l.at, "Rest", "flag:lit_%s" % id, rest_at.bind(id))
 	for id: String in TRAIL:
 		var at: Vector3 = TRAIL[id][1]
 		var lamp := StoryProps.trail_lantern()
@@ -303,6 +375,11 @@ func _put_lanterns() -> void:
 		add_child(g)
 		g.position = TRAIL[id][1] + Vector3.UP * 1.12
 		_glows[id] = g
+
+
+func rest_at(id: String) -> void:
+	if talk.open("lantern", LANTERNS[id].title):
+		_frame_talk("lantern", LANTERNS[id].at)
 
 
 func _solid(on: Node3D, size: Vector3) -> void:

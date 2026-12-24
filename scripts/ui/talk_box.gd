@@ -11,6 +11,7 @@ signal named(name: String)
 const GROUP := &"talk_box"
 const WIDE := 1040.0
 const TALL := 236.0
+const ANSWERS := 1180.0  ## their left side
 const TEXT := 25
 const SPEED := 62.0  ## letters a second
 const NAME_MAX := 14
@@ -278,7 +279,7 @@ func _draw_page() -> void:
 	words.draw(_page)
 
 
-## The answers stand above the box, on the right, as they do in most games with a talk box.
+## The answers stand above the box on the right, clear of the two who talk (TalkShot.RIGHT).
 func _draw_answers(box: Rect2, words: HudKit.Words) -> void:
 	_spots.clear()
 	var rows: Array[PackedStringArray] = []
@@ -289,7 +290,7 @@ func _draw_answers(box: Rect2, words: HudKit.Words) -> void:
 		tall += rows[-1].size() * 28.0 + 24.0 + 8.0
 	var y := box.position.y - tall - 6.0
 	for i in choices.size():
-		var r := Rect2(box.end.x - 700.0, y, 700.0, rows[i].size() * 28.0 + 24.0)
+		var r := Rect2(ANSWERS, y, 700.0, rows[i].size() * 28.0 + 24.0)
 		_spots.append(r)
 		HudKit.frame(_page, &"strap", r, 14.0)
 		if i == _hot:

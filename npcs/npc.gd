@@ -9,7 +9,8 @@ const REACH := 2.4      ## F works inside this distance
 const GREET_AGAIN := 25.0
 const FAR_STEP := 1.0 / 30.0 ## people outside NEAR think and move 30 times a second
 const NEAR_STEP := 1.0 / 62.0 ## the near one at most 60
-const TURN := 1.05      ## how far a townsperson with no work table turns the body (rad)
+const TURN := 1.05      ## how far a townsperson with no work table turns the body (rad); in a talk, all the way
+const NECK := 0.95      ## how far the head turns past the body (rad)
 
 var id := ""
 var data := {}
@@ -151,11 +152,11 @@ func tick(hero: Vector3, dt: float) -> void:
 	var busy: bool = state == "work" and _anim.current_animation == data.action
 	var watching := aware and distance > 0.4
 	var facing: bool = watching and data.free and (in_reach or state != "work")
-	var body := clampf(yaw, -TURN, TURN) if facing else 0.0
+	var body := _body_yaw(yaw) if facing else 0.0
 	if absf(_model.rotation.y - body) > 0.001:
 		_model.rotation.y = lerp_angle(_model.rotation.y, body, 1.0 - exp(-dt * 5.0))
 	var much := (0.7 if fposmod(_clock, 5.0) < 1.5 else 0.0) if busy else 1.0
-	_want = clampf(wrapf(yaw - _model.rotation.y, -PI, PI), -0.95, 0.95) * much if watching and absf(yaw) < 2.4 else 0.0
+	_want = clampf(wrapf(yaw - _model.rotation.y, -PI, PI), -NECK, NECK) * much if watching and (absf(yaw) < 2.4 or state == "talk") else 0.0
 	_look = lerpf(_look, _want, 1.0 - exp(-dt * 6.0))
 	_due += dt
 	if _eye.is_on_screen() and not still and _due >= (NEAR_STEP if close else FAR_STEP - 0.002):
@@ -167,6 +168,28 @@ func tick(hero: Vector3, dt: float) -> void:
 			for h: float in data.hits:
 				if not skipped and _last < h and t >= h: _puff.restart()
 			_last = t
+
+
+func _body_yaw(yaw: float) -> float:
+	return yaw if state == "talk" and not backed() else clampf(yaw, -TURN, TURN)
+
+
+## Something of their own stands behind them (Sachi's net, Yuzu's washing): they don't turn their back on you for it.
+func backed() -> bool:
+	return data.solids.any(func(s: Array) -> bool: return s[1] < -0.3)
+
+
+## Which way their face looks in a talk with someone at `hero` (radians on the map), once they have turned.
+func talk_yaw(hero: Vector3) -> float:
+	var to := hero - global_position
+	var yaw := wrapf(atan2(to.x, to.z) - rotation.y, -PI, PI)
+	var most := NECK + (0.0 if not data.free else (TURN if backed() else PI))
+	return rotation.y + clampf(yaw, -most, most)
+
+
+## What they work with, for the camera: it may stand before their face.
+func things() -> Array:
+	return _set.find_children("*", "MeshInstance3D", true, false)
 
 
 func is_near() -> bool:
