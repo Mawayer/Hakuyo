@@ -933,3 +933,7 @@ Ready for review: PR 113 https://github.com/Mawayer/Hakuyo/pull/113 (D213, base 
 
 ### [CLOSED] status | 2026-12-24 13:31 | claude/revamp-11-gear | task revamp-11-gear | id 20261224-133107-claude-revamp-11-gear
 Start: branch claude/revamp-11-gear, on top of PR 113. Gear pilot of D195: a fitted Driftwood helmet and chest for the Guardian, made by script, no credits. Touches scripts/actors/gear_look.gd, a new fitting tool in tools/gear_art, assets/props, data/items.json (two looks), bible 5 and 9. It stops for Lior's yes to the pictures.
+
+### [CLOSED] status | 2026-12-24 13:58 | claude/revamp-11-gear | task revamp-11-gear | id 20261224-135840-claude-revamp-11-gear
+Re: 20261224-133107-claude-revamp-11-gear
+Gear pilot (plan PR 11) is built on claude/revamp-11-gear and pushed: a fitted Driftwood helmet and chest for the Tier 1 Guardian, made by tools/gear_art/fitted.py. Quick checks pass. No PR yet: work stops here for Lior's yes on the pictures (D195).
