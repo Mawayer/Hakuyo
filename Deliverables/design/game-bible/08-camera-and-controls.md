@@ -18,6 +18,8 @@
 
 - Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
+- On the Dusk Coast the haze over the shoulder closes at 30 m, so the next thing on the road shows. It was 25.5 m (**Merging**, D218).
+- In the isometric view, trees, roofs and rocks open in a circle around the hero. He is never hidden for over half a second on the road (**Merging**, D218).
 - Every map and boss must read and play in both views (D174).
 
 ### The Warden's fight, isometric

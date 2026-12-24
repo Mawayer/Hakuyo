@@ -14,6 +14,7 @@ const LANTERNS := {
 	"L3": {"at": Vector3(258.0, 1.53, -91.0), "stand": Vector3(256.0, 1.53, -91.0), "title": "The Sea-Gate", "when": "done:q3"},
 }
 const TRAIL := {"T1": ["3A", Vector3(166.0, 12.5, -163.0)], "T2": ["3B", Vector3(196.0, 12.5, -154.0)], "T3": ["3D", Vector3(219.0, 12.5, -183.0)]}
+const LANTERN_FLAME := 1.83  ## m, the middle of a big lantern's paper
 const TOLL_EVERY := 240.0
 const TOLL_NEAR := 25.0
 const NEEDS_TOLL := {"s1": Vector3(41, 0.5, -10), "s2": Vector3(24, 4.2, -94), "s6": Vector3(182, 12.5, -131), "s8": Vector3(281, 12.5, -176)}
@@ -42,6 +43,7 @@ var scripted := true  ## scenes play and the bell keeps its own time; off in aut
 var toll_in := TOLL_EVERY
 var busy := false  ## a scene is on
 var _glows := {}
+var _road_known := false  ## the road's lamps have been set once, as the map opened
 
 
 func _ready() -> void:
@@ -370,10 +372,11 @@ func _put_lanterns() -> void:
 		for c in m.get_children():
 			if c is MeshInstance3D and (c.mesh is QuadMesh):
 				_glows[str(m.get_meta("map_id"))] = c
+				c.position.y = LANTERN_FLAME
 	for id: String in TRAIL:
 		var g := StoryProps.glow(Color("ffa23f"), 3.4)
 		add_child(g)
-		g.position = TRAIL[id][1] + Vector3.UP * 1.12
+		g.position = TRAIL[id][1] + Vector3.UP * LANTERN_FLAME * Roadside.TRAIL_SIZE
 		_glows[id] = g
 
 
@@ -393,6 +396,13 @@ func _solid(on: Node3D, size: Vector3) -> void:
 
 
 func _light_lanterns() -> void:
+	var at := {}
+	for id: String in LANTERNS:
+		at[id] = LANTERNS[id].at
+	for id: String in TRAIL:
+		at[id] = TRAIL[id][1]
+	world.roadside.refresh(story.flags, at, not _road_known)
+	_road_known = true
 	for id: String in _glows:
 		if is_instance_valid(_glows[id]):
 			_glows[id].visible = story.flags.has("lit_" + id)
@@ -476,7 +486,7 @@ func _on_water_back() -> void:
 
 # ---------------------------------------------------------------- the main quests' places
 func _put_main_spots() -> void:
-	var hull := StoryProps.boat(true)
+	var hull := StoryProps.boat()
 	add_child(hull)
 	hull.position = Vector3(46.8, 0.9, -28.4)
 	hull.rotation = Vector3(0.24, 0.6, 0.12)

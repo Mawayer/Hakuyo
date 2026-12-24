@@ -11,6 +11,8 @@ const WAKE := Vector3(43.6, 0.9, -26.0)
 @onready var camps: Camps = $Camps
 @onready var rig: Node3D = $CameraRig
 var story: StoryWorld
+var roadside: Roadside
+const SEES := 30.0  ## m to where the haze closes over the shoulder: 25.5 as Astra set it, and from 32 a big fight draws over the budget (D218)
 var _steps: Array = JSON.parse_string(FileAccess.get_file_as_string("res://region1/steps.json"))
 var _lifted := false
 const VIEWS: Array[Vector3] = [Vector3(43.6, 0.9, -26), Vector3(91, 1.5, -31), Vector3(66, 4.5, -108), Vector3(92, 12.5, -144), Vector3(163, 12.5, -158),
@@ -24,6 +26,10 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	coast.walker = hero
 	coast.fit_actor(hero)
+	coast.reach = SEES
+	roadside = Roadside.new()
+	add_child(roadside)
+	roadside.build(coast)
 	story = StoryWorld.new()
 	add_child(story)
 

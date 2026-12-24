@@ -32,7 +32,7 @@
 | 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Merging (D204) |
 | 7 | **Combat:** the Warden's framing and sounds | Merging (D205) |
 | 8 to 12 | **Look:** warmer shade, a new head (**Merging**, D212), HUD and talk camera (**Merging**, D213), fitted gear for every set (**Merging**, D214, D215) | Merging |
-| 13 to 17 | **World:** Tide Cave's rooms (**Merging**, D216) and what each tells (**Merging**, D217), the coast's dressing, map and minimap, music | The cave is built; the coast, map and music are not |
+| 13 to 17 | **World:** Tide Cave's rooms (**Merging**, D216) and what each tells (**Merging**, D217), the coast's sights and lamps (**Merging**, D218), map and minimap, music | The cave and the coast are built; the map and music are not |
 
 ### World systems: the build order
 

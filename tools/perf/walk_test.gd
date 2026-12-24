@@ -2,7 +2,7 @@ extends SceneTree
 ## Frame times while the hero really walks the Dusk Coast's road and fights what he meets, in both cameras,
 ## and where the time of the slow frames went. See docs/PERF_BUDGET.md.
 ##
-##   godot --path . -s tools/perf/walk_test.gd -- [--order=iso,tera] [--from=40] [--metres=70] [--settle=12] [--quality=low|medium] [--csv=<file>]
+##   godot --path . -s tools/perf/walk_test.gd -- [--order=iso,tera] [--from=40] [--metres=70] [--settle=12] [--quality=low|medium] [--reach=<metres seen over the shoulder>] [--csv=<file>]
 ##
 ## Run it only when no other Godot is running (tools/godot.ps1). VSync off, 1920x1080 window, the island drawn once
 ## first as for a player. Distances are metres along the main road (403 m). He can't die, and he fells what comes near.
@@ -54,6 +54,7 @@ var _settle := 12.0  ## seconds he stands before each pass: in the first eight o
 var _metres := 70.0
 var _quality := 0
 var _csv := ""
+var _reach := 0.0  ## 0: the island's own
 var _world: Node
 var _hero: Node3D
 var _road: Path3D
@@ -78,6 +79,7 @@ func _run() -> void:
 			"--metres": _metres = float(v)
 			"--quality": _quality = 1 if v == "medium" else 0
 			"--csv": _csv = v
+			"--reach": _reach = float(v)
 	var game := root.get_node("Game")
 	game.automated = true
 	game.mouse_facing = true
@@ -92,6 +94,8 @@ func _run() -> void:
 	_world = current_scene
 	_hero = _world.hero
 	_road = _world.coast.get_node("Island/MainRoad")
+	if _reach > 0.0:
+		_world.coast.reach = _reach
 	_hero.god_mode = true
 	_hero.attack_mult = 4.0  # so he fells what he meets, and the walk has deaths, drops and EXP in it
 	_hero.aim_override_on = true

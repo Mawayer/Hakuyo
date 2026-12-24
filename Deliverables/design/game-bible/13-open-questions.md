@@ -16,6 +16,7 @@ The first group blocks work that is coming soon.
 | Should the Guardian's counter need a **timed** perfect block? Today any blocked hit opens it for 3 s | D171 |
 | Is Blade Spiral the right skill for the Duelist's combo button, now that Flurry is never suggested? | D171 |
 | Which skill goes on E, now that it is empty? | D207 |
+| Do the wordless sights on the coast road fit the story? The nine toy boats and the dropped crates above all | D218 |
 | How does the Guardian earn the Shieldquake that breaks the ground? It is built and waits, switched off | D209 |
 | Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
 | Does the Guardian start with the Weathered Kite, as now, or change to a kite at the awakening? | Progression plan, point 4; D182 |
