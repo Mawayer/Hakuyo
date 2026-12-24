@@ -70,7 +70,10 @@ var _bow_to := Vector3.ZERO
 var _hesitate := 0.0
 var pack_attack_tokens := 0  ## 0 = unlimited (standalone arena); 1-2 in Tide Cave rooms (D52)
 var respawn_enabled := true  ## false for Tide Cave room waves so a cleared room stays cleared
-var archetype := &"melee"  ## &"melee", &"caster", &"summoner", &"shade", &"elite"
+var archetype := &"melee"  ## &"melee", &"caster", &"summoner", &"shade", &"elite", &"crab"
+## What each kind sounds like as it winds up, so that he is known unseen; the cultist's own is "monster_windup".
+const WINDUP_SOUNDS := {&"caster": &"caster_windup", &"summoner": &"summoner_windup", &"shade": &"shade_windup",
+		&"elite": &"elite_windup", &"crab": &"crab_windup"}
 var applies_burn := false  ## Room 3-5 Tide Casters: 3%/s x 4 s (locked §7 Q4)
 var burn_duration := 4.0
 var burn_dps_frac := 0.03
@@ -182,6 +185,9 @@ func _ready() -> void:
 		_has_stance = true
 	if not visual.hand_segment().is_empty():
 		_build_hand_glow()
+	var bar := float(AssetConfig.get_value(visual.config_section, "bar_height", 0.0))
+	if bar > 0.0:
+		set_meta("hud_height", bar)
 	_start_standing(0.0)  # no blend from the bind pose
 
 
@@ -292,7 +298,7 @@ func swipe_reach_with_lunge() -> float:
 
 ## Starts an attack only when it can actually connect (tuning value, capped by the real reach).
 func attack_range() -> float:
-	if archetype == &"caster" or archetype == &"summoner":
+	if throws_bolts():
 		return 5.8
 	return minf(Game.tuning.monster_attack_range, swipe_reach_with_lunge() - 0.1)
 
@@ -310,6 +316,10 @@ func can_be_hit() -> bool:
 
 func forward() -> Vector3:
 	return Vector3(-sin(facing_yaw), 0.0, -cos(facing_yaw))
+
+
+func throws_bolts() -> bool:
+	return archetype == &"caster" or archetype == &"summoner"
 
 
 func is_attacking() -> bool:
@@ -571,7 +581,7 @@ func _on_enter(s: State) -> void:
 			var c := visual.clip(&"attack")
 			var hold: float = c.get("windup_hold", 0.2)
 			visual.play(&"attack", clampf(hold / maxf(t.monster_windup, 0.05), 0.05, 4.0), 0.0, 0.18)
-			Sfx.play(&"monster_windup")
+			Sfx.play(windup_sound())
 		State.ATTACK:
 			var hold2: float = visual.clip(&"attack").get("windup_hold", 0.2)
 			visual.play(&"attack", _attack_clip_speed(), hold2, 0.0)
@@ -742,7 +752,7 @@ func _tick_chase(delta: float) -> void:
 	var want := Vector3.ZERO
 	if dist > atk_r * 0.8:
 		want = to / maxf(dist, 0.001) * move_speed()
-	var ring := tgt if archetype not in [&"caster", &"summoner"] and dist < atk_r + RING_EXTRA else null
+	var ring := tgt if not throws_bolts() and dist < atk_r + RING_EXTRA else null
 	var spread := _spacing(ring)
 	if spread != Vector3.ZERO:
 		want = (want + spread).limit_length(move_speed())
@@ -772,7 +782,7 @@ func _tick_chase(delta: float) -> void:
 				var rite: StringName = &"summon_rite" if visual.has_clip(&"summon_rite") else &"attack"
 				visual.play(rite, 1.0, 0.0, 0.08)
 			Fx.ring(global_position, 1.35, Fx.COLOR_VIOLET, 0.45)
-			Sfx.play(&"monster_windup", global_position)
+			Sfx.play(windup_sound(), global_position)
 			return
 	if dist <= atk_r and _attack_cd <= 0.0 and _pack_tokens_allow_attack():
 		_set_state(State.WINDUP)
@@ -846,7 +856,7 @@ func _tick_windup(delta: float) -> void:
 	_face_hero(delta, t.monster_windup_turn_deg, -float(visual.clip(&"attack").get("reach_angle_deg", 0.0)))
 	if state_time >= t.monster_windup:
 		_attack_dir = forward()  # direction locks here
-		_lunge_left = 0.0 if archetype in [&"caster", &"summoner"] else t.monster_lunge_time
+		_lunge_left = 0.0 if throws_bolts() else t.monster_lunge_time
 		_hit_done = false
 		_set_state(State.ATTACK)
 
@@ -854,9 +864,9 @@ func _tick_windup(delta: float) -> void:
 func _tick_attack(delta: float) -> Vector3:
 	var t := Game.tuning
 	_move_vel = Vector3.ZERO
-	if archetype in [&"caster", &"summoner"]:
+	if throws_bolts():
 		if not _hit_done and state_time >= t.monster_attack_active_start:
-			_fire_caster_bolt()
+			_throw_bolt()
 		if state_time >= t.monster_attack_duration:
 			_set_state(State.RECOVERY)
 		return Vector3.ZERO
@@ -884,25 +894,24 @@ func _tick_attack(delta: float) -> Vector3:
 	return lunge
 
 
-## Ranged bolt for Tide Cave Casters & Summoners (blockable violet; Rooms 3-5 Casters apply Burn).
-func _fire_caster_bolt() -> void:
+## Throws a bolt down the lane his warning shows (blockable; the Casters of rooms 3 to 5 burn with theirs).
+func _throw_bolt() -> void:
 	_hit_done = true
+	_tele_flash = 1.0
 	var tgt := active_target()
 	if tgt == null:
 		return
-	var to := CombatMath.flat(tgt.global_position - global_position)
-	var dist := to.length()
-	var dir := to.normalized() if dist > 0.01 else _attack_dir
-	var col := Color(1.0, 0.42, 0.18) if applies_burn else Fx.COLOR_VIOLET
-	Fx.streak(global_position + Vector3(0, CHEST_HEIGHT, 0), dir, minf(dist, 6.2), 0.16, col, 0.20)
-	Sfx.play(&"monster_swipe", global_position)
-	if dist <= 6.4:
-		var contact := tgt.global_position + Vector3(0, CHEST_HEIGHT, 0) - dir * 0.28
-		var on_shield := false
-		if tgt is Hero:
-			var sh: Array = (tgt as Hero).shield_disc()
-			on_shield = not sh.is_empty() and CombatMath.flat(sh[1]).normalized().dot(-dir) > 0.35
-		_deliver_target_hit(tgt, contact, on_shield)
+	Fx.bolts.throw(self, tgt, _attack_dir, Color(1.0, 0.42, 0.18) if applies_burn else Fx.COLOR_VIOLET)
+	Sfx.play(&"bolt_throw", global_position)
+
+
+## His bolt (CultBolts) reached `tgt`.
+func bolt_lands(tgt: Node3D, contact: Vector3, on_shield: bool) -> StringName:
+	return _deliver_target_hit(tgt, contact, on_shield)
+
+
+func windup_sound() -> StringName:
+	return WINDUP_SOUNDS.get(archetype, &"monster_windup")
 
 
 ## How far (m) the lunge may still go this tick before the monster would push into a standing
@@ -991,10 +1000,10 @@ func _try_hit_hero(contact: Vector3, on_shield := false) -> void:
 	_deliver_target_hit(_hero_ref(), contact, on_shield)
 
 
-func _deliver_target_hit(tgt: Node3D, contact: Vector3, on_shield := false) -> void:
+func _deliver_target_hit(tgt: Node3D, contact: Vector3, on_shield := false) -> StringName:
 	var t := Game.tuning
 	if tgt == null or not is_instance_valid(tgt):
-		return
+		return &""
 	_hit_done = true
 	var hit := HitInfo.new()
 	hit.attacker = self
@@ -1018,14 +1027,15 @@ func _deliver_target_hit(tgt: Node3D, contact: Vector3, on_shield := false) -> v
 	var result: StringName = tgt.call("receive_hit", hit)
 	if result == &"evaded":
 		# a dash through the swipe does not use it up; a bolt is one shot, hit or miss
-		if archetype not in [&"caster", &"summoner"]:
+		if not throws_bolts():
 			_hit_done = false
 	else:
 		last_hit_dealt = hit.snapshot()
 	attack_landed.emit(result)
-	if result == &"blocked":
+	if result == &"blocked" and not throws_bolts():  # the shield throws back the hand, not a caster 5 m away
 		_lunge_left = 0.0
 		_knock = -_attack_dir * 2.0
+	return result
 
 
 # ================================================================ damage
@@ -1360,19 +1370,54 @@ func respawn() -> void:
 
 # ================================================================ telegraph
 ## Floor warning = where a hero standing still gets hit: the measured hand path with the
-## lunge (reach and angles), grown by the hand's and the hero's radii.
+## lunge (reach and angles), grown by the hand's and the hero's radii; for a bolt, its lane.
+## Monsters alike share one material and one mesh; the scene's own is only the start of each.
+static var _warnings := {}  # shape -> [material, mesh]
+
+
 func _apply_telegraph_shape() -> void:
 	var sh := swipe_shape()
 	var reach := swipe_reach_with_lunge()
 	var pad := rad_to_deg(atan2(0.38, maxf(sh.lunge_reach, 0.3)))  # hand + body radius at the rim
-	var half := reach + 0.25
-	var pm := telegraph.mesh as PlaneMesh
-	pm.size = Vector2(half * 2.0, half * 2.0)
-	var mat := telegraph.material_override as ShaderMaterial
-	mat.set_shader_parameter("reach", reach)
-	mat.set_shader_parameter("half_size", half)
-	mat.set_shader_parameter("arc_deg", minf(sh.lunge_arc_max - sh.lunge_arc_min + pad * 2.0, 300.0))
-	telegraph.rotation.y = deg_to_rad((sh.lunge_arc_max + sh.lunge_arc_min) * 0.5)
+	var arc := minf(sh.lunge_arc_max - sh.lunge_arc_min + pad * 2.0, 300.0)
+	telegraph.rotation.y = 0.0 if throws_bolts() else deg_to_rad((sh.lunge_arc_max + sh.lunge_arc_min) * 0.5)
+	var key: Array = [&"lane"] if throws_bolts() else [reach, arc]
+	if not _warnings.has(key):
+		var mat := telegraph.material_override.duplicate() as ShaderMaterial
+		var half := (CultBolts.RANGE if throws_bolts() else reach) + 0.25
+		var wide := half
+		var back := half
+		mat.set_shader_parameter("half_size", half)
+		if throws_bolts():
+			var width := 2.0 * (CultBolts.RADIUS + float(AssetConfig.get_value("hero", "hurt_radius", Hero.RADIUS)))
+			mat.set_shader_parameter("shape_mode", 2)
+			mat.set_shader_parameter("box_length", CultBolts.RANGE)
+			mat.set_shader_parameter("box_width", width)
+			wide = width * 0.5 + 0.05
+			back = 0.05
+		else:
+			mat.set_shader_parameter("reach", reach)
+			mat.set_shader_parameter("arc_deg", arc)
+		_warnings[key] = [mat, _warning_mesh(half, wide, back)]
+	telegraph.material_override = _warnings[key][0]
+	telegraph.mesh = _warnings[key][1]
+
+
+## The part of the warning's square (`half` m to each side of him) that is drawn: `wide` to each side, `back` behind him.
+static func _warning_mesh(half: float, wide: float, back: float) -> ArrayMesh:
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var points := PackedVector3Array([Vector3(-wide, 0, -half), Vector3(wide, 0, -half), Vector3(wide, 0, back), Vector3(-wide, 0, back)])
+	var uvs := PackedVector2Array()
+	for p in points:
+		uvs.append(Vector2(p.x, p.z) / (half * 2.0) + Vector2(0.5, 0.5))
+	a[Mesh.ARRAY_VERTEX] = points
+	a[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	a[Mesh.ARRAY_TEX_UV] = uvs
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 var _stuck_t := 0.0
@@ -1390,7 +1435,7 @@ func _update_telegraph(delta: float) -> void:
 			telegraph.scale = Vector3.ONE
 		return
 	# visible through the wind-up and until the hand has finished its hit window
-	var show := state == State.WINDUP or (state == State.ATTACK and (_hand_active() or state_time < 0.12))
+	var show := state == State.WINDUP or (state == State.ATTACK and (state_time < 0.12 or (_hand_active() and not throws_bolts())))
 	telegraph.visible = show
 	if not show:
 		_tele_flash = 0.0

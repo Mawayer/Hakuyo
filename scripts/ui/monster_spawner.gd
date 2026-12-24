@@ -19,14 +19,13 @@ const MONSTER_SCENE := preload("res://scenes/monster.tscn")
 const MAX_ENEMIES := 12
 const MAX_COUNT := MAX_ENEMIES
 const WIDTH := 330.0
-## id, label, model folder (null = the cultist's own), model height, attack clip, prop
-## [asset, bone], HP as a multiple of the cultist's, note.
+## id, label, HP as a multiple of the cultist's, note. A kind of the game's own: its section in assets.cfg and
+## its archetype. Another: model folder, model height, attack clip.
 const KINDS := [
 	{"id": "monster", "label": "Hooded Cultist", "hp": 1.0, "note": "melee, as in the arena"},
-	{"id": "caster", "label": "Cultist Caster", "model": "cultist_caster", "height": 1.15, "attack": "swipe",
-			"prop": ["cultist_staff", "RightHand"], "hp": 0.8, "note": "melee stand-in, 80% HP"},
-	{"id": "summoner", "label": "Cultist Summoner", "model": "cultist_summoner", "height": 1.15, "attack": "swipe",
-			"prop": ["cultist_censer", "RightHand"], "hp": 1.0, "note": "melee stand-in"},
+	{"id": "cultist_caster", "label": "Cultist Caster", "archetype": &"caster", "hp": 0.8, "note": "throws bolts, 80% HP"},
+	{"id": "cultist_summoner", "label": "Cultist Summoner", "archetype": &"summoner", "hp": 1.0,
+			"note": "throws bolts; summons only in the game's own packs"},
 	{"id": "boss", "label": "Dungeon Boss", "model": "boss_dungeon_1", "height": 1.9, "attack": "swipe_attack",
 			"hp": 5.0, "note": "melee stand-in, 5x HP (placeholder)"},
 ]
@@ -207,7 +206,9 @@ func _make(kind: Dictionary) -> Monster:
 	_spawn_seq += 1
 	m.name = "Spawned_%s_%d" % [kind.id, _spawn_seq]
 	m.set_meta("kind_label", kind.label)
-	m.set_meta("hud_height", float(kind.get("height", 1.1)) + 0.35)
+	m.archetype = kind.get("archetype", &"melee")
+	if kind.has("height"):
+		m.set_meta("hud_height", float(kind.height) + 0.35)
 	m.spawn_yaw_deg = 0.0
 	return m
 
@@ -233,7 +234,7 @@ func _spot(hero: Hero, arena: Node, angle: float) -> Vector3:
 ## Wires the kind's model into the in-memory asset config (the same way tools/perf/
 ## stress_test.gd does), copied from the cultist's section. assets.cfg is never written.
 func _register(kind: Dictionary) -> bool:
-	if kind.id == "monster":
+	if not kind.has("model"):
 		return true
 	var path := "res://assets/characters/%s/%s.glb" % [kind.model, kind.model]
 	if not ResourceLoader.exists(path):
@@ -243,13 +244,6 @@ func _register(kind: Dictionary) -> bool:
 	if cfg.has_section(kind.id):
 		return true
 	AssetConfig.borrow_monster(kind.id, path, kind.height, kind.attack)
-	if kind.has("prop"):
-		var prop: String = kind.prop[0]
-		var section := "prop_" + prop
-		cfg.set_value(section, "owner", kind.id)
-		cfg.set_value(section, "model", "res://assets/props/%s/%s.glb" % [prop, prop])
-		cfg.set_value(section, "bone", kind.prop[1])
-		cfg.set_value(section, "size", 1.0)
 	return true
 
 

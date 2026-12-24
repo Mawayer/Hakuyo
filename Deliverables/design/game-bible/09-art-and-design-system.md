@@ -19,6 +19,7 @@
 ![The Ward in the game, from the front, the back and the isometric camera. Large head, small body, mitten-simple hands.](img/guardian.jpg)
 
 - Large head, short limbs, simple hands. The silhouette must read at about 118 pixels tall.
+- **Each kind of cultist has its own outline, from every side:** a round hood, a tall split hood (caster), a wide bell frame (summoner). **Merging** (D196). `tools/perf/silhouettes.gd` draws them in black; the sheet and a quiz are in `Deliverables/design/revamp/silhouettes/`.
 - Weapons are slightly oversized so an attack reads from the camera.
 - Danger comes from posture and proportion, not detail. Bosses are stretched; cultists are small, bell-shaped and slightly silly.
 
@@ -84,10 +85,10 @@ This is the most important rule in the design system. A colour keeps its meaning
 | Shape | Used by |
 | --- | --- |
 | Sector | Cultist swipe, Claw Sweep, Twin Toll Reap |
-| Lane | Sea-Gate Lunge |
+| Lane | Sea-Gate Lunge. A caster's or summoner's bolt: **Merging** (D203) |
 | Ring | Crimson Bell Slam, Echoing Toll |
 
-A violet fill grows to a bright edge and flashes at the strike. The shape matches the real hit area, measured from the animation. High-contrast telegraphs are a Decided accessibility option.
+A violet fill grows to a bright edge and flashes at the strike. The shape matches the real hit area, measured from the animation. In a mixed pack each monster shows its own shape (**Merging**, D203; before, all showed the shape of the one made last). High-contrast telegraphs are a Decided accessibility option.
 
 ## Effects
 

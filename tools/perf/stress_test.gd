@@ -95,6 +95,8 @@ func _run() -> void:
 	for i in _enemies.size():
 		var m: Node3D = monster_scene.instantiate()
 		m.get_node("Visual").config_section = _enemies[i]
+		if _enemies[i] in ["caster", "summoner"]:
+			m.set("archetype", StringName(_enemies[i]))  # they throw bolts, as in the game
 		var angle := TAU * i / _enemies.size()
 		var radius := 3.4 if _enemies.size() <= 8 or i % 2 == 0 else 2.2
 		m.position = Vector3(cos(angle), 0, sin(angle)) * radius

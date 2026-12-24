@@ -68,8 +68,8 @@ Game-ready files (Blender 5.2 headless: clips merged as NLA tracks, origin at th
 | File | Tris | Height | Clips |
 |---|---:|---:|---|
 | `assets/characters/boss_dungeon_1/boss_dungeon_1.glb` | 11,000 | 1.93 m | idle, walk, run, swipe_attack, swipe_alt, red_slam, hurt, death |
-| `assets/characters/cultist_caster/cultist_caster.glb` | 8,000 | 1.14 m | the monster's idle, walk, run, attack, hurt, death + cast_bolt, summon_rite, cast_alt; crimson trim recoloured violet-indigo in the texture (0 credits) |
-| `assets/characters/cultist_summoner/cultist_summoner.glb` | 8,000 | 1.14 m | same clips; trim recoloured to faded bone-gold, cloak lifted to ash grey (0 credits) |
+| `assets/characters/cultist_caster/cultist_caster.glb` | 8,000 | 1.14 m | the monster's idle, walk, run, attack, hurt, death + cast_bolt, summon_rite, cast_alt; crimson trim recoloured violet-indigo in the texture (0 credits). Tall split hood by `tools/make_cultist_heads.py` (D196, 0 credits), 1.41 m to its tips |
+| `assets/characters/cultist_summoner/cultist_summoner.glb` | 8,000 | 1.14 m | same clips; trim recoloured to faded bone-gold, cloak lifted to ash grey (0 credits). Bell frame by `tools/make_cultist_heads.py` (D196, 0 credits), 1.48 m to its top |
 | `assets/characters/shrine_maiden/shrine_maiden.glb` | 9,000 | 1.11 m | idle_float, glide_follow, cast_heal, cast_cleanse (no hurt / death: she can't be hit) |
 | `assets/characters/old_haru/old_haru.glb` | 8,000 | 1.08 m | idle, idle_doze, talk_gesture, talk_hip |
 | `assets/props/cultist_staff/cultist_staff.glb` | 1,478 | 0.95 m | origin at 45% of the height (grip) |

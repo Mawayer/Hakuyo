@@ -56,7 +56,7 @@ The last column is what this bible uses.
 | Boss stagger | The old design staggers it for 0.3 s | Never (D113) |
 | Boss camera | D119 says 14.02 m, for the earlier 15.16 m arena | 14.8 m, from the code |
 | Cultist's reach | The design doc says 1.2 m; it is 0.93 m since D138 | 0.93 m |
-| Caster's bolt | D50 designs a flying bolt; the code strikes instantly within 6.4 m | Both stated in chapter 4 |
+| Caster's bolt | D50 designs it at 8 m/s; the approved revamp plan says 9 | 9 m/s, 7 m range (D203) |
 | Combo prompts | The plan assumes a 3 s Shield Bash cooldown; D140 makes it 6 s | 6 s. A block in the first 3 s after a Shield Bash never lights the prompt up in time; a later one does |
 | What opens fast Q | D109 lists only the last combo hit and E; the approved plan adds Shield Bash | All three (D141) |
 

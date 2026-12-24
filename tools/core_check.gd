@@ -49,6 +49,7 @@ func _run() -> void:
 	await _ai_tests(hero, rig.camera)
 	await _stance_tests(hero, rig.camera)
 	await _swipe_tests(hero, rig.camera)
+	await _bolt_tests(hero, rig.camera)
 	await _death_tests(hero)
 	await _progress_tests(hero)
 	await preload("res://tools/inventory_tests.gd").new().run(self, hero)
@@ -83,7 +84,7 @@ func _asset_tests() -> void:
 	_check(hv != null and not hv.is_placeholder, "the hero uses its real model, not a placeholder")
 
 
-## Sounds: every event has its file or takes, all 62 of them, and each one is played
+## Sounds: every event has its file or takes, all 68 of them, and each one is played
 ## somewhere.
 func _sound_tests() -> void:
 	var takes := 0
@@ -94,7 +95,7 @@ func _sound_tests() -> void:
 			silent.append(e)
 		else:
 			takes += (s as AudioStreamRandomizer).streams_count if s is AudioStreamRandomizer else 1
-	_check(silent.is_empty() and takes == 62, "every sound event loads, 62 files in all (%d, missing %s)" % [takes, silent])
+	_check(silent.is_empty() and takes == 68, "every sound event loads, 68 files in all (%d, missing %s)" % [takes, silent])
 	var packed: Array[String] = []
 	for e: String in Sfx.EVENTS:
 		var s: AudioStream = Sfx._streams.get(e)
@@ -765,6 +766,124 @@ func _swipe_tests(hero: Hero, cam: Camera3D) -> void:
 	await _seconds(1.0)
 
 
+## A caster's bolt (D196): one standing still is hit, one walking aside is not; a shield, a wall and the caster's
+## death stop it. Each kind has its own outline, warning and wind-up sound.
+func _bolt_tests(hero: Hero, cam: Camera3D) -> void:
+	var cultist := get_tree().get_first_node_in_group("enemy") as Monster
+	var home := cultist.global_position
+	cultist.passive = true
+	_use(hero, Hero.Role.LANCER)
+	var made := {}
+	for kind: StringName in [&"caster", &"summoner"]:
+		var m := preload("res://scenes/monster.tscn").instantiate() as Monster
+		m.get_node("Visual").config_section = "cultist_" + kind
+		m.archetype = kind
+		m.position = Vector3(0, 0, -9 if kind == &"summoner" else -8)
+		hero.get_parent().add_child(m)
+		m.passive = true
+		made[kind] = m
+	await _ticks(2)
+	var caster: Monster = made[&"caster"]
+	cultist.global_position = Vector3(-7, 0, 7)
+	var far := 5.8
+
+	var r := await _bolt(hero, caster, cam, far)
+	_check(r.result == &"hit" and hero.hp < hero.max_hp and Fx.bolts.flying.is_empty(), "a bolt hits a hero standing still 5.8 m away (%s)" % r.result)
+	_check(r.time > 0.5 and r.time < 0.65, "it takes %.2f s to get there, after %.1f s of wind-up" % [r.time, Game.tuning.monster_windup])
+	_check(r.drawn >= CultBolts.PARTS, "the bolt is seen in flight (%d parts)" % r.drawn)
+	r = await _bolt(hero, caster, cam, far, func() -> void: Input.action_press(&"move_right"))
+	Input.action_release(&"move_right")
+	_check(r.result == &"" and hero.hp == hero.max_hp, "it misses a hero who walks aside as it leaves (%s, he walked %.2f m)" % [r.result, r.walked])
+	r = await _bolt(hero, caster, cam, far, Callable(), func() -> void: Input.action_press(&"block"))
+	Input.action_release(&"block")
+	_check(r.result == &"blocked" and hero.hp == hero.max_hp and hero.guard_meter < hero.guard_max, "a raised shield stops it (%s)" % r.result)
+	_check(r.moved < 0.02, "and the caster far away isn't thrown back by it (%.2f m)" % r.moved)
+	var wall := StaticBody3D.new()
+	var box := CollisionShape3D.new()
+	box.shape = BoxShape3D.new()
+	(box.shape as BoxShape3D).size = Vector3(2, 2, 0.3)
+	wall.add_child(box)
+	wall.position = Vector3(0, 1, 0)
+	hero.get_parent().add_child(wall)
+	r = await _bolt(hero, caster, cam, far)
+	_check(r.result == &"" and hero.hp == hero.max_hp, "a wall between them stops it (%s)" % r.result)
+	wall.free()
+	r = await _bolt(hero, caster, cam, far, func() -> void: caster._set_state(Monster.State.DEAD))
+	_check(r.result == &"" and hero.hp == hero.max_hp and Fx.bolts.flying.is_empty(), "a bolt goes out when its caster falls (%s)" % r.result)
+
+	# the floor warning is each kind's own, and as wide as what the bolt can touch
+	var lane := caster.telegraph.material_override as ShaderMaterial
+	var swipe := cultist.telegraph.material_override as ShaderMaterial
+	_check(lane != swipe and lane.get_shader_parameter("shape_mode") == 2 and swipe.get_shader_parameter("shape_mode") != 2
+			and (made[&"summoner"] as Monster).telegraph.material_override == lane,
+			"a caster's warning is a lane and a cultist's stays his swipe, side by side")
+	var touch: float = CultBolts.RADIUS + hero.hurt_capsule()[2]
+	_check(absf(float(lane.get_shader_parameter("box_width")) * 0.5 - touch) < 0.02, "the lane is as wide as what the bolt can touch (%.2f m each side)" % touch)
+
+	# told apart by outline and by ear
+	var tall := {}
+	for m: Monster in [cultist, caster, made[&"summoner"]]:
+		tall[m.archetype] = _model_box(m).size
+	_check(tall[&"caster"].y > tall[&"melee"].y + 0.2 and tall[&"summoner"].y > tall[&"melee"].y + 0.3,
+			"caster and summoner stand taller than the cultist by their heads (%.2f, %.2f, %.2f m)" % [tall[&"melee"].y, tall[&"caster"].y, tall[&"summoner"].y])
+	var heard := {}
+	for kind: StringName in [&"melee", &"caster", &"summoner", &"shade", &"elite", &"crab"]:
+		caster.archetype = kind
+		if Sfx._streams.has(String(caster.windup_sound())):
+			heard[caster.windup_sound()] = true
+	_check(heard.size() == 6 and Sfx._streams.has("bolt_throw"), "each of the six kinds winds up with a sound of its own (%d)" % heard.size())
+	for m: Monster in made.values():
+		m.remove_from_group("enemy")
+		m.queue_free()
+	cultist.global_position = home
+	cultist.reset_physics_interpolation()
+	hero.hp = hero.max_hp
+	await _ticks(3)
+
+
+## `caster` throws one bolt at a hero `gap` m away, the two either side of the arena's middle; `as_it_leaves` is
+## called when it does, `before` ahead of the wind-up.
+func _bolt(hero: Hero, caster: Monster, cam: Camera3D, gap: float, as_it_leaves := Callable(), before := Callable()) -> Dictionary:
+	var results: Array[StringName] = []
+	var note := func(result: StringName) -> void: results.append(result)
+	caster.attack_landed.connect(note)
+	await _start_swipe(hero, caster, cam, Vector3(0, 0, -4))
+	caster.global_position = Vector3(0, 0, gap * 0.5)
+	caster.reset_physics_interpolation()
+	hero.global_position = Vector3(0, 0, -gap * 0.5)
+	hero.reset_physics_interpolation()
+	if before.is_valid():
+		before.call()
+	var out := {"result": &"", "time": 0.0, "drawn": 0, "walked": 0.0, "moved": 0.0}
+	for k in 3 * Engine.physics_ticks_per_second:
+		if not Fx.bolts.flying.is_empty():
+			break
+		await get_tree().physics_frame
+	var stood := hero.global_position
+	if as_it_leaves.is_valid():
+		as_it_leaves.call()
+	while not Fx.bolts.flying.is_empty() and out.time < 3.0:
+		await get_tree().physics_frame
+		out.time += 1.0 / Engine.physics_ticks_per_second
+		out.drawn = maxi(out.drawn, Fx.bolts.multimesh.visible_instance_count if Fx.bolts.visible else 0)
+	out.walked = CombatMath.flat(hero.global_position - stood).length()
+	out.moved = CombatMath.flat(caster.global_position - Vector3(0, 0, gap * 0.5)).length()
+	caster.attack_landed.disconnect(note)
+	out.result = results[0] if not results.is_empty() else &""
+	await _ticks(2)
+	TimeManager.clear_all()
+	await _seconds(0.5)
+	return out
+
+
+## The space a monster's model takes up in its bind pose.
+func _model_box(m: Monster) -> AABB:
+	for mi: MeshInstance3D in m.visual.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin != null or mi.get_parent() is Skeleton3D:
+			return mi.mesh.get_aabb()
+	return AABB()
+
+
 ## The F3 arena panel: toggling, live edits, session memory, reset, nothing written to disk.
 func _stats_panel_tests(hero: Hero, cam: Camera3D) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
@@ -922,7 +1041,7 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	_check(made == 3 and get_tree().get_nodes_in_group("enemy").size() == enemies0 + 3, "spawns 3 of the picked type")
 	var casters := 0
 	for m in spawner.spawned:
-		casters += 1 if m.visual.config_section == "caster" and m.get_meta("kind_label") == "Cultist Caster" else 0
+		casters += 1 if m.visual.config_section == "cultist_caster" and m.throws_bolts() and m.get_meta("kind_label") == "Cultist Caster" else 0
 		_check(not m.visual.is_placeholder, "spawned caster wears the real Caster model, not a capsule")
 		_check(m.hp == Game.tuning.monster_max_hp * 0.8 and m.global_position.distance_to(hero.global_position) > 3.0
 				and absf(m.global_position.x) <= Game.tuning.arena_half_extent, "spawned caster: 80%% HP, away from the hero, on the floor")

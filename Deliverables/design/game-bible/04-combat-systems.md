@@ -96,16 +96,16 @@ Applying one again refreshes it; it never stacks. The Burn badge is Built; icons
 
 ## Monsters
 
-**In the arena today you only meet the cultist.** The `T` spawner's caster, summoner and "Dungeon Boss" are stand-ins that swipe like a cultist. The real behaviour below meets you on the Dusk Coast (D186), all but the cinder caster.
+**In the arena you only meet the cultist, unless you spawn others.** The `T` spawner makes the real caster and summoner (**Merging**, D203), though that summoner calls no shades; its "Dungeon Boss" is a stand-in that swipes like a cultist. All kinds below but the cinder caster meet you on the Dusk Coast (D186).
 
 ![Astra's Region 1 monsters: Breaker Crab, Tide Cultist, Tide Caster, Cinder Caster, Tide Summoner, Bound Shade, Tide Elite and the Bell Warden.](img/monsters.jpg)
 
 | Monster | Height | What it does | In the game |
 | --- | --- | --- | --- |
 | **Tide Cultist** | 1.15 m | Chases, crouches with a glowing raised fist, lunges | Built |
-| **Tide Caster** | 1.15 m | Violet bolt from range | Built, on the island |
+| **Tide Caster** | 1.15 m, 1.4 m with his tall split hood | Throws a violet bolt | Built, on the island. Hood and flying bolt **Merging** (D196, D203) |
 | **Cinder Caster** | 1.15 m | An orange bolt that burns. Tide Cave rooms 3 to 5 | Coded, tests only, on the caster model |
-| **Tide Summoner** | 1.15 m | Calls Bound Shades: 2 at a time, 4 in its life | Built, on the island |
+| **Tide Summoner** | 1.15 m, 1.5 m with his bell frame | Calls Bound Shades: 2 at a time, 4 in its life. Throws bolts too | Built, on the island. Bell frame **Merging** (D196) |
 | **Bound Shade** | 1.15 m in Astra's model | Fast and weak. No EXP or coins | Built, on the island |
 | **Tide Elite** | 1.38 m | Only third hits and skills stagger it. Triple EXP | Built, on the island |
 | **Breaker Crab** | 0.72 m | Wide claw snap. A wild animal, so no white leaf | Built, on the island |
@@ -127,6 +127,19 @@ The body is the warning; the floor marking confirms it.
 
 **In a group:** cultists push apart and spread around you. In dungeon packs only 1 or 2 may attack at the same time; in the arena all of them can. Never more than 12 enemies at once.
 
+### How a caster fights
+
+**Merging** (D203). ![The caster's tall split hood and the summoner's bell frame; their lanes, and their bolts in flight.](img/cultists.jpg)
+
+| Step | Value |
+| --- | --- |
+| Throws from | Up to 5.8 m away |
+| Winds up | 0.8 s. The floor shows the lane the bolt will fly down, 7 m long and 0.7 m wide; it turns with you until he throws |
+| The bolt | 9 m/s, straight: 0.57 s to reach you at 5.8 m. A step aside is enough |
+| What stops it | A raised shield, a wall or a pillar, and the caster's death. A dodge goes through it |
+
+A bolt never throws its caster back when it is blocked, as a blocked swipe does with a cultist.
+
 ### Health and damage by place
 
 | | Arena test values | Island (level 2) | Tide Cave (level 4) |
@@ -137,7 +150,7 @@ The body is the warning; the floor marking confirms it.
 | Bound Shade | 60 / 7 to 10 | – | 40 / 5 to 7 |
 | Elite | 280 / 17 to 21 | 70 / 5 to 6 | 190 / 12 to 15 |
 
-In the arena only the 160 HP cultist is met; the spawner's stand-ins have 128 HP (caster), 160 (summoner) and 800 (boss). The test packs' cultist has 140 HP and hits for 13 to 17. The design gives the caster a flying bolt (7 m range, 8 m/s); today's build strikes instantly within 6.4 m.
+In the arena the cultist has 160 HP; the spawner's caster has 128, its summoner 160 and its boss stand-in 800. The test packs' cultist has 140 HP and hits for 13 to 17.
 
 Tier B monsters (level 5) have 50 to 70 HP and hit for 6 to 9. Tier C (level 8) have 100 to 140 HP and hit for 10 to 14.
 

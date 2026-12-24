@@ -39,7 +39,7 @@ Leave the PC alone while these two run. Anything else that draws (a browser, a c
 - **One mesh, one material, one texture** per character. Each extra material is at least one more draw call per copy on screen.
 - **24 bones**, the shared rig's names and hierarchy (decision D12).
 - **Clips** cost file size and memory, not frame time. Ship the clips the game plays.
-- Cultist variants share one body mesh. Casters and summoners get their own heads, built into each model inside its 8,000 triangles (D196, not built yet).
+- Cultist variants share one body mesh. Casters and summoners get their own heads, built into each model inside its 8,000 triangles (D196): `tools/make_cultist_heads.py` frees what a head takes (520 and 702) from the robe, moving it by 4.2 mm at most.
 
 ## Per scene
 
@@ -87,8 +87,8 @@ The new ones are from PR #13. "GPU texture" is memory with the current lossless 
 | monster (cultist) | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.1 MB | 6 (11) |
 | boss_dungeon_1 | 11,000 | 11,000 | 1024² (4 MB) | 1 | 24 | 3.1 MB | 8 (20) |
 | boss_bell_warden (2.40 m) | 7,215 | 5,793 | 512² (1 MB) | 1 | 24 | 1.3 MB | 10 (18) |
-| cultist_caster | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
-| cultist_summoner | 8,000 | 6,099 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
+| cultist_caster | 8,000 | 6,109 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
+| cultist_summoner | 8,000 | 6,242 | 1024² (4 MB) | 1 | 24 | 2.2 MB | 9 (20) |
 | shrine_maiden | 9,000 | 10,809 | 1024² (4 MB) | 1 | 24 | 3.0 MB | 4 (17) |
 | old_haru | 8,000 | 10,026 | 1024² (4 MB) | 1 | 24 | 3.1 MB | 4 (24) |
 | cultist_staff | 1,478 | 1,173 | 512² (1 MB) | 1 | 0 | 0.6 MB | 0 |
@@ -180,3 +180,16 @@ A skill's mesh is drawn anew at most 60 times a second. The slowest single drawi
 - **No clear cost.** The averages differ by 1 to 3%. The PC itself slowed by about 10% during the second round, for both versions, and single runs of the Duelist differed by up to 11%.
 - The most draws, 144, are inside the 148 the revamp plan allowed after this step.
 - **The walk** on the coast road is unchanged: 102 to 108 FPS before and 105 to 111 after, 61 to 66 at the 1% low before and 64 to 69 after, no frame over 33 ms in either.
+
+## Enemy heads and flying bolts (D203, Dec 24)
+
+The crowd test against the version before (12 enemies and the maiden, Low, taking turns, two rounds). The caster and summoner now throw bolts in it; before, they swiped.
+
+| Class | Most draws before | After | Average / 1% low before, round 2 | After |
+| --- | --- | --- | --- | --- |
+| Duelist | 149 | 148 | 124 / 69 | 124 / 69 |
+| Guardian | 131 | 135 | 122 / 68 | 119 / 65 |
+
+- **No clear cost.** All bolts in flight are one draw call, and only while one flies. The most, 148, is inside the 149 the revamp plan allows.
+- Only round 2 is compared for speed: in the middle of round 1 the PC went from about 95 to 122 FPS, whichever version ran.
+- **The walk** on the coast road is unchanged: 126 to 130 FPS before and 122 to 129 after, 80 to 92 at the 1% low before and 83 to 92 after, no frame over 33 ms in either.

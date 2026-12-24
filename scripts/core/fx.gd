@@ -50,6 +50,8 @@ var _ring_next := 0
 
 ## Every spark, glint and puff of dust.
 var hits := HitSparks.new()
+## The cult's bolts in flight.
+var bolts := CultBolts.new()
 
 var _numbers: Array[Label3D] = []
 var _num_t: Array[float] = []
@@ -103,6 +105,7 @@ func _ready() -> void:
 		_ring_life.append(0.0)
 
 	add_child(hits)
+	add_child(bolts)
 
 	for i in NUMBER_POOL:
 		var l := Label3D.new()
@@ -245,7 +248,7 @@ func slash(origin: Vector3, forward: Vector3, radius: float, arc_deg: float, wid
 
 # ================================================================ rings / sparks
 ## The height a ring lies at: 0 in the arena, the land under `pos` on a map.
-func _floor(pos: Vector3) -> float:
+func floor_y(pos: Vector3) -> float:
 	var ground := get_tree().get_first_node_in_group("arena") as WorldGround
 	return ground.floor_y(pos) if ground else 0.0
 
@@ -255,7 +258,7 @@ func ring(pos: Vector3, size: float, color: Color, life := 0.35) -> void:
 	_ring_next = (_ring_next + 1) % RING_POOL
 	var r := _rings[i]
 	# set whole (a fist impact turns its ring to face the camera)
-	r.global_transform = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)), Vector3(pos.x, _floor(pos) + 0.04, pos.z))
+	r.global_transform = Transform3D(Basis.from_scale(Vector3(size, 1.0, size)), Vector3(pos.x, floor_y(pos) + 0.04, pos.z))
 	r.set_instance_shader_parameter("tint", color)
 	r.set_instance_shader_parameter("progress", 0.0)
 	_ring_t[i] = 0.0
@@ -287,7 +290,7 @@ func impact(pos: Vector3, dir: Vector3, color: Color, how: int, crit := false) -
 			var most := how == Impact.EXPLOSIVE
 			hits.add(HitSparks.STAR, pos, Vector3.ZERO, Vector2.ONE * (0.62 if most else 0.46) * k * big, 0.22 if most else 0.18, color)
 			hits.shards(pos, along, 0.95, 20 if most else 14, Vector2(3.0, 9.0) if most else Vector2(2.5, 7.5), Vector2(0.034, 0.15) * k, 0.42, color)
-			hits.dust(Vector3(pos.x, _floor(pos), pos.z), CombatMath.flat(dir), 5, 1.5, 0.17 * k, DUST_COLOR)
+			hits.dust(Vector3(pos.x, floor_y(pos), pos.z), CombatMath.flat(dir), 5, 1.5, 0.17 * k, DUST_COLOR)
 		_:
 			hits.add(HitSparks.STAR, pos, Vector3.ZERO, Vector2.ONE * 0.27 * k * big, 0.13, color)
 			hits.shards(pos, along, 0.8, 7, Vector2(2.0, 5.0), Vector2(0.022, 0.085) * k, 0.26, color)
@@ -295,7 +298,7 @@ func impact(pos: Vector3, dir: Vector3, color: Color, how: int, crit := false) -
 
 ## The ground is struck: stone or ice thrown up all round, a ring of dust, and for `flash` a short light on the floor.
 func slam(pos: Vector3, reach: float, color: Color, edge: Color, flash: bool) -> void:
-	var at := Vector3(pos.x, _floor(pos), pos.z)
+	var at := Vector3(pos.x, floor_y(pos), pos.z)
 	hits.shards(at + Vector3.UP * 0.1, Vector3.UP, 1.35, 30 if flash else 18, Vector2(3.0, 9.0) if flash else Vector2(2.5, 6.0), Vector2(0.032, 0.13), 0.55, color)
 	hits.dust(at, Vector3.ZERO, 12 if flash else 7, reach * (2.6 if flash else 1.8), 0.3 if flash else 0.2, DUST_COLOR)
 	if flash:

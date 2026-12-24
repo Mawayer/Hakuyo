@@ -17,6 +17,7 @@ const EVENTS := [
 	"monster_windup", "monster_swipe", "monster_death",
 	"boss_bell_slam", "boss_claw_sweep", "boss_echoing_toll", "boss_echo_wave", "boss_phase2_toll",
 	"crab_snap",
+	"caster_windup", "summoner_windup", "shade_windup", "elite_windup", "crab_windup", "bolt_throw",  # tools/make_story_sounds.py
 	"shiori_heal", "shiori_cleanse",
 	"sea_toll", "sea_draw", "small_bell", "stone_hum", "lantern_catch",  # the story's (tools/make_story_sounds.py)
 ]
@@ -27,13 +28,14 @@ const VOLUME := {
 	"dash": -5.0, "step_back": -4.0, "footstep": -15.0,
 	"skill_crystal_flurry_cut": -7.0, "weapon_awaken": -2.0,
 	"monster_windup": -6.0, "monster_swipe": -4.0, "monster_death": -3.0, "crab_snap": -4.0,
+	"caster_windup": -7.5, "summoner_windup": -1.5, "shade_windup": -7.5, "elite_windup": -3.0, "crab_windup": -0.5, "bolt_throw": -3.5,
 	"boss_claw_sweep": -2.0, "boss_echoing_toll": -1.0, "boss_echo_wave": -4.0,
 	"sea_toll": -4.0, "sea_draw": -13.0, "small_bell": -10.0, "stone_hum": -8.0, "lantern_catch": -8.0,
 	"respawn": -6.0, "shiori_heal": -4.0, "shiori_cleanse": -6.0,
 }
 
 ## The hero's and monsters' cries: F3 "Voices" mutes them (until the game closes).
-const VOICES := ["hurt", "hero_death", "monster_windup", "monster_death"]
+const VOICES := ["hurt", "hero_death", "monster_windup", "elite_windup", "shade_windup", "monster_death"]
 
 var voices_on := true
 var _streams := {}

@@ -40,3 +40,61 @@ save("sea_draw", hiss * np.sin(np.pi * t) ** 1.4, .5)
 t = np.arange(int(1.4 * RATE)) / RATE
 save("stone_hum", (np.sin(2 * np.pi * 73 * t) + .6 * np.sin(2 * np.pi * 77.5 * t)) * np.sin(np.pi * t / 1.4), .5)
 save("lantern_catch", smooth(rng.standard_normal(int(.7 * RATE)), 14) * np.exp(-np.linspace(0, 5, int(.7 * RATE))) + .25 * bell(660, brass, .7)[:int(.7 * RATE)], .5)
+
+
+# ---------------------------------------------------------------- wind-ups (scripts/actors/monster.gd WINDUP_SOUNDS)
+def clock(secs):
+    return np.arange(int(secs * RATE)) / RATE
+
+
+def glide(points, t):
+    """A tone's phase, its pitch going through `points` [(second, Hz), ...]."""
+    return 2 * np.pi * np.cumsum(np.interp(t, *zip(*points))) / RATE
+
+
+def swell(t, top, fall):
+    """Grows until `top`, then dies away."""
+    return np.where(t < top, (t / top) ** 1.7, np.exp(-(t - top) / fall))
+
+
+def band(n, low, high):
+    """Noise between two pitches."""
+    f = np.fft.rfft(rng.standard_normal(n))
+    hz = np.fft.rfftfreq(n, 1 / RATE)
+    x = np.fft.irfft(f * np.exp(-((np.log(np.maximum(hz, 1)) - np.log((low * high) ** .5)) / np.log(high / low) * 2) ** 2), n)
+    return x / np.max(np.abs(x))
+
+
+# the caster: a glassy hum that climbs, trembling faster and faster
+t = clock(1.0)
+hum = glide([(0, 240), (.8, 720), (1, 760)], t)
+save("caster_windup", (np.sin(hum) + .5 * np.sin(2.01 * hum) + .25 * np.sin(3.03 * hum))
+     * (.65 + .35 * np.sin(glide([(0, 6), (.8, 22), (1, 22)], t))) * swell(t, .78, .06), .9)
+# the summoner: the iron of his frame rattled quicker and quicker; dry, as a bell's ring is the Warden's alone
+x = np.zeros(int(1.15 * RATE))
+iron = [(1, 1, .03), (1.51, .8, .026), (2.32, .6, .02), (3.17, .45, .015), (4.6, .3, .01)]
+for i, at in enumerate([0, .2, .37, .51, .62, .71, .78]):
+    one = bell([410, 520, 465][i % 3], iron, .37, .002) * (.45 + .09 * i)
+    n = int(at * RATE)
+    x[n:n + len(one)] += one[:len(x) - n]
+save("summoner_windup", x, .9)
+# the shade: a breath drawn in through an empty hood
+t = clock(1.0)
+save("shade_windup", (band(len(t), 350, 900) * np.interp(t, [0, .5, 1], [1, .5, .2]) + band(len(t), 1100, 2600) * np.interp(t, [0, .8, 1], [0, .9, .6]))
+     * swell(t, .76, .05), .9)
+# the elite: a deep growl
+t = clock(1.05)
+low = glide([(0, 92), (.8, 155), (1.05, 120)], t)
+throat = sum(np.sin(k * low + k * k) / k ** .8 for k in range(1, 11))
+save("elite_windup", np.tanh(throat * (.6 + .4 * np.sin(glide([(0, 21), (1.05, 33)], t)))) * swell(t, .74, .1) + .12 * band(len(t), 200, 700) * swell(t, .74, .1), .9)
+# the crab: its claws clacking, quicker and quicker
+x = np.zeros(int(.95 * RATE))
+for i, at in enumerate([0, .19, .35, .48, .58, .66, .73, .79]):
+    n = int(at * RATE)
+    c = clock(.05)
+    one = (band(len(c), 1500, 3600) + .6 * np.sin(2 * np.pi * (900 + 60 * (i % 3)) * c)) * np.exp(-c / .009) * (.5 + .07 * i)
+    x[n:n + len(one)] += one
+save("crab_windup", x, .9)
+# a bolt leaves the hand: a short falling cry in a puff of air
+t = clock(.34)
+save("bolt_throw", (np.sin(glide([(0, 1250), (.1, 520), (.34, 210)], t)) + .5 * band(len(t), 500, 2400)) * np.minimum(t / .004, 1) * np.exp(-t / .085), .9)
