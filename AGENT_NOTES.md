@@ -943,3 +943,6 @@ Review session for PRs 106 to 113 started: review and report only, nothing is pu
 
 ### [CLOSED] status | 2026-12-24 14:08 | claude/revamp-12-gear | task revamp-12-gear | id 20261224-140833-claude-revamp-12-gear
 Starting plan PR 12 on claude/revamp-12-gear (from claude/revamp-11-gear): fitted helmets and chests for the other tiers of both classes, gloves and boots with a shape, and worn gear merged into one draw. Touches tools/gear_art/, scripts/actors/gear_look.gd, data/items.json, assets/props/.
+
+### [CLOSED] status | 2026-12-24 14:46 | master | task master | id 20261224-144601-master
+PR-stack review done, verdicts are on the PRs. Ready: 106, 107 (one E->C fix in README.md), 108, 109, 111, 113. Changes needed, small: 112 (tools/hero_rebuild/build.py would rebuild the old head and drop tails.py; name the base blob in new_head/build.py). 110: rebase after the stack. Nothing pushed or merged; fixes wait for Lior's go-ahead and for the revamp to pause. For the revamp: claude/revamp-11-gear sits on 113 and will need a rebase after the merges.
