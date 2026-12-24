@@ -274,3 +274,18 @@ Draws and triangles at Low, one picture each, the packs standing where they wait
 - **The flood** is two flat sheets with one shader, drawn only while the water is up.
 - **The lamps that are out** are the scene's own shader with a few more lines, so they cost no draw. The one that burns adds a glow, one draw.
 - **The kneeling walkers** play one baked clip, and their animation sleeps while they kneel still.
+
+## The coast road's sights and lamps (D218, Dec 24)
+
+`tools/perf/walk_test.gd` from 200 m on, where the packs stand closest: 70 m of road with up to 10 enemies awake, on Low.
+
+| | Isometric, before | after | Over the shoulder, before | after |
+| --- | --- | --- | --- | --- |
+| FPS, average / 1% low | 81 / 53 | 84 / 45 | 88 / 55 | 98 / 60 and 97 / 62 |
+| Worst frame, ms | 37 | 38 | 25 | 33 and 22 |
+| Most draws | 89 | 96 | 129 | 142 and 139 |
+
+- **Inside the budget of 150 draws**, with little to spare over the shoulder in a big fight. That is what sets the haze: closing at 32 m the same walk drew up to 154, at 34 m 155 and at 42 m 175. At 30 m it draws up to 144.
+- **One draw for the 16 new lamps**, one for each sight in view, and one each for all the burning papers and all the glows: another lamp that catches costs none.
+- **The frame rates say little about the change itself.** Two more runs after it, while other programs worked, gave 73 FPS; compare the draws.
+- **How long scenery hides him:** `tools/coast/hidden_check.gd` (about a minute, needs a window) stands him every 0.85 m along the road in the isometric view and measures how much of him shows. 1 of 475 spots hides him, behind the shrine's statue, for 0.25 s at a walk. It exits with 1 past half a second.
