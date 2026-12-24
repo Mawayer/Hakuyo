@@ -26,7 +26,7 @@ func _init() -> void:
 func tick(hero: Hero, belt: Rect2, dt: float) -> void:
 	position = Vector2(belt.position.x - GAP - WIDE, belt.position.y)
 	var b := Game.bag()
-	id = b.pick_potion(hero.max_hp - hero.hp)
+	id = b.pick_potion(hero.max_hp - hero.hp, hero.max_hp)
 	count = b.count(id) if id != &"" else 0
 	pinned = id != &"" and id == b.potion_pin
 	_flash = 1.0 if cd_left > 0.0 and hero.potion_cd <= 0.0 else maxf(_flash - dt / 0.35, 0.0)

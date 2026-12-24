@@ -5,8 +5,6 @@ extends RefCounted
 
 const CFG_PATH := "res://config/tide_cave.cfg"
 const MONSTER_SCENE := preload("res://scenes/monster.tscn")
-const HARD_HP := 1.6
-const HARD_DAMAGE := 1.35
 
 var dungeon := {}
 var archetypes := {}
@@ -53,11 +51,12 @@ func room(index_1_based: int) -> Dictionary:
 ## Configures HP, damage, archetype, Burn (Rooms 3-5 Casters), D52 attack tokens, and no respawn.
 ## `spots`: where each one stands, in the pack's order; without them, in an arc round `center`.
 func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := true,
-		center := Vector3(0.0, 0.0, -2.2), hard := false, spots: Array[Vector3] = []) -> Array[Monster]:
+		center := Vector3(0.0, 0.0, -2.2), difficulty := "easy", spots: Array[Vector3] = []) -> Array[Monster]:
 	var rd := room(room_index)
 	var packs: Array = rd.get("packs", [])
 	if pack_index < 0 or pack_index >= packs.size():
 		return []
+	var rules := difficulty_row(difficulty)
 	var pack: Array = packs[pack_index]
 	var tokens := int(rd.get("pack_tokens", 2))
 	var burn_casters := bool(rd.get("burn_casters", false))
@@ -73,7 +72,7 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 		m.archetype = StringName(String(ad.get("archetype", "melee")))
 		m.is_elite = bool(ad.get("is_elite", false))
 		m.pack_attack_tokens = tokens
-		set_rewards(m, hard)
+		set_rewards(m, difficulty)
 		m.respawn_enabled = false
 		m.applies_burn = burn_casters and m.archetype == &"caster"
 		m.burn_duration = burn_dur
@@ -87,9 +86,9 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 		var hp_val := float(ad.get("poc_hp", 140.0)) if arena_preset else float(ad.get("l4_hp", 95.0))
 		var dmin := float(ad.get("poc_dmg_min", 13.0)) if arena_preset else float(ad.get("l4_dmg_min", 9.0))
 		var dmax := float(ad.get("poc_dmg_max", 17.0)) if arena_preset else float(ad.get("l4_dmg_max", 12.0))
-		m.max_hp = hp_val * (HARD_HP if hard else 1.0)
+		m.max_hp = hp_val * rules.hp_mult
 		m.hp = m.max_hp
-		m.attack_damage_override = (dmin + dmax) * 0.5 * (HARD_DAMAGE if hard else 1.0)
+		m.attack_damage_override = (dmin + dmax) * 0.5 * rules.damage_mult
 		var sc := float(ad.get("scale", 1.0))
 		if not is_equal_approx(sc, 1.0):
 			m.visual.scale = Vector3.ONE * sc
@@ -108,20 +107,25 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 				int(ad.get("summon_batch", 2)),
 				float(ad.get("summon_first_delay", 1.5)),
 				float(ad.get("summon_cast_time", 1.0)),
-				HARD_HP if hard else 1.0,
-				HARD_DAMAGE if hard else 1.0
+				rules.hp_mult,
+				rules.damage_mult
 			)
 		out.append(m)
 	return out
 
 
+## The cave's row of data/dungeons.json for "easy", "medium" or "hard".
+static func difficulty_row(difficulty: String) -> Dictionary:
+	return DataDB.table(&"dungeons").dungeons.tide_cave[difficulty]
+
+
 ## What this monster's death pays in the Tide Cave (data/dungeons.json): the difficulty's tier and
-## EXP multiplier. spawn_pack gives Hard's HP and damage.
-static func set_rewards(m: Monster, hard: bool) -> void:
-	var row: Dictionary = DataDB.table(&"dungeons").dungeons.tide_cave["hard" if hard else "easy"]
+## EXP multiplier. spawn_pack gives the difficulty's HP and damage.
+static func set_rewards(m: Monster, difficulty: String) -> void:
+	var row := difficulty_row(difficulty)
 	m.reward_tier = StringName(row.monster_tier)
 	m.kill_exp_mult = float(row.kill_exp_mult)
-	m.hard_mode = hard
+	m.difficulty = difficulty
 
 
 ## Simulates a full 7-room Tide Cave clear from config/tide_cave.cfg + real class DPS & Shiori cadence.

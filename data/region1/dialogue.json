@@ -1404,6 +1404,11 @@
 							"do": "cave:easy"
 						},
 						{
+							"say": "The amber lantern. Medium.",
+							"do": "cave:medium",
+							"if": "done:q5"
+						},
+						{
 							"say": "The red lantern. Hard.",
 							"do": "cave:hard",
 							"if": "done:q5"

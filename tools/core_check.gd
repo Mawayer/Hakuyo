@@ -2211,30 +2211,34 @@ func _reward_tests() -> void:
 	_check(not p.complete_quest("quest_story_a1_05") and p.exp_c == before, "a quest pays once")
 	p.clear_dungeon("tide_cave")
 	_check(p.exp_c == before and p.coins == 446 + 120, "a second clear pays its coins and no clear EXP")
-	p.clear_dungeon("tide_cave", true)
+	p.clear_dungeon("tide_cave", "hard")
 	_check(p.exp_c == before and p.coins == 566 + 280, "the first Hard clear pays 180 and 100 more")
-	p.clear_dungeon("tide_cave", true)
+	p.clear_dungeon("tide_cave", "hard")
 	_check(p.coins == 846 + 180, "and 180 after that")
+	p.clear_dungeon("tide_cave", "medium")
+	p.clear_dungeon("tide_cave", "medium")
+	_check(p.exp_c == before and p.coins == 1026 + 200 + 150 and p.clears.tide_cave == ["easy", "hard", "medium"], "Medium pays 150, and 50 more the first time (%d)" % p.coins)
 
 	# Tide Cave Hard's monsters are level 4 (D175): a level 5 hero gets the whole Hard kill EXP
 	var run := PlayerProgress.new()
 	run.set_level(5)
 	var from := run.exp_c
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
-	TideCaveConfig.set_rewards(monster, true)
-	_check(monster.reward_tier == &"A+" and monster.kill_exp_mult == 1.5 and monster.hard_mode, "Hard: tier A+, x1.5")
+	TideCaveConfig.set_rewards(monster, "hard")
+	_check(monster.reward_tier == &"A+" and monster.kill_exp_mult == 1.5 and monster.difficulty == "hard", "Hard: tier A+, x1.5")
 	for i in 30:
 		run.reward_kill(monster.reward_tier, &"melee", 1.0, monster.kill_exp_mult)
 	run.reward_kill(monster.reward_tier, &"elite", 1.0, monster.kill_exp_mult)
 	_check(run.exp_c - from == 24750, "a level 5 hero earns 247.5 kill EXP from a Hard run (%.2f)" % ((run.exp_c - from) / 100.0))
-	TideCaveConfig.set_rewards(monster, false)
-	_check(monster.reward_tier == &"A+" and monster.kill_exp_mult == 1.0 and not monster.hard_mode, "Easy: tier A+, x1")
+	TideCaveConfig.set_rewards(monster, "easy")
+	_check(monster.reward_tier == &"A+" and monster.kill_exp_mult == 1.0 and monster.difficulty == "easy", "Easy: tier A+, x1")
 	var room := Node3D.new()
 	add_child(room)
-	for hard: bool in [true, false]:
-		var pack := TideCaveConfig.new().spawn_pack(room, 1, 0, true, Vector3(0, 0, 20), hard)
-		_check(not pack.is_empty() and pack.all(func(m: Monster) -> bool: return m.hard_mode == hard and m.reward_tier == &"A+"),
-				"a spawned pack pays by its difficulty (hard %s)" % hard)
+	for at: Array in [["easy", 95.0, 10.5, 1.0], ["medium", 123.5, 12.285, 1.25], ["hard", 152.0, 14.175, 1.5]]:
+		var pack := TideCaveConfig.new().spawn_pack(room, 1, 0, false, Vector3(0, 0, 20), at[0])
+		_check(not pack.is_empty() and pack.all(func(m: Monster) -> bool: return m.difficulty == at[0] and m.reward_tier == &"A+" and m.kill_exp_mult == at[3]),
+				"a spawned pack pays by its difficulty (%s)" % at[0])
+		_check(is_equal_approx(pack[0].max_hp, at[1]) and is_equal_approx(pack[0].attack_damage(), at[2]), "%s: a cultist has %.1f HP and hits for %.2f" % [at[0], pack[0].max_hp, pack[0].attack_damage()])
 		for m: Monster in pack:
 			m.free()
 	room.free()
@@ -2245,12 +2249,13 @@ func _reward_tests() -> void:
 	for key: String in ["q1", "q2", "q3", "q4", "q5"]:
 		_check(int(DataDB.table(&"region1/quests").quests[key].level) == 1, "%s asks for no level" % key)
 	var pack := TideCaveConfig.new()
-	for hard: bool in [false, true]:
-		var room4 := pack.spawn_pack(self, 4, 1, false, Vector3(0, 0, 20), hard)
+	for difficulty: String in PlayerProgress.DIFFICULTIES:
+		var rules := TideCaveConfig.difficulty_row(difficulty)
+		var room4 := pack.spawn_pack(self, 4, 1, false, Vector3(0, 0, 20), difficulty)
 		for m: Monster in room4:
 			for s: Monster in m._shade_pool:
-				_check(is_equal_approx(s.max_hp, 40.0 * (1.6 if hard else 1.0)) and is_equal_approx(s.attack_damage(), 6.0 * (1.35 if hard else 1.0)),
-						"a Bound Shade in the cave, hard %s: %.0f HP, %.2f damage" % [hard, s.max_hp, s.attack_damage()])
+				_check(is_equal_approx(s.max_hp, 40.0 * float(rules.hp_mult)) and is_equal_approx(s.attack_damage(), 6.0 * float(rules.damage_mult)),
+						"a Bound Shade in the cave, %s: %.0f HP, %.2f damage" % [difficulty, s.max_hp, s.attack_damage()])
 		for m: Monster in room4:
 			m.free_shade_pool()
 			m.free()

@@ -52,7 +52,7 @@ Each row is one change the POC needs to match the game design doc. Phases are de
 | 11 | Ranged caster and summoner (with a spawn limit) as recoloured members of one masked rig family | Monsters | 3 |
 | 12 | Class skills in a data table: Guardian Shieldquake, Breakthrough and **Guardian's Roar (`R`, `8 s / 4 s` CD, D113/D120)**; Duelist **Crystal Flurry (`twin_cross`, D109)**, Passing Cut (*2 hits, D114*) and Blade Spiral (`1.86 m`, 2 turns, `8 s / 4 s` CD, D113); **Quickening (`Shift`, unlocks Q2, D122)**; bare fists none. Fast Q (`F5`) & combo resume last `0.8 s`; Space cancels any skill (D113). The skills are built in the arena; the skill table, the unlocks and Quickening are not built | Class skills | 3 |
 | 13 | Status effects: slow 40% for 3 s, stun 1.5 s, burn 3% of max HP per second for 4 s, with icons and timers (bosses never stagger, D113; half-strength slow stands) | Status effects | 3 |
-| 14 | HP potions: G key (remappable), stack of 100, fixed heals 10, 25 and 50, shared 10 s cooldown, HUD timer | Potions | 3 |
+| 14 | HP potions: G key (remappable), stack of 100, fixed heals 10, 25 and 50, shared 15 s cooldown, HUD timer | Potions | 3 |
 | 15 | Boss test: a larger masked figure (`2.40 m`, Bell Warden, D119) with violet telegraphs and a `4.42 m` dashed-red ground-slam ring (blockable by Guardian since D113; pierces post-hit i-frames, Space i-frames evade it; no player stagger; `+0.1 s` wind-ups) | Bosses | 3 |
 | 16 | Level table and EXP: automatic stat growth, per-monster EXP, level-gap rule, 60 s respawn, EXP stored in hundredths | Progression | 4 |
 | 17 | Shrines: resurrection, last-shrine spawn point, 5% EXP loss on death without de-levelling, continuous autosave, load on start | World | 4 |

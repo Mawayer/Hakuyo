@@ -1,15 +1,16 @@
 {
 	"_provenance": {
 		"source": "Deliverables/design/world-systems/plan.md sections 2 and 12, docs/Hakuyo-game-design.md (bosses)",
-		"decisions": "D123, D126, D131, D156, D158, D175",
-		"notes": "Paid when the boss falls. clear_exp only once, on the first clear; coins on every clear; first_coins once per difficulty. kill_exp_mult and monster_tier (a row of monsters.json) are for the monsters inside."
+		"decisions": "D123, D126, D131, D156, D158, D175, D224, D225",
+		"notes": "Paid when the boss falls. clear_exp only once, on the first clear; coins on every clear; first_coins once per difficulty. kill_exp_mult and monster_tier (a row of monsters.json) are for the monsters inside, and so are hp_mult and damage_mult, which the boss has too."
 	},
 	"dungeons": {
 		"tide_cave": {
 			"name": "Tide Cave",
 			"clear_exp": 975,
-			"easy": {"coins": 120, "first_coins": 0, "kill_exp_mult": 1.0, "monster_tier": "A+"},
-			"hard": {"coins": 180, "first_coins": 100, "kill_exp_mult": 1.5, "monster_tier": "A+"}
+			"easy": {"coins": 120, "first_coins": 0, "kill_exp_mult": 1.0, "monster_tier": "A+", "hp_mult": 1.0, "damage_mult": 1.0},
+			"medium": {"coins": 150, "first_coins": 50, "kill_exp_mult": 1.25, "monster_tier": "A+", "hp_mult": 1.3, "damage_mult": 1.17},
+			"hard": {"coins": 180, "first_coins": 100, "kill_exp_mult": 1.5, "monster_tier": "A+", "hp_mult": 1.6, "damage_mult": 1.35}
 		}
 	}
 }

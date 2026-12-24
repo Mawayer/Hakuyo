@@ -85,7 +85,7 @@ var reward_tier := &"A"
 var kill_exp_mult := 1.0
 ## A boss: the dungeon (data/dungeons.json) his fall clears, and on which difficulty.
 var clears_dungeon := &""
-var hard_mode := false
+var difficulty := "easy"  ## the dungeon run's: PlayerProgress.DIFFICULTIES
 var max_shades_alive := 2
 var max_shades_total := 4
 var summon_interval := 8.0

@@ -53,8 +53,8 @@ var hp_override := -1.0
 ## The story's first fight: at 0 HP he goes down on one knee and waits for let_go() instead of dying.
 var kneels := false
 var kneeling := false
-var damage_mult := 1.0  ## Hard's
-var hp_mult := 1.0  ## and his HP's
+var damage_mult := 1.0  ## the difficulty's
+var hp_mult := 1.0  ## and for his HP
 ## His phase 2 wakes the hero's weapon. Only on the first clear: later he carries a better one already (D224).
 var wakes_weapon := true
 var returns := true  ## stands up again after he falls (the arena's), or is gone (the story's)
@@ -234,7 +234,7 @@ func apply_slow(fraction: float, duration: float) -> void:
 	_slow_t = maxf(_slow_t, duration)
 
 
-## The average of the current move, as it lands: Hard's share is in it.
+## The average of the current move, as it lands: the difficulty's share is in it.
 func attack_damage() -> float:
 	return (attack_damage_override if attack_damage_override >= 0.0 else _move_damage()) * damage_mult
 

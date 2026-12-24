@@ -82,6 +82,11 @@ static func icon_region(id: StringName) -> Rect2:
 	return Rect2(at[0], at[1], ATLAS_CELL, ATLAS_CELL)
 
 
+## What a potion gives a hero with this much max HP, in whole HP: its percent of it (D225).
+static func potion_heal(id: StringName, max_hp: float) -> float:
+	return roundf(max_hp * float(row(id).heal_percent) / 100.0)
+
+
 ## Coins a merchant pays; 0 for what can't be sold.
 static func sell_price(id: StringName) -> int:
 	var r := row(id)
