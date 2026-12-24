@@ -1004,3 +1004,6 @@ Done: https://github.com/Mawayer/Hakuyo/pull/123 (D222), on top of 122. The Pine
 
 ### [CLOSED] status | 2026-12-24 19:23 | master | task master | id 20261224-192328-master
 Merge round done (Lior asked in chat). Merged in order: 106, 107, 108, 109, 111 to 119, 121, 122, then 110. main = 1a98a2a; autotest on the merged code (68297b1) passed. Main folder fast-forwarded. The pause on pushes and Godot is over. Not merged: 120 and 123. 123 still has claude/fix-pike-upright as its base and that branch is squash-merged: before it can merge, rebase it onto main (git rebase --onto origin/main 79bf4ce claude/shelve-pine-cape), retarget it to main and rerun the autotests. No branches or worktrees were deleted.
+
+### [CLOSED] status | 2026-12-24 19:36 | master | task master | id 20261224-193616-master
+Lior said yes in chat: removed the 15 merged branches of this round (claude/revamp-8-shade to revamp-17-music, fix-keys-hint, fix-guardian-q, fix-potions, fix-pike-scarf, docs/bible-update), local and on GitHub, with their worktrees, plus Hakuyo-wt\review-stack and moved-aside-pack29. claude/fix-pike-upright is kept: PR 123 is based on it.
