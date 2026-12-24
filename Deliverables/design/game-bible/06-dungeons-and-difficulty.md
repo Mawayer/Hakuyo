@@ -1,6 +1,6 @@
 # 6. Dungeons and difficulty
 
-Three dungeons, one at the end of each area. Only Tide Cave is designed. All seven of its rooms are playable from the story, on Easy and Hard (**Merging**, D216). In `main` only the last one is (**Built**, D188).
+Three dungeons, one at the end of each area. Only Tide Cave is designed. All seven of its rooms are playable from the story, on Easy and Hard (**Built**, D216). In `main` only the last one is (**Built**, D188).
 
 ## Entering
 
@@ -27,6 +27,16 @@ Repeat clears pay kill EXP and a small chest with the boss coins and the rare we
 
 The open world has no difficulty setting.
 
+### Planned difficulty (agreed Dec 24)
+
+**Planned.** Three difficulties: **Easy, Medium and Hard**. Medium sits between the other two. Its multipliers, rewards and how it unlocks are to be tuned. The Bell Warden goes from 2,900 to 4,200 HP on Easy, and Hard stays 1.6 times Easy (6,720).
+
+### Known issues on Hard and repeat clears
+
+- The code that builds Tide Cave's trash packs doesn't apply Hard's HP and damage multipliers. Rooms 1 to 6 aren't playable yet, so no player meets it today.
+- On a repeat clear the Warden's phase 2 still wakes the weapon for +15%, on top of the woken or rare weapon already carried.
+- The boss's respawn sets his HP without Hard's 1.6×.
+
 ## Tide Cave
 
 Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. **As built it is much shorter.** An automatic player at level 4 with Tier 1 gear walked and fought through it in 3.4 minutes as the Guardian and 3.8 as the Duelist, without dying. A person looks around, reads and makes mistakes, so expect two or three times that, still far from the aim. The aim counted 13 minutes of walking, and the path is 160 m. Whether to keep the cave short or add packs waits for Lior ([chapter 13](13-open-questions.md)).
@@ -45,7 +55,7 @@ Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 whe
 
 M cultist, C caster, B cinder caster, U summoner, E elite. A summoner adds up to 2 Bound Shades. One enemy may attack at a time in room 1, two in rooms 2 to 5.
 
-**How a room goes** (**Merging**, D216):
+**How a room goes** (**Built**, D216):
 
 - **The way on is closed by violet chains** until everyone in the room has fallen. Then they sink, and the next room wakes.
 - **Packs stand where Astra's markers are** and turn when you step into their room. A second pack minds its own business until the first has fallen. In room 4 it isn't there yet: it comes in when the first falls.
@@ -56,7 +66,7 @@ M cultist, C caster, B cinder caster, U summoner, E elite. A summoner adds up to
 
 **If you die,** you wake at the entry or, once reached, at the room 6 shrine. Cleared rooms stay cleared, also after a break or after leaving. A new run starts once the Warden has fallen, or when you choose the other difficulty.
 
-**What each room tells** (**Merging**, D217):
+**What each room tells** (**Built**, D217):
 
 - **Room 2, the first stirring.** When the room falls, a gold seam opens in the weapon and the first letters of its name rise from it.
 - **Room 3, the flood.** Every 14 s, and first after 6, a bell tolls and the sea covers 3 m along both side walls for 3 s. It does no harm. It puts out a burning hero, a second way besides Shiori's cleanse. Her line: *"He used to ring it so softly you had to stop walking."*

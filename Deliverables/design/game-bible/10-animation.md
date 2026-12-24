@@ -54,23 +54,23 @@ One Blade Combo to the next takes about 1.72 s.
 
 | | Light hits | Third hit |
 | --- | --- | --- |
-| Duelist hit-stop | 0.029 s | 0.065 s (**Merging**, D201; 0.06 before) |
-| Guardian and Wanderer hit-stop | 0.05 to 0.06 s | 0.075 s (**Merging**, D201; 0.09 before) |
+| Duelist hit-stop | 0.029 s | 0.065 s (**Built**, D201; 0.06 before) |
+| Guardian and Wanderer hit-stop | 0.05 to 0.06 s | 0.075 s (**Built**, D201; 0.09 before) |
 | Knockback, Duelist / Guardian | 0.5 / 2.5 to 3 | 2.7 / 7.5 |
 | Step into the hit, Duelist | 0.13 to 0.16 m | 0.32 m |
 | Step into the hit, Guardian | 0.25 to 0.30 m | 0.85 m |
 
-- **On a hit:** a tiny freeze, a push of the camera along the blow, a bright edge on the victim, sparks and a number. Heavy hits and crits add a small zoom. [Chapter 4](04-combat-systems.md) has the three strengths (**Merging**, D201).
+- **On a hit:** a tiny freeze, a push of the camera along the blow, a bright edge on the victim, sparks and a number. Heavy hits and crits add a small zoom. [Chapter 4](04-combat-systems.md) has the three strengths (**Built**, D201).
 - **The victim bends away from the blow,** further for heavy ones.
 - Crystal Flurry's rapid cuts have no freeze. Ten freezes would ruin the rhythm. The fan gets the weight.
 - Only the hero's death slows time.
 
-The skills' freezes are longer since D201 (**Merging**), which answers Astra's proposal in pack 35.
+The skills' freezes are longer since D201 (**Built**), which answers Astra's proposal in pack 35.
 
 ## Movement
 
 - The hero leans into a run, plants to stop and turns back without snapping (Built).
-- **Walking eight ways** (**Merging**, D204): over the shoulder in a fight, the hero watches the crosshair while his hips and legs turn toward the way he goes. Past about 115° he steps backward, on his forward gaits played from their end. There are no clips made for strafing. A planted foot slides 0.32 to 0.36 m/s, as in a plain run. A blow brings his legs back under him before the blade is out.
+- **Walking eight ways** (**Built**, D204): over the shoulder in a fight, the hero watches the crosshair while his hips and legs turn toward the way he goes. Past about 115° he steps backward, on his forward gaits played from their end. There are no clips made for strafing. A planted foot slides 0.32 to 0.36 m/s, as in a plain run. A blow brings his legs back under him before the blade is out.
 - Shiori's legs follow where she walks while her body faces the hero.
 
 ## Making a clip

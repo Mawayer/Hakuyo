@@ -10,22 +10,22 @@
 | Projection | Orthographic | Perspective, 58° |
 | Angle | Pitch −30°, yaw 45°, fixed | Mouse turns it; pitch −52° to +18°, starts at −18° |
 | Distance | View height 9.4 m at the widest, 8.27 at the start, 4.0 at the closest | 4.6 m, from 2.6 to 6.8, plus 1.2 at the boss |
-| Boss arena | The player's own zoom, wider when the fight needs it, up to 14.8 m (**Merging**, D205; always 14.8 before) | – |
+| Boss arena | The player's own zoom, wider when the fight needs it, up to 14.8 m (**Built**, D205; always 14.8 before) | – |
 | Zoom step | 12% | 0.5 m |
 | Move | Relative to the screen | Relative to the view |
 | Skills go to | The cursor | The crosshair |
-| Shake and push | At most 42 pixels of a 1080-line screen (**Merging**, D201) | The same |
+| Shake and push | At most 42 pixels of a 1080-line screen (**Built**, D201) | The same |
 
 - Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
-- On the Dusk Coast the haze over the shoulder closes at 30 m, so the next thing on the road shows. It was 25.5 m (**Merging**, D218).
-- After a journey by lantern, either camera is there with the hero at once instead of crossing the island to him (**Merging**, D219).
-- In the isometric view, trees, roofs and rocks open in a circle around the hero. He is never hidden for over half a second on the road (**Merging**, D218).
+- On the Dusk Coast the haze over the shoulder closes at 30 m, so the next thing on the road shows. It was 25.5 m (**Built**, D218).
+- After a journey by lantern, either camera is there with the hero at once instead of crossing the island to him (**Built**, D219).
+- In the isometric view, trees, roofs and rocks open in a circle around the hero. He is never hidden for over half a second on the road (**Built**, D218).
 - Every map and boss must read and play in both views (D174).
 
 ### The Warden's fight, isometric
 
-**Merging** (D205). The view frames the two fighters instead of the whole floor.
+**Built** (D205). The view frames the two fighters instead of the whole floor.
 
 ![The Warden's fight at the same moment, before and after: the whole floor, then the two fighters.](img/warden-view.jpg)
 
@@ -41,7 +41,7 @@
 
 ### In a fight, over the shoulder
 
-**Merging** (D197, D204). The camera steps back so the hero hides less of his enemy, and returns when the fight ends.
+**Built** (D197, D204). The camera steps back so the hero hides less of his enemy, and returns when the fight ends.
 
 ![The quiet view and the fight view, with the same cultist 1.5 m away winding up. Behind the hero, the cultist's outline shows through him.](img/fight-view.jpg)
 
@@ -60,7 +60,7 @@
 
 ### In a talk
 
-**Merging** (D213). Every talk has one framed shot, the same from both cameras: the speaker's face, the hero beside them, and nothing in front.
+**Built** (D213). Every talk has one framed shot, the same from both cameras: the speaker's face, the hero beside them, and nothing in front.
 
 ![Talking to Haru over the shoulder, before and after: his back to an empty square, then both of them. Below, Shiori, Daikichi from behind his stall, and a statue.](img/talk-view.jpg)
 
@@ -80,7 +80,7 @@
 
 ## Aim modes
 
-`F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Decided**, not built.
+`F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Planned**.
 
 | Mode | Basic attacks | Skills |
 | --- | --- | --- |
@@ -103,19 +103,19 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | **Space** | **Combo button:** casts the skill lit up on the skill bar | Built (D171) |
 | X | Guardian: Shield Bash | Built (D171) |
 | Q, R | Class skills | Built |
-| **C** | The rush skills: Breakthrough, Passing Cut | **Merging** (D207; they were on E) |
-| E | Empty, kept for a skill to come | **Merging** (D207) |
+| **C** | The rush skills: Breakthrough, Passing Cut | **Built** (D207; they were on E) |
+| E | Empty, kept for a skill to come | **Built** (D207) |
 | V | Change camera | Built |
 | Alt (hold) | Over the shoulder: free the cursor | Built |
 | Wheel scroll, `=` / `-` | Zoom | Built |
 | Z or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built; the key was C (D207) |
 | Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
-| Esc, then **Settings** | The settings page: a **Music** slider (**Merging**, D220) and a **Camera shake** slider, each from 0 to 100%. The second is for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Merging (D201) |
+| Esc, then **Settings** | The settings page: a **Music** slider (**Built**, D220) and a **Camera shake** slider, each from 0 to 100%. The second is for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Built (D201) |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |
 | Shift | Quickening: faster attacks (Guardian, Duelist) | Built (D155) |
-| **M** | The island's map. Click a burning lantern to travel there, or a quest's mark to follow it. Esc or M closes it | Merging (D219) |
+| **M** | The island's map. Click a burning lantern to travel there, or a quest's mark to follow it. Esc or M closes it | Built (D219) |
 | **F** | Talk and use; hold it for a chest or a way out | Built (D186). Gathering not built |
 | **G** | Drink a potion. Over a potion in the inventory: keep that one on the key | Built (D178) |
 | **I** | **Inventory**, gear and looks. The game runs on behind it, in both cameras | Built (D176) |
@@ -123,7 +123,19 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 
 `G` and `X` are used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.
 
-Full remapping in a settings menu is Decided, not built.
+A **Controls** screen in Settings, to rebind any action, is **Planned** (below).
+
+## Planned changes (agreed Dec 24)
+
+| What | Change | State |
+| --- | --- | --- |
+| Zoom in, top-down view | The top-down view zooms about twice as close as today's closest: from 4.0 m of view height to about 2.0 m | Planned |
+| Alt (hold) | The camera turns around the hero (free look). It no longer frees the cursor | Planned |
+| Free cursor | Every window you click in (inventory, `K` skills, shop, quest log, map) frees it while open. Otherwise it comes out only with Esc | Planned |
+| Esc | Closes the open window. With nothing open, it opens a game menu with settings and controls | Planned |
+| F | Talks to people | Built (D186) |
+| Controls screen | In Settings: click an action, then press a new key to rebind it | Planned |
+| Facing | A setting: the hero faces the mouse while he strafes. On by default, in the combat stance only | Planned |
 
 ## Arena and test keys
 

@@ -19,7 +19,7 @@
 ![The Ward in the game, from the front, the back and the isometric camera. Large head, small body, mitten-simple hands.](img/guardian.jpg)
 
 - Large head, short limbs, simple hands. The silhouette must read at about 118 pixels tall.
-- **Each kind of cultist has its own outline, from every side:** a round hood, a tall split hood (caster), a wide bell frame (summoner). **Merging** (D196). `tools/perf/silhouettes.gd` draws them in black; the sheet and a quiz are in `Deliverables/design/revamp/silhouettes/`.
+- **Each kind of cultist has its own outline, from every side:** a round hood, a tall split hood (caster), a wide bell frame (summoner). **Built** (D196). `tools/perf/silhouettes.gd` draws them in black; the sheet and a quiz are in `Deliverables/design/revamp/silhouettes/`.
 - Weapons are slightly oversized so an attack reads from the camera.
 - Danger comes from posture and proportion, not detail. Bosses are stretched; cultists are small, bell-shaped and slightly silly.
 
@@ -34,7 +34,7 @@
 
 ## The Ward's model
 
-**Built** (D181), with a new head, **Merging** (D212). The Shrine-Stitched Castaway, from Neon's pack 45:
+**Built** (D181), with a new head, **Built** (D212). The Shrine-Stitched Castaway, from Neon's pack 45:
 
 | Part | What it is |
 | --- | --- |
@@ -44,15 +44,15 @@
 | Scarf | A thick wrap and two flat tails down the back. The longer one carries a small stitched Hakuyō leaf; what it means is left to the story |
 | Cost | 11,715 triangles (limit 12,000), one mesh, one material, one 1024 px texture, 24 bones |
 
-**In the shade his skin stays warm and his hair silver**, where both used to turn violet. **Merging** (D206, D212). Shaded skin sits near hue 16° and must stay between 5° and 40°; the clothes keep the violet shade of everything else. The model marks which of its parts are skin and hair, and a new head has to carry those marks: `tools/hero_rebuild/new_head/build.py` makes them itself. Other people and Shiori still have the violet shade.
+**In the shade his skin stays warm and his hair silver**, where both used to turn violet. **Built** (D206, D212). Shaded skin sits near hue 16° and must stay between 5° and 40°; the clothes keep the violet shade of everything else. The model marks which of its parts are skin and hair, and a new head has to carry those marks: `tools/hero_rebuild/new_head/build.py` makes them itself. Other people and Shiori still have the violet shade.
 
 ![The hero in the shade, before above and after below: on Dusk Coast in both cameras, from the side, and in the cave.](img/warm-shade.jpg)
 
-Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. The Duelist's grips stand off his back, below the hair, and the blades lean in to him (D212). The pike stands upright on his back: its lower end on the small of his back, its shaft on the back of his head, blade up. It follows his head as he moves and makes room for each helmet, hat and cape. **Merging** (D221). The scarf's tails bend with the coat under them and end above the heels of a run. **Merging** (D211). `tools/gear_art/tail_check.py` measures both.
+Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. The Duelist's grips stand off his back, below the hair, and the blades lean in to him (D212). The pike stands upright on his back: its lower end on the small of his back, its shaft on the back of his head, blade up. It follows his head as he moves and makes room for each helmet, hat and cape. **Built** (D221). The scarf's tails bend with the coat under them and end above the heels of a run. **Built** (D211). `tools/gear_art/tail_check.py` measures both.
 
 ![The Guardian before above and after below: the pike across his back and upright on it, without a helmet and with one, in the isometric view and running.](img/pike-upright.jpg)
 
-**Helmets, headbands and hats** are fitted to the hair of the model in the game, by `tools/gear_art/fitted.py` (helmets, headbands) and `make_props.py` (hats). Run both again after any change to the hair, then `tools/hero_rebuild/new_head/clear_paint.py`, which keeps armor paint off the head. **Merging** (D212).
+**Helmets, headbands and hats** are fitted to the hair of the model in the game, by `tools/gear_art/fitted.py` (helmets, headbands) and `make_props.py` (hats). Run both again after any change to the hair, then `tools/hero_rebuild/new_head/clear_paint.py`, which keeps armor paint off the head. **Built** (D212).
 
 ![The two helmets, the two headbands and the two hats on the new head, from the front, the side and the back.](img/hats.jpg)
 
@@ -97,10 +97,10 @@ This is the most important rule in the design system. A colour keeps its meaning
 | Shape | Used by |
 | --- | --- |
 | Sector | Cultist swipe, Claw Sweep, Twin Toll Reap |
-| Lane | Sea-Gate Lunge. A caster's or summoner's bolt: **Merging** (D203) |
+| Lane | Sea-Gate Lunge. A caster's or summoner's bolt: **Built** (D203) |
 | Ring | Crimson Bell Slam, Echoing Toll |
 
-A violet fill grows to a bright edge and flashes at the strike. The shape matches the real hit area, measured from the animation. In a mixed pack each monster shows its own shape (**Merging**, D203; before, all showed the shape of the one made last). High-contrast telegraphs are a Decided accessibility option.
+A violet fill grows to a bright edge and flashes at the strike. The shape matches the real hit area, measured from the animation. In a mixed pack each monster shows its own shape (**Built**, D203; before, all showed the shape of the one made last). High-contrast telegraphs are a **Planned** accessibility option.
 
 ## Effects
 
@@ -113,7 +113,7 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 - Effects should get brighter as the weapon grows; see [chapter 5](05-progression.md).
 - Limits per skill: 4 draw calls and 4,000 triangles. `tools/perf/effects_probe.gd` measures and photographs every one.
 
-**Merging** (D202): Astra's painted effects (pack 20) are in the game for every skill of both classes, and drawn the same way in both cameras.
+**Built** (D202): Astra's painted effects (pack 20) are in the game for every skill of both classes, and drawn the same way in both cameras.
 
 ![The skills' effects on the coast. Top row, Guardian: Shieldquake as it lands and a moment later, Guardian's Roar over the shoulder, Shield Bash. Bottom row, Duelist: Crystal Flurry's fan, Blade Spiral, Leaping Slash's landing over the shoulder, Passing Cut.](img/effects.jpg)
 
@@ -150,9 +150,9 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | What a bar just lost | Amber `#E5B681`, held, then drained |
 | Burn tag | Seconds left, under the hero panel |
 | Quickening | A pill under the hero panel with icon, name, seconds and a bar in the glow's `#3B8BFF` (the name in the lighter `#7CC2FF`, to read on dark); the seconds turn gold for the last 5 |
-| Shiori's strap | Name in soft jade `#ACDCC4`, how close her emergency mend is, her cast. What she says stands under it, never over the fighters (**Merging**, D213) |
+| Shiori's strap | Name in soft jade `#ACDCC4`, how close her emergency mend is, her cast. What she says stands under it, never over the fighters (**Built**, D213) |
 | Boss panel, top centre | `#AC3540`, 702 px bar, percent, gem and tag at the 45% phase line; lost letters of the name stay blank |
-| Every other enemy | Name and a 130 px bar over its head, `#CD5042`, only once it is hurt or fighting (**Merging**, D213). In a crowd the nearest names win, and no name is written over someone else's body; every bar stays |
+| Every other enemy | Name and a 130 px bar over its head, `#CD5042`, only once it is hurt or fighting (**Built**, D213). In a crowd the nearest names win, and no name is written over someone else's body; every bar stays |
 | Skill belt, bottom centre | 80 px tiles, see below |
 | EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (D169) |
 | Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (D169) |
@@ -164,7 +164,7 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | Keys worth knowing | Bottom corners, as keycaps. The test keys at the right are only in the arena |
 | Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |
 
-**The minimap** (**Merging**, D219) sits at the top right in the pack's compass frame, on the island only. North is up.
+**The minimap** (**Built**, D219) sits at the top right in the pack's compass frame, on the island only. North is up.
 
 | On it | How it looks |
 | --- | --- |
@@ -176,7 +176,7 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | The walkers who carry Sachi's bells | A ripple, for anyone who plays without sound |
 | Below it | The name of the place he is in |
 
-It hides in talks, scenes and windows. Slow and stun icons are Decided.
+It hides in talks, scenes and windows. Slow and stun icons are Planned.
 
 ### Skill icons
 
@@ -187,7 +187,7 @@ It hides in talks, scenes and windows. Slow and stun icons are Decided.
 | Grey, sweep and seconds | Cooling down; it flashes when it comes back |
 | Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken* |
 | Grey with a padlock | Not learned yet; a small gold tag says the level, *Lv 4* (Built, D172) |
-| Gold edge, breathing, and a bar above | The combo's next skill, with the time left (**Merging**, D208) |
+| Gold edge, breathing, and a bar above | The combo's next skill, with the time left (**Built**, D208) |
 | Grey with a pale bar above | The combo's next skill, still cooling down or without the MP |
 | Blue edge `#3B8BFF`, bar above | Quickening is running; the sweep is its cooldown |
 | Two small bars above | The Duelist's roll charges |
@@ -206,7 +206,7 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 ### The combo hint
 
-**Merging** (D208). The hint is on the skill's own icon and nowhere else. It replaces the "Available combos" card and the tile beside the hero (D171): the card drew the eyes away from the fight, and the tile covered it.
+**Built** (D208). The hint is on the skill's own icon and nowhere else. It replaces the "Available combos" card and the tile beside the hero (D171): the card drew the eyes away from the fight, and the tile covered it.
 
 ![The combo hint on the skill bar](img/combo-hint.jpg)
 
@@ -255,7 +255,7 @@ To see the locked look in the arena: **F3 → Skill locks: By level**, and set t
 
 ### Other screens
 
-All in pack 38's look. The quest log, tracker, shop and dialogue box are **Built** (D186); the map is **Merging** (D219).
+All in pack 38's look. The quest log, tracker, shop and dialogue box are **Built** (D186); the map is **Built** (D219).
 
 | Screen | What it shows |
 | --- | --- |
@@ -281,7 +281,7 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 | --- | --- | --- |
 | A: repainted body texture | Cloth, gloves, boots, whole outfits | No extra triangles |
 | B: small rigid pieces fixed to a bone | Helmets, hats, shoulder plates, short capes | Each: 1,200 triangles, one 512 px texture, one material. Worn together: 4 pieces, 4,800 triangles (D195; 3 and 3,500 before) |
-| C: fitted pieces that bend with the body (**Merging**, D214, D215) | Chests with a skirt and shoulder plates, and gloves (a pair counts as one piece) | Each: 1,200 triangles, one 512 px texture, his own 24 bones; inside the same 4 pieces and 4,800 triangles |
+| C: fitted pieces that bend with the body (**Built**, D214, D215) | Chests with a skirt and shoulder plates, and gloves (a pair counts as one piece) | Each: 1,200 triangles, one 512 px texture, his own 24 bones; inside the same 4 pieces and 4,800 triangles |
 
 **The first fitted set** is the Guardian's Tier 1, Driftwood, which Lior approved on stills in both cameras:
 
@@ -342,8 +342,8 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 | Measured on Intel UHD | 200 FPS average, 118 at the 1% low | 111, and 40 at the 1% low |
 
 - Two to three light bands, a soft rim light, blob shadows, one warm light from the upper left, violet-tinted shade. The hero's skin and hair have their own shade, see "The Ward's model".
-- Every blob shadow is drawn in one call, however many actors there are: give an actor a `GroundShadow` node, never a mesh of its own. **Merging** (D199).
-- Whatever a fight shows for the first time (a monster kind, an effect, a letter size) is drawn once behind the loading card, or it freezes the frame it first appears in. New effects go into `Fx.warm()` or `Hero.warm_effects()`, new HUD text into `HudKit.FIGHT_TEXT`. **Merging** (D199).
+- Every blob shadow is drawn in one call, however many actors there are: give an actor a `GroundShadow` node, never a mesh of its own. **Built** (D199).
+- Whatever a fight shows for the first time (a monster kind, an effect, a letter size) is drawn once behind the loading card, or it freezes the frame it first appears in. New effects go into `Fx.warm()` or `Hero.warm_effects()`, new HUD text into `HudKit.FIGHT_TEXT`. **Built** (D199).
 - Floors stay clean and low-noise so bodies and warnings read.
 
 ## Budgets
@@ -357,3 +357,10 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 | Each character | One mesh, one material, one 1024 px texture, 24 bones |
 
 Check `docs/PERF_BUDGET.md` before adding a model. Any Meshy or Nano Banana spend needs Lior's approval first.
+
+## Planned interface and effect changes (agreed Dec 24)
+
+| What | Change | State |
+| --- | --- | --- |
+| MP | The MP bar and the *Low MP* tag go | Planned |
+| Monster book | A page per monster at Old Haru's, filled as you witness its moves ([chapter 2](02-world-and-map.md)) | Planned |

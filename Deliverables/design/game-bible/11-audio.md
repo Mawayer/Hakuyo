@@ -4,10 +4,10 @@
 
 | | |
 | --- | --- |
-| Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139). Six more **Merging** (D203), and four for the Warden (D205) |
+| Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139). Six more **Built** (D203), and four for the Warden (D205) |
 | Footsteps | Built, for the hero |
-| Voice acting | None, by design. Text blips are Decided, not built |
-| Music | Three of ten tracks, **Merging** (D220). See "Music" below |
+| Voice acting | None, by design. Text blips are Planned |
+| Music | Three of ten tracks, **Built** (D220). See "Music" below |
 | Listening check | As of the last team note (Dec 22), nobody had listened to the new sounds in the game, nor to the music in it |
 
 ## Sound identity
@@ -25,7 +25,7 @@ Each fighter owns a material. You should know who struck with your eyes closed.
 
 The Breaker Crab snaps its pincers when it strikes.
 
-**Every kind winds up with a sound of its own** (**Merging**, D203), loudest as the blow comes, so you know who is about to strike without seeing him:
+**Every kind winds up with a sound of its own** (**Built**, D203), loudest as the blow comes, so you know who is about to strike without seeing him:
 
 | Kind | Winds up with |
 | --- | --- |
@@ -36,7 +36,7 @@ The Breaker Crab snaps its pincers when it strikes.
 | Tide Elite | A deep growl |
 | Breaker Crab | Claws clacking quicker and quicker |
 
-**The Warden's blows** (**Merging**, D205). They shared one sound, and he wound up with a cultist's breath.
+**The Warden's blows** (**Built**, D205). They shared one sound, and he wound up with a cultist's breath.
 
 | Blow | Sounds like |
 | --- | --- |
@@ -72,13 +72,13 @@ They are made by `tools/make_story_sounds.py`. They were levelled by measurement
 
 ## Music
 
-**Merging** (D220). One track plays at a time. It follows the place he is in, and a fight and the Bell Warden come before that. Three of the ten tracks exist, all from Lior's takes of Dec 23. Until the others do, the next best one plays, so no part of the coast or the cave is silent by accident.
+**Built** (D220). One track plays at a time. It follows the place he is in, and a fight and the Bell Warden come before that. Three of the ten tracks exist, all from Lior's takes of Dec 23. Until the others do, the next best one plays, so no part of the coast or the cave is silent by accident.
 
 | Track | Plays | State |
 | --- | --- | --- |
-| `dusk_coast` | The whole coast | **Merging.** 1:29, 86 BPM |
-| `tide_cave` | Tide Cave | **Merging.** 1:40, 86 BPM |
-| `boss_warden_p1` | The Warden's fight | **Merging.** 1:20, 132 BPM |
+| `dusk_coast` | The whole coast | **Built.** 1:29, 86 BPM |
+| `tide_cave` | Tide Cave | **Built.** 1:40, 86 BPM |
+| `boss_warden_p1` | The Warden's fight | **Built.** 1:20, 132 BPM |
 | `boss_warden_p2` | The Warden, once the weapon wakes | Missing. The first track goes on |
 | `overland_combat` | Any fight with a pack | Missing. The place's music goes on |
 | `village` | Haru's Landing | Missing: the coast's |

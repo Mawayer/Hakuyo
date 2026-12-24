@@ -20,7 +20,7 @@ python build.py
 ## Updating a chapter
 
 1. Change the value in its home chapter and remove the old one. The bible shows current values only.
-2. Set the right label: Built, Merging, Decided, Proposal or Open. Chapter 0 explains them.
+2. Set the right label: Built, Merging, Planned, Proposal or Open. Chapter 0 explains them.
 3. Name the decision, such as D140. Something only Lior can decide stays a Proposal until Lior decides it.
 4. If sources disagree, use the newest decision and add a row to chapter 13.
 5. Add a line to `CHANGELOG.md`, run `python build.py`, and keep the Markdown and `bible.html` in the same change.

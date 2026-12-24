@@ -17,7 +17,7 @@ This is the reference for the whole game. Read this page, then the chapter you n
 | Engine | Godot 4.8, GL Compatibility renderer, GDScript, mouse and keyboard only |
 | The hook | You came to find out who your aunt was. Someone on this island has been ringing a bell for your boat since before you were born |
 | What you can play today | The combat arena: both classes, the first boss and the healer. The Dusk Coast from the wreck to the Sea-Gate, with its people, shop and all 13 quests, in `run_story.bat` (D186 to D190) |
-| What doesn't exist yet | Areas 2 and 3, rooms 1 to 6 of Tide Cave (**Merging**, D216), the map (**Merging**, D219), mending, gathering, most of the music (three tracks **Merging**, D220). Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
+| What doesn't exist yet | Areas 2 and 3, mending, gathering, and seven of the ten music tracks. Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
 
 ## The six pillars
 
@@ -38,14 +38,14 @@ Every feature carries one of these labels.
 | --- | --- |
 | **Built** | In the game on `main`. You can play it, unless the text says only tests reach it |
 | **Merging** | Decided and coded, on a branch that isn't merged yet |
-| **Decided** | Settled, not built. D14 to D80 are Claude's recommendations, which Lior may overrule |
+| **Planned** | Agreed, not built yet. A number that isn't agreed reads *to be tuned*. D14 to D80 are Claude's recommendations, which Lior may overrule |
 | **Proposal** | Suggested by an agent. Not approved |
 | **Open** | Needs a decision |
 
 - `D140` and similar are entries in the decision log. The newer one wins, with one exception: D1 to D13 are Lior's own and beat D14 to D80. An entry marked Proposed, such as D116, isn't settled.
 - **This bible shows the newest decision as the current value.**
 - `F12` means frame 12 of an animation at 60 frames per second, so 12 frames is 0.20 s. The keyboard keys F1 to F12 appear only in [chapter 8](08-camera-and-controls.md).
-- **Arena values and campaign values differ.** The arena is a test bed: the hero has 100 HP and a cultist 160. The campaign starts at 50 HP against 25 to 35. Tables say which is which.
+- **Arena values and campaign values differ.** The arena is a test bed: the hero has 100 HP and a cultist 160. The campaign starts at 50 HP against a level 1 cultist's 48. Tables say which is which.
 
 ## Chapters
 
@@ -113,7 +113,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 23, 2026. `main` at `d3d3cd2` (PR 92, decision D180). Of the world systems (D156 to D168) steps 1 and 2 are built, with the potions and monster drops of step 3.
+**Snapshot:** Dec 24, 2026. `main` at `68297b1` (PR 122, decision D221). What was agreed on Dec 24 is marked **Planned** in the chapter it belongs to; later ideas are under [Future (agreed)](12-roadmap.md), and the bugs the balance audit found are in [chapter 13](13-open-questions.md).
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 

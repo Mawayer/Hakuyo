@@ -1,6 +1,6 @@
 # 2. World, map and quests
 
-**Region 1 is Built** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap and the painted map are **Merging** (D219). Gathering is not built, and neither are Areas 2 and 3.
+**Region 1 is Built** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap and the painted map are **Built** (D219). Gathering is not built, and neither are Areas 2 and 3.
 
 ## The island at a glance
 
@@ -35,7 +35,7 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 
 ### Along the road
 
-**Merging** (D218). No stretch of the road is longer than 20 m without something to see or do. Twelve small sights fill what the people, packs, lanterns and Astra's own scenery left empty. They are made of pack 14's pieces, have no text, and are a **Proposal** for Lior to look over.
+**Built** (D218). No stretch of the road is longer than 20 m without something to see or do. Twelve small sights fill what the people, packs, lanterns and Astra's own scenery left empty. They are made of pack 14's pieces, have no text, and are a **Proposal** for Lior to look over.
 
 | Metres | What stands there | What it says without a word |
 | --- | --- | --- |
@@ -69,11 +69,11 @@ The quests' boats, crates and trail lanterns are now the island's own pieces ins
 
 | Rule | Value |
 | --- | --- |
-| Speed outside combat | 3.4 m/s |
+| Speed outside combat | 2.1 m/s, as in combat (Built). 3.4 m/s is **Planned** (D121) |
 | Speed in combat | 2.1 m/s (Built) |
 | Jumping | None. Climbing only at marked places |
-| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one, or click it on the map (**Merging**, D219). Out of combat only (D165) |
-| Map | North-up minimap at the top right, plus a painted map on `M` (D164; **Merging**, D219). See chapter 9 |
+| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one, or click it on the map (**Built**, D219). Out of combat only (D165) |
+| Map | North-up minimap at the top right, plus a painted map on `M` (D164; **Built**, D219). See chapter 9 |
 | Walkable water edge | The inner cove's south half. The north-east curve is blocked |
 | Sealed for later | North-east headland (Area 2), the village's east pier, the west cliff arch |
 
@@ -109,7 +109,7 @@ The quests' boats, crates and trail lanterns are now the island's own pieces ins
 
 ### Gathering spots
 
-**Decided, not built** (D160). Press `F` for 1.2 s at a glinting spot, out of combat. No tools and no EXP. Moving, dodging or being hit cancels it.
+**Planned** (D160). Press `F` for 1.2 s at a glinting spot, out of combat. No tools and no EXP. Moving, dodging or being hit cancels it.
 
 | Material | Spots | Where | Comes back after |
 | --- | --- | --- | --- |
@@ -128,7 +128,7 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 - Kintsugi mending and Checkpoint Scrolls (15 coins, returns you to a shrine).
 - Restoring one is free.
 
-**Dying** costs 5% of the current level's EXP bar, never a level (**Built**, D169), and returns you to the last shrine with everything else (Decided).
+**Dying** costs 5% of the current level's EXP bar, never a level (**Built**, D169), and returns you to the last shrine with everything else (**Planned**).
 
 ## Story quests, Area 1
 
@@ -170,9 +170,20 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 | S7 | Spent Censer Shard | The summoner at 4B |
 | S8 | Braided Warden Cord | The elite at 4D only, given or taken |
 
-**Area 1 totals:** 4,539 EXP (D168), about 710 coins, 142 to 150 minutes. That lands just inside level 5. Skipping every fight the story lets you skip still gives 4,241; level 5 starts at 4,160.
+**Area 1 totals:** the plan counts 4,539 EXP (D168), about 710 coins and 142 to 150 minutes. The EXP figure needs 193 island kills, and the island spawns 60 enemies that pay EXP, so one clear gives less: [chapter 5](05-progression.md) has the real figures.
+
+**Level gates** (Built): Quests 1 and 2 need level 1, Quest 3 level 2, Quests 4 and 5 level 3. A player who does only the story is locked out of Quest 3 ([known issues](13-open-questions.md)).
 
 Only two armour pieces are free in Area 1, the boots and the gloves, so the shop matters. The gloves were a ring until D146.
+
+## Planned for Region 1 (agreed Dec 24)
+
+| What | Rule | State |
+| --- | --- | --- |
+| No level gates on story quests | A player who only follows the story is never locked out | Planned |
+| More EXP from quests and monsters | Enough for that same player to keep up. The new values are to be tuned | Planned |
+| Night lantern procession | A rare walk of cultists at night. Follow it unseen to a hidden reward; be spotted and they fight. How rare, and the reward, are to be tuned | Planned |
+| Monster book, at Old Haru's | Each monster's page fills as you witness its moves, such as blocking an elite's heavy hit. A full page shows its drop odds and a timing hint, never its stats | Planned |
 
 ## Areas 2 and 3
 

@@ -1,12 +1,12 @@
 # 5. Progression
 
-**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Built** (D182). Damage that grows with level and weapon is **Merging** (D193). The rest is not built. Numbers are Decided first-model values unless marked.
+**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Built** (D182). Damage that grows with level and weapon is **Built** (D193). The rest is not built. Numbers are first-model values from the design unless marked.
 
 ## Levels
 
-Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points and no rested EXP. Growth is automatic.
+Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points and no rested EXP. Stats grow by themselves. Skill points that strengthen skills are **Planned** ([chapter 3](03-classes-and-skills.md)).
 
-Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). Which skill opens at which level is **Built** (D172); the table is in [chapter 3](03-classes-and-skills.md). A later layer of small glyph-style tweaks per skill is Decided, not built; see [chapter 3](03-classes-and-skills.md).
+Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). Which skill opens at which level is **Built** (D172); the table is in [chapter 3](03-classes-and-skills.md).
 
 | Level | EXP to next | HP | MP | Weapon hit |
 | --- | --- | --- | --- | --- |
@@ -21,9 +21,11 @@ Skills are shown in the skill window (`K`), which greys out what you haven't unl
 | 9 | 3,010 | 114 | 54 | 7 to 14 |
 | 10 | Cap | 122 | 57 | 8 to 15 |
 
+**Known issue:** level 8's weapon hit equals level 7's, so level 8 adds no attack. The MP column goes when MP is removed (**Planned**).
+
 ### How damage grows
 
-**Merging** (D193). Growth = (the middle of the level's weapon hit + the middle of the weapon's own) ÷ 6.5. It multiplies everything the hero deals. The bag shows it as **ATK**, and a weapon's card shows its share.
+**Built** (D193). Growth = (the middle of the level's weapon hit + the middle of the weapon's own) ÷ 6.5. It multiplies everything the hero deals. The bag shows it as **ATK**, and a weapon's card shows its share.
 
 | Level | First weapon (+1 to +2) | Tier 2 (+2 to +4) | Rare (+3 to +4) | Tier 3 (+3 to +6) |
 | --- | --- | --- | --- | --- |
@@ -49,17 +51,18 @@ Skills are shown in the skill window (`K`), which greys out what you haven't unl
 | Monster kills | 3,020 | 17% |
 | **All** | **17,765** | Levels need 15,260 |
 
-**Area 1 step by step, with every side request** (D168). The automatic tests walk this same path.
+**Area 1, one clear of the island** (the balance audit's calculation of `main`, not a playtest). Level 4 starts at 2,850 and level 5 at 4,160.
 
-| After | EXP gained | Total | Level |
-| --- | --- | --- | --- |
-| Quest 1, S1, S2, 40 kills | 720 | 720 | 1 |
-| Quest 2, S3, S4, 45 kills | 755 | 1,475 | 2 |
-| Quest 3, S5, S6, 54 kills, 1 elite | 804 | 2,279 | 3 |
-| Quest 4, S7, S8, 54 kills, 1 elite | 834 | 3,113 | 4 |
-| Tide Cave on Easy, Quest 5, 30 kills, 1 elite | 1,426 | **4,539** | **5** |
+| Path | Before Tide Cave | End of Region 1 |
+| --- | --- | --- |
+| Every quest and every camp once, with the seven-room cave | 2,843, 7 short of level 4 | 4,269, level 5 |
+| The same in today's build, with the one-room cave | 2,843 | 4,203, level 5 |
+| Sparing camps 1C and 4D, and skipping 2A | 2,815 | 4,241, level 5 |
+| Story only | Locked: Quest 3 needs level 2 and Quest 2 ends at 734 of 800 | Not reachable |
 
-The rest is margin for deaths and skipped content. The Area 1 quest plan trims a little from these totals; see [chapter 13](13-open-questions.md).
+The plan's table (D168) reaches 4,539. It assumes 193 island kills, about three clears, and puts S2 before Quest 2, though S2 opens only after it.
+
+**Planned** (agreed Dec 24): no level gates on story quests, and more EXP from quests and monsters, values to be tuned ([chapter 2](02-world-and-map.md)).
 
 | Monster tier | EXP | Coins (60% chance) |
 | --- | --- | --- |
@@ -70,7 +73,7 @@ The tiers count as level 2, 5 and 8. Tide Cave Hard's monsters are tier **A+**: 
 - Full EXP up to 2 levels above a monster, half at 3 to 4 above, a tenth from 5 above.
 - An elite pays three times the EXP and always 4 coins (tier A). A Bound Shade pays nothing.
 - Dying costs 5% of the bar, a half rounded up: 40 at level 1, 66 at level 4, 151 at level 9. It never takes a level.
-- Skipping every side request still reaches level 9.
+- The chapter plan has a player who skips every side request still reach level 9. That is **Planned**: today the story's level gates stop that player in Region 1.
 
 ### What works today
 
@@ -78,7 +81,7 @@ The tiers count as level 2, 5 and 8. Tide Cave Hard's monsters are tier **A+**: 
 
 - **The arena has its own level and coins** (Lior, D169). You level up there, but nothing you earn reaches the story (D81). Its stats stay at 100 HP and 30 MP at every level, so fights stay comparable (*pick*).
 - **In the story** a level raises HP and MP. Mid-fight too, you get only the new HP and MP: **no full heal** (Lior, D169).
-- The weapon hit column is in the data, but combat doesn't use it yet: attacks still use the arena's damage.
+- The weapon hit column feeds the damage growth above (D193).
 - For now a kill puts its coins straight into your purse (Lior, D169), and its drops straight into your bag (Built, D179).
 - All numbers are in `data/*.json`: `levels`, `monsters`, `quests`, `dungeons`.
 
@@ -105,16 +108,16 @@ This section follows Neon's plan (`Deliverables/design/progression/plan.md`), ap
 | Stage | When | How | Weapon hit | Status |
 | --- | --- | --- | --- | --- |
 | Bare fists | Level 1 | You wake with nothing | – | Built |
-| **Tier 1**, dormant | Quest 2 | Taken up from the fallen warrior | +1 to +2 | Built; its damage is Merging (D193) |
-| **Tier 2**, awakened | Bell Warden at 45% HP | The echo wakes the weapon mid-fight. Its name: **Holdfast** or **Ebb & Flood** | +2 to +4 | The +15% in the fight is Built; the weapon's own damage is Merging (D193) |
-| **Tier 2, rare** | From the Bell Warden's chest | Frostleaf or Tidecrest, by luck | +3 to +4 | Built; its damage is Merging (D193) |
-| **Tier 3**, reforged | From level 7 | Old Haru, 600 coins | +3 to +6 | Built; its damage is Merging (D193) |
+| **Tier 1**, dormant | Quest 2 | Taken up from the fallen warrior | +1 to +2 | Built, its damage too (D193) |
+| **Tier 2**, awakened | Bell Warden at 45% HP | The echo wakes the weapon mid-fight. Its name burns in: **Holdfast** or **Ebb & Flood**. In the bag it is still called Dawnbell Pike or First Light Twins | +2 to +4 | The +15% in the fight is Built; the weapon's own damage is Built (D193) |
+| **Tier 2, rare** | From the Bell Warden's chest | Frostleaf or Tidecrest, by luck | +3 to +4 | Built, its damage too (D193) |
+| **Tier 3**, reforged | From level 7 | Old Haru, 600 coins | +3 to +6 | Built, its damage too (D193) |
 
 **Frostleaf**, the blue crystal pair, was the Duelist's starting look. D140 saves it for a later drop, so the start looks humble and has room to grow.
 
 ### How the look steps up
 
-**Decided** (D142). The models and trail colours are **Built** (D182, chapter 9); the damage steps are **Merging** (D193). Start plain, and get brighter with each step.
+D142. The models and trail colours are **Built** (D182, chapter 9), and so are the damage steps (D193). Start plain, and get brighter with each step.
 
 | Stage | Weapon | Attack effects |
 | --- | --- | --- |
@@ -155,7 +158,7 @@ A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look
 
 ### Elements, later
 
-**Decided for Chapter 2 on. Chapter 1 has no weapon elements**, although cinder casters can burn you.
+**Planned for Chapter 2 on. Chapter 1 has no weapon elements**, although cinder casters can burn you.
 
 | Element | Colour | Effect |
 | --- | --- | --- |
@@ -177,7 +180,7 @@ A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look
 | Gloves | Take the place of the ring |
 | Boots | |
 
-Helmet, Armor, Gloves and Boots show on the hero. Every helmet, armor and pair of gloves has a shape of its own, after its icon in the bag (**Merging**, D214, D215); boots are painted on. Heavy armor for the Guardian, light for the Duelist. The stats below are Neon's plan (`Deliverables/design/armor-gear/plan.md`), in the game for playtest; every piece is a row in `data/items.json`.
+Helmet, Armor, Gloves and Boots show on the hero. Every helmet, armor and pair of gloves has a shape of its own, after its icon in the bag (**Built**, D214, D215); boots are painted on. Heavy armor for the Guardian, light for the Duelist. The stats below are Neon's plan (`Deliverables/design/armor-gear/plan.md`), in the game for playtest; every piece is a row in `data/items.json`.
 
 | Whole set of Helmet, Armor, Gloves and Boots | Tier 1 | Tier 2 | Tier 3 |
 | --- | --- | --- | --- |
@@ -192,14 +195,15 @@ Helmet, Armor, Gloves and Boots show on the hero. Every helmet, armor and pair o
 | --- | --- | --- | --- |
 | Kite Shield | Quest 2, free | Awakens with the pike | 400 coins |
 | Guard meter | 1.0× max HP | 1.10× | 1.20× |
-| Duelist charm | Driftwood Knot, 40 | Cedar Seal, 130 | Shrine-Iron Talisman, 400 |
-| Bonus | +1 max HP | +3 | +5 |
+| Kite's bonus | +1 max HP | +3 | +5 |
+| Duelist charm | Driftwood Knot, 40 | Cedar Seal, free in the Warden's first chest (priced 130) | Shrine-Iron Talisman, 400 |
+| Charm's bonus | +1 max HP, +2 MP, +5% crit damage | +3, +4, +10% | +5, +6, +15% |
 
-| Tier | Name | Level | Other slot price | Bonus |
-| --- | --- | --- | --- | --- |
-| 1 | Driftwood | 1 | 25 | +1 max HP |
-| 2 | Cedar | 4 | 80 | +3 max HP |
-| 3 | Shrine-Iron | 7 | 250 | +5 max HP |
+| Tier | Name | Level | Price of a helmet, armor, gloves or boots |
+| --- | --- | --- | --- |
+| 1 | Driftwood | 1 | 25 |
+| 2 | Cedar | 4 | 80 |
+| 3 | Shrine-Iron | 7 | 250 |
 
 The design doc also prices Tier 1 and 2 weapons (60 and 200) and shields. The story now supplies those, so the numbers only set mending costs.
 
@@ -219,7 +223,7 @@ Bonuses: +2 max HP, +1 to the weapon's high hit, +3% crit chance, +2 HP per poti
 
 ### Drops
 
-**Built** (D158, D179) for monsters; ordinary dungeon chests are not built, and the Amber item of a boss's first clear waits for rarity rolls. Finds go straight into the bag; with a full bag they are lost, and the screen says so. Dropped gear is Blank only for now. Gear drops only for your class. Bound Shades drop nothing, and crabs drop no gear.
+**Built** (D158, D179) for monsters; ordinary dungeon chests are not built, and the Amber item of a boss's first clear waits for rarity rolls. Finds go straight into the bag; with a full bag they are lost, and the screen says so. A dropped piece is the plain one of the area's tier: Blank at Tier 1, Verdant at Tiers 2 and 3. It can be a shield or charm, never a weapon. Gear drops only for your class. Bound Shades drop nothing, and crabs drop no gear.
 
 | Drop | Chance |
 | --- | --- |
@@ -234,7 +238,7 @@ Bonuses: +2 max HP, +1 to the weapon's high hit, +3% crit chance, +2 HP per poti
 
 ## Kintsugi mending
 
-**Decided, not built.** At a shrine, pay coins to mend worn gear with gold.
+**Planned.** At a shrine, pay coins to mend worn gear with gold.
 
 | Mend | Cost, share of the item's price | Needs |
 | --- | --- | --- |
@@ -246,7 +250,7 @@ Each mend adds one random bonus, and mended gear becomes Gilded. **Mends carry f
 
 ## Light crafting
 
-**Decided, not built** (D161). Six recipes at any lit shrine or Old Haru's camp pot. No profession levels, no failure, no coin cost and no EXP.
+**Planned** (D161). Six recipes at any lit shrine or Old Haru's camp pot. No profession levels, no failure, no coin cost and no EXP.
 
 | Makes | Needs | From |
 | --- | --- | --- |
@@ -276,6 +280,8 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 - **Built** (D166, D176): the bag holds 20 slots, 29 with all three bags. Materials share it; quest items and cosmetics take no slots.
 - **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). **Built:** tabs Buy, Sell and Reforge. Tier 1 armor from Quest 2, Tier 2 and keepsakes after Boss 1, bags one after another. He sells no weapons.
 - Coins are picked up by walking over them, items with `F`.
+
+**Planned** (agreed Dec 24): potions heal a share of max HP, half at once and half over 5 s, with a 15 s wait ([chapter 4](04-combat-systems.md)), and MP leaves all gear ([chapter 3](03-classes-and-skills.md)).
 
 ## Fashion
 

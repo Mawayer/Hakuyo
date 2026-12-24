@@ -34,6 +34,13 @@ Built. No mana. Range 10 m.
 
 She heals at full strength in the boss fight and on Hard. A typical Easy run is expected to take about 36 regular heals, 5 emergency heals and 6 cleanses.
 
+**Planned** (agreed Dec 24): she heals less, so standing still in front of the Warden no longer works.
+
+| Spell | On `main` | Planned |
+| --- | --- | --- |
+| Tide Mend | 12% of max HP every 3 s | 8% every 4.5 s |
+| Emergency heal | 40% every 20 s | 30% every 25 s |
+
 ## How she moves
 
 She walks **beside** the hero, at his side and slightly back, always facing him (D137). Her feet stay on the floor; she doesn't float.
@@ -50,7 +57,7 @@ She gives way when he walks at her and slides along walls.
 
 ## Her lines
 
-One line at a time, shown for 3.2 s, with 8 s between repeats of the same kind. It stands under her strap at the left of the screen, not over her head (**Merging**, D213).
+One line at a time, shown for 3.2 s, with 8 s between repeats of the same kind. It stands under her strap at the left of the screen, not over her head (**Built**, D213).
 
 | Moment | Line |
 | --- | --- |
@@ -79,7 +86,7 @@ The arena keeps the older single line.
 | In the arena | Built. Toggle with `N`, or start with `--shiori` |
 | Heal effects | Built: leaves in the three colours above |
 | In Tide Cave | Built: she fights beside you at the Sea-Gate |
-| What she gives at her shrine | The Bookmark, a jade leaf that carries her words elsewhere. **Merging** (D217): she gives it in room 6. Her far lines don't look like handwriting yet |
+| What she gives at her shrine | The Bookmark, a jade leaf that carries her words elsewhere. **Built** (D217): she gives it in room 6. Her far lines don't look like handwriting yet |
 | Later shrines | **Open** (OD-6) |
 
 Later companions, from Chapter 2: a shrine-guardian tank first, then a damage dealer (D68). Roles are data, so a real player could one day fill one.

@@ -4,7 +4,7 @@ Everything here is **Built** in the arena unless marked.
 
 ## Damage
 
-**Damage = the hit's number × growth × crit − defence**, never below 1. The hero's and monsters' hits are fixed; only the boss rolls. The roll on every hit that D48 planned for the campaign is dropped, **Merging** (D200).
+**Damage = the hit's number × growth × crit − defence**, never below 1. The hero's and monsters' hits are fixed; only the boss rolls. The roll on every hit that D48 planned for the campaign is dropped, **Built** (D200).
 
 | Value | Hero | Monster |
 | --- | --- | --- |
@@ -14,11 +14,11 @@ Everything here is **Built** in the arena unless marked.
 
 **Built** (D147, D177): in the story the Guardian's shield gives 3 and his Tier 1 Armor 1, so the geared total stays 5. In the arena a shield still brings the total to at least 5 without armor. Worn gear also raises max HP and MP, crit and the guard meter; the numbers are in [chapter 5](05-progression.md).
 
-A potion heals half its amount at once and the other half over 5 s, and all of them share a 15 s wait, **Merging** (D210). A hit doesn't stop the second half; death does. The Seafoam Draught also puts out Burn, at once.
+A potion heals half its amount at once and the other half over 5 s, and all of them share a 15 s wait, **Built** (D210). A hit doesn't stop the second half; death does. The Seafoam Draught also puts out Burn, at once.
 
-Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits. That is why Flurry's rapid cuts of 2 showed as 1 each; they deal 5 now, 4 after defence (D192, **Merging**).
+Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits. That is why Flurry's rapid cuts of 2 showed as 1 each; they deal 5 now, 4 after defence (D192, **Built**).
 
-Growth comes from the hero's level and weapon (D193, **Merging**, [chapter 5](05-progression.md)). Combo hits it takes to fell a cultist of your own level:
+Growth comes from the hero's level and weapon (D193, **Built**, [chapter 5](05-progression.md)). Combo hits it takes to fell a cultist of your own level:
 
 | Level | Cultist HP | Guardian | Duelist | One Shieldquake |
 | --- | --- | --- | --- | --- |
@@ -26,6 +26,16 @@ Growth comes from the hero's level and weapon (D193, **Merging**, [chapter 5](05
 | 2 | 62 | 3 (was 4) | 5 | 69, falls |
 | 3 | 78 | 4 (was 5) | 6 | 74 |
 | 4 | 95 | 4 (was 6) | 6 (was 8) | 84 |
+
+**Planned** (agreed Dec 24):
+
+| What | On `main` | Planned |
+| --- | --- | --- |
+| Damage after defence | Never below 1, so small hits on the Guardian fall to 1 | Never below 30% of the hit before defence |
+| Guardian shield's defence | 3 | 2 |
+| Potions | Heal a flat amount, half at once and half over 5 s; 15 s wait (D210) | Small 30% of max HP, medium 40%, large 50%, Seafoam Draught 40% |
+
+The two halves and the 15 s wait are **Built** (D210). Healing by percent isn't.
 
 ## Guard meter
 
@@ -57,7 +67,7 @@ Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for
 
 ## How hard a hit feels
 
-**Merging** (D201). Every hit of the hero's has one of three strengths. Damage, reach and stagger are separate.
+**Built** (D201). Every hit of the hero's has one of three strengths. Damage, reach and stagger are separate.
 
 | Strength | Hits | Freeze on screen | Camera push | Zoom |
 | --- | --- | --- | --- | --- |
@@ -76,11 +86,11 @@ Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for
 
 | Effect | Rule | State |
 | --- | --- | --- |
-| Slow | 40% for 3 s. Half as strong on bosses | Decided. Nothing applies it yet |
+| Slow | 40% for 3 s. Half as strong on bosses | Planned. Nothing applies it yet |
 | Stun | 1.5 s from Shieldquake, 0.6 s from Shield Bash | Built |
 | Burn | 3% of max HP per second for 4 s. Shiori cleanses it | Coded. Only cinder casters cause it, and only tests spawn those |
 
-Applying one again refreshes it; it never stacks. The Burn badge is Built; icons for slow and stun are Decided.
+Applying one again refreshes it; it never stacks. The Burn badge is Built; icons for slow and stun are Planned.
 
 ## Aim and targeting
 
@@ -96,16 +106,16 @@ Applying one again refreshes it; it never stacks. The Burn badge is Built; icons
 
 ## Monsters
 
-**In the arena you only meet the cultist, unless you spawn others.** The `T` spawner makes the real caster and summoner (**Merging**, D203), though that summoner calls no shades; its "Dungeon Boss" is a stand-in that swipes like a cultist. All kinds below but the cinder caster meet you on the Dusk Coast (D186).
+**In the arena you only meet the cultist, unless you spawn others.** The `T` spawner makes the real caster and summoner (**Built**, D203), though that summoner calls no shades; its "Dungeon Boss" is a stand-in that swipes like a cultist. All kinds below but the cinder caster meet you on the Dusk Coast (D186).
 
 ![Astra's Region 1 monsters: Breaker Crab, Tide Cultist, Tide Caster, Cinder Caster, Tide Summoner, Bound Shade, Tide Elite and the Bell Warden.](img/monsters.jpg)
 
 | Monster | Height | What it does | In the game |
 | --- | --- | --- | --- |
 | **Tide Cultist** | 1.15 m | Chases, crouches with a glowing raised fist, lunges | Built |
-| **Tide Caster** | 1.15 m, 1.4 m with his tall split hood | Throws a violet bolt | Built, on the island. Hood and flying bolt **Merging** (D196, D203) |
+| **Tide Caster** | 1.15 m, 1.4 m with his tall split hood | Throws a violet bolt | Built, on the island. Hood and flying bolt **Built** (D196, D203) |
 | **Cinder Caster** | 1.15 m | An orange bolt that burns. Tide Cave rooms 3 to 5 | Coded, tests only, on the caster model |
-| **Tide Summoner** | 1.15 m, 1.5 m with his bell frame | Calls Bound Shades: 2 at a time, 4 in its life. Throws bolts too | Built, on the island. Bell frame **Merging** (D196) |
+| **Tide Summoner** | 1.15 m, 1.5 m with his bell frame | Calls Bound Shades: 2 at a time, 4 in its life. Throws bolts too | Built, on the island. Bell frame **Built** (D196) |
 | **Bound Shade** | 1.15 m in Astra's model | Fast and weak. No EXP or coins | Built, on the island |
 | **Tide Elite** | 1.38 m | Only third hits and skills stagger it. Triple EXP | Built, on the island |
 | **Breaker Crab** | 0.72 m | Wide claw snap. A wild animal, so no white leaf | Built, on the island |
@@ -129,7 +139,7 @@ The body is the warning; the floor marking confirms it.
 
 ### How a caster fights
 
-**Merging** (D203). ![The caster's tall split hood and the summoner's bell frame; their lanes, and their bolts in flight.](img/cultists.jpg)
+**Built** (D203). ![The caster's tall split hood and the summoner's bell frame; their lanes, and their bolts in flight.](img/cultists.jpg)
 
 | Step | Value |
 | --- | --- |
@@ -142,17 +152,34 @@ A bolt never throws its caster back when it is blocked, as a blocked swipe does 
 
 ### Health and damage by place
 
-| | Arena test values | Island (level 2) | Tide Cave (level 4) |
-| --- | --- | --- | --- |
-| Cultist | 160 HP / 14 | 25 to 35 / 3 to 5 | 95 / 9 to 12 |
-| Caster | 110 / 11 to 14 | About 80% of a cultist | 75 / 8 to 10 |
-| Summoner | 150 / 10 to 13 | – | 100 / 7 to 9 |
-| Bound Shade | 60 / 7 to 10 | – | 40 / 5 to 7 |
-| Elite | 280 / 17 to 21 | 70 / 5 to 6 | 190 / 12 to 15 |
+**On the island** (Built), each camp has a level from 1 to 4:
+
+| Cultist | Level 1 | Level 2 | Level 3 | Level 4 |
+| --- | --- | --- | --- | --- |
+| HP | 48 | 62 | 78 | 95 |
+| Damage | 5 to 7 | 6 to 8 | 7 to 10 | 9 to 12 |
+
+The other kinds take a share of the cultist's at the camp's level.
+
+| Kind, on the island | HP | Damage |
+| --- | --- | --- |
+| Caster | 0.79× | 1.0× |
+| Summoner | 1.05× | 0.9× |
+| Breaker Crab | 0.8× | 0.9× |
+| Elite | 2.0× | 1.3× |
+| Bound Shade | 0.42× | 0.6× |
+
+| | Arena test values | Tide Cave (level 4) |
+| --- | --- | --- |
+| Cultist | 160 HP / 14 | 95 / 9 to 12 |
+| Caster | 110 / 11 to 14 | 75 / 8 to 10 |
+| Summoner | 150 / 10 to 13 | 100 / 7 to 9 |
+| Bound Shade | 60 / 7 to 10 | 40 / 5 to 7 |
+| Elite | 280 / 17 to 21 | 190 / 12 to 15 |
 
 In the arena the cultist has 160 HP; the spawner's caster has 128, its summoner 160 and its boss stand-in 800. The test packs' cultist has 140 HP and hits for 13 to 17.
 
-Tier B monsters (level 5) have 50 to 70 HP and hit for 6 to 9. Tier C (level 8) have 100 to 140 HP and hit for 10 to 14.
+**Planned:** Tier B monsters (level 5) with 50 to 70 HP, hitting for 6 to 9, and Tier C (level 8) with 100 to 140 HP, hitting for 10 to 14. Tier B is weaker than the island's level 3 and 4 camps, so both need new numbers, to be tuned.
 
 ## Boss: the Bell Warden
 
@@ -162,7 +189,9 @@ Tier B monsters (level 5) have 50 to 70 HP and hit for 6 to 9. Tier C (level 8) 
 | --- | --- | --- | --- |
 | HP | 2,900 | 2,700 | 4,640 |
 
-The story's HP went up from 1,800 with the hero's damage, so the fight lasts as long as before (D192, **Merging**; changes D128). His size, reach and timing are as they were.
+The story's HP went up from 1,800 with the hero's damage, so the fight lasts as long as before (D192, **Built**; changes D128). His size, reach and timing are as they were.
+
+**Planned** (agreed Dec 24): 4,200 on Easy, and Hard stays 1.6 times Easy, which makes 6,720. Medium is to be tuned.
 
 | Attack | Warning | Damage | Shape | Rest after | Cooldown |
 | --- | --- | --- | --- | --- | --- |
@@ -182,7 +211,7 @@ The story's HP went up from 1,800 with the hero's damage, so the fight lasts as 
 
 He is slow, heavy and fair: every attack is readable, and none can be interrupted.
 
-**You can hear which blow it is** (**Merging**, D205): every one winds up with his bell, and each lands with a sound of its own ([chapter 11](11-audio.md)). The isometric view keeps the two of you and his warnings on the screen ([chapter 8](08-camera-and-controls.md)).
+**You can hear which blow it is** (**Built**, D205): every one winds up with his bell, and each lands with a sound of its own ([chapter 11](11-audio.md)). The isometric view keeps the two of you and his warnings on the screen ([chapter 8](08-camera-and-controls.md)).
 
 ### In the story
 

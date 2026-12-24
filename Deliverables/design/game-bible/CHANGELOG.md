@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- Every pull request up to #122 is merged, so what was labelled Merging is now Built, and the Dec 24 changes that were built leave the planned lists: chapters 0 to 13.
 - The Guardian's pike stands upright on his back instead of lying across it, as Lior asked, labelled Merging (D221): chapter 9.
 - Music for the coast, Tide Cave and the Bell Warden, and a slider for it, labelled Merging (D220): chapters 0, 8, 11 and 12.
 - A minimap, and the island's painted map on `M` with travel by lantern, labelled Merging (D219): chapters 2, 8, 9 and 12.
@@ -19,6 +20,10 @@ Newest first. One line per change, with the decision or approval behind it.
 - Shieldquake looks again as it did before Astra's pack 20, and the version that breaks the ground waits for an upgrade, as Lior asked after playing, labelled Merging (D209): chapters 3, 9 and 13.
 - The combo hint is only on the skill's own icon, and the rush skills move from E to C with E left empty, as Lior asked after playing, labelled Merging (D207, D208): chapters 0, 3, 8, 9 and 13.
 - In the shade the hero's skin stays warm and his hair silver-blue instead of violet, labelled Merging (D206): chapter 9.
+- Every clickable window frees the cursor, Esc closes it or opens the game menu, and the Roar's middle tier is a wider ring and more damage, all Planned: chapters 3, 8 and 13.
+- Answers to the open questions, all Planned: the mark adds damage taken, the Roar keeps its damage until parties exist, potion percents by size, 2x closer top-down zoom, which screens free the cursor, Echo-Step on the rush skills, and a Controls screen: chapters 3, 4, 8, 12 and 13.
+- The Dec 24 decisions added and marked Planned: keys, combo hint, Shieldquake, potions, no MP, skill points, role skills, Medium difficulty, balance, camera and facing, the lantern procession and the monster book; later ideas under Future (agreed): chapters 2 to 9, 12 and 13.
+- Brought up to `main` at `fedc1f0`: PRs 98 to 105 are Built, the label Decided is now Planned, the 16 differences from the balance audit are settled and its bugs listed as known issues: chapters 0 to 13.
 - The isometric view frames the hero and the Bell Warden instead of the whole floor, and each of his blows has a sound of its own, labelled Merging (D205): chapters 4, 8, 11, 12 and 13.
 - Over the shoulder, a fight moves the camera back, up and aside, the hero walks eight ways while he watches the crosshair, and an enemy winding up behind him shows through him, labelled Merging (D197, D204): chapters 8, 10 and 12.
 
