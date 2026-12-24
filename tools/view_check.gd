@@ -529,6 +529,7 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
 	var mouse_was := Game.mouse_facing
 	Game.mouse_facing = false
+	Game.strafe_facing = true  # off in automated runs
 	monster.global_position = Vector3(-3.5, 0, -3.5)
 	monster.reset_physics_interpolation()
 	hero.global_position = Vector3.ZERO
@@ -654,10 +655,18 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 			await _frames(3)
 			_check(Game.mouse_look_wanted() == down, "F3 open, %s %s: the mouse %s the view" % ["side button" if button else "Z", "held" if down else "let go", "turns" if down else "doesn't turn"])
 	_press_key(KEY_F3)
-	Input.action_press("free_cursor")
+	var was_yaw: float = rig.ots_yaw
+	var hud := get_tree().get_first_node_in_group("hud")
+	Input.action_press("free_look")
+	rig.look(Vector2(400, 0))
 	await _frames(3)
-	_check(not Game.mouse_look_wanted(), "holding Alt frees the cursor")
-	Input.action_release("free_cursor")
+	_check(Game.mouse_look_wanted() and rig.ots_yaw == was_yaw and absf(rig.look_off.x) > 0.5 and not hud._reticle.visible,
+			"holding Alt keeps the cursor taken, and the mouse turns the view alone (%.2f)" % rig.look_off.x)
+	var seen := cam.unproject_position(hero.global_position + Vector3.UP * 0.6) / get_viewport().get_visible_rect().size
+	_check(Rect2(0.2, 0.2, 0.6, 0.6).has_point(seen), "round the hero, who stays in the picture %s" % seen)
+	Input.action_release("free_look")
+	await _seconds(0.9)
+	_check(rig.look_off == Vector2.ZERO and hud._reticle.visible, "let go, the view is back where it was, with its crosshair")
 	Game.set_paused(true)
 	_check(not Game.mouse_look_wanted(), "pause frees the cursor")
 	Game.set_paused(false)
@@ -681,6 +690,7 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 			"V switches back to the isometric camera at its own zoom")
 	hero.switch_class(Hero.Role.FISTS)
 	Game.mouse_facing = mouse_was
+	Game.strafe_facing = false
 
 
 func _press_action(action: StringName) -> void:

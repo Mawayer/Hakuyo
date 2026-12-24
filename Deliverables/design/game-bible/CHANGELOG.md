@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- Closer zoom, Alt to look around, facing the pointer in fights, and a Controls screen to move any key, as Lior asked, Built (D227): chapters 8 and 12.
 - Skill points: one per level and per boss, spent in the `K` window, and only a skill's numbers grow, as Lior asked, Built (D226): chapters 3, 5 and 12.
 - Tide Cave has a Medium difficulty, and potions heal a percent of max HP, as Lior asked, Built (D225): chapters 4, 5, 6, 12 and 13.
 - The old design doc says C for Breakthrough and Passing Cut and 15 s between potions, as Lior asked.

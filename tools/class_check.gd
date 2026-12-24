@@ -2641,7 +2641,7 @@ func _panel_checks() -> void:
 	var keys := []
 	for row: Array in groups[0][1]:
 		keys.append(row[0])
-	_assert(keys.count("F10") == 1 and keys.count("Evade") == 1 and keys.count("Z (hold)") == 1, "H panel lists F10, the evade and the camera turn once each " + str(keys))
+	_assert(keys.count("F10") == 1 and keys.count("Evade") == 1 and keys.count(&"camera_turn") == 1, "H panel lists F10, the evade and the camera turn once each " + str(keys))
 	# Crystal Flurry display name in H panel, HUD, and F3 panel
 	var h_text := ""
 	for g: Array in groups:
@@ -2651,7 +2651,7 @@ func _panel_checks() -> void:
 			"H controls panel shows Crystal Flurry")
 	_assert(h_text.contains("Guardian's Roar") and h_text.contains("Shiori"),
 			"H controls panel shows Guardian's Roar and Shiori (N)")
-	for line in ["Guardian  X Shield Bash", "Guardian  Wheel Step Back", "Duelist  Wheel Leaping Slash", "Duelist  RMB Dash", "Wanderer  RMB Roll", "combo Combo:"]:
+	for line in ["Guardian  X Shield Bash", "Guardian  MMB Step Back", "Duelist  MMB Leaping Slash", "Duelist  RMB Dash", "Wanderer  RMB Roll", "combo Combo:"]:
 		_assert(h_text.contains(line), "H controls panel: " + line)
 	var help: Node = get_tree().get_first_node_in_group("controls_panel")
 	var need: Vector2 = help._panel.get_combined_minimum_size()

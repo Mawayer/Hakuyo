@@ -68,7 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.physical_keycode != KEY_B and key.physical_keycode != KEY_N:
+	if key.physical_keycode != KEY_B and key.physical_keycode != KEY_N or Controls.is_taken(key.physical_keycode):
 		return
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if spawner and spawner.visible:

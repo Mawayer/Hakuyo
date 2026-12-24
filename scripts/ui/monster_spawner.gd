@@ -69,7 +69,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.physical_keycode == KEY_T:
+	if key.physical_keycode == KEY_T and (visible or not Controls.is_taken(KEY_T)):
 		toggle()
 		get_viewport().set_input_as_handled()
 		return

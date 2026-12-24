@@ -13,6 +13,9 @@ extends Node3D
 ## camera_zoom_min_size; zoomed in, the follow range grows so the hero stays near the
 ## centre. A game starts at camera_start_size; the zoom level is remembered in
 ## user://settings.cfg (with the start size it was saved against, see _ready).
+##
+## In both modes, holding free_look (Alt) turns the view round the hero with the mouse (D227). It is a look and no
+## more: walking and aim keep the way they had, and the view swings back when the key is let go.
 
 @export var target_path: NodePath
 
@@ -63,6 +66,10 @@ var ots_pitch := 0.0
 var ots_distance := 0.0
 ## The same for the fight view, once the player has scrolled in a fight (0 = not yet).
 var ots_fight_distance := 0.0
+## How far free_look has turned the view from where it belongs: yaw, pitch (radians).
+var look_off := Vector2.ZERO
+const LOOK_BACK := 9.0  ## how fast it swings back (per second)
+const ISO_PITCH := Vector2(-80.0, -15.0)  ## how far it may tip the isometric view (degrees)
 var _ots_dist := 0.0  ## eased toward the zoom, before walls
 var _ots_cam_dist := 0.0  ## after walls
 var _ots_shoulder := 0.0
@@ -139,14 +146,19 @@ func apply_settings() -> void:
 		return
 	if _background:
 		_background.scale = Vector3.ONE
-	var b := Basis.from_euler(Vector3(deg_to_rad(t.camera_pitch_deg), deg_to_rad(t.camera_yaw_deg), 0.0))
-	camera.transform = Transform3D(b, b.z * t.camera_distance)
+	_aim_iso()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect = Camera3D.KEEP_HEIGHT
 	zoom_target = _clamp_zoom(zoom_target)
 	camera.size = zoom_size
 	camera.near = 0.1
 	camera.far = t.camera_distance + 200.0
+
+
+func _aim_iso() -> void:
+	var t := Game.tuning
+	var b := Basis.from_euler(Vector3(deg_to_rad(t.camera_pitch_deg) + look_off.y, deg_to_rad(t.camera_yaw_deg) + look_off.x, 0.0))
+	camera.transform = Transform3D(b, b.z * t.camera_distance)
 
 
 ## The view a game starts at: camera_start_size, or the zoom saved in `cfg`. A saved zoom
@@ -251,9 +263,16 @@ func _fight_goal() -> Vector3:
 
 
 func _settings_cfg() -> ConfigFile:
+	if Game.automated and _test_cfg:
+		return _test_cfg
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS)
+	if Game.automated:
+		_test_cfg = cfg
 	return cfg
+
+
+static var _test_cfg: ConfigFile  ## a test's zoom stays here, and the player's file as it is
 
 
 ## For a scene: the camera goes to look at a place on the map, `wide` metres of half-extent in view; null
@@ -266,11 +285,11 @@ func look_at_place(place: Node3D, hero: Node3D, wide := 8.0) -> void:
 ## steps > 0 zooms in, < 0 out (one step = camera_zoom_step of the view).
 func zoom_by(steps: float) -> void:
 	zoom_target = _clamp_zoom(zoom_target * pow(1.0 - Game.tuning.camera_zoom_step, steps))
-	var cfg := ConfigFile.new()
-	cfg.load(SETTINGS)
+	var cfg := _settings_cfg()
 	cfg.set_value("camera", "zoom_size", zoom_target)
 	cfg.set_value("camera", "zoom_start", Game.tuning.camera_start_size)
-	cfg.save(SETTINGS)
+	if not Game.automated:
+		cfg.save(SETTINGS)
 
 
 ## 0 = widest view, 1 = closest.
@@ -306,7 +325,7 @@ func _zoom_input(steps: float) -> void:
 ## Mouse look. In _input, so no HUD control under the captured (centred) cursor can eat it.
 func _input(event: InputEvent) -> void:
 	var mm := event as InputEventMouseMotion
-	if mm == null or not is_ots() or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	if mm == null or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if _skip_motion:
 		_skip_motion = false
@@ -363,6 +382,7 @@ func _process(delta: float) -> void:
 	if _arriving > 0 and not get_tree().paused:
 		_arriving -= 1
 		_take_place()
+	_ease_look_back(real_dt)
 	if is_ots():
 		_process_ots(real_dt)
 	else:
@@ -407,10 +427,10 @@ func _update_shake(real_dt: float) -> void:
 
 
 func _goal() -> Vector3:
-	if _framing():
+	if _framing() and look_off == Vector2.ZERO:
 		return _fight_goal()
 	var p := target.get_global_transform_interpolated().origin
-	if roams:
+	if roams or look_off != Vector2.ZERO:  # he is what the view turns round
 		return p
 	var t := Game.tuning
 	var reach := lerpf(t.camera_follow_max_offset, maxf(follow_extent(), t.camera_follow_max_offset), zoom_frac())
@@ -427,6 +447,30 @@ func ground_right() -> Vector3:
 func ground_up() -> Vector3:
 	var z := camera.global_basis.z
 	return Vector3(-z.x, 0.0, -z.z).normalized()
+
+
+## The same two ways without free_look's turn: what the walking keys go by.
+func walk_right() -> Vector3:
+	return ground_right().rotated(Vector3.UP, -look_off.x)
+
+
+func walk_up() -> Vector3:
+	return ground_up().rotated(Vector3.UP, -look_off.x)
+
+
+func looking_around() -> bool:
+	return look_off != Vector2.ZERO
+
+
+## Lets go of the key: back the shorter way round.
+func _ease_look_back(real_dt: float) -> void:
+	if look_off == Vector2.ZERO or Game.free_look_wanted():
+		return
+	look_off *= exp(-LOOK_BACK * real_dt)
+	if look_off.length() < 0.002 or real_dt <= 0.0 and get_tree().paused:
+		look_off = Vector2.ZERO
+	if not is_ots():
+		_aim_iso()
 
 
 ## World point on the plane Y = height under a screen (viewport) position.
@@ -454,6 +498,7 @@ func set_mode(next: Mode, remember := true) -> void:
 		return
 	_drop_talk()
 	mode = next
+	look_off = Vector2.ZERO
 	_take_place()
 	if remember and not Game.automated:
 		var cfg := _settings_cfg()
@@ -569,11 +614,22 @@ func ignore_next_motion() -> void:
 	_skip_motion = true
 
 
-## Turns the OTS view by a mouse movement in screen pixels.
+## Turns the view by a mouse movement in screen pixels: over the shoulder for good, with free_look held for as long.
 func look(pixels: Vector2) -> void:
 	var t := Game.tuning
 	var p := pixels.limit_length(MOUSE_SPIKE_PX)
 	var sens := deg_to_rad(t.ots_mouse_sensitivity)
+	if Game.free_look_wanted():
+		var rest := ots_pitch if is_ots() else deg_to_rad(t.camera_pitch_deg)
+		var low := t.ots_pitch_min_deg if is_ots() else ISO_PITCH.x
+		var high := t.ots_pitch_max_deg if is_ots() else ISO_PITCH.y
+		look_off.x = wrapf(look_off.x - p.x * sens, -PI, PI)
+		look_off.y = clampf(rest + look_off.y - p.y * sens * (-1.0 if t.ots_invert_y else 1.0), deg_to_rad(low), deg_to_rad(high)) - rest
+		if not is_ots():
+			_aim_iso()
+		return
+	if not is_ots():
+		return
 	ots_yaw = wrapf(ots_yaw - p.x * sens, -PI, PI)
 	ots_pitch = clampf(ots_pitch - p.y * sens * (-1.0 if t.ots_invert_y else 1.0),
 			deg_to_rad(t.ots_pitch_min_deg), deg_to_rad(t.ots_pitch_max_deg))
@@ -630,7 +686,7 @@ func _process_ots(real_dt: float) -> void:
 	fight = move_toward(fight, 1.0 if on else 0.0, real_dt / maxf(t.ots_fight_ease_in if on else t.ots_fight_ease_out, 0.01))
 	_ots_pivot = _ots_pivot.lerp(_ots_pivot_goal(), 1.0 - exp(-t.ots_follow_smoothing * real_dt))
 	global_position = _ots_pivot
-	var b := Basis.from_euler(Vector3(ots_pitch, ots_yaw, 0.0))
+	var b := Basis.from_euler(Vector3(ots_pitch + look_off.y, ots_yaw + look_off.x, 0.0))
 	# the shoulder step, then back: walls stop both, so the camera stays inside them
 	_probe.radius = t.ots_collision_radius
 	var side := _probe_travel(_ots_pivot, b.x * _ots_shoulder_goal())
@@ -689,7 +745,7 @@ func _fit_background() -> void:
 ## ground), so the right-shoulder offset doesn't make attacks miss to one side.
 func aim_direction_from(origin: Vector3) -> Vector3:
 	var flat_look := Vector3(-sin(ots_yaw), 0.0, -cos(ots_yaw))
-	if not is_ots() or not is_inside_tree():
+	if not is_ots() or looking_around() or not is_inside_tree():
 		return flat_look
 	var t := Game.tuning
 	var centre := get_viewport().get_visible_rect().size * 0.5

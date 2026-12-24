@@ -263,7 +263,7 @@ func _process(delta: float) -> void:
 	var dead := hero != null and hero.state == Hero.State.DEAD
 	var talk := get_tree().get_first_node_in_group(TalkBox.GROUP) as TalkBox
 	_play.visible = talk == null or not talk.visible
-	_reticle.visible = Game.mouse_look_wanted() and not dead
+	_reticle.visible = Game.is_ots() and Game.mouse_look_wanted() and not Game.free_look_wanted() and not dead
 	if hero:
 		if _reticle.visible:
 			_reticle.set_busy(hero.state == Hero.State.ATTACK or hero.state == Hero.State.BLOCK, dt)
