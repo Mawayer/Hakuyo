@@ -177,6 +177,8 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 
 It hides in talks, scenes and windows. Slow and stun icons are Planned.
 
+**The HUD is made of pieces** (**Built**, D230; no menu for it yet). Each can be moved, sized from half to double, and hidden by itself, and keeps its place in `user://hud.cfg`. Without that file everything stands as in the table above. The pieces are `hero`, `status` (burn, Quickening, meal), `shiori`, `boss`, `skill_bar`, `potion`, `exp` (with the coins), `hints`, `minimap`, `quests`, `combo`, `pickups`, `notes` and `level_up`. The crosshair and the bars over enemies aren't among them: they belong to the camera and the enemies. Those bars keep clear of the hero, Shiori, boss and minimap pieces wherever they stand.
+
 ### Skill icons
 
 **Built** (D144), on pack 38's belt (D153). Astra pack 37: 14 icons at 256 px, shown in [chapter 3](03-classes-and-skills.md). Every class has a belt at the bottom of the screen with each skill's icon and key; the Wanderer's has two tiles, Fist Combo and Roll.

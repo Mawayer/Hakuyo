@@ -20,11 +20,12 @@
 
 ### Agreed on Dec 24
 
-**Planned.** Each is described in its own chapter. The keys, combo hint, Shieldquake and split potions agreed the same day are Built (D207 to D210), and so are a game without mana (D223) , the balance fixes (D224), percent potions and Medium (D225), skill points (D226), the camera, facing and Controls screen (D227), and the base tiers of the role skills (D228).
+**Planned.** Each is described in its own chapter. The keys, combo hint, Shieldquake and split potions agreed the same day are Built (D207 to D210), and so are a game without mana (D223) , the balance fixes (D224), percent potions and Medium (D225), skill points (D226), the camera, facing and Controls screen (D227), the base tiers of the role skills (D228), and a HUD made of pieces (D230).
 
 | What | Chapter |
 | --- | --- |
 | Role skills, the higher tiers | [3](03-classes-and-skills.md) |
+| A menu to arrange the HUD; its pieces are ready (D230) | [9](09-art-and-design-system.md) |
 | Lantern procession, monster book | [2](02-world-and-map.md) |
 
 ### The revamp: combat feel, look, then world

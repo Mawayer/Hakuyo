@@ -1109,7 +1109,7 @@ func _hinted(bar: SkillBar) -> Array:
 func _prompt_checks() -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	var bar: SkillBar = hud._skill_bar
-	var pieces := func() -> Array: return bar.get_parent().get_children().filter(func(n: Node) -> bool: return n is CanvasItem and n.visible).map(func(n: Node) -> String: return str(n))
+	var pieces := func() -> Array: return hud._play.find_children("*", "CanvasItem", true, false).filter(func(n: CanvasItem) -> bool: return n.is_visible_in_tree()).map(func(n: Node) -> String: return str(n))
 	var taken: Array[StringName] = []
 	var note := func(id: StringName) -> void: taken.append(id)
 	h.chain_taken.connect(note)

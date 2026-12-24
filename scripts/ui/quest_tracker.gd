@@ -9,16 +9,15 @@ const WIDE := 380.0
 
 var hero: Hero  ## and the rig: for the arrow. Without them (in the cave) there is none
 var rig: Node3D
-var _page: Control
+var _page: HudPiece
 var _drawn := []
 var _t := 0.0
 
 
 func _ready() -> void:
 	layer = 7
-	_page = Control.new()
-	_page.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_page = HudPiece.new(&"quests", Vector2(RIGHT, TOP))
+	_page.bounds = func() -> Rect2: return Rect2(RIGHT - WIDE, TOP - 16.0, WIDE, 140.0) if visible else Rect2()
 	_page.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_page.draw.connect(_draw_page)
 	add_child(_page)
