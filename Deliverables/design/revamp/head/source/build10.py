@@ -1,4 +1,4 @@
-"""Candidate head, sixth board: pack 45's test model (hair, face shape) on today's body, with the changes Lior asked for on the first five
+"""Candidate head, seventh board: pack 45's test model (hair, face shape) on today's body, with the changes Lior asked for on the first six
 boards: see the README next to this folder."""
 from r import *
 from PIL import ImageFilter, ImageDraw
@@ -14,6 +14,15 @@ def vn(V,F,inv):
 def skull(V,which):
     """the hair's side outline after the drawing: a round, deeper back, a domed crown, and a fringe that stands out less"""
     x,y,z=V.T; k=np.where(z<0,np.interp(y,[.77,.80,.84,.88,.96,1.08,1.18],[.88,.93,1.03,1.12,1.18,1.20,1.24]),np.interp(y,[.86,.93,1.0,1.08,1.12,1.16,1.185],[1.,.96,.94,.94,.90,.80,.62])); k=1+(k-1)*ss_(.0,.05,np.abs(z)); V[which,2]=(z*k)[which]
+def settle(V,which,T,log):
+    """the model's own hair has tufts that stand straight out at the sides: lay them back on the hair's round and let them hang"""
+    at=shell(T); A,E=np.meshgrid(np.arange(-180,180,6),np.arange(-48,78,6)); R=at(A.ravel(),E.ravel()).reshape(A.shape); m=np.empty_like(R)
+    for i in range(R.shape[0]):
+        for j in range(R.shape[1]): m[i,j]=np.percentile(R[max(0,i-3):i+4][:,np.arange(j-5,j+6)%R.shape[1]],45)
+    d=V-C0; r=np.linalg.norm(d,axis=1); el=np.degrees(np.arcsin(np.clip(d[:,1]/r,-1,1))); az=np.degrees(np.arctan2(d[:,0],d[:,2])); fi=np.clip((el+48)/6,0,R.shape[0]-1.001); fj=((az+180)/6)%R.shape[1]; i=fi.astype(int); j=fj.astype(int); a=fi-i; b=fj-j; j1=(j+1)%R.shape[1]
+    s=(m[i,j]*(1-b)+m[i,j1]*b)*(1-a)+(m[i+1,j]*(1-b)+m[i+1,j1]*b)*a; x=np.maximum(r-s-.004,0)*which*ss_(35,55,np.abs(az))*ss_(62,45,el)
+    if log: print('tufts laid back, mm: most %.0f, points over 10 mm %d'%(x.max()*1000,(x>.010).sum()))
+    V-=d/r[:,None]*(x*.88)[:,None]; V[:,1]-=x*.75; return x
 # the drawing's side line, from the bridge of the nose to the lip: height in the guide, and how far forward it lies there
 NOSE=([.8000,.8230,.8320,.8395,.8450,.852,.860,.868,.8770,.890],[.1823,.1930,.1990,.2050,.2085,.2005,.1935,.1875,.1814,.1830])
 def nose(V,which):
@@ -141,7 +150,7 @@ def build(out,lift=.52,scale=1.065,log=True):
     hv=np.unique(F[~skin]); sv=np.unique(F[skin]); only=np.setdiff1d(np.unique(w[~skin]),np.unique(w[skin])); q=np.isin(inv,only)&np.isin(np.arange(len(V)),hv)
     x,y,z=V.T; col=ss_(.016,.045,np.abs(x))*ss_(.165,.125,np.abs(x))*ss_(.06,.11,z); top=1.01; y2=top-(top-y)*(1-(1-lift)*col*ss_(top,top-.05,y)); mid=(1-ss_(.012,.05,np.abs(x)))*ss_(.06,.11,z); y2=np.where(y<top,y2+mid*(top-y)*.26*ss_(top,top-.05,y),y2); V[q,1]=y2[q]
     q=np.isin(inv,only)&(np.abs(V[:,0])>.095)&(np.abs(V[:,0])<.150)&(V[:,1]<.872)&(V[:,1]>.815)&(V[:,2]>.085); V[q]-=np.stack([-.006*np.sign(V[q,0]),0*V[q,1],.016*ss_(.872,.855,V[q,1])],1)  # the tips of its own side hair stay behind the cheek and under the locks
-    sk_=np.isin(inv,np.unique(w[skin])); even(V,sk_,log); jaw(V,sk_,F[skin],inv); skull(V,np.isin(inv,only));
+    sk_=np.isin(inv,np.unique(w[skin])); even(V,sk_,log); jaw(V,sk_,F[skin],inv); skull(V,np.isin(inv,only)); laid=settle(V,np.isin(inv,only),V[F[~skin]],log)
     nose(V,np.isin(inv,np.setdiff1d(np.unique(w[skin]),np.unique(w[~skin]))))
     c_=V[F]; lone=~skin&((np.abs(c_[...,0])>.100)&(np.abs(c_[...,0])<.1235)&(c_[...,1]>.826)&(c_[...,1]<.853)&(c_[...,2]>.095)).any(1); skin=skin|lone  # the tips of its side hair that reach onto the cheek
     if log: print('tips on the cheek',lone.sum())
@@ -221,6 +230,7 @@ def build(out,lift=.52,scale=1.065,log=True):
     q=(KD<2)&(Z_>.035); ow[q]*=(1-ss_(.088,.104,np.abs(X_))*ss_(.832,.846,Y_))[q]  # nor at the temple, where the face goes in under the hair
     q=KD<2; ow[q]*=(1-.62*ss_(.850,.815,Y_)*ss_(.0,.03,Z_))[q]  # the drawing's fine line round cheeks and chin
     q=(KD==2)&~lk&(np.abs(X_)<.08)&(Z_>.08)&(Y_>.86)&(Y_<1.03); ow[q]*=.25  # the model's own fringe under the middle locks: no ink of its own showing through
+    q=~lk; ow[q]*=1-ss_(.004,.012,laid[src[q]])  # a tuft laid back has no line of its own
     O[lk]=LN; ow[lk]=LINE["lock"]*np.concatenate(LI)[src[lk]-m0]
     # ---- the paint
     tex=paint(hm['img'].copy(),T,NF,NU,NS,KD,Pg,NV,N0,P_['hair_gain'])
