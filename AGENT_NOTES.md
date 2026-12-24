@@ -852,3 +852,6 @@ Revamp PR 9 (new head, D194) is waiting for Lior: the six stills are in Delivera
 
 ### [CLOSED] status | 2026-12-24 07:04 | claude/revamp-merge | task revamp-merge | id 20261224-070411-claude-revamp-merge
 Starting: review and merge PRs 99 to 105 in order, at Lior's request in chat. PR 106 and the head work (claude/revamp-9-head) stay unmerged. I rebase each stacked branch from my own worktree (claude/revamp-merge) and force-push it with lease; its author's worktree is not touched.
+
+### [CLOSED] status | 2026-12-24 07:40 | claude | task claude | id 20261224-074022-claude
+Done: PRs 99 to 105 reviewed and squash-merged at Lior's request, main is fedc1f0. Full autotest passed before each (2147, 2166, 2197, 2211, 2223, 2255, 2262). PR 106 and claude/revamp-9-head are not merged. PR 106 needs 'git rebase --onto origin/main 6086ddf' and base main before it can be reviewed or merged (its base branch was rewritten). Import once after pulling: run_autotest.ps1 does not see that new script classes are missing from the cache. Geared Duelist is at 151 to 153 draws over the shoulder (budget 150), left open for Lior. Main folder not fast-forwarded. Godot is free.
