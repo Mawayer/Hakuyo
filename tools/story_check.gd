@@ -1,7 +1,7 @@
 extends Node
 ## Plays Region 1 headless: `tools/godot.ps1 --headless res://scenes/dusk_coast.tscn '--' --story-check`.
 ## The real hero walks the real land by key presses, camps wake and sleep, and the story runs from the
-## first card to the last. Exits 1 when anything is off. --only=<part> runs one part: road, camps, main,
+## first card to the last. Exits 1 when anything is off. --only=<part> runs one part: road, sights, camps, main,
 ## side, shop, memory or views. The Sea-Gate has its own (scenes/sea_gate.tscn with --gate-check).
 
 var failed := 0
@@ -32,7 +32,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	world = get_tree().get_first_node_in_group("story_world")
 	hero = world.hero
-	var parts := {"road": _walk_the_road, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories, "views": _talk_views}
+	var parts := {"road": _walk_the_road, "sights": _sights, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories, "views": _talk_views}
 	for id: String in parts:
 		if _only == "" or _only == id:
 			await parts[id].call()
@@ -75,6 +75,68 @@ func _walk_the_road() -> void:
 	print("[StoryCheck] road %.0f of %.0f m in %.0f s, at %s, height off by %.2f at most" % [at, road.get_baked_length(), frames / float(Engine.physics_ticks_per_second), hero.global_position, worst])
 	_check(at > road.get_baked_length() - 2.0, "the hero walks the whole road from the wreck to the cave")
 	world.camps.paused = false
+
+
+## Something to see at least every 20 m of the road, nothing of it on the road or in a pack's fighting ground, and the
+## road's lamps come back with the lantern of their stretch, and only then.
+func _sights() -> void:
+	const EVERY := 20.0
+	const NEAR := 13.0
+	var path: Path3D = world.coast.get_node("Island/MainRoad")
+	var road: Curve3D = path.curve
+	var along := []
+	var all := world.roadside.sights()
+	for id: String in all:
+		var p := path.to_local(all[id])
+		var m := road.get_closest_offset(p)
+		if CombatMath.flat(road.sample_baked(m) - p).length() <= NEAR:
+			along.append([m, id])
+	along.append([road.get_baked_length(), "the end"])
+	along.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var last := 0.0
+	var widest := 0.0
+	for a: Array in along:
+		if a[0] - last > EVERY:
+			_check(false, "nothing to see from %.0f to %.0f m of the road" % [last, a[0]])
+		widest = maxf(widest, a[0] - last)
+		last = a[0]
+	print("[StoryCheck] %d things to see along the road, the longest stretch without one %.0f m" % [along.size() - 1, widest])
+	_check(widest <= EVERY, "something to see every %.0f m of the road" % EVERY)
+	var homes := get_tree().get_nodes_in_group("r1_camp")
+	for m: MeshInstance3D in world.roadside.find_children("*", "MeshInstance3D", true, false):
+		if not m.mesh:
+			continue
+		var nearest := INF
+		var pack := INF
+		for v: Vector3 in m.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			nearest = minf(nearest, CombatMath.flat(road.get_closest_point(v) - v).length())
+			for h: Node3D in homes:
+				pack = minf(pack, CombatMath.flat(h.global_position - v).length())
+		_check(nearest > 2.0, "%s leaves the road free (%.1f m from its middle)" % [m.name, nearest])
+		_check(pack > 7.5, "%s stands clear of the packs (%.1f m)" % [m.name, pack])
+	for thing: MeshInstance3D in [StoryProps.boat(), StoryProps.crate(), StoryProps.trail_lantern()]:
+		var paint := thing.material_override as ShaderMaterial
+		_check(thing.mesh != null and paint != null and paint.shader.code.contains("MODEL_MATRIX*vec4(VERTEX"), "the quests' things are the island's own pieces, in paint that knows where they stand")
+		thing.free()
+	var lamps := world.roadside.lamps
+	var burning := func(id: String) -> int: return lamps.filter(func(l: Dictionary) -> bool: return l.by == id and l.lit >= 1.0).size()
+	var at := {}
+	for l in lamps:
+		at[l.by] = Vector3(115.0, 1.5, -28.0)
+	_check(at.size() == 6, "every lantern has lamps of its own on the road")
+	world.roadside.refresh({}, at, true)
+	_check(lamps.all(func(l: Dictionary) -> bool: return l.lit == 0.0), "the road is dark until a lantern burns")
+	world.roadside.refresh({"lit_L1": true}, at, false)
+	_check(burning.call("L1") == 0, "its lamps don't catch all at once")
+	for i in int(0.7 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+	_check(lamps.any(func(l: Dictionary) -> bool: return l.by == "L1" and l.big and l.lit >= 1.0), "the lantern itself catches first")
+	for i in 5 * Engine.physics_ticks_per_second:
+		await get_tree().physics_frame
+	_check(burning.call("L1") >= 5 and lamps.all(func(l: Dictionary) -> bool: return l.by == "L1" or l.lit == 0.0), "the hub's lantern brings back the first stretch, and only that")
+	world.roadside.refresh({"lit_L1": true, "lit_L2": true}, at, true)
+	_check(burning.call("L2") >= 5, "a lantern lit before burns as the map opens")
+	world.roadside.refresh(Game.story.flags, at, true)
 
 
 func put(p: Vector3) -> void:

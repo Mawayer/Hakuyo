@@ -1,10 +1,11 @@
 class_name StoryProps
 extends RefCounted
 ## Small things the quests put on the map, built here from a few boxes each: one mesh, one material,
-## coloured at the corners, so each is a single draw.
+## coloured at the corners, so each is a single draw. Boats, crates and trail lanterns are the island's own pieces (D218).
 
 static var _mat: ShaderMaterial
 static var _made := {}
+static var paint: Material  ## the island's, for its own pieces: roadside.gd hands it over as the map opens
 
 
 static func _material() -> Material:
@@ -49,9 +50,17 @@ static func boxes(id: String, parts: Array) -> MeshInstance3D:
 	return m
 
 
+## One of the island's own pieces, cut out and sized by tools/coast/roadside_bake.gd.
+static func _piece(id: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.mesh = Roadside.piece(id)
+	m.material_override = paint
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
 static func crate() -> Node3D:
-	return boxes("crate", [[Vector3(.62, .5, .5), Vector3(0, .25, 0), "a06f47"], [Vector3(.66, .08, .54), Vector3(0, .1, 0), "6d4730"],
-			[Vector3(.66, .08, .54), Vector3(0, .42, 0), "6d4730"], [Vector3(.2, .16, .02), Vector3(0, .27, .262), "3f6f86"]])
+	return _piece("crate")
 
 
 static func paper() -> Node3D:
@@ -80,22 +89,15 @@ static func brazier() -> Node3D:
 
 
 static func trail_lantern() -> Node3D:
-	return boxes("trail_lantern", [[Vector3(.62, .16, .62), Vector3(0, .08, 0), "8b8794"], [Vector3(.24, .74, .24), Vector3(0, .5, 0), "9c98a4"],
-			[Vector3(.56, .1, .56), Vector3(0, .9, 0), "8b8794"], [Vector3(.36, .34, .36), Vector3(0, 1.12, 0), "4b4353"],
-			[Vector3(.07, .36, .07), Vector3(.17, 1.12, .17), "9c98a4"], [Vector3(.07, .36, .07), Vector3(-.17, 1.12, .17), "9c98a4"],
-			[Vector3(.07, .36, .07), Vector3(.17, 1.12, -.17), "9c98a4"], [Vector3(.07, .36, .07), Vector3(-.17, 1.12, -.17), "9c98a4"],
-			[Vector3(.8, .1, .8), Vector3(0, 1.34, 0), "77727f"], [Vector3(.5, .1, .5), Vector3(0, 1.43, 0), "8b8794"], [Vector3(.16, .12, .16), Vector3(0, 1.53, 0), "9c98a4"]])
+	return _piece("trail_lantern")
 
 
 static func post() -> Node3D:
 	return boxes("post", [[Vector3(.1, 1.1, .1), Vector3(0, .55, 0), "6a4836"], [Vector3(.2, .22, .2), Vector3(0, 1.14, 0), "3c3342"], [Vector3(.26, .05, .26), Vector3(0, 1.28, 0), "6a4836"]])
 
 
-static func boat(broken := false) -> Node3D:
-	var wood := "7d5a44" if not broken else "8d6648"
-	return boxes("boat", [[Vector3(2.5, .1, .8), Vector3(0, .12, 0), "5b4034"], [Vector3(2.5, .38, .09), Vector3(0, .32, .42), wood], [Vector3(2.5, .38, .09), Vector3(0, .32, -.42), wood],
-			[Vector3(.62, .42, .09), Vector3(1.48, .36, .22), wood, 36], [Vector3(.62, .42, .09), Vector3(1.48, .36, -.22), wood, -36], [Vector3(.09, .38, .84), Vector3(-1.25, .32, 0), wood],
-			[Vector3(.12, .5, .12), Vector3(1.72, .44, 0), "c9a060"], [Vector3(.3, .06, .84), Vector3(-.45, .44, 0), "a07a56"], [Vector3(.3, .06, .84), Vector3(.45, .44, 0), "a07a56"]])
+static func boat() -> Node3D:
+	return _piece("boat")
 
 
 ## Yuzu's cloth and the grey shirt on the walkers' rope.

@@ -238,5 +238,5 @@ func _story() -> void:
 	await _shot("s13_brazier", 1.4)
 	w.side._see_boats()
 	w.scripted = true
-	w.look(SideQuests.BOATS + Vector3(1.5, 0, 0), 4.0, 9.0)
+	w.look(SideQuests.BOATS + Vector3(0.5, 0, 0.7), 4.0, 9.0)
 	await _shot("s14_boats", 1.8)
