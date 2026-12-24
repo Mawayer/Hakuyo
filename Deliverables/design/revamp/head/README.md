@@ -1,6 +1,6 @@
-# The hero's new head: waiting for Lior
+# The hero's new head: approved
 
-Plan part B2 (D194). `stills.jpg` is the seventh board, in both cameras, next to the drawing, the sixth board and today's head. **Nothing in the game has changed yet.**
+Plan part B2 (D194), in the game since D212. Lior approved it on the seventh board (`stills.jpg`: both cameras, next to the drawing, the sixth board and the old head), after a last look from 24 directions. That look found one black spot at the back, a few faces that showed their inside; 41 faces were turned round and nothing else changed.
 
 | Asked for | What was done | Measured |
 |---|---|---|
@@ -14,10 +14,11 @@ Plan part B2 (D194). `stills.jpg` is the seventh board, in both cameras, next to
 | Half the black lines in the hair (third board) | Lines start lower on the locks and are thinner; every second lock has only its tip inked | 12.9% of the hair on the second board, 6.0% now |
 | Nose like the drawing's profile (third board) | One slope from the bridge to a small raised tip, with its own line | |
 | A deeper, rounder back of the head (third board) | The hair is pushed back, the crown domed, the fringe drawn in | About 4 cm deeper at the back than the second board |
-| Silver-white hair, pointed locks and side strands (second board) | Neutral paint, plus the shader change in `source/silver_hair.patch`; locks in `source/locks.py` | |
+| Silver-white hair, pointed locks and side strands (second board) | Neutral paint, plus a shader change (`shaders/toon.gdshader`); locks in `tools/hero_rebuild/new_head/locks.py` | |
 
 - **From pack 45's test model:** the hair under the locks and the shape of the face, for 0 credits. The eyes are the approved drawing's own; the skin, nose, mouth and brows are painted.
-- **The rest of him:** today's body, 24 bones and clips. 11,715 triangles in all (limit 12,000), one 1024 px texture.
-- **To do after his yes:** apply the shader patch and update the hair color check in `tools/view_check.gd`; refit the two helmets, the blue hat and the two Duelist headbands (the deeper head comes through their backs); film every clip and check the neck; redraw the HUD portrait; run `tools/hero_rebuild/tails.py` on the new model; move the script to `tools/hero_rebuild/`.
+- **The rest of him:** the same body, 24 bones and clips. 11,715 triangles in all (limit 12,000), one 1024 px texture.
+- **Changed with it:** the two helmets, the two Duelist headbands and the blue hat are let out to the new hair; the Duelist's stowed swords sit lower and further from it; armor paint is cleared off the head's part of the texture; the HUD portrait shows his new face; `tools/view_check.gd` checks for silver hair.
+- **Checked on all 29 recorded actions:** the neck in the 12 most tilted poses, the scarf's tails and the pike (`tail_check.py`), the held and stowed weapons (`fit_check.py`).
 
-`python source/build10.py <name>` builds the candidate again (numpy and Pillow); set `HERO` to an untouched `hero.glb` if the one in the game was swapped. `source/stills.gd` and `source/hats.gd` took the pictures.
+`tools/hero_rebuild/new_head/build.py` builds the head again, byte for byte; its first lines say how. `source/stills.gd` and `source/hats.gd` took the pictures.

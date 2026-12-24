@@ -34,23 +34,27 @@
 
 ## The Ward's model
 
-**Built** (D181). The Shrine-Stitched Castaway, from Neon's pack 45:
+**Built** (D181), with a new head, **Merging** (D212). The Shrine-Stitched Castaway, from Neon's pack 45:
 
 | Part | What it is |
 | --- | --- |
-| Hair | Large parted clumps with few, clean edges, so the outline stays calm. The fringe leaves the brows and both eyes free |
-| Face | Big amber eyes under a heavy lash, small nose and mouth, a light blush. Painted, so it costs no triangles |
+| Hair | Silver-white, in pointed locks that hang close to the head, with a strand on each side of the face. The fringe leaves both eyes free. Few, thin ink lines |
+| Face | A round chibi chin that ends in a soft point, big amber eyes (15.5% of the head's height) under a heavy lash, a small raised nose, a nearly straight mouth, a soft blush |
 | Clothes | Cross-wrapped haori with a slit at the back, wide sleeves with indigo cuffs, a rope belt with a brass buckle, cuffed boots |
 | Scarf | A thick wrap and two flat tails down the back. The longer one carries a small stitched Hakuyō leaf; what it means is left to the story |
-| Cost | 10,622 triangles, one mesh, one material, one 1024 px texture, 24 bones |
+| Cost | 11,715 triangles (limit 12,000), one mesh, one material, one 1024 px texture, 24 bones |
 
-**In the shade his skin stays warm and his hair silver-blue**, where both used to turn violet. **Merging** (D206). Shaded skin sits near hue 16° and must stay between 5° and 40°; the clothes keep the violet shade of everything else. The model marks which of its parts are skin and hair, so a new head needs `tools/hero_rebuild/mark.py` run on it. Other people and Shiori still have the violet shade.
+**In the shade his skin stays warm and his hair silver**, where both used to turn violet. **Merging** (D206, D212). Shaded skin sits near hue 16° and must stay between 5° and 40°; the clothes keep the violet shade of everything else. The model marks which of its parts are skin and hair, and a new head has to carry those marks: `tools/hero_rebuild/new_head/build.py` makes them itself. Other people and Shiori still have the violet shade.
 
 ![The hero in the shade, before above and after below: on Dusk Coast in both cameras, from the side, and in the cave.](img/warm-shade.jpg)
 
-Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. The pike rests across the shoulder blades, head past the right shoulder. The scarf's tails bend with the coat under them and end above the heels of a run. **Merging** (D211). `tools/gear_art/tail_check.py` measures both.
+Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. The Duelist's grips stand off his back, below the hair, and the blades lean in to him (D212). The pike rests across the shoulder blades, head past the right shoulder. The scarf's tails bend with the coat under them and end above the heels of a run. **Merging** (D211). `tools/gear_art/tail_check.py` measures both.
 
 ![The hero from behind and from the side, before above and after below: the pike off his back and on it, and the scarf's tails while he runs.](img/pike-scarf.jpg)
+
+**Helmets, headbands and hats** are fitted to the hair of the model in the game: `tools/gear_art/make_props.py` lets each one out until no hair comes through. Run it again after any change to the hair, then `tools/hero_rebuild/new_head/clear_paint.py`, which keeps armor paint off the head. **Merging** (D212).
+
+![The two helmets, the two headbands and the two hats on the new head, from the front, the side and the back.](img/hats.jpg)
 
 New armor is painted in body coordinates with `tools/hero_rebuild/`, never by hand on the texture sheet.
 
@@ -58,7 +62,7 @@ New armor is painted in body coordinates with `tools/hero_rebuild/`, never by ha
 
 | Character | Palette |
 | --- | --- |
-| The Ward | Silver-blue hair `#C3CBE0`, amber eyes `#E89A28`, **crimson scarf** `#C82E2C`, ivory haori `#EFE6D5`, indigo bands `#263750`, rope and leather browns `#7B4E32` |
+| The Ward | Silver-white hair `#CBCFD9`, amber eyes `#E89A28`, **crimson scarf** `#C82E2C`, ivory haori `#EFE6D5`, indigo bands `#263750`, rope and leather browns `#7B4E32` |
 | Cultists | Dark cloak, red trim, white skull mask |
 | Shiori | White veil and robe, black hair, deep teal skirt |
 | Guardian effects | Cream `#FFF8DE`, pale gold `#FFD37F`, amber `#FF9E42` |
@@ -138,7 +142,7 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 
 | Element | Colour or size |
 | --- | --- |
-| Hero panel, top left | Portrait, class, gold "Awakened" once the weapon is |
+| Hero panel, top left | Portrait (his own model's face, D212), class, gold "Awakened" once the weapon is |
 | Level | A tag under the portrait, "Lv. 4" (D169) |
 | HP bar | `#C7423F`, 330 × 24 px, numbers inside; its rim beats at 25% and below |
 | MP bar | `#3681B5`, for every class |
