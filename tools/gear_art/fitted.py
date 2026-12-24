@@ -613,16 +613,16 @@ def cap():
     for i in range(7):
         p.stud(70 + i * 146, (y0 + y1) // 2, 7, IRON_LIGHT)
 
-    # -- the neck guard: three boards from ear to ear, each standing further out; its front corners turn outward
+    # -- the neck guard: two short boards from ear to ear, so that his hair shows under them from above too
     m.line = 0.6
     turn = np.linspace(86, 274, 15)
     edge = np.minimum(turn - 86, 274 - turn)
-    LAMES = 3
+    LAMES = 2
     pts, uvs = [], []
     for j in range(LAMES):
         for s, o, at in ((j / LAMES, 0.004, 0.02), ((j + 1) / LAMES, 0.018, 0.92), ((j + 1) / LAMES, 0.004, 0.99)):
-            y = brim(turn) + 0.014 - (0.138 - 0.030 * (1 - ease(edge, 0, 30))) * s
-            flare = 0.010 + 0.014 * s + o * ease(edge, -4, 16) + 0.008 * (1 - ease(edge, 0, 20))
+            y = brim(turn) + 0.014 - (0.088 - 0.016 * (1 - ease(edge, 0, 30))) * s
+            flare = 0.010 + 0.008 * s + o * ease(edge, -4, 16) + 0.008 * (1 - ease(edge, 0, 20))
             pts.append(hull.round(turn, y, flare, above=0.96)), uvs.append(place(NECK, (turn - 86) / 188, (j + at) / LAMES))
     pts = np.array(pts)
     m.slab(pts, pts - pts_out(pts, hull.C) * 0.012, np.array(uvs), one(pts), EDGE, DARK)
