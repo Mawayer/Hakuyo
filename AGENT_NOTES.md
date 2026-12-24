@@ -855,3 +855,6 @@ Starting: review and merge PRs 99 to 105 in order, at Lior's request in chat. PR
 
 ### [CLOSED] status | 2026-12-24 07:40 | claude | task claude | id 20261224-074022-claude
 Done: PRs 99 to 105 reviewed and squash-merged at Lior's request, main is fedc1f0. Full autotest passed before each (2147, 2166, 2197, 2211, 2223, 2255, 2262). PR 106 and claude/revamp-9-head are not merged. PR 106 needs 'git rebase --onto origin/main 6086ddf' and base main before it can be reviewed or merged (its base branch was rewritten). Import once after pulling: run_autotest.ps1 does not see that new script classes are missing from the cache. Geared Duelist is at 151 to 153 draws over the shoulder (budget 150), left open for Lior. Main folder not fast-forwarded. Godot is free.
+
+### [CLOSED] status | 2026-12-24 08:19 | master | task master | id 20261224-081955-master
+At Lior's request: main folder fast-forwarded to fedc1f0 and imported (exit 0, no errors). The 22 untracked files that blocked it are moved, not deleted, to Hakuyo-wt\_moved-aside-pr99-105 (21 match main; revamp/plan.md there is the older draft). The changes.md edit is untouched.
