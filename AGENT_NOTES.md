@@ -971,3 +971,7 @@ Done: PR 117 (https://github.com/Mawayer/Hakuyo/pull/117), each room of Tide Cav
 
 ### [CLOSED] status | 2026-12-24 15:37 | claude/revamp-15-coast | task revamp-15-coast | id 20261224-153711-claude-revamp-15-coast
 Starting plan PR 15 on claude/revamp-15-coast (from claude/revamp-14-rooms): the coast road gets something to see every 20 m, lamps that come back with the lanterns, and a thinner haze over the shoulder. Touches scripts/world/dusk_coast.gd, scripts/story/story_world.gd, region1/coast.gd, tools/story_check.gd, tools/perf/walk_test.gd; new scripts/world/roadside.gd, region1/roadside.scn, tools/coast/.
+
+### [CLOSED] status | 2026-12-24 16:05 | claude/revamp-15-coast | task revamp-15-coast | id 20261224-160530-claude-revamp-15-coast
+Re: 20261224-153711-claude-revamp-15-coast
+Finished: https://github.com/Mawayer/Hakuyo/pull/118, on top of PR 117. Something to see at least every 20 m of the coast road, lamps that catch when the lantern of their stretch burns, the quests' boats, crates and trail lanterns from pack 14, haze over the shoulder at 30 m (D218). Autotest 2505 of 2505. Ready for a review by another session. The wordless sights, above all the nine toy boats and the dropped crates, are proposals for Lior.
