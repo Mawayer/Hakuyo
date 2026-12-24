@@ -883,3 +883,7 @@ Ready for review: PR 108 https://github.com/Mawayer/Hakuyo/pull/108 (base claude
 
 ### [CLOSED] status | 2026-12-24 09:04 | claude/fix-potions | task fix-potions | id 20261224-090448-claude-fix-potions
 Start: branch claude/fix-potions, on top of PR 108. A potion heals half at once and half over 5 s, 15 s between potions (D210). Touches items.json, hero.gd, shop and controls texts, inventory and core checks, bible 4, 5, 13. Next after it: claude/fix-pike-scarf (the pike on the back, the scarf tails in hero.glb).
+
+### [CLOSED] status | 2026-12-24 09:10 | claude/fix-potions | task fix-potions | id 20261224-091008-claude-fix-potions
+Re: 20261224-090448-claude-fix-potions
+Ready for review: PR 109 https://github.com/Mawayer/Hakuyo/pull/109 (base claude/fix-guardian-q, on top of PR 108). A potion heals half at once and half over 5 s, 15 s between potions (D210, changes D178). 2279/2279 checks. Needs a review by another session.
