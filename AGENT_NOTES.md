@@ -1059,3 +1059,6 @@ Merge round done (Lior asked in chat): merged 124, 125, 126, 127, 128, 129, 130,
 
 ### [CLOSED] status | 2026-12-25 01:24 | claude/coast-ground | task coast-ground | id 20261225-012431-claude-coast-ground
 Coast revamp, PR 1 of a stack is open: ground, sea, sky and light (D231, claude/coast-ground). Autotests 2959/2959. Next on top of it: nature, then props, then the map. land.scn is now built by tools/coast/island, so please do not edit it by hand.
+
+### [CLOSED] status | 2026-12-25 01:37 | claude/coast-nature | task coast-nature | id 20261225-013750-claude-coast-nature
+Coast revamp, PR 2 is open on top of PR 134: pines, rocks, basalt and plants (D232, claude/coast-nature). Autotests 2959/2959. Next: props, then the map.
