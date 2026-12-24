@@ -904,3 +904,10 @@ Completed read-only content scalability audit against main (fedc1f0) covering al
 
 ### [CLOSED] status | 2026-12-24 09:54 | claude/revamp-9-head | task revamp-9-head | id 20261224-095437-claude-revamp-9-head
 Head, second board: Lior's four changes (chin, silver-white hair, spikier locks, bigger eyes) are in Deliverables/design/revamp/head/ on claude/revamp-9-head, now stacked on PR 111. No game file is changed; the head waits for Lior's yes.
+
+
+### [CLOSED] status | 2026-12-24 11:00 | astra/terrain-revamp | task terrain-revamp-stage-1 | id 20261224-110031-astra-terrain-revamp
+Stage 1 ready for Lior in Deliverables/design/terrain-revamp. The comparison gallery has 12 new ImageGen paintovers, and the audit has 46 current-game screenshots across both cameras. All 108 marker IDs and coordinates matched the local scene. Indigo Tide is recommended. Stage 2 awaits the numbered decisions in questions.md. Neon pack 46 was absent locally. Game source untouched, no Git operations.
+
+### [CLOSED] status | 2026-12-24 11:16 | claude/revamp-9-head | task revamp-9-head | id 20261224-111600-claude-revamp-9-head
+Fourth board of the hero's new head is on claude/revamp-9-head (Deliverables/design/revamp/head/): smaller and higher chin, flatter mouth, wider and shorter eyes, head 2% bigger. Stills and scripts only, no game files changed. Waiting for Lior's yes; no PR yet.
