@@ -1025,3 +1025,6 @@ PR open: https://github.com/Mawayer/Hakuyo/pull/126 (fix batch items 4, 5, 13: M
 
 ### [CLOSED] status | 2026-12-24 21:01 | claude/skill-points | task skill-points | id 20261224-210156-claude-skill-points
 PR open: https://github.com/Mawayer/Hakuyo/pull/127 (fix batch item 3: skill points, D226). Full autotests 2671 / 2671. It sits on #126: merge that first.
+
+### [CLOSED] status | 2026-12-24 21:19 | claude/camera-controls | task camera-controls | id 20261224-211939-claude-camera-controls
+PR open: https://github.com/Mawayer/Hakuyo/pull/128 (fix batch items 6 to 9: camera and controls, D227). Full autotests 2739 / 2739. It sits on #127: merge that first.
