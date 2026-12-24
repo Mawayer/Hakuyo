@@ -991,3 +991,6 @@ Plan PR 17, the last one of the revamp plan, is open for review: https://github.
 
 ### [CLOSED] status | 2026-12-24 17:11 | claude/fix-pike-upright | task fix-pike-upright | id 20261224-171127-claude-fix-pike-upright
 The Guardian's stowed pike stands upright on his back (D221, changes D211), on top of PR 121: https://github.com/Mawayer/Hakuyo/pull/122. Autotest 2609/2609. Ready for review. Merge order: 106, 107, 108, 109, 111, 112, 113, 114, 115, 116, 117, 118, 119, 121, 122. Touches config/assets.cfg [prop_pike], character_visual.gd, gear_look.gd, inventory_tests.gd, tail_check.py.
+
+### [CLOSED] status | 2026-12-24 18:26 | claude/shelve-pine-cape | task shelve-pine-cape | id 20261224-182629-claude-shelve-pine-cape
+Started: take the Pine Cape out of the game and out of the reward of S8 Headland Warden until it has a new design (Lior, in chat). A new PR on top of 122, its files stay. After it I push nothing and run no Godot until the merge round is done.
