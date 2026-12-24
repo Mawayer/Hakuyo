@@ -316,3 +316,19 @@ Draws and triangles at Low, one picture each, the packs standing where they wait
 - **One draw for the 16 new lamps**, one for each sight in view, and one each for all the burning papers and all the glows: another lamp that catches costs none.
 - **The frame rates say little about the change itself.** Two more runs after it, while other programs worked, gave 73 FPS; compare the draws.
 - **How long scenery hides him:** `tools/coast/hidden_check.gd` (about a minute, needs a window) stands him every 0.85 m along the road in the isometric view and measures how much of him shows. 1 of 475 spots hides him, behind the shrine's statue, for 0.25 s at a walk. It exits with 1 past half a second.
+
+## The minimap and the map (D219, Dec 24)
+
+The same 70 m of road as above, from 200 m on, with up to 10 enemies awake, on Low.
+
+| | Before | With the minimap |
+| --- | --- | --- |
+| Over the shoulder, FPS average / 1% low | 98 / 60, 97 / 62 | 97 / 61 |
+| Most draws | 142, 139 | 147 |
+| Isometric | 84 / 45 | 101 / 64 |
+| Most draws | 96 | 101 |
+
+- **The minimap costs three draws** in every place tried (72 with it and 69 without on the beach, 147 and 144 at the Sea-Gate): the island, the frame with all its marks, and the place's name. The island is one picture that a shader moves, so walking redraws nothing but the marks.
+- **Every mark and the frame are on one sheet**, so another foe or lantern on it costs no draw. Keep new marks on that sheet.
+- **Over the shoulder 3 draws are left** of the budget of 150 in the biggest fight on the road. The next thing that is drawn there has to save as much elsewhere.
+- **The two pictures** take about 15 MB of video memory with their smaller sizes.

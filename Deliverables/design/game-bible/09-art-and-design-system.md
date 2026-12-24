@@ -164,7 +164,19 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | Keys worth knowing | Bottom corners, as keycaps. The test keys at the right are only in the arena |
 | Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |
 
-The minimap isn't on screen because the game doesn't have it yet; the pack has art for it. Slow and stun icons are Decided.
+**The minimap** (**Merging**, D219) sits at the top right in the pack's compass frame, on the island only. North is up.
+
+| On it | How it looks |
+| --- | --- |
+| The hero | A paper arrow that points where he faces, always in the middle |
+| Foes within 38 m | Red dots |
+| Lanterns | Amber when lit, grey when dark |
+| The followed quest | A gold diamond with a beating ring. Out of reach, a gold pointer waits on the rim |
+| Other quests | A pale diamond; `!` where someone has a request, `?` where one can be handed in |
+| The walkers who carry Sachi's bells | A ripple, for anyone who plays without sound |
+| Below it | The name of the place he is in |
+
+It hides in talks, scenes and windows. Slow and stun icons are Decided.
 
 ### Skill icons
 
@@ -243,17 +255,21 @@ To see the locked look in the arena: **F3 → Skill locks: By level**, and set t
 
 ### Other screens
 
-All in pack 38's look. The quest log, tracker, shop and dialogue box are **Built** (D186); the map is Decided, not built.
+All in pack 38's look. The quest log, tracker, shop and dialogue box are **Built** (D186); the map is **Merging** (D219).
 
 | Screen | What it shows |
 | --- | --- |
 | Quest log, `J` (D167) | Styled like Haru's ledger: story quest first, goals, rewards, and the papers you found |
-| Quest tracker (D167) | Right edge, on a dark backing: the followed quest, its step and an arrow. Under the minimap once there is one |
-| Minimap and map, `M` (D164) | Painted island, hero arrow, lanterns, quest marks: `!` new, `?` ready to hand in |
+| Quest tracker (D167) | Right edge, on a dark backing: the followed quest, its step and an arrow. Under the minimap (D219) |
+| Map, `M` (D164, D219) | The painted island with its places' names, the hero's arrow, the lanterns, every quest's mark and a legend. Pointing at a mark tells what it is; a click follows the quest, or travels to a burning lantern in 1.2 s. Not in a fight, and a fight that starts on the way stops it |
 | Shop (D162) | Buy, Sell and Reforge, each item with its stats |
 | Dialogue box | The speaker's name in gold, short lines, answers to pick. No portraits yet |
 | Loss at the Warden | How far he fell in percent, your best, and one tip |
 | Boss chest | The odds of each rare, shown before you open it |
+
+![The painted map, and the minimap in three places: the beach, the meadow with three packs near, and Pine Shore Shrine.](img/map-window.jpg)
+
+The map's picture is painted from a photo of the real island from above, so everything lies where it is. The way it is painted is a **Proposal**: Astra's own map can replace it, as one picture of the same view.
 
 Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% and high-contrast telegraphs.
 

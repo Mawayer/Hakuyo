@@ -70,6 +70,7 @@ var _ots_height := 0.0
 ## 0 = the quiet view over the shoulder, 1 = the fight view.
 var fight := 0.0
 var _ots_pivot := Vector3.ZERO
+var _arriving := 0  ## frames left of an arrival: his drawn place is the old one until the next physics tick
 var _skip_motion := false
 var _probe := SphereShape3D.new()
 var _probe_query := PhysicsShapeQueryParameters3D.new()
@@ -359,6 +360,9 @@ func _process(delta: float) -> void:
 	_update_shake(real_dt)
 	_zoom = _punch * Game.camera_shake
 	_punch = move_toward(_punch, 0.0, real_dt * 0.25)
+	if _arriving > 0 and not get_tree().paused:
+		_arriving -= 1
+		_take_place()
 	if is_ots():
 		_process_ots(real_dt)
 	else:
@@ -450,6 +454,22 @@ func set_mode(next: Mode, remember := true) -> void:
 		return
 	_drop_talk()
 	mode = next
+	_take_place()
+	if remember and not Game.automated:
+		var cfg := _settings_cfg()
+		cfg.set_value("camera", "mode", "ots" if is_ots() else "iso")
+		cfg.save(SETTINGS)
+
+
+## He was put somewhere else: the camera is there with him at once, instead of crossing the island to him.
+func arrive() -> void:
+	_drop_talk()
+	_arriving = 3
+	_take_place()
+
+
+## Where this camera stands when nothing led up to it.
+func _take_place() -> void:
 	var hero := target as Hero
 	if is_ots():
 		# start straight behind the hero
@@ -473,10 +493,6 @@ func set_mode(next: Mode, remember := true) -> void:
 			global_position = _goal()
 	camera.reset_physics_interpolation()
 	reset_physics_interpolation()
-	if remember and not Game.automated:
-		var cfg := _settings_cfg()
-		cfg.set_value("camera", "mode", "ots" if is_ots() else "iso")
-		cfg.save(SETTINGS)
 
 
 # ================================================================ a talk

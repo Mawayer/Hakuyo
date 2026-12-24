@@ -1,6 +1,6 @@
 # 2. World, map and quests
 
-**Region 1 is Built** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap, the painted map and gathering are not built, and neither are Areas 2 and 3.
+**Region 1 is Built** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap and the painted map are **Merging** (D219). Gathering is not built, and neither are Areas 2 and 3.
 
 ## The island at a glance
 
@@ -72,8 +72,8 @@ The quests' boats, crates and trail lanterns are now the island's own pieces ins
 | Speed outside combat | 3.4 m/s |
 | Speed in combat | 2.1 m/s (Built) |
 | Jumping | None. Climbing only at marked places |
-| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one, or later click it on the map. Out of combat only (D165) |
-| Map | North-up minimap at the top right, plus a painted map on `M` (D164) |
+| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one, or click it on the map (**Merging**, D219). Out of combat only (D165) |
+| Map | North-up minimap at the top right, plus a painted map on `M` (D164; **Merging**, D219). See chapter 9 |
 | Walkable water edge | The inner cove's south half. The north-east curve is blocked |
 | Sealed for later | North-east headland (Area 2), the village's east pier, the west cliff arch |
 

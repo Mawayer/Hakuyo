@@ -32,7 +32,7 @@
 | 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Merging (D204) |
 | 7 | **Combat:** the Warden's framing and sounds | Merging (D205) |
 | 8 to 12 | **Look:** warmer shade, a new head (**Merging**, D212), HUD and talk camera (**Merging**, D213), fitted gear for every set (**Merging**, D214, D215) | Merging |
-| 13 to 17 | **World:** Tide Cave's rooms (**Merging**, D216) and what each tells (**Merging**, D217), the coast's sights and lamps (**Merging**, D218), map and minimap, music | The cave and the coast are built; the map and music are not |
+| 13 to 17 | **World:** Tide Cave's rooms (**Merging**, D216) and what each tells (**Merging**, D217), the coast's sights and lamps (**Merging**, D218), map and minimap (**Merging**, D219), music | All but the music is built |
 
 ### World systems: the build order
 
@@ -45,11 +45,11 @@
 | 3 | Boss chest (Built, D189). Left: rarity bonuses, drops on the ground |
 | 4 | Haru's shop (Built). Left: Kintsugi mending |
 | 5 | People, dialogue, quest log, all 13 Area 1 quests (Built, D186) |
-| 6 | The playable Dusk Coast and fast travel (Built). Left: minimap and map |
+| 6 | The playable Dusk Coast and fast travel (Built). The minimap and map are **Merging** (D219) |
 | 7 | Gathering and light crafting |
 | 8 | The playable Tide Cave. Its last room is Built (D188), rooms 1 to 6 are **Merging** (D216), and so is what each of them tells (D217) |
 
-**Needed from Astra:** hats, capes and outfits to replace the placeholders, four portraits of islanders and two of the warriors, a painted map, then gathering icons and spots, and a boss chest model.
+**Needed from Astra:** hats, capes and outfits to replace the placeholders, four portraits of islanders and two of the warriors, then gathering icons and spots, and a boss chest model.
 
 Also waiting, in no agreed order:
 

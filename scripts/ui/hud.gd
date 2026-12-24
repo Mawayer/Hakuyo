@@ -18,6 +18,7 @@ var shiori: CharacterBody3D
 var _reticle: Reticle
 var _play: Control  ## what he plays with: gone during a talk
 var _enemy_bars: EnemyBars
+var minimap: MiniMap  ## StoryWorld gives it the island
 var _hero_frame: HeroFrame
 var _hp_bar: Bar
 var _mp_bar: Bar
@@ -64,6 +65,8 @@ func _ready() -> void:
 	_enemy_bars = EnemyBars.new()  # first: under every other piece
 	_enemy_bars.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_play.add_child(_enemy_bars)
+	minimap = MiniMap.new()
+	_play.add_child(minimap)
 	_reticle = Reticle.new()
 	_reticle.set_anchors_preset(Control.PRESET_CENTER)
 	_reticle.visible = false
@@ -282,6 +285,9 @@ func _process(delta: float) -> void:
 	var blocked: Array[Rect2] = [Rect2(0, 0, _hero_frame.size.x + 40.0, _left_bottom)]
 	if _mon_panel.visible:
 		blocked.append(_mon_panel.get_global_rect().grow(20.0))
+	minimap.tick(dt)
+	if minimap.visible:
+		blocked.append(MiniMap.rect().grow(8.0))
 	_enemy_bars.visible = not dead
 	_enemy_bars.tick(dt, blocked)
 	_note.position.y = NOTE_Y_BOSS if _mon_panel.visible else NOTE_Y
@@ -321,6 +327,7 @@ func _update_hero(dt: float) -> void:
 	_hints.visible = not dead and not _f3_open()
 	if dead:
 		_combo.set_count(0)
+	_hints.map = is_instance_valid(minimap.world)
 	_hints.refresh()
 	# the inventory shows his HP and MP itself; what sticks out around it would only be scraps
 	var bag := get_tree().get_first_node_in_group("inventory_window") as InventoryWindow
@@ -738,10 +745,11 @@ class KeyHints extends Control:
 	const SKILLS := [&"skill_window", "Skills"]
 	const SKILLS_AT := Vector2(960, 878)  ## its middle: over the belt, clear of a tile's glow
 	const ARENA := [[["1", ""], ["2", ""], ["3", "Class"], ["F3", "Stats"]], [["T", "Spawn"], ["B", "Boss"], ["N", "Shiori"]]]
-	const STORY := [[[&"quest_log", "Quests"]]]
+	const STORY := [[[&"quest_log", "Quests"], [&"world_map", "Map"]]]
 	const Y := 1026.0
 	const LEFT_STEP := 40.0
 	const RIGHT := 1868.0
+	var map := false  ## there is a map of this place
 	var _arena := false
 	var _keys := []
 	var _words: HudKit.Words
@@ -756,6 +764,7 @@ class KeyHints extends Control:
 	## A rebound key shows at once.
 	func refresh() -> void:
 		var now := (LEFT[0] + LEFT[1] + STORY[0] + [SKILLS]).map(func(row: Array) -> String: return _key(row[0]))
+		now.append(map)
 		if now != _keys:
 			_keys = now
 			queue_redraw()
@@ -797,8 +806,11 @@ class KeyHints extends Control:
 				x = _hint(x, Y - LEFT_STEP * (LEFT.size() - 1 - i), _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER) + 26.0
 		_hint(skills_rect().position.x, SKILLS_AT.y, _key(SKILLS[0]), SKILLS[1], 21, HudKit.GOLD, HudKit.PAPER)
 		if not _arena:
-			var row: Array = STORY[0][0]
-			_hint(RIGHT - _wide([_key(row[0]), row[1]], 21), Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER)
+			x = RIGHT
+			for row: Array in [STORY[0][1], STORY[0][0]] if map else [STORY[0][0]]:
+				x -= _wide([_key(row[0]), row[1]], 21)
+				_hint(x, Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER)
+				x -= 26.0
 			return
 		for i in ARENA.size():
 			x = RIGHT - _line_width(ARENA[i])
