@@ -74,6 +74,9 @@ var twin_holder: Node3D
 var twin_prop: Node3D
 var back_pair: Array[Node3D] = []
 var _over_cape := false
+## The weapons that stand upright on his back: section -> [bone of the butt, place on it, bone the shaft leans on, place on it].
+var _stands := {}
+var _stand_off := 0.0  ## metres further out at his head: a helmet or a hat is thicker than his hair
 var full_scale := Vector3.ZERO
 var twins := false
 var gear_look: GearLook  ## what he wears, once dress() was called
@@ -302,6 +305,7 @@ func _physics_process(delta: float) -> void:
 	_apply_pose_blend(delta)
 	_apply_travel_twist()
 	_apply_hit_lean(delta)
+	_stand_weapon()
 	if _idle_mix != _idle_mix_target:
 		_idle_mix = move_toward(_idle_mix, _idle_mix_target, delta / maxf(idle_fade_time, 0.01))
 		tree.set("parameters/loco/idle/mix/blend_amount", _idle_mix)
@@ -344,7 +348,7 @@ func _sync_tree_active() -> void:
 	elif _tree_sleeping:
 		_tree_sleeping = false
 		tree.active = true
-	var need_phys := turns_hips or _lean_time > 0.0 or _tree_dirty or (not _in_loco) or _xf_dur > 0.0 or _idle_mix != _idle_mix_target
+	var need_phys := (_stands_now() and not frozen) or turns_hips or _lean_time > 0.0 or _tree_dirty or (not _in_loco) or _xf_dur > 0.0 or _idle_mix != _idle_mix_target
 	if is_physics_processing() != need_phys:
 		set_physics_process(need_phys)
 
@@ -790,6 +794,9 @@ func set_weapon_drawn(drawn: bool) -> void:
 	if weapon_prop.get_parent() != to:
 		weapon_prop.get_parent().remove_child(weapon_prop)
 		to.add_child(weapon_prop)
+	if _stands_now():
+		_stand_weapon()
+		set_physics_process(true)  # it follows his head from now on
 
 
 ## What rests on the back lies on top of a cape, so it sits further out while he wears one.
@@ -798,12 +805,43 @@ func carry_over_cape(on: bool) -> void:
 		return
 	_over_cape = on
 	var slots: Array[Node3D] = back_pair.duplicate()
-	for w: Array in _weapons.values():
-		if w[5] != null:
-			slots.append(w[5])
+	for section: StringName in _weapons:
+		if _weapons[section][5] != null and not _stands.has(section):
+			slots.append(_weapons[section][5])
 	for slot in slots:
 		var unit := 1.0 / maxf((slot.get_parent() as Node3D).global_basis.get_scale().x, 0.000001)
 		slot.position.z += (-OVER_CAPE if on else OVER_CAPE) * unit
+	_stand_weapon()
+
+
+## What he wears on his head reaches this far behind his hair (GearLook.BEHIND_HAIR).
+func stand_off(metres: float) -> void:
+	_stand_off = metres
+	_stand_weapon()
+
+
+func _stands_now() -> bool:
+	return not weapon_drawn and _stands.has(weapon_section)
+
+
+## A pike stands upright on his back: its butt against the small of his back, its shaft against the back of his head
+## (D221). No single bone could hold it so: when he runs, his head moves 10 cm against his back.
+func _stand_weapon() -> void:
+	if not _stands_now():
+		return
+	var st: Array = _stands[weapon_section]
+	var butt: Vector3 = st[1]
+	var rest: Vector3 = st[3]
+	if _over_cape:
+		butt.z -= OVER_CAPE
+	rest.z -= _stand_off
+	var unit := 1.0 / maxf(skeleton.global_basis.get_scale().x, 0.000001)
+	var low := butt * unit
+	var head := skeleton.get_bone_global_pose(st[0]).affine_inverse() * skeleton.get_bone_global_pose(st[2])
+	var up := (head * (rest * unit) - low).normalized()
+	var out := (Vector3.BACK - up * up.z).normalized()
+	var turned := Basis(up.cross(out), up, out).scaled_local(sheath_holder.scale)
+	sheath_holder.transform = Transform3D(turned, low - turned * butt_local)
 
 
 ## Shows or hides the weapon prop, in the hand and on the back alike.
@@ -1503,6 +1541,10 @@ func _attach_props() -> void:
 				sheath.position = (AssetConfig.get_value(section, "sheath_offset_position", Vector3.ZERO) as Vector3) * sinv
 				sheath.rotation_degrees = AssetConfig.get_value(section, "sheath_rotation_deg", Vector3.ZERO)
 				sheath.scale = holder.scale
+				var rest := skeleton.find_bone(String(AssetConfig.get_value(section, "sheath_rest_bone", "")))
+				if rest >= 0:
+					_stands[section] = [skeleton.find_bone(sb), AssetConfig.get_value(section, "sheath_offset_position", Vector3.ZERO), rest,
+							AssetConfig.get_value(section, "sheath_rest_at", Vector3.ZERO)]
 			_weapons[section] = [holder, prop, skeleton.find_bone(bone), blade_base_local, blade_tip_local, sheath, butt_local]
 			prop.visible = false
 	# the first weapon section (prop_sword) is in use until set_weapon picks another

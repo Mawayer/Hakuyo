@@ -12,6 +12,8 @@ const PAINTED_MOST := 6
 const UNDER_CAPE := "_under_cape"  ## a fitted chest's second mesh, without its shoulder plates
 const BONE := {"head": "Head", "cape": "Spine"}  ## the rigid pieces' bones
 const SPOT := {"head": Vector2(0, 0), "chest": Vector2(0.5, 0), "gloves": Vector2(0, 0.5), "cape": Vector2(0.5, 0.5)}  ## each one's quarter of the picture
+const BEHIND_HAIR := {"hlm_driftwood_cap": 0.07, "hlm_cedar_kabuto": 0.07, "hlm_shrine_kabuto": 0.07,
+	"cos_ferry_hat": 0.06, "cos_woven_rain_kasa": 0.03}  ## metres more than his hair, for the pike on his back (D221)
 const SHEET := 1024
 const SEWN_MOST := 6
 static var _painted := {}  ## patch names -> the body wearing them: the hero and the window's share it
@@ -76,6 +78,7 @@ func dress(gear: Dictionary, looks: Dictionary, show_helmet := true) -> void:
 			want.erase(part)
 	_wear(want)  # never more than four pieces at once (D195)
 	_vis.carry_over_cape(want.has("cape"))
+	_vis.stand_off(BEHIND_HAIR.get(want.get("head", ""), 0.0))
 
 	skin = ItemDB.look(looks.get(&"weapon_skin", &"")).get("skin", {})
 	_held = {&"weapon": gear.get(&"weapon", &""), &"shield": gear.get(&"shield", &"")}
