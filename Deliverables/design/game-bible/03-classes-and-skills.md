@@ -204,15 +204,17 @@ Everything above this section is the game on `main`. None of this is in it yet. 
 
 ### Role skills
 
-**Planned.** Which keys they use, their cooldowns and damage are to be tuned.
+**Planned.** Numbers not given here are to be tuned.
 
 | Guardian's Roar | Effect |
 | --- | --- |
-| Tier 1 | Draws the enemies' attention only |
-| Tier 2 | Also deals damage |
-| Tier 3 | Also raises the defence of party members |
+| Base, until parties exist | Taunts and keeps its damage of today, 16.8 |
+| Top tier | Also raises the Guardian's own defence |
+| When parties exist | The defence buff for party members |
 
-**Duelist's mark:** a strike that marks one enemy. While marked, about 8 s, its defence is 10% lower (5% on bosses) for everyone who hits it. The cut is flat and doesn't stack.
+The tiers, as first agreed, are: 1 draws attention only, 2 also deals damage, 3 also raises the party's defence. They apply in that form only once parties exist.
+
+**Duelist's mark:** a strike that marks one enemy. While marked, about 8 s, it takes 10% more damage (5% on bosses) from everyone. The bonus is flat and doesn't stack, and its defence is unchanged. Which key it uses is to be tuned.
 
 ### Class balance
 

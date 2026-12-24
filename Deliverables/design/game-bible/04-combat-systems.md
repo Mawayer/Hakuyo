@@ -33,9 +33,9 @@ Growth comes from the hero's level and weapon (D193, **Built**, [chapter 5](05-p
 | --- | --- | --- |
 | Damage after defence | Never below 1, so small hits on the Guardian fall to 1 | Never below 30% of the hit before defence |
 | Guardian shield's defence | 3 | 2 |
-| Potions | Heal a flat amount at once; 10 s wait | Small 30% of max HP, big 50%; half at once, half over 5 s; 15 s wait |
+| Potions | Heal a flat amount at once; 10 s wait | Small 30% of max HP, medium 40%, large 50%, Seafoam Draught 40%; half at once, half over 5 s; 15 s wait |
 
-PR 109 (D210, open) builds the two halves and the 15 s wait, with the flat amounts. Healing by percent isn't built anywhere. Which potions count as *big*, and what the others heal, is to be tuned.
+PR 109 (D210, open) builds the two halves and the 15 s wait, with the flat amounts. Healing by percent isn't built anywhere.
 
 ## Guard meter
 

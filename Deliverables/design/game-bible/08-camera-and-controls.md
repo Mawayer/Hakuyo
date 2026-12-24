@@ -98,16 +98,17 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 
 `G` and `X` are used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.
 
-Full remapping in a settings menu is **Planned**.
+A **Controls** screen in Settings, to rebind any action, is **Planned** (below).
 
 ## Planned changes (agreed Dec 24)
 
 | What | Change | State |
 | --- | --- | --- |
-| Zoom in, top-down view | The top-down view gets a zoom-in. It already zooms from 9.4 to 4.0 m of view height; how much closer is to be tuned | Planned |
-| Alt (hold) | Free look: the camera turns around the hero. It no longer frees the cursor | Planned |
-| Free cursor | Only through Esc | Planned |
+| Zoom in, top-down view | The top-down view zooms about twice as close as today's closest: from 4.0 m of view height to about 2.0 m | Planned |
+| Alt (hold) | The camera turns around the hero (free look). It no longer frees the cursor | Planned |
+| Free cursor | The inventory and the `K` skill window free it while open. Everywhere else it comes out only with Esc | Planned |
 | F | Talks to people | Built (D186) |
+| Controls screen | In Settings: click an action, then press a new key to rebind it | Planned |
 | Facing | A setting: the hero faces the mouse while he strafes. On by default, in the combat stance only | Planned |
 | Rush skills | From E to C; E is left empty | Planned (D207, PR 107 open) |
 | Turning the view with a debug panel open | From C to Z | Planned (D207, PR 107 open) |

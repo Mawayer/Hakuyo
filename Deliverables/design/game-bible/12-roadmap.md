@@ -30,7 +30,7 @@
 | Medium difficulty | [6](06-dungeons-and-difficulty.md) |
 | Shiori heals less | [7](07-shiori.md) |
 | No story level gates, more EXP, lantern procession, monster book | [2](02-world-and-map.md) |
-| Camera, cursor and facing | [8](08-camera-and-controls.md) |
+| Camera, cursor, facing and the Controls screen | [8](08-camera-and-controls.md) |
 
 ### The revamp: combat feel, look, then world
 
@@ -97,7 +97,7 @@ Agreed, but not scheduled, and not part of the Region 1 build. All numbers beyon
 | Quickening upgrade, Gale | +30% speed. This is the default, as Quickening is today |
 | Quickening upgrade, Hearth | +15% speed and a faster guard refill |
 | Quickening upgrade, Frost-Tide | +15% speed, and the third combo hit slows |
-| Echo-Step | A later upgrade tier of the dash on C: it leaves an echo that repeats a finisher |
+| Echo-Step | A later upgrade tier of the rush skills on C, Breakthrough and Passing Cut (not the Duelist's roll): it leaves an echo that repeats a finisher |
 
 The two E skills still need their details designed. The Quickening and Echo-Step upgrades would come from quests, like every change to a skill ([chapter 3](03-classes-and-skills.md)).
 

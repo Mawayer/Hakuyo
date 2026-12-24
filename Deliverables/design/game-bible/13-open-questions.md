@@ -41,15 +41,10 @@ The first group blocks work that is coming soon.
 
 | Question | Why it is open |
 | --- | --- |
-| Which potions heal 50%, and what do medium, large and the Seafoam Draught heal? | Only "small 30%, big 50%" is agreed, and there are three sizes |
 | Are Medium's multipliers, rewards and unlock rule the middle of Easy and Hard? | Only the name and its place are agreed |
-| Does the Roar's Tier 1 lose the damage it has today? | It deals 16.8 and taunts now; Tier 1 is "attention only" |
-| Who are party members? | The game is single-player, and Shiori can't be hurt |
-| Should the Duelist's mark cut something other than defence? | Damage is the hit minus defence, and enemies have 1 defence: 10% of it is 0.1 damage a hit |
-| Which key does the mark use? | E is kept for the new skill |
-| What does the top-down view's zoom-in add? | It already zooms in to 4.0 m of view height |
-| Do the inventory, skill window and other screens still free the cursor, if only Esc does? | Today they free it |
-| Which dash does Echo-Step upgrade? | C holds Breakthrough and Passing Cut; the Duelist's Dash is on the right mouse button |
+| Which key does the Duelist's mark use? | E is kept for the new skill |
+| What does the Roar's second tier add while there are no parties? | The base Roar already deals damage |
+| How do the shop, the quest log and the map get a cursor? | Only the inventory and the skill window free it; elsewhere it takes Esc, which today closes a screen |
 
 ## Known issues
 

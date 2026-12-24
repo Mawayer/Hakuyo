@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- Answers to the open questions, all Planned: the mark adds damage taken, the Roar keeps its damage until parties exist, potion percents by size, 2x closer top-down zoom, which screens free the cursor, Echo-Step on the rush skills, and a Controls screen: chapters 3, 4, 8, 12 and 13.
 - The Dec 24 decisions added and marked Planned: keys, combo hint, Shieldquake, potions, no MP, skill points, role skills, Medium difficulty, balance, camera and facing, the lantern procession and the monster book; later ideas under Future (agreed): chapters 2 to 9, 12 and 13.
 - Brought up to `main` at `fedc1f0`: PRs 98 to 105 are Built, the label Decided is now Planned, the 16 differences from the balance audit are settled and its bugs listed as known issues: chapters 0 to 13.
 - The isometric view frames the hero and the Bell Warden instead of the whole floor, and each of his blows has a sound of its own, labelled Merging (D205): chapters 4, 8, 11, 12 and 13.
