@@ -177,7 +177,7 @@ A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look
 | Gloves | Take the place of the ring |
 | Boots | |
 
-Helmet, Armor, Gloves and Boots show on the hero. Gloves have no look yet. Heavy armor for the Guardian, light for the Duelist. The stats below are Neon's plan (`Deliverables/design/armor-gear/plan.md`), in the game for playtest; every piece is a row in `data/items.json`.
+Helmet, Armor, Gloves and Boots show on the hero, and the Guardian's Tier 1 helmet and armor also change his outline (**Merging**, D214). Gloves have no look yet. Heavy armor for the Guardian, light for the Duelist. The stats below are Neon's plan (`Deliverables/design/armor-gear/plan.md`), in the game for playtest; every piece is a row in `data/items.json`.
 
 | Whole set of Helmet, Armor, Gloves and Boots | Tier 1 | Tier 2 | Tier 3 |
 | --- | --- | --- | --- |
@@ -284,7 +284,7 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 - **Where they come from:** bosses, Old Haru's coin shop and quests. Monsters never drop them.
 - **How they show:** always over your gear. Take one off and it returns to the inventory, and the gear shows again.
 - **Helmet toggle:** hides only the gear helmet. A cosmetic hat stays.
-- **What covers what:** an outfit covers armor, boots and shoulder pads; a hat replaces the helmet; a cape covers the shoulder pads.
+- **What covers what:** an outfit covers armor, boots and shoulder pads; a hat replaces the helmet; a cape covers the shoulder pads and plates, and the rest of the chest still shows.
 
 | Piece | From |
 | --- | --- |
