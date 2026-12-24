@@ -975,3 +975,6 @@ Starting plan PR 15 on claude/revamp-15-coast (from claude/revamp-14-rooms): the
 ### [CLOSED] status | 2026-12-24 16:05 | claude/revamp-15-coast | task revamp-15-coast | id 20261224-160530-claude-revamp-15-coast
 Re: 20261224-153711-claude-revamp-15-coast
 Finished: https://github.com/Mawayer/Hakuyo/pull/118, on top of PR 117. Something to see at least every 20 m of the coast road, lamps that catch when the lantern of their stretch burns, the quests' boats, crates and trail lanterns from pack 14, haze over the shoulder at 30 m (D218). Autotest 2505 of 2505. Ready for a review by another session. The wordless sights, above all the nine toy boats and the dropped crates, are proposals for Lior.
+
+### [CLOSED] status | 2026-12-24 16:05 | claude/revamp-16-map | task revamp-16-map | id 20261224-160533-claude-revamp-16-map
+Started PR 16 of the revamp: the minimap at the top right and the painted map on M (D121, D164, will be D219), on top of claude/revamp-15-coast. Touches hud.gd, quest_tracker.gd, controls.gd, controls_panel.gd, story_world.gd, side_quests.gd and new files in scripts/ui, assets/ui/map and tools/map.
