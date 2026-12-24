@@ -4,7 +4,7 @@
 
 The second UV set holds it: x = 1 on skin, y = 1 on hair, 0 on everything else. A piece of the texture sheet that hangs
 on the head is hair if its paint is blue, else skin; one that hangs on a hand is skin. Everything else in the file keeps
-its bytes. Run it after glbout.py, or on any new head; running it twice changes nothing. Needs numpy and Pillow.
+its bytes. Run it after glbout.py; new_head/build.py marks its own head, whose hair is not blue (D212); running it twice changes nothing. Needs numpy and Pillow.
 """
 import json
 import os

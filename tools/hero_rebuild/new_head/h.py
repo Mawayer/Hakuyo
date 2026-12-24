@@ -1,6 +1,6 @@
 import sys,json,struct,io,numpy as np
 from PIL import Image
-import os; R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),*['..']*5)).replace(os.sep,'/')+'/'; G=R+'Deliverables/neon/45-hero-reimagine/model/hero_reimagine_test.glb'; H=os.environ.get('HERO',R+'assets/characters/hero/hero.glb')
+import os; R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),*['..']*3)).replace(os.sep,'/')+'/'; G=R+'Deliverables/neon/45-hero-reimagine/model/hero_reimagine_test.glb'; H=os.environ.get('HERO',R+'assets/characters/hero/hero.glb')
 KT={5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}; KW={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}
 def load(p):
     f=open(p,'rb').read(); n=struct.unpack_from('<I',f,12)[0]; return json.loads(f[20:20+n]),f[28+n:]

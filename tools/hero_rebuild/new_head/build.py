@@ -1,5 +1,11 @@
-"""Candidate head, seventh board: pack 45's test model (hair, face shape) on today's body, with the changes Lior asked for on the first six
-boards: see the README next to this folder."""
+"""The hero's head (D212): pack 45's test model (hair, face shape) on his own body, by the approved drawing and Lior's notes on seven boards.
+
+    git show <commit before D212>:assets/characters/hero/hero.glb > body.glb      # the body and bones come from there
+    HERO=body.glb python tools/hero_rebuild/new_head/build.py <name>              # writes <name>.glb, <name>.png and <name>_look.png
+
+Then copy the two over assets/characters/hero/hero.glb and hero_Material_0_baseColor.png, import in Godot, and run
+tools/gear_art/make_props.py, which fits the hats to the hair. It marks skin and hair itself: don't run mark.py on the result.
+locks.py holds the locks, h.py reads models, r.py draws them. About 35 seconds. Needs numpy and Pillow."""
 from r import *
 from PIL import ImageFilter, ImageDraw
 P_=dict(lift=.62, scale=1.045, hair_gain=1.0)
@@ -118,6 +124,23 @@ def lock(at,a0,e0,a1,e1,w,th,off,bend=0,n=6,ink=(.45,.85)):
     a=3*n-3; F+=[(a+x,3*n,a+y) for x,y in((0,1),(1,2),(2,0))]; F=np.array(F); V=np.array(V); c=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); m=V[F].mean(1)-V.mean(0)
     if (np.einsum('ij,ij->i',c[:2],np.array(Nn)[F[:2]].mean(1))).sum()<0: F=F[:,::-1]
     return V,F,np.array(Nn),np.array(U),np.repeat(ss_(*ink,t),3)[:len(V)]
+def sides(a):
+    """how many pixels of every face show its front and its back from one direction, for a head on its own"""
+    V,F,yaw,pitch=a; W=420; ya,pi=np.radians(yaw),np.radians(pitch); bw=np.array([np.sin(ya)*np.cos(pi),np.sin(pi),np.cos(ya)*np.cos(pi)]); rt=np.array([np.cos(ya),0,-np.sin(ya)]); up=np.cross(bw,rt); q=V-np.array([0,.94,0]); P=np.stack([(q@rt)/.6*W+W/2,W/2-(q@up)/.6*W,q@bw],1)[F]
+    ar=(P[:,1,0]-P[:,0,0])*(P[:,2,1]-P[:,0,1])-(P[:,1,1]-P[:,0,1])*(P[:,2,0]-P[:,0,0]); Z=np.full((W,W),-9.); I=np.full((W,W),-1)
+    for t in np.flatnonzero(np.abs(ar)>1e-9):
+        p=P[t]; x0,x1=max(int(p[:,0].min()),0),min(int(p[:,0].max())+2,W); y0,y1=max(int(p[:,1].min()),0),min(int(p[:,1].max())+2,W)
+        if x0>=x1 or y0>=y1: continue
+        X,Y=np.meshgrid(np.arange(x0,x1)+.5,np.arange(y0,y1)+.5); b1=((X-p[0,0])*(p[2,1]-p[0,1])-(Y-p[0,1])*(p[2,0]-p[0,0]))/ar[t]; b2=((p[1,0]-p[0,0])*(Y-p[0,1])-(p[1,1]-p[0,1])*(X-p[0,0]))/ar[t]; b0=1-b1-b2
+        z=b0*p[0,2]+b1*p[1,2]+b2*p[2,2]-(1e-4 if ar[t]>0 else 0); m=(b0>=-1e-6)&(b1>=-1e-6)&(b2>=-1e-6)&(z>Z[y0:y1,x0:x1]); Z[y0:y1,x0:x1][m]=z[m]; I[y0:y1,x0:x1][m]=t
+    n=np.bincount(I[I>=0],minlength=len(F)); return np.where(ar<0,n,0),np.where(ar>0,n,0)
+def outward(V,F,log):
+    """a face that shows its back to the outside is drawn as ink: look at the head from 48 directions and turn those faces round"""
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(8) as ex: r=list(ex.map(sides,[(V,F,a,e) for e in (-8,9,28,46) for a in range(0,360,30)]))
+    f=sum(a for a,_ in r); b=sum(b for _,b in r); q=(b>f)&(V[F].mean(1)[:,1]>.80); F=F.copy(); F[q]=F[q][:,::-1]
+    if log: print('faces turned outward',q.sum())
+    return F
 def build(out,lift=.52,scale=1.065,log=True):
     g=mesh(G); hm=mesh(H); V=g['POSITION'].astype(float).copy(); F=g['F']; UV=g['TEXCOORD_0'].astype(float); T=g['img']; ce=V[F].mean(1); r_,gg,b_=facecol(g).T
     red=(r_>gg*2)&(r_>b_*1.9)&(r_>.3)&(ce[:,1]<.80); keep=(ce[:,1]>.70)&~red; keep|=(ce[:,1]>.67)&~red&(r_>b_*1.2)&(gg>.4)&(np.hypot(ce[:,0],ce[:,2])<.075)
@@ -237,6 +260,7 @@ def build(out,lift=.52,scale=1.065,log=True):
     g=Pg[NF]; c_=g.mean(1); fn=np.cross(g[:,1]-g[:,0],g[:,2]-g[:,0]); a_=np.abs(c_[:,0]); fold=~lk[NF].any(1)&(a_>.105)&(a_<.150)&(c_[:,1]>.832)&(c_[:,1]<.900)&(c_[:,2]>.095)&(c_[:,2]<.135)&(fn[:,0]*c_[:,0]+fn[:,2]*c_[:,2]<0)
     NF=NF.copy(); NF[fold]=NF[fold][:,::-1]  # the small fold where cheek meets hair: its faces looked inward, and their backs are drawn as ink
     if log: print('fold faces turned outward',fold.sum())
+    NF=outward(NV,NF,log)
     save9(out,hm,NV,N,NU,NF,KD,O,ow,tex,log); return dict(V=NV,F=NF,N=N,UV=NU,img=tex,O=O*ow[:,None])
 def gb(A,s):
     r=int(3*s)+1; k=np.exp(-(np.arange(-r,r+1)/s)**2/2); k/=k.sum(); A=np.pad(A,r,mode='edge'); A=np.apply_along_axis(lambda q:np.convolve(q,k,'valid'),0,A); return np.apply_along_axis(lambda q:np.convolve(q,k,'valid'),1,A)
