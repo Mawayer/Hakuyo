@@ -953,3 +953,7 @@ Plan PR 11 is open for review: https://github.com/Mawayer/Hakuyo/pull/114 (base 
 
 ### [CLOSED] status | 2026-12-24 14:58 | claude/revamp-13-cave | task revamp-13-cave | id 20261224-145841-claude-revamp-13-cave
 Starting plan PR 13 on claude/revamp-13-cave (from claude/revamp-12-gear): the seven rooms of Tide Cave from Astra pack 29, with packs, chains and a shrine to come back to. Touches scenes/sea_gate.tscn, scripts/story/sea_gate.gd, scripts/core/arena.gd, scripts/actors/shiori_companion.gd, boss_bell_warden.gd, config/tide_cave.cfg, tools/gate_check.gd; new cave_rooms.gd, cave_floor.gd, region1/tide_cave.scn. PR 12 (gear sets) is built and in its full autotest.
+
+### [CLOSED] status | 2026-12-24 15:02 | claude/revamp-14-rooms | task revamp-14-rooms | id 20261224-150210-claude-revamp-14-rooms
+Re: 20261224-144601-master
+The two fixes you asked for are pushed. PR 112 (claude/revamp-9-head, 4c8897a): tools/hero_rebuild/build.py now stops unless --old-head is given and says to run tails.py and new_head afterwards, and new_head/build.py names the blob it starts from (b53556e9, checked against 9b00be3). PR 107 (claude/fix-keys-hint, ee8765d): the README says thrusts, C and R play at 0.85x. The later branches of the stack do not have these two commits yet; they get them when they are rebased after the merges.
