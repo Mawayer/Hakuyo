@@ -170,5 +170,14 @@ static func torii() -> Node3D:
 			[Vector3(7.7, .2, .8), Vector3(0, 5.04, 0), "2f2838"], [Vector3(5.6, .32, .4), Vector3(0, 3.75, 0), "93333a"], [Vector3(.7, .3, .7), Vector3(-2.6, .15, 0), "4b4353"], [Vector3(.7, .3, .7), Vector3(2.6, .15, 0), "4b4353"]])
 
 
+## Three pegs on a board: a bell-rope's end, a jade leaf, and a snag of crimson thread (Tide Cave's shrine).
+static func hooks() -> Node3D:
+	return boxes("hooks", [[Vector3(.1, 1.5, .1), Vector3(-.62, .75, 0), "b98a68"], [Vector3(.1, 1.5, .1), Vector3(.62, .75, 0), "b98a68"], [Vector3(1.5, .26, .07), Vector3(0, 1.3, 0), "a8584e"],
+			[Vector3(1.6, .06, .16), Vector3(0, 1.46, 0), "7d7690"], [Vector3(.05, .05, .16), Vector3(-.42, 1.3, .1), "ffd98a"], [Vector3(.05, .05, .16), Vector3(0, 1.3, .1), "ffd98a"], [Vector3(.05, .05, .16), Vector3(.42, 1.3, .1), "ffd98a"],
+			[Vector3(.07, .5, .07), Vector3(-.42, 1.04, .13), "fff0cc"], [Vector3(.12, .12, .12), Vector3(-.42, .76, .13), "e8cf9c"],
+			[Vector3(.15, .15, .03), Vector3(0, 1.14, .14), "8fe8c0", 0, 45], [Vector3(.02, .12, .02), Vector3(0, 1.26, .14), "7fd8b4"],
+			[Vector3(.02, .2, .02), Vector3(.42, 1.2, .14), "e04848", 0, 14], [Vector3(.02, .13, .02), Vector3(.45, 1.22, .15), "e04848", 0, -24]])
+
+
 static func rope() -> Node3D:
 	return boxes("rope", [[Vector3(.09, 3.6, .09), Vector3(0, 1.8, 0), "d9c49a"], [Vector3(.2, .3, .2), Vector3(0, .25, 0), "b8323a"]])

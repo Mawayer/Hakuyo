@@ -37,7 +37,7 @@ Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 whe
 | --- | --- | --- | --- |
 | 1 Sea-Mouth Landing | 18 × 22 | 3M; then 2M 1C | Shiori's healing |
 | 2 Outer Floodgate | 18 × 18 | 2M 2C | Two attackers at once. **First stirring** |
-| 3 Drowned Causeway | 16 × 24 | 3M 1B; then 2M 2B | Burn, and Shiori's cleanse |
+| 3 Drowned Causeway | 16 × 24 | 3M 1B; then 2M 2B | Burn, Shiori's cleanse, and the water |
 | 4 Lantern Cistern | 20 × 20 | 3M 1B; then 2M 1U 1B | Rush the summoner |
 | 5 Bell-Keeper's Nave | 20 × 20 | 1E 2M 1B 1U | Everything together, up to 7 enemies |
 | 6 Tide Cave Shrine | 8 × 8 | Safe | Checkpoint. **Second stirring** |
@@ -56,7 +56,15 @@ M cultist, C caster, B cinder caster, U summoner, E elite. A summoner adds up to
 
 **If you die,** you wake at the entry or, once reached, at the room 6 shrine. Cleared rooms stay cleared, also after a break or after leaving. A new run starts once the Warden has fallen, or when you choose the other difficulty.
 
-**Still to come** (revamp PR 14): each room's own idea from the story (the flood in room 3, the lamps in room 4, the kneeling rows in room 5, the two stirrings in rooms 2 and 6, and the Bookmark at the shrine).
+**What each room tells** (**Merging**, D217):
+
+- **Room 2, the first stirring.** When the room falls, a gold seam opens in the weapon and the first letters of its name rise from it.
+- **Room 3, the flood.** Every 14 s, and first after 6, a bell tolls and the sea covers 3 m along both side walls for 3 s. It does no harm. It puts out a burning hero, a second way besides Shiori's cleanse. Her line: *"He used to ring it so softly you had to stop walking."*
+- **Room 4, one lamp.** Every paper lamp in the room is out except one on the west side. When the room falls she says: *"A lamp for every boat that's out."* *"That one was lit before you were born. He won't let me near it."*
+- **Room 5, the kneeling walkers.** They kneel toward the bell with their backs to you and don't look round. Come within 7 m of one and the bell tolls: they bow to the floor for 3 s, then all of them turn on you. Hit one first and they turn at once. Either way the first blow is yours.
+- **Room 6, the three hooks.** `F` **Look at the three hooks**: a bell-rope's end, a jade leaf, and a snag of crimson thread. Shiori stands beside them and tells of them in one framed shot. She gives you the leaf, **the Bookmark**, and the weapon stirs a second time: half its name.
+
+![The low path under water, the kneeling walkers, one lamp among those that are out, and Shiori at the three hooks.](img/cave-tales.jpg)
 
 ### The end of the fight
 

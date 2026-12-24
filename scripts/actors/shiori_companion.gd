@@ -59,6 +59,7 @@ var casts_cleanse := 0
 var blinks_count := 0
 var last_bark := ""
 var quiet: Array[StringName] = []  ## triggers she keeps to herself, where the story speaks
+var talking := false  ## she stands where she is and faces the hero
 
 var _hero: Hero
 var _arena: Node
@@ -172,6 +173,9 @@ func _physics_process(delta: float) -> void:
 	_track_hero(delta)
 
 	match state:
+		State.FOLLOW when talking:
+			_move_vel = Vector3.ZERO
+			facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(_hero.global_position - global_position), delta * 6.0)
 		State.FOLLOW:
 			_tick_follow(delta)
 			_try_start_cast()
@@ -471,6 +475,18 @@ func _spirit_blink() -> void:
 	_last_pos = Vector3.INF
 	reset_physics_interpolation()
 	Fx.ring(global_position, 1.1, JADE, 0.35)
+
+
+## She comes to this place to talk, in one step if she is far from it.
+func talk_at(place: Vector3) -> void:
+	talking = true
+	if CombatMath.flat(place - global_position).length() > 0.6:
+		Fx.ring(global_position, 1.0, JADE, 0.30)
+		global_position = place
+		_last_pos = Vector3.INF
+		reset_physics_interpolation()
+		Fx.ring(place, 1.1, JADE, 0.35)
+	facing_yaw = Hero.yaw_of(_hero.global_position - global_position)
 
 
 ## Where a blink puts her: the first open angle around the trail, 0.8 m off any wall

@@ -96,7 +96,7 @@ function Invoke-Pass {
     & $godot --path $project @GodotArgs 2>&1 | ForEach-Object {
         $line = "$_"
         Write-Host $line
-        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|\[clips\] .*STALE, run|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[06\] FAIL|\[core\] FAIL|\[boss\] FAIL|\[shiori\] FAIL|\[view\] FAIL|\[StoryCheck\] FAILED|\[GateCheck\] FAILED|\[(StoryWorld|StoryLog|SideQuests|LowWater)\]') { $bad.Add($line) }
+        if ($line -match 'SCRIPT ERROR|\[bake\] STALE|\[clips\] .*STALE, run|Parse Error|Failed to load|Failed loading resource|Cannot open file|No vertices were added|\[06\] FAIL|\[core\] FAIL|\[boss\] FAIL|\[shiori\] FAIL|\[view\] FAIL|\[StoryCheck\] FAILED|\[GateCheck\] FAILED|\[(StoryWorld|StoryLog|SideQuests|LowWater|CaveTales)\]') { $bad.Add($line) }
         if (-not $done -and $line -match $MustPrint) { $done = $true }
     }
     $code = $LASTEXITCODE
