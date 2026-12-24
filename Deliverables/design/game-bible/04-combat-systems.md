@@ -182,6 +182,8 @@ The story's HP went up from 1,800 with the hero's damage, so the fight lasts as 
 
 He is slow, heavy and fair: every attack is readable, and none can be interrupted.
 
+**You can hear which blow it is** (**Merging**, D205): every one winds up with his bell, and each lands with a sound of its own ([chapter 11](11-audio.md)). The isometric view keeps the two of you and his warnings on the screen ([chapter 8](08-camera-and-controls.md)).
+
 ### In the story
 
 **Built** (D186, D188). At the Sea-Gate he has the campaign's HP, or on Hard 1.6 times that and 35% more damage. The first time he reaches zero he kneels instead of falling, until you tell him the boat is in ([chapter 6](06-dungeons-and-difficulty.md)). Outdoors his bell makes every walker stop and bow ([chapter 2](02-world-and-map.md)).

@@ -4,7 +4,7 @@
 
 | | |
 | --- | --- |
-| Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139). Six more **Merging** (D203) |
+| Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139). Six more **Merging** (D203), and four for the Warden (D205) |
 | Footsteps | Built, for the hero |
 | Voice acting | None, by design. Text blips are Decided, not built |
 | Music | **None in the game.** Six tracks are planned with ready prompts |
@@ -35,6 +35,16 @@ The Breaker Crab snaps its pincers when it strikes.
 | Bound Shade | A hollow breath drawn in |
 | Tide Elite | A deep growl |
 | Breaker Crab | Claws clacking quicker and quicker |
+
+**The Warden's blows** (**Merging**, D205). They shared one sound, and he wound up with a cultist's breath.
+
+| Blow | Sounds like |
+| --- | --- |
+| Any, winding up | His bell as if heard backward, loudest as the blow lands |
+| Claw Sweep | A short tear, as before |
+| Twin Toll Reap | Two wide strokes that each ring, the second lower and heavier |
+| Sea-Gate Lunge | A rush of air that ends in a crash |
+| Crimson Bell Slam, Echoing Toll | As before |
 
 They are made by `tools/make_story_sounds.py`. They were levelled by measurement; nobody has listened to them in the game yet.
 

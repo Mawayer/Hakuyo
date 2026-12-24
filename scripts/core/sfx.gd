@@ -15,6 +15,7 @@ const EVENTS := [
 	"skill_crystal_flurry_cut", "skill_crystal_flurry_fan", "skill_passing_cut",
 	"skill_blade_spiral", "skill_leaping_slash",
 	"monster_windup", "monster_swipe", "monster_death",
+	"boss_windup", "boss_reap", "boss_reap_last", "boss_lunge",  # tools/make_story_sounds.py
 	"boss_bell_slam", "boss_claw_sweep", "boss_echoing_toll", "boss_echo_wave", "boss_phase2_toll",
 	"crab_snap",
 	"caster_windup", "summoner_windup", "shade_windup", "elite_windup", "crab_windup", "bolt_throw",  # tools/make_story_sounds.py
@@ -29,7 +30,7 @@ const VOLUME := {
 	"skill_crystal_flurry_cut": -7.0, "weapon_awaken": -2.0,
 	"monster_windup": -6.0, "monster_swipe": -4.0, "monster_death": -3.0, "crab_snap": -4.0,
 	"caster_windup": -7.5, "summoner_windup": -1.5, "shade_windup": -7.5, "elite_windup": -3.0, "crab_windup": -0.5, "bolt_throw": -3.5,
-	"boss_claw_sweep": -2.0, "boss_echoing_toll": -1.0, "boss_echo_wave": -4.0,
+	"boss_windup": -5.0, "boss_reap": -1.5, "boss_reap_last": -2.5, "boss_lunge": -3.0, "boss_claw_sweep": -2.0, "boss_echoing_toll": -1.0, "boss_echo_wave": -4.0,
 	"sea_toll": -4.0, "sea_draw": -13.0, "small_bell": -10.0, "stone_hum": -8.0, "lantern_catch": -8.0,
 	"respawn": -6.0, "shiori_heal": -4.0, "shiori_cleanse": -6.0,
 }

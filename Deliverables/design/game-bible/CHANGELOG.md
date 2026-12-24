@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- The isometric view frames the hero and the Bell Warden instead of the whole floor, and each of his blows has a sound of its own, labelled Merging (D205): chapters 4, 8, 11, 12 and 13.
 - Over the shoulder, a fight moves the camera back, up and aside, the hero walks eight ways while he watches the crosshair, and an enemy winding up behind him shows through him, labelled Merging (D197, D204): chapters 8, 10 and 12.
 
 ## Dec 23, 2026

@@ -38,6 +38,18 @@ var zoom_target := 0.0
 var _widest := 0.0
 ## Boss arena (set_arena_view): the floor half-extent to frame and follow (0 = the tuning arena).
 var _arena_extent := 0.0
+## Isometric, a boss fight (frame_fight): who the view keeps in it besides the hero.
+var _foe: Variant  ## a BossBellWarden
+var _snap := 0  # frames left in which that view is set at once: the fighters have just been put in their places
+## Shares of the screen neither fighter may stand in: what the HUD covers above and below, and its two sides. The
+## warnings may go under the HUD, but not off the screen.
+const HUD_ABOVE := 0.13
+const HUD_BELOW := 0.165
+const SIDE := 0.06
+const EDGE := 0.015
+## How fast that view widens and narrows again (per second): it opens for a blow, and closes without anyone noticing.
+const FRAME_WIDEN := 5.0
+const FRAME_NARROW := 2.0
 ## On a map the camera stays on the hero, at his height; in the arena it keeps near the centre of the floor.
 @export var roams := false
 const SETTINGS := "user://settings.cfg"
@@ -156,12 +168,75 @@ func follow_extent() -> float:
 ## Frames a bigger floor (half_extent > 0, zoomed out to see all of it) or goes back to the normal
 ## arena (0, back to the player's own zoom). Not saved to settings.
 func set_arena_view(half_extent: float) -> void:
+	_foe = null
 	_arena_extent = maxf(half_extent, 0.0)
 	if _arena_extent > 0.0:
 		zoom_target = widest_size()
 	else:
 		zoom_target = start_zoom(_settings_cfg())
 	zoom_target = _clamp_zoom(zoom_target)
+
+
+## The isometric view of a boss fight (D205): the player's own zoom, which opens further only while the hero, `foe`
+## and the reach of his warnings need it, and looks between the two. Call it after set_arena_view.
+func frame_fight(foe: Monster) -> void:
+	_foe = foe
+	_widest = widest_size()
+	zoom_target = start_zoom(_settings_cfg())
+	_snap = 4
+
+
+func _framing() -> bool:
+	return is_instance_valid(_foe) and _foe.is_inside_tree() and target is Hero
+
+
+## All that the view must hold, along the screen's x (0) or y (1) in metres: [from, to, share of the view to leave free
+## before it, and after it].
+func _fight_spans(axis: int) -> Array:
+	var b := camera.global_basis
+	var along := b.x if axis == 0 else b.y
+	var tilt := 1.0 if axis == 0 else ground_up().dot(b.y)  # how tall a circle on the ground looks
+	var out := []
+	for row: Array in [[target, Hero.RADIUS, 1.2], [_foe, _foe.hit_radius(), _foe.HEIGHT]]:
+		var at: float = (row[0] as Node3D).get_global_transform_interpolated().origin.dot(along)
+		if axis == 0:
+			out.append([at - row[1], at + row[1], SIDE, SIDE])
+		else:
+			out.append([at, at + row[2] * b.y.y, HUD_BELOW, HUD_ABOVE])
+	for circle: Array in _foe.warning_circles():
+		var at: float = circle[0].dot(along)
+		out.append([at - circle[1] * tilt, at + circle[1] * tilt, EDGE, EDGE])
+	return out
+
+
+## The height of view (m) the fight needs, at most the whole floor.
+func _fight_size() -> float:
+	var vp := get_viewport().get_visible_rect().size
+	var need := 0.0
+	for axis: int in 2:
+		var spans := _fight_spans(axis)
+		var shape := vp.x / maxf(vp.y, 1.0) if axis == 0 else 1.0
+		for low: Array in spans:
+			for high: Array in spans:
+				need = maxf(need, (high[1] - low[0]) / (1.0 - low[2] - high[3]) / shape)
+	return minf(need, widest_size())
+
+
+## Between the two, moved only as far as it takes to keep everything in the view.
+func _fight_goal() -> Vector3:
+	var vp := get_viewport().get_visible_rect().size
+	var at := [0.0, 0.0]
+	for axis: int in 2:
+		var spans := _fight_spans(axis)
+		var size := zoom_size * (vp.x / maxf(vp.y, 1.0) if axis == 0 else 1.0)
+		var from := -INF
+		var to := INF
+		for s: Array in spans:
+			from = maxf(from, s[1] - size * (0.5 - s[3]))
+			to = minf(to, s[0] + size * (0.5 - s[2]))
+		var middle: float = (minf(spans[0][0], spans[1][0]) + maxf(spans[0][1], spans[1][1])) * 0.5
+		at[axis] = clampf(middle, from, to) if from <= to else (from + to) * 0.5
+	return ground_right() * at[0] + ground_up() * (at[1] / ground_up().dot(camera.global_basis.y))
 
 
 func _settings_cfg() -> ConfigFile:
@@ -279,13 +354,19 @@ func _process(delta: float) -> void:
 		_widest = widest_size()
 		zoom_target = _clamp_zoom(zoom_target)
 		zoom_size = zoom_target
-	zoom_size = lerpf(zoom_size, zoom_target, 1.0 - exp(-12.0 * real_dt))
-	if absf(zoom_size - zoom_target) < 0.001:
-		zoom_size = zoom_target
+	var size := zoom_target
+	var rate := 12.0
+	if _framing():
+		size = maxf(zoom_target, _fight_size())
+		rate = FRAME_WIDEN if size > zoom_size else FRAME_NARROW
+	_snap = maxi(_snap - 1, 0)
+	zoom_size = lerpf(zoom_size, size, 1.0 if _snap > 0 else 1.0 - exp(-rate * real_dt))
+	if absf(zoom_size - size) < 0.001:
+		zoom_size = size
 	camera.size = zoom_size * (1.0 - _zoom)
 	if target == null:
 		return
-	var k := 1.0 - exp(-Game.tuning.camera_follow_smoothing * delta)
+	var k := 1.0 if _snap > 0 else 1.0 - exp(-Game.tuning.camera_follow_smoothing * delta)
 	global_position = global_position.lerp(_goal(), k)
 
 
@@ -305,6 +386,8 @@ func _update_shake(real_dt: float) -> void:
 
 
 func _goal() -> Vector3:
+	if _framing():
+		return _fight_goal()
 	var p := target.get_global_transform_interpolated().origin
 	if roams:
 		return p

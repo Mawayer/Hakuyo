@@ -10,7 +10,7 @@
 | Projection | Orthographic | Perspective, 58° |
 | Angle | Pitch −30°, yaw 45°, fixed | Mouse turns it; pitch −52° to +18°, starts at −18° |
 | Distance | View height 9.4 m at the widest, 8.27 at the start, 4.0 at the closest | 4.6 m, from 2.6 to 6.8, plus 1.2 at the boss |
-| Boss arena | Opens to 14.8 m | – |
+| Boss arena | The player's own zoom, wider when the fight needs it, up to 14.8 m (**Merging**, D205; always 14.8 before) | – |
 | Zoom step | 12% | 0.5 m |
 | Move | Relative to the screen | Relative to the view |
 | Skills go to | The cursor | The crosshair |
@@ -19,6 +19,22 @@
 - Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
 - Every map and boss must read and play in both views (D174).
+
+### The Warden's fight, isometric
+
+**Merging** (D205). The view frames the two fighters instead of the whole floor.
+
+![The Warden's fight at the same moment, before and after: the whole floor, then the two fighters.](img/warden-view.jpg)
+
+| Of the screen's height | Before | Now, up to about 8 m apart | 9 m apart, one above the other |
+| --- | --- | --- | --- |
+| The Warden | 14% | 25% | 22% |
+| The hero | 7% | 13% | 11% |
+
+- It is the player's own zoom, and opens further only when the fight needs the room. These figures are for the start zoom, 8.27 m.
+- Always in it: both fighters, clear of the HUD, and a circle as wide as the red slam around the Warden, so the view doesn't jump when he starts a blow.
+- While he winds up to toll, it opens toward the west bell, where the echo will land.
+- Scrolling out still shows the whole floor.
 
 ### In a fight, over the shoulder
 

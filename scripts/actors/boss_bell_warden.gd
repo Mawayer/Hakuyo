@@ -458,6 +458,7 @@ func _tick_footfalls(delta: float) -> void:
 func _process(delta: float) -> void:
 	_update_telegraph(delta)
 	_update_echo_telegraph(delta)
+	_update_echo_view(delta)
 	_update_seen_through()
 	_update_pose()
 
@@ -480,7 +481,7 @@ func _on_enter(s: State) -> void:
 			var imp := float(c.get("impact", _move_windup))
 			var rate := clampf(imp / maxf(_move_windup, 0.05), 0.35, 3.0)
 			visual.play(clip_id, rate, 0.0, 0.08)
-			Sfx.play(&"monster_windup")
+			Sfx.play(&"boss_windup", global_position, 0.0, 0.02, maxf(WINDUP_PEAK - _move_windup, 0.0))
 		State.ATTACK:
 			var m: Dictionary = cfg.moves.get(current_move, {})
 			var clip_id := StringName(String(m.get("strike_clip", m.get("clip", "claw_sweep"))))
@@ -537,6 +538,27 @@ func active_hazard_rings() -> Array:
 	if _echo_pending:
 		rings.append([_echo_pos, _echo_radius])
 	return rings
+
+
+const HEIGHT := 2.4  # m, to the tips of his horns
+const WINDUP_PEAK := 1.3  # s into "boss_windup" that it is loudest: played so that this falls on the blow
+var _echo_view := 0.0  # how far the view has opened toward the west bell, 0 to 1
+
+
+## [centre, radius] of the ground the isometric view keeps on the screen: as far as his widest blow reaches, all the
+## time, so the view doesn't jump when he starts one; and the west bell's echo, reached for while he winds up to toll.
+func warning_circles() -> Array:
+	var here := get_global_transform_interpolated().origin
+	var out := [[here, float(move_config(&"crimson_bell_slam").get("radius", 4.42))]]
+	if _echo_view > 0.0:
+		var k := smoothstep(0.0, 1.0, _echo_view)
+		out.append([here.lerp(west_bell_pos(), k), float(move_config(&"echoing_toll").get("echo_radius", 2.2)) * k])
+	return out
+
+
+func _update_echo_view(delta: float) -> void:
+	var tolls := _echo_pending or (current_move == &"echoing_toll" and state in [State.WINDUP, State.ATTACK])
+	_echo_view = move_toward(_echo_view, 1.0 if tolls else 0.0, delta / (0.55 * float(move_config(&"echoing_toll").get("windup", 1.05))))
 
 
 func _tick_chase(delta: float) -> void:
@@ -634,7 +656,7 @@ func _tick_attack(delta: float) -> Vector3:
 				Fx.slash(global_position + Vector3(0, float(cfg.boss.get("chest_height", 1.2)), 0),
 						_attack_dir, float(m.get("reach", 2.1)), float(m.get("arc_deg", 150.0)),
 						0.45, Fx.COLOR_VIOLET, 0.22, false, 0.45)
-				Sfx.play(&"boss_claw_sweep", global_position)
+				Sfx.play(&"boss_reap", global_position)
 			if _sub_stage == 1:
 				if not _hit_done and state_time <= hit1_end + 0.0001:
 					_check_sector_hit(m, float(m.get("reach", 2.1)), float(m.get("arc_deg", 150.0)), false)
@@ -652,7 +674,7 @@ func _tick_attack(delta: float) -> Vector3:
 					Fx.slash(global_position + Vector3(0, float(cfg.boss.get("chest_height", 1.2)), 0),
 							_attack_dir, float(m.get("hit2_reach", 2.3)), float(m.get("hit2_arc_deg", 190.0)),
 							0.52, Fx.COLOR_VIOLET, 0.26, true, 0.45)
-					Sfx.play(&"boss_claw_sweep", global_position, 1.0)
+					Sfx.play(&"boss_reap_last", global_position)
 			elif _sub_stage == 2:
 				if not _hit_done and state_time <= _move_duration + 0.0001:
 					_check_sector_hit(m, float(m.get("hit2_reach", 2.3)), float(m.get("hit2_arc_deg", 190.0)), true)
@@ -664,7 +686,7 @@ func _tick_attack(delta: float) -> Vector3:
 				move_hit_window.emit(current_move, 1)
 				Fx.streak(global_position + Vector3(0, 0.45, 0), _attack_dir,
 						float(m.get("length", 4.2)), 0.55, Fx.COLOR_VIOLET, 0.32)
-				Sfx.play(&"boss_claw_sweep", global_position)
+				Sfx.play(&"boss_lunge", global_position)
 			if not _hit_done and state_time <= _move_active + 0.0001:
 				_check_corridor_hit(m)
 

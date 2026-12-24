@@ -47,7 +47,8 @@ func _run() -> void:
 		await _violet_block_contract_tests(boss, hero)
 		await _red_slam_contract_tests(boss, hero)
 		await _unblockable_flag_tests(boss, hero)
-		await _camera_framing_tests(hero)
+		await _camera_framing_tests(boss, hero)
+		await _sound_tests(boss, hero)
 		await _resistance_d55_tests(boss, hero)
 		await _phase2_and_awakening_tests(boss, hero)
 	await _toggle_cleanup_tests(arena, hero)
@@ -651,52 +652,135 @@ func _unblockable_flag_tests(boss: Variant, hero: Hero) -> void:
 				str(results[false]), str(results[true])])
 
 
-# ================================================================ 4f. camera frames the boss floor
-func _camera_framing_tests(hero: Hero) -> void:
+# ================================================================ 4f. the isometric view frames the fight (D205)
+func _camera_framing_tests(boss: Variant, hero: Hero) -> void:
 	var rig := get_tree().get_first_node_in_group("camera_rig")
 	if rig == null:
 		_check(false, "scene has a camera rig")
 		return
 	var half := 8.0
-	_check(is_equal_approx(rig.follow_extent(), half) and rig.widest_size() >= half * 1.85 - 0.01
-			and is_equal_approx(rig.zoom_target, rig.widest_size()),
-			"Boss camera: follow extent %.2f (want %.2f), widest view %.2f m (>= %.2f), starts fully zoomed out (%.2f)" % [
-				rig.follow_extent(), half, rig.widest_size(), half * 1.85, rig.zoom_target])
-	rig.zoom_size = rig.zoom_target
-	var vp := get_viewport().get_visible_rect().size
-	# widest view, hero in each far corner: every floor corner and the hero stay on screen
-	var ok_all := true
-	var detail := ""
-	for corner in [Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]:
-		hero.global_position = corner * (half - 0.4)
-		hero.reset_physics_interpolation()
-		await _ticks(2)
-		rig.global_position = rig._goal()
-		rig.camera.size = rig.zoom_size
-		await get_tree().process_frame
-		for fc in [Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]:
-			var sp: Vector2 = rig.camera.unproject_position(fc * half)
-			if sp.x < 0.0 or sp.y < 0.0 or sp.x > vp.x or sp.y > vp.y:
-				ok_all = false
-				detail = "floor corner %s at %s of %s" % [str(fc), str(sp), str(vp)]
-	_check(ok_all, "Boss camera at the widest view keeps the whole %.2f m floor on screen with the hero in any corner (%s)" % [half * 2.0, detail if detail != "" else "all in view"])
-	# zoomed in (closest): the hero must still be on screen in a far corner (follow range grows)
+	_check(is_equal_approx(rig.follow_extent(), half) and rig.widest_size() >= half * 1.85 - 0.01,
+			"Boss camera: the wheel still reaches the whole floor (%.2f m, want %.2f)" % [rig.widest_size(), half * 1.85])
+	_check(is_equal_approx(rig.zoom_target, rig.start_zoom(rig._settings_cfg())), "and the fight starts at the player's own zoom (%.2f)" % rig.zoom_target)
+	boss.set_physics_process(false)
+	boss.current_move = &""
+	boss._echo_view = 0.0
+	rig.zoom_target = Game.tuning.camera_start_size
+	var least := {3.0: INF, 6.0: INF, 9.0: INF}
+	var bad := ""
+	for d: float in least:
+		for i in 8:
+			var u := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
+			least[d] = minf(least[d], await _frame_pair(rig, boss, hero, u * d * 0.5, u * d * -0.5))
+			bad += _off_screen(rig, boss, hero)
+	_check(bad == "", "3, 6 and 9 m apart, eight ways: both fighters clear of the HUD, the widest blow's whole ring on the screen (%s)" % (bad if bad else "all"))
+	_check(least[3.0] >= 0.24 and least[6.0] >= 0.24, "the Warden fills at least 24%% of the screen's height, the hero 12%% (%.1f%% at 3 m, %.1f%% at 6 m)" % [least[3.0] * 100.0, least[6.0] * 100.0])
+	_check(least[9.0] >= 0.21, "and 9 m apart no less than 21%% (%.1f%%)" % (least[9.0] * 100.0))
+	bad = ""
+	boss._echo_view = 1.0
+	for at: Vector3 in [Vector3(2, 0, -2), Vector3(-3, 0, 3), Vector3(5, 0, 1)]:
+		await _frame_pair(rig, boss, hero, at, at + Vector3(0, 0, 3))
+		bad += _off_screen(rig, boss, hero)
+	_check(bad == "", "while he tolls, the west bell's echo is on the screen too (%s)" % (bad if bad else "all"))
+	bad = ""
+	boss._echo_view = 0.0
 	rig.zoom_target = Game.tuning.camera_zoom_min_size
-	rig.zoom_size = rig.zoom_target
-	hero.global_position = Vector3(half - 0.4, 0.0, half - 0.4)
-	hero.reset_physics_interpolation()
-	await _ticks(2)
-	rig.global_position = rig._goal()
-	rig.camera.size = rig.zoom_size
-	await get_tree().process_frame
-	var hp_screen: Vector2 = rig.camera.unproject_position(hero.global_position)
-	_check(hp_screen.x >= 0.0 and hp_screen.y >= 0.0 and hp_screen.x <= vp.x and hp_screen.y <= vp.y,
-			"Boss camera zoomed in: hero in the far corner stays on screen (%s of %s)" % [str(hp_screen), str(vp)])
+	for corner: Vector3 in [Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(-1, 0, -1)]:
+		await _frame_pair(rig, boss, hero, corner * -7.0, corner * (half - 0.4))
+		var p: Vector2 = rig.camera.unproject_position(hero.global_position) / get_viewport().get_visible_rect().size
+		if not Rect2(0, 0, 1, 1).has_point(p):
+			bad += " hero %s at %s" % [corner, p]
+	_check(bad == "", "zoomed in as far as it goes, with the two in opposite corners, the hero stays on the screen (%s)" % (bad if bad else "all"))
 	rig.zoom_target = rig.widest_size()
-	rig.zoom_size = rig.zoom_target
+	_check(await _frame_pair(rig, boss, hero, Vector3(1, 0, 0), Vector3(-1, 0, 0)) < 0.15, "scrolled out, the view stays out")
+	rig.zoom_target = Game.tuning.camera_start_size
+	boss.set_physics_process(true)
+	boss.global_position = Vector3.ZERO
+	boss.reset_physics_interpolation()
 	hero.global_position = Vector3(0.0, 0.0, 7.2)
 	hero.reset_physics_interpolation()
 	await _ticks(2)
+
+
+## You know which blow it is with your eyes closed: every one lands with a sound of its own, after the same bell winding up.
+func _sound_tests(boss: Variant, hero: Hero) -> void:
+	var heard := {}
+	var wound := {}
+	var longest := 0.0
+	hero.god_mode = true
+	for id: StringName in [&"claw_sweep", &"twin_reap", &"sea_gate_lunge", &"crimson_bell_slam", &"echoing_toll"]:
+		TimeManager.clear_all()
+		boss._set_state(Monster.State.IDLE)
+		boss.global_position = Vector3.ZERO
+		hero.global_position = Vector3(0, 0, 6.5)
+		longest = maxf(longest, float(boss.move_config(id).get("windup", 0.0)))
+		boss.force_move(id)
+		wound[_last_sound()] = true
+		var struck := []
+		var hits := 0
+		for i in 240:
+			var at: int = Sfx._next
+			await get_tree().physics_frame
+			if boss.state == Monster.State.ATTACK and Sfx._next != at and str(_last_sound()).begins_with("boss_"):
+				struck.append(_last_sound())
+				hits += 1
+			if boss.state == Monster.State.RECOVERY:
+				break
+		heard[id] = struck
+	var all := []
+	for id: StringName in heard:
+		all.append_array(heard[id])
+	var apart := {}
+	for e: String in all:
+		apart[e] = true
+	_check(heard[&"twin_reap"].size() == 2 and all.size() == 6 and apart.size() == 6, "each of his blows lands with a sound of its own, the reap with two (%s)" % heard)
+	_check(wound.keys() == ["boss_windup"] and longest <= boss.WINDUP_PEAK, "all of them wind up with his bell, loudest on the blow (%s, %.2f s at most)" % [wound.keys(), longest])
+	hero.god_mode = false
+	hero.global_position = Vector3(0.0, 0.0, 7.2)
+	hero.reset_physics_interpolation()
+	boss._echo_pending = false
+	boss._echo_view = 0.0
+	boss._set_state(Monster.State.IDLE)
+	TimeManager.clear_all()
+	await _ticks(4)
+
+
+func _last_sound() -> String:
+	return str(Sfx._streams.find_key(Sfx._players[posmod(Sfx._next - 1, Sfx.POOL)].stream))
+
+
+## Puts the two in their places with the view settled, and says how much of the screen's height the Warden fills.
+func _frame_pair(rig: Node, boss: Variant, hero: Hero, boss_at: Vector3, hero_at: Vector3) -> float:
+	boss.global_position = boss_at
+	hero.global_position = hero_at
+	boss.reset_physics_interpolation()
+	hero.reset_physics_interpolation()
+	await _ticks(2)
+	rig._snap = 4
+	rig.trauma = 0.0  # no shake left over from the blows before
+	rig._push_time = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return boss.HEIGHT * cos(deg_to_rad(30.0)) / rig.camera.size
+
+
+## What the view cuts off, in words; empty when nothing.
+func _off_screen(rig: Node, boss: Variant, hero: Hero) -> String:
+	var vp := get_viewport().get_visible_rect().size
+	var clear := Rect2(0.05, 0.12, 0.9, 0.72)
+	var out := ""
+	for row: Array in [["hero", hero.global_position], ["hero's head", hero.global_position + Vector3.UP * 1.2],
+			["Warden", boss.global_position], ["his horns", boss.global_position + Vector3.UP * boss.HEIGHT]]:
+		var p: Vector2 = rig.camera.unproject_position(row[1]) / vp
+		if not clear.has_point(p):
+			out += " %s at %s of a %.2f m view, %.1f m apart" % [row[0], p.snapped(Vector2.ONE * 0.001), rig.camera.size, hero.global_position.distance_to(boss.global_position)]
+	for circle: Array in boss.warning_circles():
+		for i in 24:
+			var p: Vector2 = rig.camera.unproject_position(circle[0] + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 24.0) * circle[1]) / vp
+			if not Rect2(0, 0, 1, 1).has_point(p):
+				out += " a ring at %s" % p.snapped(Vector2.ONE * 0.01)
+				break
+	return out
 
 
 # ================================================================ 5. D55 resistance

@@ -98,3 +98,41 @@ save("crab_windup", x, .9)
 # a bolt leaves the hand: a short falling cry in a puff of air
 t = clock(.34)
 save("bolt_throw", (np.sin(glide([(0, 1250), (.1, 520), (.34, 210)], t)) + .5 * band(len(t), 500, 2400)) * np.minimum(t / .004, 1) * np.exp(-t / .085), .9)
+
+
+# ---------------------------------------------------------------- the Bell Warden's blows (scripts/actors/boss_bell_warden.gd)
+# His claw keeps "boss_claw_sweep": a short tear. The other two are told from it, and from each other, by length, pitch
+# and bronze: the reap is two wide strokes that each ring, the second lower; the lunge is a rush that ends in a crash.
+BRONZE = [(.5, .7, .55), (1, 1, .42), (1.19, .6, .3), (1.5, .35, .22), (2, .45, .16), (2.66, .25, .1), (4.1, .12, .05)]
+
+
+def stroke(secs, top, low, high):
+    """A blade's air: noise that rises to `top` and falls away, its pitch falling with it."""
+    t = clock(secs)
+    return (band(len(t), high * .7, high * 1.6) * np.interp(t, [0, top, secs], [.3, 1, 0])
+            + band(len(t), low * .7, low * 1.6) * np.interp(t, [0, top, secs], [.1, .7, .5])) * swell(t, top, secs * .28)
+
+
+def blow(name, secs, air, ring, at, base, damp, thud=0.0):
+    x = np.zeros(int(secs * RATE))
+    x[:len(air)] += air
+    n = int(at * RATE)
+    r = bell(base, [(p, a, d * damp) for p, a, d in BRONZE], secs - at, .003)
+    r = r[:len(x) - n]
+    x[n:n + len(r)] += ring * r / np.max(np.abs(r))
+    if thud:
+        t = clock(min(.35, secs - at))
+        x[n:n + len(t)] += thud * np.sin(glide([(0, 120), (.06, 62), (.35, 44)], t)) * np.exp(-t / .09)
+    save(name, np.tanh(1.3 * x), .9)
+
+
+blow("boss_reap", .62, stroke(.42, .07, 420, 1500), .55, .05, 294.0, .55)
+blow("boss_reap_last", .95, stroke(.55, .1, 260, 1050), .8, .07, 196.0, .9, .5)
+blow("boss_lunge", 1.05, 1.3 * stroke(.5, .27, 240, 900), 1.1, .3, 165.0, .6, .7)
+# all his blows wind up with the bell itself, as if it were heard backward. Loudest at 1.3 s, his longest wind-up: a
+# shorter one starts further in (WINDUP_PEAK), so it always ends on the blow.
+t = clock(1.4)
+k = np.minimum(t / 1.3, 1)
+back = sum(a * np.sin(2 * np.pi * 196 * r * t + i) * k ** (.6 / d) for i, (r, a, d) in enumerate(BRONZE))
+back += sum(.5 * np.sin(2 * np.pi * hz * t) * k ** 4 for hz in [588, 784, 1047])  # what a small speaker can play of it
+save("boss_windup", (back + .5 * band(len(t), 500, 1500) * k ** 3) * np.where(t < 1.3, 1, np.exp(-(t - 1.3) / .025)), .9)
