@@ -101,7 +101,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | Crystal Flurry | `twin_cross` |
 | Blade Spiral | `twin_spin` |
 | Leaping Slash / Shield Bash | `twin_leap` / `knight_bash` |
-| Q / E / R actions | `crescent` / `counter` / `skill_r` |
+| Q / C / R actions | `crescent` / `counter` / `skill_r` |
 | Combo button, Shield Bash, Leaping Slash actions | `combo` / `shield_bash` / `leaping_slash` |
 
 ## Sources and upkeep

@@ -103,21 +103,12 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 			await _seconds(0.1)
 			_check(hud._enemy_bars._rows.any(func(r: Array) -> bool: return (r[1] as Rect2).get_center().y < view.get_center().y - 60.0),
 					"isometric: an enemy above the hero on screen has its bar (%d shown)" % hud._enemy_bars.shown)
-			# an enemy he is fighting, right behind him: the prompt leaves its bar alone
-			foe.global_position = hero.global_position + rig.ground_up() * 1.0
-			foe.reset_physics_interpolation()
-			hero._bash_window = 3.0
-			await _seconds(0.3)
-			var tile: Rect2 = hud._chain_prompt.get_global_rect().grow_individual(8, 37, 8, 60)
-			_check(hud._chain_prompt.visible and hud._enemy_bars._rows.all(func(r: Array) -> bool: return not tile.intersects((r[1] as Rect2).grow(4))),
-					"isometric: the prompt stays off the bar of an enemy beside him (%s, %s)" % [tile, hud._enemy_bars._rows])
-			hero._bash_window = 0.0
 	rig.set_mode(was, false)
 	var belt: Rect2 = hud._skill_bar._belt
 	var pieces := {"hero panel": hud._hero_frame.get_global_rect(), "Shiori's strap": hud._shiori_frame.get_global_rect(),
 			"boss panel": hud._mon_panel.get_global_rect(), "skill belt": belt, "arena keys": hud._hints.arena_rect(),
 			"EXP bar": ExpBelt.WELL, "coin purse": hud._exp_belt.purse_rect(), "level banner": hud._level_banner.get_rect(),
-			"potion slot": hud._potion_slot.get_rect(), "pickups": hud._pickups.get_rect(), "key hints": hud._hints.left_rect(), "combo card": Rect2(ChainPrompt.CARD_AT - ChainPrompt.CARD_SIZE * 0.5, ChainPrompt.CARD_SIZE).grow_individual(12, ChainPrompt.TITLE_RISE, 12, 0)}
+			"potion slot": hud._potion_slot.get_rect(), "pickups": hud._pickups.get_rect(), "key hints": hud._hints.left_rect(), "skills key": hud._hints.skills_rect()}
 	for a: String in pieces:
 		_check(view.encloses(pieces[a]), "%s is on screen (%s)" % [a, pieces[a]])
 		for b: String in pieces:
@@ -260,54 +251,49 @@ func _shade_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	hero.set_physics_process(true)
 
 
-## Where the combo prompt lands (D141): inside its safe rect by the hero in the isometric view,
-## fixed beside the crosshair over the shoulder, with the "Available combos" card over the skill bar (D171).
+## The combo hint in both cameras (D208): the skill's own tile lights up, on screen, and nothing moves in
+## the middle of the picture. The skill window's key stands over the belt.
 func _prompt_tests(hero: Hero, rig: Node) -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
-	var prompt: ChainPrompt = hud._chain_prompt
-	var mode := Game.chain_prompt_mode
-	Game.chain_prompt_mode = "hero"
+	var bar: SkillBar = hud._skill_bar
+	var hint := Game.combo_hint
+	Game.combo_hint = true
 	hero.switch_class(Hero.Role.LANCER)
-	var half := Game.tuning.arena_half_extent - 0.4
-	var was_ots: bool = rig.is_ots()
-	if was_ots:
-		_press_action(&"camera_toggle")
-		await _seconds(0.5)
-	for spot: Vector3 in [Vector3.ZERO, Vector3(half, 0, half), Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(-half, 0, half)]:
-		hero.global_position = spot
-		hero.velocity = Vector3.ZERO
-		hero.reset_physics_interpolation()
-		await _seconds(0.6)
-		hero._q_window = 5.0
-		await _seconds(0.3)
-		_check(prompt.visible and ChainPrompt.SAFE.grow(1.0).has_point(prompt.centre()),
-				"combo prompt stays in its safe rect with the hero at %s (%s)" % [spot, prompt.centre()])
-		hero._q_window = 0.0
-		await _seconds(0.3)
 	hero.global_position = Vector3.ZERO
+	hero.velocity = Vector3.ZERO
 	hero.reset_physics_interpolation()
-	_press_action(&"camera_toggle")
-	await _seconds(0.6)
-	hero._q_window = 5.0
-	await _seconds(0.3)
-	var want := get_viewport().get_visible_rect().get_center() + ChainPrompt.OTS_OFFSET
-	_check(rig.is_ots() and prompt.centre().distance_to(want) < 1.5, "over the shoulder it sits beside the crosshair (%s)" % prompt.centre())
-	var card: ChainPrompt = hud._combo_card
-	_check(card.visible and card.centre().distance_to(ChainPrompt.CARD_AT) < 1.5, "the Available combos card sits over the skill bar (%s)" % card.centre())
-	_check(not card.get_global_rect().intersects(hud._skill_bar._belt), "and clear of it (%s, %s)" % [card.get_global_rect(), hud._skill_bar._belt])
-	Game.chain_prompt_mode = "bar"
-	await _seconds(0.4)
-	_check(card.visible and not prompt.visible, "card-only mode keeps the card and drops the tile by the hero")
-	var tiles: Array = hud._skill_bar.slots
 	var view := get_viewport().get_visible_rect()
-	_check(not tiles.is_empty() and tiles.all(func(s: SkillBar.Slot) -> bool: return view.encloses(s.get_global_rect())),
-			"the skill bar fits on screen")
-	hero._q_window = 0.0
-	if not was_ots:
-		_press_action(&"camera_toggle")
+	var was: int = rig.mode
+	for mode: int in [0, 1]:
+		rig.set_mode(mode, false)
 		await _seconds(0.4)
-	Game.chain_prompt_mode = mode
+		var where := "over the shoulder" if mode == 1 else "isometric"
+		var tile := bar.slot(&"shieldquake")
+		var edge := Vector2i(tile.get_global_rect().position + Vector2(-3.0, 40.0))
+		await RenderingServer.frame_post_draw
+		var dark := _hud_pixel(edge)
+		hero._q_window = 0.8
+		await _seconds(0.12)
+		await RenderingServer.frame_post_draw
+		var lit := _hud_pixel(edge)
+		_check(tile.ready_now and view.encloses(tile.get_global_rect()), "%s: the combo's next skill lights up on the bar" % where)
+		_check(lit.r - dark.r > 0.25 and lit.r > lit.b + 0.2, "%s: in gold (%s -> %s)" % [where, dark, lit])
+		hero._q_window = 0.0
+		await _seconds(0.2)
+		_check(not tile.hinted, "%s: and goes out" % where)
+	rig.set_mode(was, false)
+	var key: Rect2 = hud._hints.skills_rect()
+	_check(absf(key.get_center().x - view.get_center().x) < 1.0 and key.end.y < bar._belt.position.y, "the skill window's key stands over the belt (%s, %s)" % [key, bar._belt])
+	_check(not bar.slots.is_empty() and bar.slots.all(func(s: SkillBar.Slot) -> bool: return view.encloses(s.get_global_rect())), "the skill bar fits on screen")
+	Game.combo_hint = hint
 	hero.switch_class(Hero.Role.FISTS)
+
+
+## A pixel of the picture at a place on the 1080p canvas.
+func _hud_pixel(at: Vector2i) -> Color:
+	var image := get_viewport().get_texture().get_image()
+	var p := get_viewport().get_screen_transform() * get_viewport().get_canvas_transform() * Vector2(at)
+	return image.get_pixelv(Vector2i(p).clamp(Vector2i.ZERO, image.get_size() - Vector2i.ONE))
 
 
 ## The over-the-shoulder camera (V): projection, camera-relative keys, aim, walls, cursor rules.
@@ -640,11 +626,11 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 		for down in [true, false]:
 			var ev: InputEvent = InputEventMouseButton.new() if button else InputEventKey.new()
 			if button: ev.button_index = MOUSE_BUTTON_XBUTTON1
-			else: ev.physical_keycode = KEY_C
+			else: ev.physical_keycode = KEY_Z
 			ev.pressed = down
 			Input.parse_input_event(ev)
 			await _frames(3)
-			_check(Game.mouse_look_wanted() == down, "F3 open, %s %s: the mouse %s the view" % ["side button" if button else "C", "held" if down else "let go", "turns" if down else "doesn't turn"])
+			_check(Game.mouse_look_wanted() == down, "F3 open, %s %s: the mouse %s the view" % ["side button" if button else "Z", "held" if down else "let go", "turns" if down else "doesn't turn"])
 	_press_key(KEY_F3)
 	Input.action_press("free_cursor")
 	await _frames(3)

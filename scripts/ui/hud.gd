@@ -33,8 +33,6 @@ var _mon_panel: BossPanel
 var _mon_bar: Bar
 var _mon_name: Label
 var _skill_bar: SkillBar
-var _chain_prompt: ChainPrompt  ## beside the hero
-var _combo_card: ChainPrompt  ## "Available combos", over the skill bar
 var _exp_belt: ExpBelt
 var _level_banner: LevelBanner
 var _combo: ComboCount
@@ -66,7 +64,7 @@ func _ready() -> void:
 	_reticle.visible = false
 	root.add_child(_reticle)
 
-	# --- bottom: skill bar, combo prompt, key hints
+	# --- bottom: skill bar, key hints
 	_skill_bar = SkillBar.new()
 	_skill_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_skill_bar)
@@ -75,10 +73,6 @@ func _ready() -> void:
 	_exp_belt = ExpBelt.new()
 	_exp_belt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_exp_belt)
-	_combo_card = ChainPrompt.new(true)
-	root.add_child(_combo_card)
-	_chain_prompt = ChainPrompt.new()
-	root.add_child(_chain_prompt)
 	_hints = KeyHints.new()
 	_hints.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_hints)
@@ -204,8 +198,7 @@ func _bind() -> void:
 		hero.combo_changed.connect(_combo.set_count)
 		hero.weapon_awakened_changed.connect(_on_weapon_awakened)
 		hero.status_changed.connect(_update_burn_badge)
-		hero.chain_taken.connect(_chain_prompt.taken)
-		hero.chain_taken.connect(_combo_card.taken)
+		hero.chain_taken.connect(_skill_bar.taken)
 		_hp_bar.snap(hero.hp / hero.max_hp)
 		_update_burn_badge()
 	set_target(get_tree().get_first_node_in_group("boss") as Monster)
@@ -318,8 +311,6 @@ func _update_hero(dt: float) -> void:
 	_skill_bar.visible = not dead
 	_potion_slot.tick(hero, _skill_bar._belt, dt)
 	_potion_slot.visible = not dead
-	_chain_prompt.tick(hero, dt, _debug_panel_open())
-	_combo_card.tick(hero, dt, _debug_panel_open())
 	_hints.visible = not dead and not _f3_open()
 	if dead:
 		_combo.set_count(0)
@@ -364,15 +355,6 @@ func _lay_left() -> void:
 func _f3_open() -> bool:
 	var f3 := get_tree().get_first_node_in_group("arena_stats_panel")
 	return f3 != null and bool(f3.visible)
-
-
-## F1, F3 or T: the prompt stays out of their way.
-func _debug_panel_open() -> bool:
-	for group: String in ["movement_lab", "arena_stats_panel", "monster_spawner"]:
-		var panel := get_tree().get_first_node_in_group(group)
-		if panel and bool(panel.visible):
-			return true
-	return false
 
 
 func _update_burn_badge() -> void:
@@ -753,9 +735,11 @@ class ComboCount extends Control:
 		HudKit.text(self, "HITS", Vector2(13, 16), 25, HudKit.PAPER, 0, true, 8)
 
 
-## The keys worth knowing, in the bottom corners; H lists the rest.
+## The keys worth knowing, in the bottom corners, and the skill window's over the skill bar; H lists the rest.
 class KeyHints extends Control:
-	const LEFT := [[[&"inventory", "Inventory"], [&"skill_window", "Skills"]], [["H", "Controls"], [&"camera_toggle", "Camera"]]]
+	const LEFT := [[[&"inventory", "Inventory"]], [["H", "Controls"], [&"camera_toggle", "Camera"]]]
+	const SKILLS := [&"skill_window", "Skills"]
+	const SKILLS_AT := Vector2(960, 878)  ## its middle: over the belt, clear of a tile's glow
 	const ARENA := [[["1", ""], ["2", ""], ["3", "Class"], ["F3", "Stats"]], [["T", "Spawn"], ["B", "Boss"], ["N", "Shiori"]]]
 	const STORY := [[[&"quest_log", "Quests"]]]
 	const Y := 1026.0
@@ -774,7 +758,7 @@ class KeyHints extends Control:
 
 	## A rebound key shows at once.
 	func refresh() -> void:
-		var now := (LEFT[0] + LEFT[1] + STORY[0]).map(func(row: Array) -> String: return _key(row[0]))
+		var now := (LEFT[0] + LEFT[1] + STORY[0] + [SKILLS]).map(func(row: Array) -> String: return _key(row[0]))
 		if now != _keys:
 			_keys = now
 			queue_redraw()
@@ -788,6 +772,10 @@ class KeyHints extends Control:
 				x += _wide([_key(row[0]), row[1]], 21) + 26.0
 			wide = maxf(wide, x)
 		return Rect2(52, Y - 16 - LEFT_STEP, wide, 32 + LEFT_STEP)
+
+	func skills_rect() -> Rect2:
+		var wide := _wide([_key(SKILLS[0]), SKILLS[1]], 21)
+		return Rect2(SKILLS_AT - Vector2(wide * 0.5, 16.0), Vector2(wide, 32.0))
 
 	func arena_rect() -> Rect2:
 		var wide := 0.0
@@ -810,6 +798,7 @@ class KeyHints extends Control:
 			x = 52.0
 			for row: Array in LEFT[i]:
 				x = _hint(x, Y - LEFT_STEP * (LEFT.size() - 1 - i), _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER) + 26.0
+		_hint(skills_rect().position.x, SKILLS_AT.y, _key(SKILLS[0]), SKILLS[1], 21, HudKit.GOLD, HudKit.PAPER)
 		if not _arena:
 			var row: Array = STORY[0][0]
 			_hint(RIGHT - _wide([_key(row[0]), row[1]], 21), Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER)

@@ -77,13 +77,15 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Left mouse | Basic attack | Built |
 | Right mouse | Wanderer: Roll. Guardian: Guard. Duelist: Dash | Built |
 | Wheel click | Guardian: Step Back. Duelist: Leaping Slash | Built |
-| **Space** | **Combo button:** casts the skill under "Available combos" | Built (D171) |
+| **Space** | **Combo button:** casts the skill lit up on the skill bar | Built (D171) |
 | X | Guardian: Shield Bash | Built (D171) |
-| Q, E, R | Class skills | Built |
+| Q, R | Class skills | Built |
+| **C** | The rush skills: Breakthrough, Passing Cut | **Merging** (D207; they were on E) |
+| E | Empty, kept for a skill to come | **Merging** (D207) |
 | V | Change camera | Built |
 | Alt (hold) | Over the shoulder: free the cursor | Built |
 | Wheel scroll, `=` / `-` | Zoom | Built |
-| C or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built |
+| Z or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built; the key was C (D207) |
 | Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
 | Esc, then **Settings** | The settings page: a **Camera shake** slider from 0 to 100%, for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Merging (D201) |
 | Enter or F5 | Restart after dying | Built |
@@ -110,7 +112,7 @@ Full remapping in a settings menu is Decided, not built.
 | N | Shiori |
 | F1 | Movement Lab: tune movement and combat live |
 | F2 | Show hitboxes |
-| F3 | Stats panel with live sliders, and where the combo hint shows. Also the arena level, skill locks by level (Built, D172) and a Tier 0 to 3 gear switch (Built, D170) |
+| F3 | Stats panel with live sliders, and the combo hint on or off. Also the arena level, skill locks by level (Built, D172) and a Tier 0 to 3 gear switch (Built, D170) |
 | F4 | Low or Medium quality |
 | F6 | Reload tuning |
 | F7 | Passive monster |
