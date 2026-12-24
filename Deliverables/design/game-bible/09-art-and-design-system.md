@@ -48,7 +48,11 @@
 
 ![The hero in the shade, before above and after below: on Dusk Coast in both cameras, from the side, and in the cave.](img/warm-shade.jpg)
 
-Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. New armor is painted in body coordinates with `tools/hero_rebuild/`, never by hand on the texture sheet.
+Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. The pike rests across the shoulder blades, head past the right shoulder. The scarf's tails bend with the coat under them and end above the heels of a run. **Merging** (D211). `tools/gear_art/tail_check.py` measures both.
+
+![The hero from behind and from the side, before above and after below: the pike off his back and on it, and the scarf's tails while he runs.](img/pike-scarf.jpg)
+
+New armor is painted in body coordinates with `tools/hero_rebuild/`, never by hand on the texture sheet.
 
 ## Character colours
 

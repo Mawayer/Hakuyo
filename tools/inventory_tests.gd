@@ -22,6 +22,7 @@ func run(host: Node, hero: Hero) -> void:
 	_swaps(hero)
 	_potions(hero)
 	await _looks(host, hero)
+	_back(hero)
 	await _window(host, hero)
 	arena.remove_from_group("combat_arena")
 	_story_gear(hero)
@@ -465,6 +466,33 @@ func _packs(host: Node, hero: Hero) -> void:
 	Game.arena_wardrobe.take_off(&"cape")
 	_check.call(v.back_pair[0].position.is_equal_approx(back), "and goes back without one")
 	Game.reset_arena_kit()
+
+
+## The stowed pike lies on the middle of his back, and the scarf's two tails end above his heels (D211).
+func _back(hero: Hero) -> void:
+	hero.switch_class(Hero.Role.LANCER)
+	var v := hero.visual
+	v.set_weapon_drawn(false)
+	var sk := v.skeleton
+	var from := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Spine"))).orthonormalized().affine_inverse()
+	var line := v.sword_world()
+	var a := from * line[0]
+	var way := from * line[1] - a
+	var mid := a - way * (a.x / way.x)  # where the shaft crosses his spine
+	_check.call(absf(mid.y) < 0.06 and -mid.z > 0.115 and -mid.z < 0.14, "the pike rests on the middle of his back %s" % mid)
+	var low := 9.0
+	var points := 0
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null:
+			continue
+		var arr := mi.mesh.surface_get_arrays(0)
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		for i in uv.size():
+			var at := uv[i] * 1024.0
+			if at.x > 641.0 and at.x < 1019.0 and at.y > 475.0 and at.y < 653.0:
+				low = minf(low, arr[Mesh.ARRAY_VERTEX][i].y)
+				points += 1
+	_check.call(points >= 100 and low > 0.41, "the scarf's tails end above his heels (%d points, lowest %.3f m)" % [points, low])
 
 
 func _shows(prop: Node3D, model: String) -> bool:
