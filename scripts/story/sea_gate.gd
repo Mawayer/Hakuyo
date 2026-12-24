@@ -40,6 +40,8 @@ var story: StoryLog
 var cave: CaveRooms
 var spots: StorySpots
 var cards: StoryCards
+var tales: CaveTales
+var talk: TalkBox
 var boss: BossBellWarden
 var first := true  ## the story's own fight
 var hard := false
@@ -74,6 +76,13 @@ func _ready() -> void:
 	cave = CaveRooms.new()
 	add_child(cave)
 	cave.setup(hero, arena, rig, ($WorldEnvironment as WorldEnvironment).environment, hard)
+	talk = TalkBox.new()
+	add_child.call_deferred(talk)
+	talk.acted.connect(_on_said)
+	talk.closed.connect(_on_talk_closed)
+	tales = CaveTales.new()
+	add_child(tales)
+	tales.setup(self)
 	_rope = StoryProps.rope()
 	add_child(_rope)
 	_rope.position = Vector3(0, 0.4, TORII.z + 0.4)
@@ -125,6 +134,7 @@ func _prime() -> void:
 			hero.reset_physics_interpolation()
 			await RenderingServer.frame_post_draw
 			await RenderingServer.frame_post_draw
+	cave.around(cave.anchor("ShrineRespawn"))
 	var cam := get_viewport().get_camera_3d()
 	await hero.warm_effects(cam.global_position - cam.global_basis.z * (cam.near + 5.0))
 	hero.global_position = at
@@ -189,6 +199,52 @@ func _before_the_bell() -> void:
 	else:
 		for line: String in WARNS.get(str(story.flag("class")), []):
 			cards.say("Shiori", line)
+
+
+## Shiori at the three hooks in her room, and the leaf she gives him there.
+func talk_hooks() -> void:
+	if not talk.open("hooks", "Shiori"):
+		return
+	cards.hush()
+	var shiori := get_tree().get_first_node_in_group("shiori") as ShioriCompanion
+	if shiori == null:
+		return
+	shiori.talk_at(tales.hooks_side)
+	hero.talks_to = shiori.global_position
+	rig.frame_talk(_shot_of(shiori))
+
+
+## One shot for every talk (D213): her face and the hero, in both cameras.
+func _shot_of(shiori: ShioriCompanion) -> TalkShot:
+	var shot := TalkShot.new()
+	shot.hero = hero.global_position
+	shot.at = shiori.global_position
+	var to := shot.hero - shot.at
+	shot.face = atan2(to.x, to.z)
+	shot.scenery = cave.around(shot.at)
+	var view := get_viewport().get_visible_rect().size
+	shot.find(rig.camera.global_basis, view.x / maxf(view.y, 1.0))
+	return shot
+
+
+func _on_talk_closed(_who: String) -> void:
+	hero.talks_to = null
+	rig.end_talk()
+	var shiori := get_tree().get_first_node_in_group("shiori") as ShioriCompanion
+	if shiori:
+		shiori.talking = false
+
+
+func _on_said(action: String) -> void:
+	match action:
+		"bookmark":
+			story.set_flag("bookmark")
+			Sfx.play(&"lantern_catch")
+			Fx.ring(hero.global_position, 1.8, HudKit.JADE, 0.7)
+			Game.note_posted.emit("The Bookmark, a jade leaf. Her words can reach you anywhere now")
+			Game.save_wanted.emit()
+		"stir":
+			tales.stir(2)
 
 
 func _start_shiori() -> void:

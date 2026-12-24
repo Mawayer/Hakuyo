@@ -25,6 +25,7 @@ func _run() -> void:
 	for i in 30:  # the windows of the scene it started in finish warming up
 		await get_tree().physics_frame
 	await _rooms()
+	await _tales()
 	for role: String in ["guardian", "duelist"]:
 		_begin(role)
 		await _open_gate()
@@ -135,6 +136,130 @@ func _rooms() -> void:
 	_check(gate.arena.clamp_to_floor(Vector3(0, 0, 10), Hero.RADIUS).z < 8.0 and not gate.spots.is_there(gate.spots.spots.entry), "and the way back closes")
 	var shiori := get_tree().get_first_node_in_group("shiori") as Node3D
 	_check(shiori != null and shiori.global_position.z < 8.0, "with Shiori inside")
+
+
+## What the rooms tell: the flood, the one lamp, the kneeling walkers, the stirrings and the three hooks.
+func _tales() -> void:
+	_begin("guardian")
+	Game.story.flags["cave_cleared"] = 1
+	await _open_scene()
+	var cave := gate.cave
+	var tales := gate.tales
+	var hero := gate.hero
+	hero.god_mode = true
+	await _fell(2)
+	_check(Game.story.flags.has("stirred_1") and cave.down == 2, "the weapon stirs when room 2 falls")
+	var said := gate.cards.seen.size()
+	tales.stir(1)
+	_check(gate.cards.seen.size() == said, "and only once")
+
+	# room 3: the bell floods the low path and puts him out
+	var floor := cave.rooms[2].floor
+	var middle := Vector3(floor.get_center().x, 0, floor.get_center().y)
+	var low := Vector3(floor.position.x + 1.6, 0, floor.end.y - 3.0)
+	await _walk_to(middle + Vector3(0, 0, floor.size.y * 0.5 - 0.8))
+	for m: Monster in cave.rooms[2].packs[0] + cave.rooms[2].packs[1]:
+		m.passive = true
+	_check(not tales.is_under(low) and tales.wet == 0.0, "the low path is dry before the bell")
+	for i in int(CaveTales.TOLL_FIRST * Engine.physics_ticks_per_second) + 180:
+		await get_tree().physics_frame
+	_check(tales.wet > 0.9 and tales.is_under(low) and not tales.is_under(middle), "the toll floods the low path, not the middle")
+	_check(gate.cards.seen.has(CaveTales.SAYS.toll), "and Shiori says how he used to ring it")
+	hero.global_position = middle
+	hero.apply_burn(4.0, 0.0)
+	for i in 5:
+		await get_tree().physics_frame
+	_check(hero.has_burn(), "in the middle he goes on burning")
+	hero.global_position = low
+	for i in 5:
+		await get_tree().physics_frame
+	_check(not hero.has_burn(), "in the water he is put out")
+	for i in int((CaveTales.FLOOD + CaveTales.EBB) * Engine.physics_ticks_per_second) + 60:
+		await get_tree().physics_frame
+	_check(tales.wet == 0.0 and tales._sheets.all(func(s: Node3D) -> bool: return not s.visible), "then the water goes back")
+	await _fell(3)
+	tales.toll_in = 0.1
+	for i in 30:
+		await get_tree().physics_frame
+	_check(tales.wet == 0.0, "with the room behind him the bell leaves the path dry")
+
+	# room 4: one lamp
+	var dim := cave.scenery().filter(func(m: MeshInstance3D) -> bool: return (m.get_active_material(0) as ShaderMaterial).shader.code.contains("unlit"))
+	_check(dim.size() == cave.scenery().size(), "the cave's paint knows which lamps are out")
+	await _fell(4)
+	_check(CaveTales.SAYS.lamps.all(func(l: String) -> bool: return gate.cards.seen.has(l)), "Shiori tells of the lamp")
+
+	# room 5: they kneel until the bell
+	var pack: Array = cave.rooms[4].packs[0]
+	floor = cave.rooms[4].floor
+	await _walk_to(Vector3(floor.get_center().x, 0, floor.end.y - 0.6))
+	for i in 60:
+		await get_tree().physics_frame
+	_check(pack.all(func(m: Monster) -> bool: return m.praying and m.state == Monster.State.IDLE and m.forward().z < -0.9), "in the nave they kneel with their backs to him")
+	var near: Monster = pack[0]
+	for m: Monster in pack:
+		if m.global_position.distance_to(hero.global_position) < near.global_position.distance_to(hero.global_position):
+			near = m
+	await _walk_to(near.global_position + Vector3(0, 0, 3.0))
+	_check(pack.all(func(m: Monster) -> bool: return m.is_bowing()), "he comes near, the bell tolls, and they bow")
+	for i in int(Monster.BOW_TIME * Engine.physics_ticks_per_second) - 120:
+		await get_tree().physics_frame
+	_check(pack.all(func(m: Monster) -> bool: return m.state == Monster.State.IDLE), "while they bow nobody minds him")
+	for i in 180:
+		await get_tree().physics_frame
+	_check(pack.all(func(m: Monster) -> bool: return not m.praying and m.state != Monster.State.IDLE), "then all of them turn on him")
+
+	# the same room again, with a blow before the bell
+	Game.story.flags["cave_cleared"] = 4
+	await _open_scene()
+	gate.hero.god_mode = true
+	pack = gate.cave.rooms[4].packs[0]
+	await _walk_to(Vector3(floor.get_center().x, 0, floor.end.y - 0.6))
+	for i in 240:  # just woken, nobody can be hit yet
+		if pack[0].can_be_hit():
+			break
+		await get_tree().physics_frame
+	_strike(pack[0], 1.0)
+	for i in 3:
+		await get_tree().physics_frame
+	_check(pack.all(func(m: Monster) -> bool: return not m.praying and m.state != Monster.State.IDLE), "a first blow wakes every one of them (%s)" % [pack.map(func(m: Monster) -> Array: return [m.name, m.praying, m.state, m.hp])])
+	await _fell(5)
+
+	# room 6: the three hooks
+	await _walk_to(gate.spots.spots.hooks.at + Vector3(1.2, 0, 0))
+	for i in 10:
+		await get_tree().physics_frame
+	_check(gate.spots.is_there(gate.spots.spots.hooks) and gate.spots.press(), "three hooks hang in her room")
+	_check(gate.talk.visible and gate.talk.line().contains("Three pegs"), "and she tells of them")
+	for i in 40:
+		if not gate.talk.visible:
+			break
+		if gate.talk.can_answer():
+			gate.talk.answer(0)
+		else:
+			gate.talk.go_on()
+		await get_tree().physics_frame
+	_check(not gate.talk.visible and not Game.hero_held, "the talk ends and lets him go")
+	_check(Game.story.flags.has("bookmark") and Game.story.flags.has("stirred_2"), "with the Bookmark in his hand and half a name on the weapon")
+	_check(not gate.spots.is_there(gate.spots.spots.hooks), "and there is nothing more to ask")
+	var shiori := get_tree().get_first_node_in_group("shiori") as ShioriCompanion
+	_check(shiori != null and not shiori.talking, "and Shiori walks with him again")
+
+
+## Kills everyone in a room, pack by pack.
+func _fell(room: int) -> void:
+	var r := gate.cave.rooms[room - 1]
+	await _walk_to(Vector3(r.floor.get_center().x, 0, r.floor.end.y - 0.6))
+	for k in r.packs.size():
+		for i in 400:
+			var up: Array = r.packs[k].filter(func(m: Monster) -> bool: return m.state != Monster.State.DEAD)
+			if up.is_empty():
+				break
+			for m: Monster in up:
+				_strike(m, 500.0)
+			await get_tree().physics_frame
+		for i in 6:
+			await get_tree().physics_frame
 
 
 func _strike(m: Monster, damage: float) -> void:

@@ -66,6 +66,8 @@ const STROLL := 0.8  ## m/s
 const BOW_TIME := 3.0
 const BOW_LEAN := 0.5  ## radians
 var _bow_t := 0.0
+var praying := false
+var _knelt := false  # the kneeling clip still stands in for the calm idle
 var _bow_to := Vector3.ZERO
 var _hesitate := 0.0
 var pack_attack_tokens := 0  ## 0 = unlimited (standalone arena); 1-2 in Tide Cave rooms (D52)
@@ -505,6 +507,10 @@ func _tick_breath(delta: float, waiting: bool) -> void:
 
 
 func _tick_look(delta: float) -> void:
+	if praying:
+		visual.set_speed(1.0 if _bow_t > 0.0 else 0.0)  # its clip bows once, in BOW_TIME
+		_tick_breath(delta, _bow_t <= 0.0)
+		return
 	var standing := state == State.IDLE or state == State.NOTICE or state == State.RECOVERY \
 			or (state == State.CHASE and _move_vel.length_squared() < 0.04)
 	if not standing or visual.tree == null or (state == State.RECOVERY and _following):
@@ -548,7 +554,7 @@ func _process(delta: float) -> void:
 	_update_telegraph(delta)
 	_update_seen_through()
 	_update_pose()
-	var lean := -BOW_LEAN if _bow_t > 0.0 else 0.0
+	var lean := -BOW_LEAN if _bow_t > 0.0 and not praying else 0.0
 	if visual.rotation.x != lean and (state == State.IDLE or lean == 0.0) and leash_m > 0.0:
 		visual.rotation.x = move_toward(visual.rotation.x, lean, delta * 1.8)
 
@@ -558,6 +564,9 @@ func _set_state(s: State) -> void:
 		_standing = false  # the calm idle and the combat stance start afresh
 	state = s
 	state_time = 0.0
+	if _knelt and s == State.IDLE:
+		_knelt = false
+		visual.set_loco_clip(0, String(visual.clip(&"idle").clip))
 	if _has_stance:
 		visual.set_combat_idle(s != State.IDLE)
 	_on_enter(s)
@@ -629,6 +638,8 @@ func _tick_idle(delta: float) -> void:
 		_bow_t -= delta
 		facing_yaw = rotate_toward(facing_yaw, Hero.yaw_of(_bow_to), deg_to_rad(300.0) * delta)
 		return
+	if praying:
+		return
 	var h := _hero_ref()
 	if docile:
 		_stroll(delta, h)
@@ -660,6 +671,21 @@ func hear_toll(from: Vector3) -> void:
 				_hesitate = 1.0
 
 
+## Kneels where it is and minds nobody, until one of its camp is hit (wake_camp).
+func pray() -> void:
+	praying = true
+	if visual.has_anims() and visual.anim_player.has_animation("kneel"):
+		_knelt = true
+		visual.set_loco_clip(0, "kneel")
+		visual.rewind_loco(0.0)
+
+
+## It has seen the hero, wherever he is.
+func notice() -> void:
+	if state == State.IDLE:
+		_set_state(State.NOTICE)
+
+
 func is_bowing() -> bool:
 	return _bow_t > 0.0
 
@@ -685,6 +711,7 @@ func _stroll(delta: float, h: Hero) -> void:
 ## One of a camp saw the hero or was hit: the rest come too.
 func wake_camp() -> void:
 	docile = false
+	praying = false
 	_bow_t = 0.0
 	if camp == &"":
 		return
@@ -692,6 +719,7 @@ func wake_camp() -> void:
 		var m := e as Monster
 		if m and m.camp == camp:
 			m.docile = false
+			m.praying = false
 			m._bow_t = 0.0
 		if m and m != self and m.camp == camp and m.state == State.IDLE:
 			m._set_state(State.NOTICE)

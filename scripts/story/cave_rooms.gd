@@ -190,7 +190,7 @@ func _build(room: int, k: int) -> void:
 	for m in pack:
 		m.camp = StringName("room%d_%d" % [room, k + 1])
 		m.home = m.global_position
-		m.spawn_yaw_deg = rad_to_deg(Hero.yaw_of(Vector3.BACK))  # toward the way he comes
+		m.spawn_yaw_deg = rad_to_deg(Hero.yaw_of(Vector3.FORWARD if kneels(room) else Vector3.BACK))  # toward the way he comes
 		m.died.connect(_on_died.bind(room, k))
 		m.go_dormant()
 	rooms[room - 1].packs.append(pack)
@@ -217,11 +217,32 @@ func _rouse(room: int, k: int, docile: bool) -> void:
 	for m: Monster in r.packs[k]:
 		m.wake_at_home()
 		m.docile = docile
+		if kneels(room):
+			m.pray()
 
 
 ## Its second pack comes in where the first one fell.
 func waves(room: int) -> bool:
 	return bool(config.room(room).get("waves", false))
+
+
+## They kneel toward the bell, with their backs to him (CaveTales tolls it).
+func kneels(room: int) -> bool:
+	return bool(config.room(room).get("kneels", false))
+
+
+func scenery() -> Array[Node]:
+	return _cave.get_node("Scenery").find_children("*", "MeshInstance3D", true, false)
+
+
+## What stands within a talk's sight of `at`, as TalkShot wants it. The first time takes a few milliseconds a mesh.
+func around(at: Vector3) -> Array[Array]:
+	var out: Array[Array] = []
+	var reach := AABB(at - Vector3(6.0, 0.2, 6.0), Vector3(12.0, 4.0, 12.0))
+	for m: MeshInstance3D in scenery():
+		if m.name != &"Water" and (m.global_transform * m.get_aabb()).intersects(reach):
+			out.append([m.mesh.generate_triangle_mesh(), m.global_transform.affine_inverse(), false])
+	return out
 
 
 func standing(room: int, k: int) -> int:
