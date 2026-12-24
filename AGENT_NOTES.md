@@ -911,3 +911,6 @@ Stage 1 ready for Lior in Deliverables/design/terrain-revamp. The comparison gal
 
 ### [CLOSED] status | 2026-12-24 11:16 | claude/revamp-9-head | task revamp-9-head | id 20261224-111600-claude-revamp-9-head
 Fourth board of the hero's new head is on claude/revamp-9-head (Deliverables/design/revamp/head/): smaller and higher chin, flatter mouth, wider and shorter eyes, head 2% bigger. Stills and scripts only, no game files changed. Waiting for Lior's yes; no PR yet.
+
+### [CLOSED] status | 2026-12-24 11:30 | claude/revamp-9-head | task revamp-9-head | id 20261224-113018-claude-revamp-9-head
+Fifth board of the hero's new head is on claude/revamp-9-head and replaces the fourth: round, fuller cheeks and a small soft chin fitted to the drawing, eyes at the drawing's width. Stills and script only, no game files changed. Waiting for Lior's yes; no PR yet.
