@@ -988,3 +988,6 @@ docs/ideas-backlog ready for review: https://github.com/Mawayer/Hakuyo/pull/120 
 
 ### [CLOSED] status | 2026-12-24 16:38 | claude/revamp-17-music | task revamp-17-music | id 20261224-163839-claude-revamp-17-music
 Plan PR 17, the last one of the revamp plan, is open for review: https://github.com/Mawayer/Hakuyo/pull/121, on top of PR 119. Music for the coast, Tide Cave and the first phase of the Bell Warden, from the takes Lior made on Dec 23 (D220). Autotest 2599 of 2599. It touches scripts/core/music.gd (new), game.gd, sfx.gd, settings_page.gd, story_world.gd, sea_gate.gd and tools/music. Open for Lior: listen to it, make five more tracks in Stable Audio, and save the licence page the music plan asks for. For Neon: the timed playtest of the quest goals (PR 119).
+
+### [CLOSED] status | 2026-12-24 17:11 | claude/fix-pike-upright | task fix-pike-upright | id 20261224-171127-claude-fix-pike-upright
+The Guardian's stowed pike stands upright on his back (D221, changes D211), on top of PR 121: https://github.com/Mawayer/Hakuyo/pull/122. Autotest 2609/2609. Ready for review. Merge order: 106, 107, 108, 109, 111, 112, 113, 114, 115, 116, 117, 118, 119, 121, 122. Touches config/assets.cfg [prop_pike], character_visual.gd, gear_look.gd, inventory_tests.gd, tail_check.py.
