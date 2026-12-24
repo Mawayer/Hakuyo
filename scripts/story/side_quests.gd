@@ -215,6 +215,17 @@ func take_cloth() -> void:
 
 
 # ---------------------------------------------------------------- S3
+## The walkers who only carry a bell, while he looks for them.
+func ringers() -> Array[Monster]:
+	var out: Array[Monster] = []
+	if story.step_id("s3") == "bells":
+		for id: StringName in [&"S3A", &"S3B"]:
+			var m := _ringer(id)
+			if m and not story.flags.has("bell_" + id):
+				out.append(m)
+	return out
+
+
 func _ringer(id: StringName) -> Monster:
 	for m: Monster in world.world.camps.camps[id].beasts:
 		if m.docile and m.state == Monster.State.IDLE and m.is_in_group("enemy"):
@@ -310,17 +321,17 @@ func douse() -> void:
 		_see_boats()
 
 
-## Nine boats in a neat row, bows to the Sea-Gate, and a gap left at the end.
+## Nine boats side by side, bows to the Sea-Gate, and a gap left at the end. The toy ones on the road lie the same way.
 func _see_boats() -> void:
 	for i in 9:
 		var b := StoryProps.boat()
 		add_child(b)
-		b.position = BOATS + Vector3(-13.0 + i * 3.0, 0, 0)
-		b.rotation.y = -0.1
+		b.position = BOATS + Vector3(0.1 * (i % 2), 0, -6.0 + i * 1.5)
+		b.rotation.y = -0.03 + 0.05 * (i * 2 % 3)
 		_boats.append(b)
 	world.toll()
 	world.say("Nine boats, moored in a row, bows to the Sea-Gate", "There is a gap left at the end.", HudKit.MUTED, 6.0)
-	await world.look(BOATS + Vector3(1.5, 0, 0), 6.5, 9.0)
+	await world.look(BOATS + Vector3(0.5, 0, 0.7), 6.5, 9.0)
 
 
 # ---------------------------------------------------------------- S7

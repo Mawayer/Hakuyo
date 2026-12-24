@@ -58,6 +58,8 @@ var aim_point := Vector3.ZERO
 ## Unit vector on XZ toward the cursor (or current facing inside the dead zone).
 var aim_dir := Vector3.FORWARD
 var move_input := Vector3.ZERO
+## Who he talks to, or null: standing still, he turns to them.
+var talks_to: Variant
 ## Autopilot/benchmark: aim at this point instead of the mouse.
 var aim_override_on := false
 var aim_override := Vector3.ZERO
@@ -145,7 +147,12 @@ var _released := false
 var hp := 100.0
 var max_hp := 100.0
 var max_mp := MP_MAX
+## Shieldquake breaks the ground (Astra's pack 20). An upgrade of the skill will turn it on; the base Q has its
+## plain gold shockwave (D209).
+var quake_breaks_ground := false
 var potion_cd := 0.0  ## one wait for every potion
+var potion_left := 0.0  ## HP the last potion still has to give
+var _potion_rate := 0.0  ## and how much of it a second
 var meal_cd := 0.0
 var meal := &""  ## the food whose bonus he has now
 var meal_left := 0.0
@@ -280,6 +287,9 @@ func _ready() -> void:
 	Game.tuning_reloaded.connect(apply_anim_choices)
 	_dress()
 	Game.gear_changed.connect(_dress)
+	_fetch_gear()
+	Game.gear_changed.connect(_fetch_gear)
+	Game.bag().changed.connect(_fetch_gear)
 	visual.set_weapon_drawn(false)
 	get_parent().add_child.call_deferred(preload("res://scripts/actors/hitbox_debug.gd").new())
 	Fx.prewarm.call_deferred(global_position)
@@ -313,6 +323,22 @@ func load_combat_stats() -> void:
 ## Puts what is worn, gear and looks, on the model.
 func _dress() -> void:
 	visual.dress(Game.gear().worn_set(), Game.wardrobe().worn_set(), Game.wardrobe().show_helmet)
+
+
+## Whatever he carries or wears is read ahead, so that putting it on never stops the game.
+func _fetch_gear() -> void:
+	var ids := Game.gear().worn_set().values() + Game.wardrobe().worn_set().values()
+	for cell in Game.bag().cells:
+		if not cell.is_empty() and ItemDB.type(cell.id) == "gear":
+			ids.append(cell.id)
+	GearLook.fetch(ids)
+	var models := []
+	for id: StringName in ids:
+		for hand: String in ["model", "left"]:
+			var model: String = ItemDB.look(id).get(hand, "")
+			if model != "":
+				models.append_array([model, model + "_dual"])
+	CharacterVisual.fetch_models(models)
 
 
 ## Max HP and MP with what is worn and eaten; also settles that this is what they now include.
@@ -373,7 +399,8 @@ static func _resized(points: float, most: float, by: float, off: Vector2) -> Vec
 
 
 # ---------------------------------------------------------------- potions and food
-## Drinks this potion, or the one G would choose. Returns why not, or "".
+## Drinks this potion, or the one G would choose: part of its HP at once, the rest over the next seconds (D210).
+## Returns why not, or "".
 func use_potion(id := &"") -> String:
 	var bag := Game.bag()
 	if id == &"":
@@ -389,10 +416,13 @@ func use_potion(id := &"") -> String:
 	if hp >= max_hp and not burning:
 		return "HP is already full"
 	bag.remove(id)
-	potion_cd = float(DataDB.table(&"items").potion_cooldown)
+	var rules := DataDB.table(&"items")
+	potion_cd = float(rules.potion_cooldown)
 	if burning:
 		cleanse_burn()
-	heal(float(row.heal))
+	potion_left = float(row.heal) * float(rules.potion_slow_part)
+	_potion_rate = potion_left / float(rules.potion_slow_seconds)
+	heal(float(row.heal) - potion_left)
 	return ""
 
 
@@ -423,6 +453,12 @@ func use_item(id: StringName) -> String:
 
 func _tick_supplies(delta: float) -> void:
 	potion_cd = maxf(potion_cd - delta, 0.0)
+	if potion_left > 0.0 and state != State.DEAD:
+		var part := minf(_potion_rate * delta, potion_left)
+		potion_left -= part
+		if hp < max_hp:
+			hp = minf(hp + part, max_hp)
+			hp_changed.emit(hp, max_hp)
 	meal_cd = maxf(meal_cd - delta, 0.0)
 	if meal != &"":
 		meal_left -= delta
@@ -1152,7 +1188,7 @@ func _resists_interrupt() -> bool:
 
 
 ## Guardian R: Guardian's Roar (clip knight_roar at flow.roar_rate: plant to F17, breathe in, roar on
-## F30 with the damage and taunt; 8 s CD, 4 s right after E or the last thrust; 0 MP).
+## F30 with the damage and taunt; 8 s CD, 4 s right after Breakthrough or the last thrust; 0 MP).
 ## Never speeds up or uses fast entry.
 func _try_roar() -> bool:
 	if role != Role.LANCER or r_cd > 0.0 or not has_shield_equipped():
@@ -1470,7 +1506,7 @@ func _aegis_step(request: float) -> float:
 
 
 ## Guardian Q: no block needed, from idle, run, combat stance or the raised shield.
-## Fast entry after Thrust 3 or Breakthrough E skips preparation: it starts at F5 and plays at 1.0x.
+## Fast entry after Thrust 3 or Breakthrough skips preparation: it starts at F5 and plays at 1.0x.
 ## On its own it plays at flow.slam_slow.
 func _try_aegis_impact() -> bool:
 	if counter_cd > 0 or not has_shield_equipped():
@@ -1491,7 +1527,8 @@ func _try_aegis_impact() -> bool:
 	var start_s := q_entry_frame / 60.0
 	var blend_s := Q_FAST_ENTRY_BLEND if q_entry_frame > 0.0 else 0.06
 	visual.play(&"knight_aegis", _q_rate, start_s + dt * _q_rate, blend_s)
-	_special.start_raise(q_entry_frame, _q_rate)
+	if quake_breaks_ground:
+		_special.start_raise(q_entry_frame, _q_rate)
 	return true
 
 
@@ -1500,7 +1537,7 @@ func _arm_q_fast_entry() -> void:
 	_q_window = maxf(Game.tuning.q_fast_entry_window, 0.0)
 
 
-## Fast entry right after the last combo hit or right after E skips F0-F5 preparation
+## Fast entry right after the last combo hit or right after Passing Cut skips F0-F5 preparation
 ## and starts at F5 (full 1.0x speed). Consumes the window.
 func _take_q_entry() -> float:
 	var start := Q_FAST_ENTRY_FRAME if _q_window > 0.0 else 0.0
@@ -1637,7 +1674,10 @@ func _tick_aegis(delta: float) -> Vector3:
 		Sfx.play(&"skill_shieldquake", global_position, 0.0, 0.04)
 	if not _released and frame >= AEGIS_LAND_FRAME - 0.0001:
 		_released = true
-		_special.land(global_position, flow.slam_radius)
+		if quake_breaks_ground:
+			_special.land(global_position, flow.slam_radius)
+		else:
+			_special.slam(global_position, flow.slam_radius)
 		_radial(true, TAU)
 	if frame >= AEGIS_CHAIN_FRAME and (_try_block() or _try_attack()):
 		return velocity_step
@@ -1695,7 +1735,10 @@ func _radial(slam: bool, angle: float) -> void:
 		if slam:
 			counters_landed += 1
 		record_skill_hit(hit)
-		Fx.impact(hit.contact, out, _spark_color(), hit.strength, hit.is_crit)
+		if slam and not quake_breaks_ground:
+			_special.burst(hit.contact)
+		else:
+			Fx.impact(hit.contact, out, _spark_color(), hit.strength, hit.is_crit)
 		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		if not _felt:
 			_crit_sfx = hit.is_crit
@@ -1950,6 +1993,9 @@ func _tick_move(delta: float) -> void:
 	if _try_dash() or _try_counter() or _try_block() or _try_attack():
 		return
 	_accelerate(move_input * move_speed(), delta)
+	if talks_to is Vector3:
+		_turn_toward(CombatMath.flat(talks_to - global_position), delta, 0.6)
+		return
 	# over the shoulder he watches the crosshair, standing or in a fight (D197); else he runs facing the run
 	_turn_toward(aim_dir if _ots() and (move_input == Vector3.ZERO or in_combat()) else move_input, delta)
 
@@ -2577,6 +2623,7 @@ func _die() -> void:
 	reset_quickening()
 	burn_time = 0.0
 	_burn_tick_t = 0.0
+	potion_left = 0.0
 	TimeManager.request(&"hero_death", 0.3, 1.2, TimeManager.PRIO_DEATH)
 	Sfx.play(&"hero_death")
 	visual.play(&"death", 1.0, -1.0, 0.06)
@@ -2766,7 +2813,7 @@ var _travel_left := 0.0
 var _travelled := 0.0
 var _step_total := 0.0
 var _step_distance := 0.0
-## Universal Q fast-entry: skips F0-F5 preparation (25 ms blend) after last combo hit or E.
+## Universal Q fast-entry: skips F0-F5 preparation (25 ms blend) after the last combo hit or the rush skill (C).
 const Q_FAST_ENTRY_FRAME := 5.0
 const Q_FAST_ENTRY_BLEND := 0.025
 ## Crystal Flurry (clip twin_cross): 10 rapid alternating hits + 1 wide crystal fan at F56.

@@ -1,6 +1,6 @@
 # 2. World, map and quests
 
-**Region 1 is Built** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap, the painted map and gathering are not built, and neither are Areas 2 and 3.
+**Region 1 is Built** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap and the painted map are **Built** (D219). Gathering is not built, and neither are Areas 2 and 3.
 
 ## The island at a glance
 
@@ -33,6 +33,38 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 | Volcanic Terraces (A4) | Packs 4A to 4D |
 | Tide Cave Sea-Gate | Stone landing with Issei, and Shiori at the cave mouth |
 
+### Along the road
+
+**Built** (D218). No stretch of the road is longer than 20 m without something to see or do. Twelve small sights fill what the people, packs, lanterns and Astra's own scenery left empty. They are made of pack 14's pieces, have no text, and are a **Proposal** for Lior to look over.
+
+| Metres | What stands there | What it says without a word |
+| --- | --- | --- |
+| 14 | A boat pulled up, its rope still coiled | Someone meant to come back |
+| 62 | A wayside stone with an offering | People prayed before they left the village |
+| 97 | Crates and a cask, dropped | They could not carry it any farther |
+| 131 | Stones, one on the other | Travellers added one each |
+| 145 | Offerings at the foot of the shrine's stairs | |
+| 204 | Two logs around a crate, long empty | A rest in the woods |
+| 240 | Nine toy boats in a row, pointing at the Sea-Gate, and flowers where a tenth would lie | Haru, after Quest 1: "Nine boats in forty tides. Empty, all of them." S6 shows the real ones |
+| 268 | A table laid for the dead | |
+| 306 | A line of paper lanterns | |
+| 330 | A log to sit on, by a rail above the stairs | Someone used to watch from here |
+| 341 | A net on its frame, half mended | |
+| 367 | Cinders spilled beside the stairs | The hill is a volcano |
+
+![The road before, left, and after, right, with every lantern lit: the nine toy boats, the dropped crates, the line of lanterns and the half-mended net.](img/roadside.jpg)
+
+**The road's lamps come back.** Sixteen new stone lamps, and the twenty that stood on the island already, are dark until the big lantern of their stretch burns again. Then they catch one after the other, outward from it. So the way behind you is lit and the way ahead is not. The big lanterns' own paper is dark too until you light them.
+
+The quests' boats, crates and trail lanterns are now the island's own pieces instead of plain boxes. The nine boats of S6 lie side by side, as the toy ones do.
+
+| Lantern | Lamps it brings back |
+| --- | --- |
+| Haru's Landing | The village to the foot of Shrine Hill |
+| Pine Shore Shrine | The stairs and the forest |
+| The three trail lanterns of Quest 3 | The Standing Stones, a third each |
+| Sea-Gate | The terraces and the quay |
+
 ### Travel rules
 
 | Rule | Value |
@@ -40,8 +72,8 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 | Speed outside combat | 2.1 m/s, as in combat (Built). 3.4 m/s is **Planned** (D121) |
 | Speed in combat | 2.1 m/s (Built) |
 | Jumping | None. Climbing only at marked places |
-| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one, or later click it on the map. Out of combat only (D165) |
-| Map | North-up minimap at the top right, plus a painted map on `M` (D164) |
+| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one, or click it on the map (**Built**, D219). Out of combat only (D165) |
+| Map | North-up minimap at the top right, plus a painted map on `M` (D164; **Built**, D219). See chapter 9 |
 | Walkable water edge | The inner cove's south half. The north-east curve is blocked |
 | Sealed for later | North-east headland (Area 2), the village's east pier, the west cliff arch |
 

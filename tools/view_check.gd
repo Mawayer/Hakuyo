@@ -69,6 +69,7 @@ func _run() -> void:
 	await _window_tests(rig, "skill_window", "the skill window")
 	await _window_tests(rig, "inventory_window", "the inventory")
 	await _paint_tests(hero)
+	await _shade_tests(hero, rig, cam)
 	_finish()
 
 
@@ -79,6 +80,7 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var view := get_viewport().get_visible_rect()
 	var foe := get_tree().get_first_node_in_group("enemy") as Monster
 	foe.passive = true
+	foe.hp = foe.max_hp * 0.6  # a bar shows only over one that is hurt or fighting (D213)
 	hero.switch_class(Hero.Role.LANCER)
 	hero.global_position = Vector3.ZERO
 	hero.reset_physics_interpolation()
@@ -102,21 +104,28 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 			await _seconds(0.1)
 			_check(hud._enemy_bars._rows.any(func(r: Array) -> bool: return (r[1] as Rect2).get_center().y < view.get_center().y - 60.0),
 					"isometric: an enemy above the hero on screen has its bar (%d shown)" % hud._enemy_bars.shown)
-			# an enemy he is fighting, right behind him: the prompt leaves its bar alone
-			foe.global_position = hero.global_position + rig.ground_up() * 1.0
-			foe.reset_physics_interpolation()
-			hero._bash_window = 3.0
-			await _seconds(0.3)
-			var tile: Rect2 = hud._chain_prompt.get_global_rect().grow_individual(8, 37, 8, 60)
-			_check(hud._chain_prompt.visible and hud._enemy_bars._rows.all(func(r: Array) -> bool: return not tile.intersects((r[1] as Rect2).grow(4))),
-					"isometric: the prompt stays off the bar of an enemy beside him (%s, %s)" % [tile, hud._enemy_bars._rows])
-			hero._bash_window = 0.0
+	var bars: EnemyBars = hud._enemy_bars
+	rig.set_mode(1, false)
+	foe.global_position = hero.global_position + hero.forward() * 2.5
+	foe.reset_physics_interpolation()
+	await _seconds(0.3)
+	var alone := bars.names
+	var plate: Rect2 = (bars._rows[0][1] as Rect2) if bars._rows else Rect2()
+	var named := Rect2(plate.get_center().x - 40.0, plate.position.y - 27.0, 80.0, 20.0)
+	_check(alone == 1 and not bars._covers_someone(named, foe) and bars._covers_someone(bars._bodies[foe], hero) and bars._covers_someone(bars._bodies[hero], foe),
+			"an enemy's name shows (%d), but never over someone else's body" % alone)
+	foe.hp = foe.max_hp
+	foe._set_state(Monster.State.IDLE)
+	_check(not EnemyBars.wanted(foe), "an enemy at its post, unhurt, has no bar")
+	foe._set_state(Monster.State.CHASE)
+	_check(EnemyBars.wanted(foe), "and has one as soon as it fights")
+	foe._set_state(Monster.State.IDLE)
 	rig.set_mode(was, false)
 	var belt: Rect2 = hud._skill_bar._belt
 	var pieces := {"hero panel": hud._hero_frame.get_global_rect(), "Shiori's strap": hud._shiori_frame.get_global_rect(),
-			"boss panel": hud._mon_panel.get_global_rect(), "skill belt": belt, "arena keys": hud._hints.arena_rect(),
+			"boss panel": hud._mon_panel.get_global_rect(), "minimap": MiniMap.rect(), "skill belt": belt, "arena keys": hud._hints.arena_rect(),
 			"EXP bar": ExpBelt.WELL, "coin purse": hud._exp_belt.purse_rect(), "level banner": hud._level_banner.get_rect(),
-			"potion slot": hud._potion_slot.get_rect(), "pickups": hud._pickups.get_rect(), "key hints": hud._hints.left_rect(), "combo card": Rect2(ChainPrompt.CARD_AT - ChainPrompt.CARD_SIZE * 0.5, ChainPrompt.CARD_SIZE).grow_individual(12, ChainPrompt.TITLE_RISE, 12, 0)}
+			"potion slot": hud._potion_slot.get_rect(), "pickups": hud._pickups.get_rect(), "key hints": hud._hints.left_rect(), "skills key": hud._hints.skills_rect()}
 	for a: String in pieces:
 		_check(view.encloses(pieces[a]), "%s is on screen (%s)" % [a, pieces[a]])
 		for b: String in pieces:
@@ -189,54 +198,124 @@ func _paint_tests(hero: Hero) -> void:
 	hero.switch_class(was)
 
 
-## Where the combo prompt lands (D141): inside its safe rect by the hero in the isometric view,
-## fixed beside the crosshair over the shoulder, with the "Available combos" card over the skill bar (D171).
+## In the shade his skin stays warm and his hair silver (D206), measured on the screen in both cameras, from the
+## front round to his left. Two more pictures of the same pose say which pixels are which: one painted with the
+## model's marks and the light, one with the bare paint, which tells skin from eyes, brows and mouth.
+func _shade_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
+	var shader := Game.hero_toon_shader
+	var code := shader.code
+	var was_ots: bool = rig.is_ots()
+	hero.global_position = Vector3.ZERO
+	hero.combat_time = 0.0
+	hero.set_physics_process(false)
+	for layer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if layer.visible:
+			layer.visible = false
+			layer.set_meta(&"shade_test", true)
+	for ots: bool in [false, true]:
+		rig.set_process(true)
+		rig.set_mode(1 if ots else 0, false)
+		await _seconds(0.5)
+		rig.set_process(false)
+		var size := cam.size
+		var head := hero.global_position + Vector3.UP * 0.9
+		var view := Basis.from_euler(Vector3(deg_to_rad(-9.0), rig.ots_yaw, 0)) if ots else cam.global_basis
+		cam.size = 1.75
+		cam.global_transform = Transform3D(view, head + view.z * (1.9 if ots else 14.0))
+		var skin := PackedFloat32Array()
+		var hair := PackedFloat32Array()  # red over green: above 0 it leans to violet
+		var tint := PackedFloat32Array()
+		for turn: float in [0.0, PI / 4, PI / 2]:
+			hero.facing_yaw = Hero.yaw_of(Vector3(view.z.x, 0, view.z.z)) + turn
+			hero.rotation.y = hero.facing_yaw
+			hero.reset_physics_interpolation()
+			await _seconds(0.3)
+			get_tree().paused = true
+			var shots: Array[Image] = []
+			for paint: String in ["col", "vec3(UV2, lit)", "base"]:
+				shader.code = code.replace("ALBEDO = col;", "ALBEDO = %s;" % paint)
+				await _frames(4)
+				shots.append(get_viewport().get_texture().get_image())
+			shader.code = code
+			get_tree().paused = false
+			var mid := shots[0].get_size() / 2
+			var half := int(shots[0].get_height() * 0.3)
+			for y in range(mid.y - half, mid.y + half, 1 if ots else 2):
+				for x in range(mid.x - half, mid.x + half, 1 if ots else 2):
+					var mark := shots[1].get_pixel(x, y)
+					var bare := shots[2].get_pixel(x, y)
+					if mark.b > 0.04:
+						continue
+					if mark.r > 0.95 and mark.g < 0.05 and bare.v > 0.8 and bare.h > 0.03 and bare.h < 0.105:
+						skin.append(wrapf(shots[0].get_pixel(x, y).h * 360.0, -180.0, 180.0))
+					elif mark.g > 0.95 and mark.r < 0.05:
+						var c := shots[0].get_pixel(x, y)
+						hair.append(c.r - c.g)
+						tint.append(c.s)
+		cam.size = size
+		skin.sort()
+		hair.sort()
+		tint.sort()
+		var where := "over the shoulder" if ots else "isometric"
+		var ends := func(hues: PackedFloat32Array) -> Vector2:
+			return Vector2(hues[int(hues.size() * 0.05)], hues[int(hues.size() * 0.95)]) if hues.size() > 100 else Vector2.INF
+		var s: Vector2 = ends.call(skin)
+		var h: Vector2 = ends.call(hair)
+		var g: Vector2 = ends.call(tint)
+		_check(s.x >= 5.0 and s.y <= 40.0, "%s: his skin stays warm in the shade, hue 5 to 40 (%s, %d pixels)" % [where, s.snapped(Vector2.ONE), skin.size()])
+		_check(h.y <= 0.01 and g.y <= 0.2, "%s: and his hair silver, not violet or blue (red over green at most %.3f, saturation %.2f, %d pixels)" % [where, h.y, g.y, hair.size()])
+	for layer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if layer.has_meta(&"shade_test"):
+			layer.visible = true
+			layer.remove_meta(&"shade_test")
+	rig.set_process(true)
+	rig.set_mode(1 if was_ots else 0, false)
+	hero.set_physics_process(true)
+
+
+## The combo hint in both cameras (D208): the skill's own tile lights up, on screen, and nothing moves in
+## the middle of the picture. The skill window's key stands over the belt.
 func _prompt_tests(hero: Hero, rig: Node) -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
-	var prompt: ChainPrompt = hud._chain_prompt
-	var mode := Game.chain_prompt_mode
-	Game.chain_prompt_mode = "hero"
+	var bar: SkillBar = hud._skill_bar
+	var hint := Game.combo_hint
+	Game.combo_hint = true
 	hero.switch_class(Hero.Role.LANCER)
-	var half := Game.tuning.arena_half_extent - 0.4
-	var was_ots: bool = rig.is_ots()
-	if was_ots:
-		_press_action(&"camera_toggle")
-		await _seconds(0.5)
-	for spot: Vector3 in [Vector3.ZERO, Vector3(half, 0, half), Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(-half, 0, half)]:
-		hero.global_position = spot
-		hero.velocity = Vector3.ZERO
-		hero.reset_physics_interpolation()
-		await _seconds(0.6)
-		hero._q_window = 5.0
-		await _seconds(0.3)
-		_check(prompt.visible and ChainPrompt.SAFE.grow(1.0).has_point(prompt.centre()),
-				"combo prompt stays in its safe rect with the hero at %s (%s)" % [spot, prompt.centre()])
-		hero._q_window = 0.0
-		await _seconds(0.3)
 	hero.global_position = Vector3.ZERO
+	hero.velocity = Vector3.ZERO
 	hero.reset_physics_interpolation()
-	_press_action(&"camera_toggle")
-	await _seconds(0.6)
-	hero._q_window = 5.0
-	await _seconds(0.3)
-	var want := get_viewport().get_visible_rect().get_center() + ChainPrompt.OTS_OFFSET
-	_check(rig.is_ots() and prompt.centre().distance_to(want) < 1.5, "over the shoulder it sits beside the crosshair (%s)" % prompt.centre())
-	var card: ChainPrompt = hud._combo_card
-	_check(card.visible and card.centre().distance_to(ChainPrompt.CARD_AT) < 1.5, "the Available combos card sits over the skill bar (%s)" % card.centre())
-	_check(not card.get_global_rect().intersects(hud._skill_bar._belt), "and clear of it (%s, %s)" % [card.get_global_rect(), hud._skill_bar._belt])
-	Game.chain_prompt_mode = "bar"
-	await _seconds(0.4)
-	_check(card.visible and not prompt.visible, "card-only mode keeps the card and drops the tile by the hero")
-	var tiles: Array = hud._skill_bar.slots
 	var view := get_viewport().get_visible_rect()
-	_check(not tiles.is_empty() and tiles.all(func(s: SkillBar.Slot) -> bool: return view.encloses(s.get_global_rect())),
-			"the skill bar fits on screen")
-	hero._q_window = 0.0
-	if not was_ots:
-		_press_action(&"camera_toggle")
+	var was: int = rig.mode
+	for mode: int in [0, 1]:
+		rig.set_mode(mode, false)
 		await _seconds(0.4)
-	Game.chain_prompt_mode = mode
+		var where := "over the shoulder" if mode == 1 else "isometric"
+		var tile := bar.slot(&"shieldquake")
+		var edge := Vector2i(tile.get_global_rect().position + Vector2(-3.0, 40.0))
+		await RenderingServer.frame_post_draw
+		var dark := _hud_pixel(edge)
+		hero._q_window = 0.8
+		await _seconds(0.12)
+		await RenderingServer.frame_post_draw
+		var lit := _hud_pixel(edge)
+		_check(tile.ready_now and view.encloses(tile.get_global_rect()), "%s: the combo's next skill lights up on the bar" % where)
+		_check(lit.r - dark.r > 0.25 and lit.r > lit.b + 0.2, "%s: in gold (%s -> %s)" % [where, dark, lit])
+		hero._q_window = 0.0
+		await _seconds(0.2)
+		_check(not tile.hinted, "%s: and goes out" % where)
+	rig.set_mode(was, false)
+	var key: Rect2 = hud._hints.skills_rect()
+	_check(absf(key.get_center().x - view.get_center().x) < 1.0 and key.end.y < bar._belt.position.y, "the skill window's key stands over the belt (%s, %s)" % [key, bar._belt])
+	_check(not bar.slots.is_empty() and bar.slots.all(func(s: SkillBar.Slot) -> bool: return view.encloses(s.get_global_rect())), "the skill bar fits on screen")
+	Game.combo_hint = hint
 	hero.switch_class(Hero.Role.FISTS)
+
+
+## A pixel of the picture at a place on the 1080p canvas.
+func _hud_pixel(at: Vector2i) -> Color:
+	var image := get_viewport().get_texture().get_image()
+	var p := get_viewport().get_screen_transform() * get_viewport().get_canvas_transform() * Vector2(at)
+	return image.get_pixelv(Vector2i(p).clamp(Vector2i.ZERO, image.get_size() - Vector2i.ONE))
 
 
 ## The over-the-shoulder camera (V): projection, camera-relative keys, aim, walls, cursor rules.
@@ -569,11 +648,11 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 		for down in [true, false]:
 			var ev: InputEvent = InputEventMouseButton.new() if button else InputEventKey.new()
 			if button: ev.button_index = MOUSE_BUTTON_XBUTTON1
-			else: ev.physical_keycode = KEY_C
+			else: ev.physical_keycode = KEY_Z
 			ev.pressed = down
 			Input.parse_input_event(ev)
 			await _frames(3)
-			_check(Game.mouse_look_wanted() == down, "F3 open, %s %s: the mouse %s the view" % ["side button" if button else "C", "held" if down else "let go", "turns" if down else "doesn't turn"])
+			_check(Game.mouse_look_wanted() == down, "F3 open, %s %s: the mouse %s the view" % ["side button" if button else "Z", "held" if down else "let go", "turns" if down else "doesn't turn"])
 	_press_key(KEY_F3)
 	Input.action_press("free_cursor")
 	await _frames(3)

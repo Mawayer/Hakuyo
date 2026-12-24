@@ -164,34 +164,20 @@ Keep a take if all of these are true:
 - **Ambience** (surf, wind, cave drips, village life) comes from the Sonniss GDC 2026 bundle as separate loops, so it can change by place and never fights the music.
 - **The toll that stirs the sea** is a sound effect placed by the story (the game already has `boss_echoing_toll`). Heard far off on the shore, it sets up the boss without any music.
 
-## Later session: loops, volume, wiring in Godot
+## From a take to the game
 
-This is for Claude, on a `claude/<task>` branch.
+Done for tracks 1, 4 and 6 (D220, Dec 24). `scripts/core/music.gd` does the rest: bible chapter 11 says when each track plays. For a new take, on a `claude/<task>` branch:
 
-**Prepare each file**
-1. Measure the real tempo. Cut a whole number of bars from the steady middle, dropping the model's intro and ending.
-2. Crossfade the material just after the cut into the head (about one beat), so the end flows into the start. Listen to the join three times in a row.
-3. Match loudness: exploration and village −16 LUFS, combat and boss −14.5, cave, shrine and Shiori −17.5, true peak −1 dBFS.
-4. Export stereo OGG (quality 6) to `assets/music/`, set `loop` on import (not for the sting), and copy the `SOURCES.md` lines into `assets/SOURCES.md`.
+1. **Cut the loop** (about 25 s; needs Python with numpy). It finds the best join by itself, levels the track and prints the import settings:
 
-**Volume**
-- Add a `Music` bus to Master at −6 dB, as `scripts/core/sfx.gd` does for `SFX` (−4 dB). Add a music slider with the settings.
-- Turn music down about 6 dB under dialogue and pause, and during the death slow motion.
+   ```
+   python tools/music/loop_cut.py <take.wav> village.wav --bpm 80 --bars 32 --lufs -16
+   ```
 
-**Wiring**
-- One `Music` autoload that knows the current place and state. Godot's `AudioStreamInteractive` can switch on the next beat or bar; check that it behaves in 4.8 before building a hand-made two-player crossfade.
+   `--beats 3` for Shiori's waltz. Loudness: exploration and village -16, combat and boss -14.5, cave, shrine and Shiori -17.5. If the tempo of the take isn't the one asked for, the join will not sound right: measure it first.
+2. **Encode it** with Blender's own encoder: `blender --background --factory-startup --python tools/music/to_ogg.py -- village.wav assets/music/village.ogg`
+3. **Import** (`.\tools\godot.ps1 --headless --import`), put the printed `loop`, `bpm`, `beat_count` and `bar_beats` into `village.ogg.import`, and import again.
+4. **Check:** `.\tools\godot.ps1 --headless res://scenes/dusk_coast.tscn '--' --story-check --only=music`. It fails if the loop has a seam. Then listen to the join.
+5. Add its lines to `SOURCES.md` here and in `assets/`.
 
-| Trigger | Change | Fade |
-| --- | --- | --- |
-| Enter the village, coast, shrine or cave | That place's loop | 2 s |
-| `Hero.in_combat()` turns true | Combat loop, on the next beat | 0.5 s |
-| Out of combat for 4 s | Back to the place's loop | 2 s |
-| Boss fight starts | Boss phase 1 (the combat loop never plays here) | 0.4 s |
-| `phase_changed(2)` from the Bell Warden | Phase 2 **from its start**, on the next bar | one beat |
-| `phase_changed(1)` (fight reset) | Boss off, cave loop | 1 s |
-| Boss dies | Sting if it exists, then Shiori | 2.5 s |
-
-Don't start phase 2 at phase 1's playback position (v1 did): two generations are not sample-aligned.
-The 4 s delay stops the music flapping between packs. The island, village and cave aren't built yet, so until then only the combat and boss triggers can be tried, in the arena.
-
-**Also:** update bible chapter 11 (it still lists v1's six tracks).
+The file names in the game: `dusk_coast`, `village`, `pine_shrine`, `shipwreck`, `shiori_theme`, `tide_cave`, `overland_combat`, `cave_combat`, `boss_warden_p1`, `boss_warden_p2`. The sting and the title track have no place in the code yet.

@@ -14,6 +14,8 @@ const LANTERNS := {
 	"L3": {"at": Vector3(258.0, 1.53, -91.0), "stand": Vector3(256.0, 1.53, -91.0), "title": "The Sea-Gate", "when": "done:q3"},
 }
 const TRAIL := {"T1": ["3A", Vector3(166.0, 12.5, -163.0)], "T2": ["3B", Vector3(196.0, 12.5, -154.0)], "T3": ["3D", Vector3(219.0, 12.5, -183.0)]}
+const LANTERN_FLAME := 1.83  ## m, the middle of a big lantern's paper
+const LIGHT_TIME := 1.2  ## s, from the click on the map to the lantern
 const TOLL_EVERY := 240.0
 const TOLL_NEAR := 25.0
 const NEEDS_TOLL := {"s1": Vector3(41, 0.5, -10), "s2": Vector3(24, 4.2, -94), "s6": Vector3(182, 12.5, -131), "s8": Vector3(281, 12.5, -176)}
@@ -30,15 +32,21 @@ var world: DuskCoast
 var story: StoryLog
 var spots: StorySpots
 var talk: TalkBox
+var _clear := Node3D.new()  ## where the scenery opens for a talk's camera
+var _scenery: Array[Array] = []  ## [mesh node, its box on the map, whether it opens so]
+const TALK_SIGHT := 6.0
 var cards: StoryCards
 var shop: ShopWindow
 var sea: LowWater
+var map: MapWindow
 var side: SideQuests
 var memory: MemoryScene
 var scripted := true  ## scenes play and the bell keeps its own time; off in automated runs
 var toll_in := TOLL_EVERY
 var busy := false  ## a scene is on
+var still := false  ## no music: the crossing, and what comes after the letter
 var _glows := {}
+var _road_known := false  ## the road's lamps have been set once, as the map opened
 
 
 func _ready() -> void:
@@ -65,11 +73,16 @@ func _ready() -> void:
 	tracker.hero = world.hero
 	tracker.rig = world.rig
 	world.add_child.call_deferred(tracker)
+	map = MapWindow.new()
+	map.story_world = self
+	world.add_child.call_deferred(map)
+	(world.get_node("HUD").minimap as MiniMap).world = world
 	talk = TalkBox.new()
 	world.add_child.call_deferred(talk)
 	talk.acted.connect(do)
 	talk.closed.connect(_on_talk_closed)
 	talk.named.connect(func(_n: String) -> void: Game.save_wanted.emit())
+	add_child(_clear)
 	memory = MemoryScene.new()
 	memory.world = self
 	add_child(memory)
@@ -78,6 +91,7 @@ func _ready() -> void:
 	add_child(side)
 	_put_lanterns()
 	_put_main_spots()
+	Music.follow(self, music)
 	world.camps.cleared.connect(_on_cleared)
 	world.camps.fell.connect(_on_fell)
 	story.changed.connect(_on_changed)
@@ -139,6 +153,19 @@ func _on_hero_died() -> void:
 
 
 # ---------------------------------------------------------------- what the story asks of the world
+## What fits where he is, best first (Music).
+func music() -> Array[String]:
+	if still:
+		return []
+	if talk.visible and talk.who == "shiori":
+		return ["shiori_theme", "dusk_coast"]
+	match IslandMap.place(world.hero.global_position):
+		"Haru's Landing": return ["village", "dusk_coast"]
+		"Pine Shore Shrine": return ["pine_shrine", "dusk_coast"]
+		"Shipwreck Beach" when not story.is_done("q1"): return ["shipwreck", "dusk_coast"]
+	return ["dusk_coast"]
+
+
 ## What was done before a step began to wait for it.
 ## The log outlives the island: in the cave nobody is left to ask.
 func _exit_tree() -> void:
@@ -264,17 +291,85 @@ const NAMES := {"haru": "Old Haru", "daikichi": "Daikichi", "sachi": "Sachi", "r
 	"knight": "The Fallen Knight", "swordsman": "The Fallen Swordsman", "lantern": "The lantern", "eave": "The east eave"}
 
 
+## Those who are no townspeople, for the camera: their place, which way they look (degrees, NAN for a thing), how tall
+## and how wide they are.
+const STATUES := {"knight": [Vector3(87.5, 12.5, -140.0), 0.0, 3.7, 1.7], "swordsman": [Vector3(96.5, 12.5, -140.0), 0.0, 3.7, 1.7],
+	"eave": [SideQuests.EAVE, NAN, 2.4, 1.8]}
+
+
 func talk_to(id: String) -> bool:
 	var speaker: String = NAMES.get(id, "Shiori" if story.holds("flag:met_shiori") else "— — —")
 	if not talk.open(id, speaker):
 		return false
+	_frame_talk(id)
 	story.happen("talk:" + id)
 	if world.folk.nearest and world.folk.nearest.id == id:
 		world.folk.talk(false)
 	return true
 
 
+## One shot for every talk (D213): the speaker's face and the hero, in both cameras. They turn to each other.
+func _frame_talk(id: String, at := Vector3.INF) -> void:
+	var shot := TalkShot.new()
+	var person := world.folk.person(id)
+	shot.hero = world.hero.global_position
+	if person:
+		shot.at = person.global_position
+		shot.face = person.talk_yaw(shot.hero)
+		shot.tall = person.data.height
+	elif STATUES.has(id):
+		shot.at = STATUES[id][0]
+		shot.face = deg_to_rad(STATUES[id][1])
+		shot.tall = STATUES[id][2]
+		shot.wide = STATUES[id][3]
+	else:
+		shot.at = at
+		shot.face = NAN
+		shot.tall = 2.3
+	shot.scenery = _around(shot.at)
+	var view := world.get_viewport().get_visible_rect().size
+	shot.find(world.rig.camera.global_basis, view.x / maxf(view.y, 1.0))
+	world.hero.talks_to = shot.at
+	world.folk.tags.visible = false
+	world.rig.frame_talk(shot)
+	_clear.global_position = shot.clear_point()
+	world.coast.walker = _clear
+
+
+## What stands within a talk's sight of `at`, as triangles: the island's own meshes and what the townsfolk work with. Asking
+## for a mesh's triangles the first time takes a few milliseconds, so ready_talks does it behind the loading card.
+func _around(at: Vector3) -> Array[Array]:
+	if _scenery.is_empty():
+		for m: MeshInstance3D in world.coast.find_children("*", "MeshInstance3D", true, false):
+			if m.mesh:
+				_scenery.append([m, m.global_transform * m.get_aabb(), m.get_parent().name == &"Island"])
+		for n in world.folk.cast:
+			for m: MeshInstance3D in n.things():
+				_scenery.append([m, m.global_transform * m.get_aabb(), false])
+	var out: Array[Array] = []
+	var reach := AABB(at - Vector3(TALK_SIGHT, 0.2, TALK_SIGHT), Vector3(TALK_SIGHT * 2.0, 4.0, TALK_SIGHT * 2.0))
+	for s in _scenery:
+		if (s[1] as AABB).intersects(reach):
+			var tris: TriangleMesh = s[0].mesh.generate_triangle_mesh()
+			if tris:
+				out.append([tris, s[0].global_transform.affine_inverse(), s[2]])
+	return out
+
+
+func ready_talks() -> void:
+	for n in world.folk.cast:
+		_around(n.global_position)
+	for id: String in STATUES:
+		_around(STATUES[id][0])
+	for id: String in LANTERNS:
+		_around(LANTERNS[id].at)
+
+
 func _on_talk_closed(who: String) -> void:
+	world.rig.end_talk()
+	world.coast.walker = world.hero
+	world.hero.talks_to = null
+	world.folk.tags.visible = true
 	world.folk.stop_talk()
 	if who == "shiori":
 		world.folk.name_shiori()
@@ -286,7 +381,7 @@ func _put_lanterns() -> void:
 		var l: Dictionary = LANTERNS[id]
 		spots.add("light_" + id, l.at, "Light the lantern", "%s,!flag:lit_%s" % [l.when, id], light.bind(id), null, 1.2,
 				func() -> bool: return id != "L1" or not story.is_active("q1") or story.step_id("q1") in ["clear_1a", "tags", "lantern", "return"])
-		spots.add("rest_" + id, l.at, "Rest", "flag:lit_%s" % id, func() -> void: talk.open("lantern", l.title))
+		spots.add("rest_" + id, l.at, "Rest", "flag:lit_%s" % id, rest_at.bind(id))
 	for id: String in TRAIL:
 		var at: Vector3 = TRAIL[id][1]
 		var lamp := StoryProps.trail_lantern()
@@ -298,11 +393,17 @@ func _put_lanterns() -> void:
 		for c in m.get_children():
 			if c is MeshInstance3D and (c.mesh is QuadMesh):
 				_glows[str(m.get_meta("map_id"))] = c
+				c.position.y = LANTERN_FLAME
 	for id: String in TRAIL:
 		var g := StoryProps.glow(Color("ffa23f"), 3.4)
 		add_child(g)
-		g.position = TRAIL[id][1] + Vector3.UP * 1.12
+		g.position = TRAIL[id][1] + Vector3.UP * LANTERN_FLAME * Roadside.TRAIL_SIZE
 		_glows[id] = g
+
+
+func rest_at(id: String) -> void:
+	if talk.open("lantern", LANTERNS[id].title):
+		_frame_talk("lantern", LANTERNS[id].at)
 
 
 func _solid(on: Node3D, size: Vector3) -> void:
@@ -316,6 +417,13 @@ func _solid(on: Node3D, size: Vector3) -> void:
 
 
 func _light_lanterns() -> void:
+	var at := {}
+	for id: String in LANTERNS:
+		at[id] = LANTERNS[id].at
+	for id: String in TRAIL:
+		at[id] = TRAIL[id][1]
+	world.roadside.refresh(story.flags, at, not _road_known)
+	_road_known = true
 	for id: String in _glows:
 		if is_instance_valid(_glows[id]):
 			_glows[id].visible = story.flags.has("lit_" + id)
@@ -353,8 +461,64 @@ func travel(id: String) -> void:
 		return
 	world.camps.sleep_all()
 	put_hero(LANTERNS[id].stand)
+	world.rig.arrive()
 	story.flags["at"] = id
 	Fx.ring(LANTERNS[id].stand, 1.6, Color("ffb45a"), 0.5)
+
+
+## Why he can't follow the light from the map now, in words, or "" when he can.
+func why_no_light(id: String) -> String:
+	if not story.flags.has("lit_" + id):
+		return "Its flame is out"
+	if world.hero.in_combat():
+		return "Not in a fight"
+	if busy or memory.running or Game.hero_held or world.hero.state == Hero.State.DEAD:
+		return "Not now"
+	if CombatMath.flat(LANTERNS[id].at - world.hero.global_position).length() < 5.0:
+		return "You are here"
+	return ""
+
+
+## From the map (M): the screen darkens and he stands at the lantern. A fight that starts on the way keeps him here.
+func follow_light(id: String) -> bool:
+	if why_no_light(id) != "":
+		return false
+	_follow(id)
+	return true
+
+
+func _follow(id: String) -> void:
+	busy = true
+	var layer := CanvasLayer.new()
+	layer.layer = 21
+	var dark := ColorRect.new()
+	dark.color = Color(HudKit.DARK, 0.0)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dark)
+	add_child(layer)
+	var half := 0.0 if cards.instant else LIGHT_TIME * 0.5
+	var t := 0.0
+	while t < half and not world.hero.in_combat():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		dark.color.a = smoothstep(0.0, 1.0, t / half)
+	busy = false
+	if why_no_light(id) == "":
+		travel(id)
+		Game.save_wanted.emit()
+	else:
+		Game.note_posted.emit("The light lets go of you")
+	while dark.color.a > 0.0:
+		await get_tree().process_frame
+		dark.color.a -= get_process_delta_time() / maxf(half, 0.01)
+	layer.queue_free()
+
+
+## Where someone stands, for the map; INF for one who isn't on the island.
+func stands(who: String) -> Vector3:
+	var n := world.folk.person(who)
+	return n.global_position if n else Vector3.INF
 
 
 # ---------------------------------------------------------------- the bell
@@ -399,7 +563,7 @@ func _on_water_back() -> void:
 
 # ---------------------------------------------------------------- the main quests' places
 func _put_main_spots() -> void:
-	var hull := StoryProps.boat(true)
+	var hull := StoryProps.boat()
 	add_child(hull)
 	hull.position = Vector3(46.8, 0.9, -28.4)
 	hull.rotation = Vector3(0.24, 0.6, 0.12)
@@ -461,6 +625,7 @@ func look(at: Vector3, seconds: float, wide := 8.5) -> void:
 
 func _opening() -> void:
 	busy = true
+	still = true
 	story.start("q1")
 	await cards.play([
 		{"text": "\"When you turn eighteen,\" she always said, \"I'll tell you all of it.\"", "hold": 6.0, "skip": true},
@@ -474,6 +639,7 @@ func _opening() -> void:
 	busy = false
 	toll()
 	await look(Vector3(41, 0, -7), 5.0, 7.0)
+	still = false
 	Game.save_wanted.emit()
 
 
@@ -515,6 +681,8 @@ func choose_class(role: String) -> void:
 
 
 func enter_cave(difficulty: String) -> void:
+	if bool(story.flag("cave_hard")) != (difficulty == "hard"):
+		CaveRooms.forget(story)
 	story.flags["cave_hard"] = difficulty == "hard"
 	story.flags["at"] = "gate"
 	story.set_flag("in_cave")
@@ -524,6 +692,7 @@ func enter_cave(difficulty: String) -> void:
 ## Out on the landing after the letter. The sea is flat, and someone says his name.
 func _quiet() -> void:
 	busy = true
+	still = true
 	Game.hero_held = true
 	await wait(1.2)
 	say("Issei", "*One, two, three. This time nothing answers.*".replace("*", ""), HudKit.MUTED, 3.6)
@@ -542,6 +711,7 @@ func _quiet() -> void:
 	await wait(3.8)
 	story.set_flag("quiet")
 	finish("q5")
+	still = false
 	await cards.play([{"text": "THE DUSK COAST", "look": "title", "under": "The headland road is open", "hold": 6.0}])
 	Game.hero_held = false
 	busy = false

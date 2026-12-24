@@ -2,8 +2,9 @@ class_name SkillBar
 extends Control
 ## The skill bar at the bottom of the screen: a leather belt (Astra pack 38) with one icon tile per
 ## skill of the class and its key. While a skill cools down its icon is grey under a sweep with the
-## seconds; one that can't be used says why; the next skill of a chain stands on gold. The belt
-## redraws only when what a tile shows changes, and draws all its tiles together (HudKit.Words).
+## seconds; one that can't be used says why. The combo hint is here and nowhere else (D208): the next
+## skill of an open combo flashes, stands on gold and counts down the time left. The belt redraws only
+## when what a tile shows changes, and draws all its tiles together (HudKit.Words).
 
 ## SkillCatalog ids in bar order; an empty one is a wider gap between groups.
 const WANDERER: Array[StringName] = [&"fist_combo", &"wanderer_roll"]
@@ -39,12 +40,20 @@ func slot(id: StringName) -> Slot:
 func tick(hero: Hero, dt := 0.0) -> void:
 	if hero.role != _role:
 		_rebuild(hero.role)
-	var next := hero.chain_skill()
+	var out := hero.state in [Hero.State.DEAD, Hero.State.HURT, Hero.State.GUARD_BREAK]
+	var next: StringName = &"" if out or not Game.combo_hint else hero.chain_skill()
 	var changed := false
 	for s in slots:
 		changed = s.refresh(hero, s.id == next, dt) or changed
 	if changed:
 		queue_redraw()
+
+
+## The hero cast what the hint offered: its tile answers.
+func taken(id: StringName) -> void:
+	var s := slot(id)
+	if s:
+		s.flash()
 
 
 func _rebuild(role: int) -> void:
@@ -134,7 +143,9 @@ class Slot extends Control:
 	var usable := true
 	var locked := false  ## not learned yet: a padlock and its level; the skill window (K) says the rest
 	var opens_at := ""  ## "Lv 3" on a locked tile, when a level opens it
-	var ready_now := false  ## the next skill of an open chain, ready to press
+	var hinted := false  ## the next skill of an open combo
+	var window := 0.0  ## the share of that combo's time still left
+	var ready_now := false  ## hinted, and ready to press
 	var active := 0.0  ## Quickening: the share of its time still running
 	var charges := -1  ## the Duelist's rolls, else -1
 	var key_text := ""
@@ -160,11 +171,14 @@ class Slot extends Control:
 		# the sweep is measured against what the cooldown was when it started
 		if left > cd_left + 0.001 or _cd_total <= 0.0:
 			_cd_total = left
-		_flash = 1.0 if cd_left > 0.0 and left <= 0.0 else maxf(_flash - dt / FLASH_TIME, 0.0)
+		var opens := chained and not hinted and left <= 0.0
+		_flash = 1.0 if opens or (cd_left > 0.0 and left <= 0.0) else maxf(_flash - dt / FLASH_TIME, 0.0)
 		cd_left = left
 		_frac = clampf(left / _cd_total, 0.0, 1.0) if _cd_total > 0.0 else 0.0
 		usable = hero.skill_usable(id)
 		note = _why(hero)
+		hinted = chained
+		window = clampf(hero.chain_window_left() / maxf(hero.chain_window_max(), 0.001), 0.0, 1.0) if chained else 0.0
 		ready_now = chained and usable and cd_left <= 0.0
 		charges = hero.rolls if id == &"dash" else -1
 		_max_charges = hero.max_rolls()
@@ -173,10 +187,14 @@ class Slot extends Control:
 		key_text = Controls.key_label(action)
 		_clock = fmod(_clock + dt, 1.0) if ready_now else 0.0
 		var state := [roundi(_frac * 90.0), ceili(cd_left * 10.0), usable, locked, opens_at, note, charges, _max_charges, roundi(_recharge * 40.0),
-				key_text, pressed, roundi(_flash * 12.0), roundi(active * 76.0), roundi(_pulse() * 12.0) if ready_now else -1]
+				key_text, pressed, roundi(_flash * 12.0), roundi(active * 76.0), roundi(_pulse() * 12.0) if ready_now else -1,
+				roundi(window * 76.0) if hinted else -1]
 		var changed := state != _drawn
 		_drawn = state
 		return changed
+
+	func flash() -> void:
+		_flash = 1.0
 
 	func _why(hero: Hero) -> String:
 		if locked:
@@ -197,8 +215,9 @@ class Slot extends Control:
 	func paint_edge(on: CanvasItem) -> void:
 		if ready_now:
 			var r := Rect2(position, size)
-			on.draw_rect(r.grow(5.0 + 2.0 * _pulse()), Color(HudKit.GOLD, 0.3))
-			on.draw_rect(r.grow(3.0), HudKit.GOLD.lerp(HudKit.PAPER, 0.5 * _pulse()))
+			on.draw_rect(r.grow(8.0 + 4.0 * _pulse()), Color(HudKit.GOLD, 0.22))
+			on.draw_rect(r.grow(6.0 + 2.0 * _pulse()), Color(HudKit.GOLD, 0.4))
+			on.draw_rect(r.grow(4.0), HudKit.GOLD.lerp(HudKit.PAPER, 0.5 * _pulse()))
 		elif active > 0.0:
 			var r := Rect2(position, size)
 			on.draw_rect(r.grow(6.0), Color(Hero.QUICK_BLUE, 0.35))
@@ -224,6 +243,10 @@ class Slot extends Control:
 			var left := Rect2(position.x + 2.0, position.y - 13.0, size.x - 4.0, 6.0)
 			on.draw_rect(left.grow(2.0), HudKit.DARK)
 			HudKit.bar(on, left, active, Hero.QUICK_BLUE, 0.0, false)
+		if hinted:  # the combo's time left; pale while the skill can't answer it
+			var left := Rect2(position.x + 2.0, position.y - 13.0, size.x - 4.0, 7.0)
+			on.draw_rect(left.grow(2.0), HudKit.DARK)
+			HudKit.bar(on, left, window, HudKit.GOLD if ready_now else HudKit.MUTED, 0.0, false)
 		if charges >= 0:
 			var w := (size.x - 10.0 - (_max_charges - 1) * 7.0) / _max_charges
 			for i in _max_charges:

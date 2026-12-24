@@ -22,6 +22,7 @@ func run(host: Node, hero: Hero) -> void:
 	_swaps(hero)
 	_potions(hero)
 	await _looks(host, hero)
+	_back(hero)
 	await _window(host, hero)
 	arena.remove_from_group("combat_arena")
 	_story_gear(hero)
@@ -47,7 +48,7 @@ func _table() -> void:
 		var files: Array = [look.get("patch", "")] + (look.get("skin", {}) as Dictionary).values()
 		for f: String in files:
 			ok = ok and (f == "" or ResourceLoader.exists("res://assets/gear/%s.png" % f))
-		for f: String in [look.get("prop", "")] + look.get("pads", []):
+		for f: String in [look.get("prop", ""), look.get("fit", "")]:
 			ok = ok and (f == "" or ResourceLoader.exists("res://assets/props/%s/%s.glb" % [f, f]))
 		if not ok:
 			odd.append(key)
@@ -328,11 +329,27 @@ func _potions(hero: Hero) -> void:
 	var b := Game.arena_bag
 	hero.potion_cd = 0.0
 	_check.call(hero.use_potion() == "HP is already full" and b.count(&"pot_hp_small") == 10, "at full HP G wastes nothing")
-	hero.hp = 70.0
-	_check.call(hero.use_potion() == "" and hero.hp == 100.0 and b.count(&"pot_hp_large") == 2, "30 HP short: G drinks the large one (%s)" % hero.hp)
-	hero.hp = 95.0
-	_check.call(hero.use_potion(&"pot_hp_small").begins_with("Next potion") and b.count(&"pot_hp_small") == 10 and hero.potion_cd == 10.0, "10 s between potions, whichever")
-	hero._tick_supplies(10.0)
+	hero.hp = 40.0
+	_check.call(hero.use_potion() == "" and hero.hp == 65.0 and b.count(&"pot_hp_large") == 2, "60 HP short: G drinks the large one, and half of its 50 HP comes at once (%s)" % hero.hp)
+	_check.call(hero.use_potion(&"pot_hp_small").begins_with("Next potion in 15") and b.count(&"pot_hp_small") == 10 and hero.potion_cd == 15.0, "15 s between potions, whichever")
+	hero._tick_supplies(1.0)
+	_check.call(is_equal_approx(hero.hp, 70.0), "then 5 HP a second (%s)" % hero.hp)
+	hero.hp = 30.0  # hit meanwhile
+	hero._tick_supplies(3.0)
+	_check.call(is_equal_approx(hero.hp, 45.0) and is_equal_approx(hero.potion_left, 5.0), "a hit doesn't stop it (%s)" % hero.hp)
+	hero._tick_supplies(3.0)
+	_check.call(is_equal_approx(hero.hp, 50.0) and hero.potion_left == 0.0, "after 5 s it has given its other half and stops (%s)" % hero.hp)
+	hero._tick_supplies(7.99)
+	_check.call(hero.use_potion(&"pot_hp_small").begins_with("Next potion in 1 s"), "still waiting after 14.99 s")
+	hero._tick_supplies(0.02)
+	hero.hp = 98.0
+	_check.call(hero.use_potion(&"pot_hp_small") == "" and hero.hp == hero.max_hp and hero.potion_left == 5.0, "the next one works after 15 s, and never passes full HP")
+	hero.hp = 1.0
+	hero.state = Hero.State.DEAD
+	hero._tick_supplies(1.0)
+	_check.call(hero.hp == 1.0, "nothing comes while he is dead")
+	hero.state = Hero.State.MOVE
+	hero.potion_cd = 0.0
 	hero.hp = hero.max_hp
 	hero.burn_time = 3.0
 	_check.call(hero.use_potion(&"pot_seafoam_draught") == "" and not hero.has_burn(), "a draught puts out Burn, even at full HP")
@@ -358,24 +375,81 @@ func _looks(host: Node, hero: Hero) -> void:
 	Game.equip_cell(_find(b, &"arm_t1_guardian_helmet"))
 	Game.equip_cell(_find(b, &"arm_t1_guardian_armor"))
 	await host.get_tree().process_frame
-	_check.call(look.pieces.size() == 3 and look.patches.size() == 1, "a helmet, two shoulder pads and the armor's patch show (%d pieces, %d patches)" % [look.pieces.size(), look.patches.size()])
+	_check.call(look.pieces == {"head": "hlm_driftwood_cap", "chest": "fit_driftwood_guard"} and look.patches.size() == 1,
+			"a helmet, a fitted chest and the armor's patch show (%s, %d patches)" % [look.pieces, look.patches.size()])
+	await _sewn(host, look)
+	_check.call(look._worn.get_node(look._worn.skeleton) == hero.visual.skeleton and look._worn.skin == look._body.skin, "what he wears bends with his own bones")
+	_check.call(look._worn.visible and look._worn.mesh.get_surface_count() == 1 and _tris(look._worn.mesh) == 784 + 1198,
+			"and is one mesh, so one draw (%d triangles)" % _tris(look._worn.mesh))
+	_check.call(look._worn in hero.visual._geoms, "and flashes and fades with him")
+	_check.call(_bones_agree(look), "every fitted piece was made for the bones he has, in the same order")
+	_check.call(_stays_on_head(look), "the helmet goes where his head goes")
+	_check.call(["hlm_driftwood_cap", "fit_driftwood_guard"].all(func(p: String) -> bool: return GearLook._scenes.has(p)), "what he wears was read ahead (%s)" % [GearLook._scenes.keys()])
 	w.set_show_helmet(false)
-	_check.call(look.pieces.size() == 2, "the switch hides the helmet only")
+	await _sewn(host, look)
+	_check.call(look.pieces.keys() == ["chest"] and _tris(look._worn.mesh) == 1198, "the switch hides the helmet only")
 	w.wear(&"cos_ferry_hat")
-	_check.call(look.pieces.size() == 3, "a hat still shows with the helmet hidden")
+	_check.call(look.pieces.size() == 2, "a hat still shows with the helmet hidden")
 	w.set_show_helmet(true)
-	_check.call(look.pieces.size() == 3, "and stands in for the helmet when it is shown")
+	_check.call(look.pieces.size() == 2 and look.pieces.head == "cos_ferry_hat", "and stands in for the helmet when it is shown")
 	w.wear(&"cos_pine_cape")
-	_check.call(look.pieces.size() == 2, "a cape lies over the shoulder pads (%s)" % [look.pieces])
+	_check.call(look.pieces.size() == 3 and look.pieces.chest == "fit_driftwood_guard" + GearLook.UNDER_CAPE, "a cape lies over the shoulder plates (%s)" % [look.pieces])
 	w.take_off(&"cape")
 	w.wear(&"cos_dusk_outfit")
-	_check.call(look.pieces.size() == 1 and look.patches.size() == 1, "an outfit covers the armor and its pads")
+	_check.call(look.pieces.size() == 1 and look.patches.size() == 1, "an outfit covers the armor and its chest")
+	w.wear(&"cos_pine_cape")
+	w.take_off(&"cape")
+	await _sewn(host, look)
+	_check.call(_tris(look._worn.mesh) == 672, "changed twice in one frame, he ends in the last look (%d triangles)" % _tris(look._worn.mesh))
 	w.wear(&"cos_seam_weapon_skin")
 	_check.call(not look.skin.is_empty(), "the weapon takes the skin")
 	for slot in ItemDB.COSMETIC_SLOTS:
 		w.take_off(slot)
-	_check.call(look.pieces.size() == 3 and look.skin.is_empty(), "with every look off, the gear shows again")
+	_check.call(look.pieces.size() == 2 and look.pieces.chest == "fit_driftwood_guard" and look.skin.is_empty(), "with every look off, the gear shows again")
 	await _packs(host, hero)
+
+
+## Waits until what he wears is sewn together (on a thread).
+func _sewn(host: Node, look: GearLook) -> void:
+	for i in 600:
+		if not GearLook._sewing.has(look._key()):
+			return
+		await host.get_tree().process_frame
+
+
+func _tris(mesh: Mesh) -> int:
+	return (mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if mesh else 0
+
+
+func _bones_agree(look: GearLook) -> bool:
+	var own := look._body.skin
+	for id: StringName in ItemDB.items():
+		var fit: String = ItemDB.look(id).get("fit", "")
+		if fit == "":
+			continue
+		var from: Node = (load(GearLook._file(fit)) as PackedScene).instantiate()
+		var skin := (from.find_child(fit, true, false) as MeshInstance3D).skin
+		var same := skin.get_bind_count() == own.get_bind_count()
+		for i in own.get_bind_count() if same else 0:
+			same = same and skin.get_bind_name(i) == own.get_bind_name(i) and skin.get_bind_pose(i).is_equal_approx(own.get_bind_pose(i))
+		from.free()
+		if not same:
+			return false
+	return true
+
+
+## Every point of the helmet hangs on the head alone.
+func _stays_on_head(look: GearLook) -> bool:
+	var a := look._worn.mesh.surface_get_arrays(0)
+	var head := look._bind_index("Head")
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var count := 0
+	for i in uv.size():
+		if uv[i].x < 0.5 and uv[i].y < 0.5:
+			count += 1
+			if a[Mesh.ARRAY_BONES][i * 4] != head or a[Mesh.ARRAY_WEIGHTS][i * 4] < 0.99:
+				return false
+	return count > 500 and look._body.skin.get_bind_name(head) == &"Head"
 
 
 ## Every weapon, shield and piece of armor of packs 39 and 40 goes on from the bag, shows, and has its leaves (D182).
@@ -411,8 +485,8 @@ func _packs(host: Node, hero: Hero) -> void:
 				shown = shown and look.pieces.values().has(want.prop)
 			if want.has("patch"):
 				shown = shown and look.patches.has(want.patch)
-			for pad: String in want.get("pads", []):
-				shown = shown and look.pieces.values().has(pad)
+			if want.has("fit"):
+				shown = shown and look.pieces.values().has(want.fit)
 			if not shown:
 				bad.append("%s doesn't show" % id)
 			if ItemDB.rarity(id) == "blank" and ItemDB.slot(id) == &"weapon" and look._leaves and look._leaves.held_count() > 0:
@@ -449,6 +523,56 @@ func _packs(host: Node, hero: Hero) -> void:
 	Game.arena_wardrobe.take_off(&"cape")
 	_check.call(v.back_pair[0].position.is_equal_approx(back), "and goes back without one")
 	Game.reset_arena_kit()
+
+
+## The stowed pike stands upright on his back (D221), and the scarf's two tails end above his heels (D211).
+func _back(hero: Hero) -> void:
+	hero.switch_class(Hero.Role.LANCER)
+	var v := hero.visual
+	v.set_weapon_drawn(false)
+	var sk := v.skeleton
+	v.dress({}, {})
+	var stand := func() -> Array:  # [its lower end from his spine, its way up from behind, where it passes the back of his head]
+		var spine := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Spine"))).orthonormalized().affine_inverse()
+		var head := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))).orthonormalized().affine_inverse()
+		var shaft := v.sheath_holder.global_transform
+		var butt := shaft * v.butt_local
+		var tip := shaft * v.blade_tip_local
+		var a := head * butt
+		var b := head * tip
+		return [spine * butt, sk.global_basis.orthonormalized().inverse() * (tip - butt).normalized(), a.lerp(b, (0.1 - a.y) / (b.y - a.y))]
+	var bare: Array = stand.call()
+	_check.call(absf(bare[1].x) < 0.1 and bare[1].y > 0.88, "the pike stands upright on his back, head up %s" % bare[1])
+	_check.call(absf(bare[0].x) < 0.08 and -bare[0].z > 0.13 and -bare[0].z < 0.17, "its lower end rests on the small of his back %s" % bare[0])
+	_check.call(-bare[2].z > 0.285 and -bare[2].z < 0.32, "and its shaft on the back of his hair %s" % bare[2])
+	var nod := sk.get_bone_pose_rotation(sk.find_bone("Head"))
+	sk.set_bone_pose_rotation(sk.find_bone("Head"), nod * Quaternion(Vector3.RIGHT, -0.3))
+	v._stand_weapon()
+	var nodded: Array = stand.call()
+	_check.call(nodded[2].distance_to(bare[2]) < 0.01 and nodded[0].distance_to(bare[0]) < 0.01, "it follows his head as he moves %s" % nodded[2])
+	sk.set_bone_pose_rotation(sk.find_bone("Head"), nod)
+	for worn: Array in [[&"helmet", &"arm_t1_guardian_helmet"], [&"helmet", &"arm_t2_guardian_helmet"], [&"helmet", &"arm_t3_guardian_helmet"], [&"hat", &"cos_ferry_hat"], [&"hat", &"cos_woven_rain_kasa"]]:
+		var on := {worn[0]: worn[1]}
+		v.dress(on if worn[0] == &"helmet" else {}, on if worn[0] == &"hat" else {})
+		var out: Array = stand.call()
+		_check.call(bare[2].z - out[2].z > 0.025 and absf(out[1].x) < 0.1, "%s: the pike makes room for it %s" % [worn[1], out[2]])
+	v.dress({}, {&"cape": &"cos_pine_cape"})
+	_check.call(bare[0].z - stand.call()[0].z > 0.07, "and for a cape")
+	v.dress({}, {})
+	_check.call(stand.call()[2].distance_to(bare[2]) < 0.005, "and comes back without them")
+	var low := 9.0
+	var points := 0
+	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or mi == v.gear_look._worn:
+			continue
+		var arr := mi.mesh.surface_get_arrays(0)
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		for i in uv.size():
+			var at := uv[i] * 1024.0
+			if at.x > 641.0 and at.x < 1019.0 and at.y > 475.0 and at.y < 653.0:
+				low = minf(low, arr[Mesh.ARRAY_VERTEX][i].y)
+				points += 1
+	_check.call(points >= 100 and low > 0.41, "the scarf's tails end above his heels (%d points, lowest %.3f m)" % [points, low])
 
 
 func _shows(prop: Node3D, model: String) -> bool:
@@ -545,7 +669,7 @@ func _window(host: Node, hero: Hero) -> void:
 	win._pin()
 	_check.call(b.potion_pin == &"", "and again lets it go")
 	_right(win, "cell", 18)
-	_check.call(b.count(&"pot_hp_small") == 9 and hero.hp == hero.max_hp and hero.potion_cd > 9.0, "a right click drinks one")
+	_check.call(b.count(&"pot_hp_small") == 9 and is_equal_approx(hero.hp, hero.max_hp - 5.0) and hero.potion_cd > 14.0, "a right click drinks one")
 	_drag(win, _middle(win, "cell", 18), Vector2(40, 700))
 	_check.call(win.asking.get("n") == 9 and b.count(&"pot_hp_small") == 9, "dragged out of the window it asks first")
 	_left(win, "no")

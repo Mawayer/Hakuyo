@@ -70,6 +70,7 @@ var _ots_height := 0.0
 ## 0 = the quiet view over the shoulder, 1 = the fight view.
 var fight := 0.0
 var _ots_pivot := Vector3.ZERO
+var _arriving := 0  ## frames left of an arrival: his drawn place is the old one until the next physics tick
 var _skip_motion := false
 var _probe := SphereShape3D.new()
 var _probe_query := PhysicsShapeQueryParameters3D.new()
@@ -83,6 +84,16 @@ const WALL_LAYER := 1
 const ENEMY_LAYER := 4
 ## Isometric floor height on screen per metre of half-extent (2 x sqrt 2 x sin 30 deg = 1.41, plus the boss height).
 const ARENA_VIEW_PER_EXTENT := 1.85
+## A talk's shot (frame_talk), or null. Over the shoulder the view glides there and back in TALK_TIME; from the isometric
+## view, or when it would swing round more than TALK_TURN, it cuts there and settles the last TALK_SETTLE metres.
+var _talk: TalkShot
+var _talk_k := 0.0
+var _talk_glides := false
+var _talk_over := false
+var _talk_shown := false
+const TALK_TIME := 0.55
+const TALK_TURN := deg_to_rad(70.0)
+const TALK_SETTLE := 0.22
 
 
 func _ready() -> void:
@@ -284,6 +295,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _zoom_input(steps: float) -> void:
+	if talking():
+		return
 	if is_ots():
 		ots_zoom_by(steps)
 	else:
@@ -347,9 +360,17 @@ func _process(delta: float) -> void:
 	_update_shake(real_dt)
 	_zoom = _punch * Game.camera_shake
 	_punch = move_toward(_punch, 0.0, real_dt * 0.25)
+	if _arriving > 0 and not get_tree().paused:
+		_arriving -= 1
+		_take_place()
 	if is_ots():
 		_process_ots(real_dt)
-		return
+	else:
+		_process_iso(delta, real_dt)
+	_process_talk(real_dt)
+
+
+func _process_iso(delta: float, real_dt: float) -> void:
 	if widest_size() != _widest:  # widest view changed (tuning / tools): apply at once
 		_widest = widest_size()
 		zoom_target = _clamp_zoom(zoom_target)
@@ -431,7 +452,24 @@ func toggle_mode() -> void:
 func set_mode(next: Mode, remember := true) -> void:
 	if next == mode:
 		return
+	_drop_talk()
 	mode = next
+	_take_place()
+	if remember and not Game.automated:
+		var cfg := _settings_cfg()
+		cfg.set_value("camera", "mode", "ots" if is_ots() else "iso")
+		cfg.save(SETTINGS)
+
+
+## He was put somewhere else: the camera is there with him at once, instead of crossing the island to him.
+func arrive() -> void:
+	_drop_talk()
+	_arriving = 3
+	_take_place()
+
+
+## Where this camera stands when nothing led up to it.
+func _take_place() -> void:
 	var hero := target as Hero
 	if is_ots():
 		# start straight behind the hero
@@ -455,10 +493,75 @@ func set_mode(next: Mode, remember := true) -> void:
 			global_position = _goal()
 	camera.reset_physics_interpolation()
 	reset_physics_interpolation()
-	if remember and not Game.automated:
-		var cfg := _settings_cfg()
-		cfg.set_value("camera", "mode", "ots" if is_ots() else "iso")
-		cfg.save(SETTINGS)
+
+
+# ================================================================ a talk
+## Shows `shot` until end_talk, whichever mode is on. The mode goes on underneath, so it is there to come back to.
+func frame_talk(shot: TalkShot) -> void:
+	_talk = shot
+	_talk_over = false
+	_talk_k = 0.0
+	_talk_glides = is_ots() and _turn_to_talk() < TALK_TURN
+
+
+func end_talk() -> void:
+	if _talk == null:
+		return
+	if is_ots() and _turn_to_talk() < TALK_TURN and _talk_shown:
+		_talk_glides = true
+		_talk_k = 1.0
+	else:
+		_talk_glides = false
+	_talk_over = true
+
+
+func talking() -> bool:
+	return _talk != null and not _talk_over
+
+
+## The angle between the view the mode would show and the talk's.
+func _turn_to_talk() -> float:
+	return Basis.from_euler(Vector3(ots_pitch, ots_yaw, 0.0)).z.angle_to(_talk.view.basis.z)
+
+
+func _drop_talk() -> void:
+	_talk = null
+	_talk_over = false
+	if _talk_shown:
+		_talk_shown = false
+		apply_settings()  # the isometric camera's own place and lens
+
+
+## After the mode has put the camera in its place. A scene that shows somewhere else (look_at_place) goes first.
+func _process_talk(real_dt: float) -> void:
+	if _talk == null:
+		return
+	if _talk_over and (not _talk_glides or _talk_k <= 0.0) or not target is Hero:
+		var over := _talk_over
+		var shot := _talk
+		_drop_talk()
+		if not over:
+			_talk = shot  # back to the talk once the scene is over
+		return
+	_talk_k = move_toward(_talk_k, 0.0 if _talk_over else 1.0, real_dt / TALK_TIME)
+	var k := smoothstep(0.0, 1.0, _talk_k)
+	var to := _talk.view
+	var lens := TalkShot.LENS_DEG
+	var near := _talk.near()
+	if _talk_glides:
+		to = camera.global_transform.interpolate_with(to, k)
+		lens = lerpf(camera.fov, lens, k)
+		near = lerpf(0.1, near, k * k * k)
+	else:
+		to.origin += to.basis.z * TALK_SETTLE * (1.0 - k)
+	if not _talk_shown:
+		_talk_shown = true
+		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	camera.near = near
+	camera.global_transform = to
+	camera.fov = lens
+	(target as Hero).visual.set_screen_door(0.0)
+	_fit_background()
 
 
 ## The next mouse motion is the jump to the captured centre, not the player.

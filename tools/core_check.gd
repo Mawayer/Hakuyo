@@ -82,9 +82,23 @@ func _asset_tests() -> void:
 		_check(v == null or not v.is_placeholder, "enemy %s uses its real model, not a placeholder" % m.name)
 	var hv = get_tree().get_first_node_in_group("hero").get("visual")
 	_check(hv != null and not hv.is_placeholder, "the hero uses its real model, not a placeholder")
+	# the warm shade (D206) needs both marks in every mesh he swaps between as his hands open and close
+	var poses := 0
+	var marked := 0
+	for set_of: Array in hv._hand_meshes:
+		for mesh: ArrayMesh in set_of.slice(1):
+			var marks = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+			var skin := 0
+			var hair := 0
+			for m: Vector2 in (marks if marks != null else PackedVector2Array()):
+				skin += int(m.x > 0.99 and m.y < 0.01)
+				hair += int(m.y > 0.99 and m.x < 0.01)
+			poses += 1
+			marked += int(skin > 500 and hair > 1000)
+	_check(poses == 5 and marked == poses, "his skin and hair are marked for the shader in every hand pose (%d of %d)" % [marked, poses])
 
 
-## Sounds: every event has its file or takes, all 68 of them, and each one is played
+## Sounds: every event has its file or takes, all 72 of them, and each one is played
 ## somewhere.
 func _sound_tests() -> void:
 	var takes := 0
@@ -2400,7 +2414,9 @@ func _progress_tests(hero: Hero) -> void:
 	story.gain(80000)
 	_check(hero.max_hp == 58.0 and hero.hp == 28.0 and hero.max_mp == 33.0 and hero.reserve.mp == 13.0, "story level 2: 58 HP and 33 MP, the added part filled (%s / %s)" % [hero.hp, hero.max_hp])
 	story.gain(10000)
+	hero.potion_left = 9.0
 	hero._die()
+	_check(hero.potion_left == 0.0, "what a potion still had to give is lost with him")
 	_check(story.exp_c == 85300 and Game.last_death_loss == 4700 and story.level == 2, "a death takes 47 EXP at level 2 (%.2f left)" % (story.exp_c / 100.0))
 	_check(Game.complete_quest("quest_story_a1_02") and Game.quests_done == 2 and Game.is_skill_unlocked(&"thrust", 2) and not Game.complete_quest("quest_story_a1_02"),
 			"finishing Quest 2 opens the class's skills, once")

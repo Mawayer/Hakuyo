@@ -28,10 +28,10 @@ const HERO_ROWS := [
 	["quickening_speed", "Quickening attack speed", 1.0, 2.0, 0.05, 1.0, "%.2f ×"],
 	["quickening_time", "Quickening lasts", 1, 60, 1, 1.0, "%.0f s"],
 	["quickening_cd", "Quickening CD", 1, 120, 1, 1.0, "%.0f s"],
-	["rush_range", "E skill range", 1, 6, 0.1, 1.0, "%.1f m"],
+	["rush_range", "Rush skill range", 1, 6, 0.1, 1.0, "%.1f m"],
 	["spin_radius", "Blade Spiral radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
 	["spin_cd", "Blade Spiral cooldown", 0, 10, 0.25, 1.0, "%.2f s"],
-	["spin_combo_cd", "Blade Spiral CD after combo/E", 0, 10, 0.25, 1.0, "%.2f s"],
+	["spin_combo_cd", "Blade Spiral CD after combo/C", 0, 10, 0.25, 1.0, "%.2f s"],
 	["spin_cost", "Blade Spiral MP", 0, 30, 1, 1.0, "%.0f"],
 	["spin_power", "Blade Spiral damage, each of 4", 0.1, 3, 0.05, 1.0, "%.2f ×"],
 	["slam_radius", "Shieldquake radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
@@ -45,7 +45,7 @@ const HERO_ROWS := [
 	["rush_rate", "Breakthrough speed", 0.3, 1.5, 0.05, 1.0, "%.2f ×"],
 	["roar_rate", "Guardian's Roar speed", 0.3, 1.5, 0.05, 1.0, "%.2f ×"],
 	["roar_cd", "Guardian's Roar CD", 1.0, 20.0, 0.5, 1.0, "%.1f s"],
-	["roar_combo_cd", "Roar CD after combo/E", 1.0, 20.0, 0.5, 1.0, "%.1f s"],
+	["roar_combo_cd", "Roar CD after combo/C", 1.0, 20.0, 0.5, 1.0, "%.1f s"],
 	["roar_radius", "Guardian's Roar radius", 2.0, 10.0, 0.25, 1.0, "%.2f m"],
 	["roar_power", "Guardian's Roar damage", 0.2, 4.0, 0.1, 1.0, "%.2f ×"],
 	["roar_taunt", "Guardian's Roar taunt", 1.0, 12.0, 0.5, 1.0, "%.1f s"],
@@ -389,11 +389,10 @@ func _build() -> void:
 	var prompts := _button("", func() -> void: pass)
 	prompts.name = "ComboPrompts"
 	var caption := func() -> void:
-		prompts.text = "Combo hint: %s" % {"hero": "Card and by the hero", "bar": "Card only", "off": "Off"}[Game.chain_prompt_mode]
+		prompts.text = "Combo hint: %s" % ("On the skill bar" if Game.combo_hint else "Off")
 	caption.call()
 	prompts.pressed.connect(func() -> void:
-		var modes := Game.CHAIN_PROMPT_MODES
-		Game.set_chain_prompt_mode(modes[(modes.find(Game.chain_prompt_mode) + 1) % modes.size()])
+		Game.set_combo_hint(not Game.combo_hint)
 		caption.call())
 	box.add_child(prompts)
 	var locks := _button("", func() -> void: pass)

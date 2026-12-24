@@ -88,6 +88,8 @@ func play(event: StringName, _at := Vector3.ZERO, volume_db := 0.0, pitch_var :=
 		return
 	if not voices_on and String(event) in VOICES:
 		return
+	if event == &"sea_toll":
+		Music.hush(s.get_length() * 0.6)
 	var p := _players[_next]
 	_next = (_next + 1) % POOL
 	p.stream = s

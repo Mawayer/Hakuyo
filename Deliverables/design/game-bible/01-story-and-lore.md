@@ -104,8 +104,8 @@ The chosen warrior's echo returns at a few moments and then fades. The hero stay
 | Moment | What happens | Status |
 | --- | --- | --- |
 | Pine Shore Shrine | Dormant weapon, its name mostly blank | Planned |
-| Outer Floodgate, Tide Cave | First stirring: a gold seam, the first letters | Planned in outline, lines are drafts |
-| Tide Cave Shrine | Second stirring, half the name | Planned in outline, lines are drafts |
+| Outer Floodgate, Tide Cave | First stirring: a gold seam, the first letters | **Built** (D217) |
+| Tide Cave Shrine | Second stirring, half the name | **Built** (D217) |
 | Bell Warden at 45% HP | The weapon awakens mid-fight and its name burns in: **Holdfast** (Guardian) or **Ebb & Flood** (Duelist) | Built (D186) |
 | Areas 2 and 3, Dungeon 3 | Short returns | Proposal |
 

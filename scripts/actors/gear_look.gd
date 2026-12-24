@@ -1,19 +1,28 @@
 class_name GearLook
 extends RefCounted
 ## Dresses one CharacterVisual in what is worn. Cloth is painted over the body's own texture (patches in
-## assets/gear), hats, helmets, capes and shoulder pads are rigid pieces hung on a bone, the weapon and the
-## shield wear their item's own model (or the weapon skin's), and gear above Blank lets leaves drift (D152).
+## assets/gear), hats, helmets and capes are rigid pieces hung on a bone, chests and gloves bend with his own
+## bones (D195, D214, tools/gear_art/fitted.py), the weapon and the shield wear their item's own model (or the
+## weapon skin's), and gear above Blank lets leaves drift (D152).
 ## Looks only: stats are Game.gear_totals(). An outfit covers armor, gloves and boots; a hat covers the helmet.
-## The armor pieces and the shoulder fit are packs 40a and 40b, the weapons pack 39 (Deliverables/astra,
-## Deliverables/neon). A look never moves a hit: blades are measured once, from the model in assets.cfg.
+## The armor's paint is packs 40a and 40b, the weapons pack 39 (Deliverables/astra, Deliverables/neon). A look never moves a hit: blades are measured once, from the model in assets.cfg.
 
 const FX: Array[StringName] = [&"flash", &"screen_door", &"dissolve"]
 const PAINTED_MOST := 6
+const UNDER_CAPE := "_under_cape"  ## a fitted chest's second mesh, without its shoulder plates
+const BONE := {"head": "Head", "cape": "Spine"}  ## the rigid pieces' bones
+const SPOT := {"head": Vector2(0, 0), "chest": Vector2(0.5, 0), "gloves": Vector2(0, 0.5), "cape": Vector2(0.5, 0.5)}  ## each one's quarter of the picture
+const BEHIND_HAIR := {"hlm_driftwood_cap": 0.08, "hlm_cedar_kabuto": 0.08, "hlm_shrine_kabuto": 0.08,
+	"cos_ferry_hat": 0.06, "cos_woven_rain_kasa": 0.03}  ## metres more than his hair, for the pike on his back (D221)
+const SHEET := 1024
+const SEWN_MOST := 6
 static var _painted := {}  ## patch names -> the body wearing them: the hero and the window's share it
 static var _waiting := {}  ## patch names -> the looks that asked for them while they are being painted
+static var _sewn := {}  ## pieces worn together -> [their mesh, its picture]: the hero and the window's share it
+static var _sewing := {}  ## the same -> the looks that asked for them while they are being sewn
 static var _tasks := {}
 
-var pieces := {}  ## what hangs on him now, for the tests: key ("head", "cape", a pad's name) -> prop name
+var pieces := {}  ## what he wears now: "head", "cape", "chest", "gloves" -> prop name
 var patches: Array[String] = []  ## and what is painted on
 var skin := {}  ## weapon section -> texture name
 var arms := {}  ## prop section -> the model shown, "" for the one in assets.cfg
@@ -22,12 +31,13 @@ var _vis: CharacterVisual
 var _body: MeshInstance3D
 var _mat: ShaderMaterial
 var _base: Texture2D
-var _anchors := {}  # key -> BoneAttachment3D
-var _pads := []  # [part, shoulder bone, elbow bone, bind pose, side, rest height, inverse bind]
+var _worn: MeshInstance3D  # all of it, on his own skeleton
+var _cloth: ShaderMaterial
 var _leaves: RarityLeaves
 var _held := {}  # slot -> the item whose model shows: &"weapon", &"shield"
 
 static var _images := {}
+static var _scenes := {}  ## prop -> its scene, or null while a thread still reads it from the disk
 
 
 func _init(visual: CharacterVisual) -> void:
@@ -59,12 +69,16 @@ func dress(gear: Dictionary, looks: Dictionary, show_helmet := true) -> void:
 		head = gear.get(&"helmet", &"")
 	want["head"] = ItemDB.look(head).get("prop", "")
 	want["cape"] = ItemDB.look(looks.get(&"cape", &"")).get("prop", "")
-	# a cape lies over the shoulders, so the pads go: never more than three pieces at once (D150)
-	for pad: String in ItemDB.look(armor).get("pads", []) if want["cape"] == "" else []:
-		want["pad_l" if pad.ends_with("_l") else "pad_r"] = pad
-	for key: String in ["head", "cape", "pad_l", "pad_r"]:
-		_hang(key, want.get(key, ""))
-	_vis.carry_over_cape(want["cape"] != "")
+	want["chest"] = ItemDB.look(armor).get("fit", "")
+	if want["chest"] != "" and want["cape"] != "":  # a cape lies over the shoulders, so the plates go
+		want["chest"] += UNDER_CAPE
+	want["gloves"] = ItemDB.look(gear.get(&"gloves", &"")).get("fit", "") if outfit == &"" else ""
+	for part: String in want.keys():
+		if want[part] == "":
+			want.erase(part)
+	_wear(want)  # never more than four pieces at once (D195)
+	_vis.carry_over_cape(want.has("cape"))
+	_vis.stand_off(BEHIND_HAIR.get(want.get("head", ""), 0.0))
 
 	skin = ItemDB.look(looks.get(&"weapon_skin", &"")).get("skin", {})
 	_held = {&"weapon": gear.get(&"weapon", &""), &"shield": gear.get(&"shield", &"")}
@@ -72,7 +86,7 @@ func dress(gear: Dictionary, looks: Dictionary, show_helmet := true) -> void:
 
 	var clothes: Array[StringName] = [armor]
 	if outfit == &"":
-		clothes.append(gear.get(&"boots", &""))
+		clothes.append_array([gear.get(&"boots", &""), gear.get(&"gloves", &"")])
 	if head != &"" and ItemDB.type(head) == "gear":
 		clothes.append(head)
 	var best := 0
@@ -143,81 +157,187 @@ static func _image(tex: Texture2D) -> Image:
 	return _images[tex]
 
 
-# ---------------------------------------------------------------- rigid pieces
-func _hang(key: String, prop: String) -> void:
-	if pieces.get(key, "") == prop:
+# ---------------------------------------------------------------- pieces with a shape
+## Reads the pieces of these items ahead of time, on a thread: one from the disk takes about 10 ms, and a set
+## put on in a fight would drop frames. Pieces nobody carries any more are let go.
+static func fetch(ids: Array) -> void:
+	var need := {}
+	for id: StringName in ids:
+		var look := ItemDB.look(id)
+		for prop: String in [look.get("prop", ""), look.get("fit", "")]:
+			if prop != "":
+				need[prop] = true
+	for prop: String in _scenes.keys():
+		if not need.has(prop) and (_scenes[prop] != null or ResourceLoader.load_threaded_get_status(_file(prop)) != ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+			_scene(prop)  # a finished request is only let go once it is collected
+			_scenes.erase(prop)
+	for prop: String in need:
+		if not _scenes.has(prop) and ResourceLoader.load_threaded_request(_file(prop)) == OK:
+			_scenes[prop] = null
+
+
+static func _scene(prop: String) -> PackedScene:
+	if not _scenes.has(prop):
+		return load(_file(prop))
+	if _scenes[prop] == null:
+		_scenes[prop] = ResourceLoader.load_threaded_get(_file(prop))
+	return _scenes[prop]
+
+
+static func _file(prop: String) -> String:
+	return "res://assets/props/%s/%s.glb" % [prop, prop]
+
+
+## Everything worn is sewn into one mesh with one picture, so a full set costs one draw and not one for each piece
+## (D215). It happens on a thread: he keeps his old gear for the few frames it takes, as with the cloth.
+func _wear(want: Dictionary) -> void:
+	if want == pieces:
 		return
-	if _anchors.has(key):
-		var old: BoneAttachment3D = _anchors[key]
-		for g in old.find_children("*", "GeometryInstance3D", true, false):
-			_vis._geoms.erase(g)
-			if g is MeshInstance3D:
-				g.mesh = null  # see set_prop_model
-		_pads = _pads.filter(func(p: Array) -> bool: return not old.is_ancestor_of(p[0]))
-		old.hide()
-		old.queue_free()
-		_anchors.erase(key)
-	pieces.erase(key)
-	if prop != "":
-		pieces[key] = prop
-		_mount(key, load("res://assets/props/%s/%s.glb" % [prop, prop]))
-	var fits := _vis.skeleton.skeleton_updated.is_connected(_fit)
-	if _pads.is_empty() == fits:
-		if fits:
-			_vis.skeleton.skeleton_updated.disconnect(_fit)
-		else:
-			_vis.skeleton.skeleton_updated.connect(_fit)
-	_fit()
+	pieces = want
+	var key := _key()
+	if want.is_empty():
+		_show([null, null])
+	elif _sewn.has(key):
+		_show(_sewn[key])
+	elif _sewing.has(key):
+		_sewing[key].append(self)
+	else:
+		_sewing[key] = [self]
+		var bones := {}
+		for part: String in BONE:
+			bones[part] = _bind_index(BONE[part])
+		var scenes := {}
+		for part: String in want:
+			scenes[part] = _scene(want[part].trim_suffix(UNDER_CAPE))
+		_tasks[key] = WorkerThreadPool.add_task(_sew.bind(want.duplicate(), scenes, bones, key))
 
 
-## Every piece is modelled in the body mesh's own space, so its bone's bind pose puts it in place.
-func _mount(key: String, scene: PackedScene) -> void:
-	var sk := _vis.skeleton
-	var side := {"pad_l": "Left", "pad_r": "Right"}.get(key, "") as String
-	var bone_name: String = {"head": "Head", "cape": "Spine"}.get(key, side + "Shoulder")
-	var anchor := BoneAttachment3D.new()
-	anchor.name = "Gear_" + key
-	sk.add_child(anchor)
-	anchor.bone_name = bone_name
-	_anchors[key] = anchor
-	var part := scene.instantiate() as Node3D
-	anchor.add_child(part)
-	_vis._apply_toon(anchor)
-	match_fx(anchor)
-	var bone := sk.find_bone(bone_name)
-	var bind := sk.get_bone_global_rest(bone).affine_inverse()
+func _key() -> String:
+	return "|".join(pieces.keys().map(func(part: String) -> String: return part + ":" + pieces[part]))
+
+
+## The mesh and its picture go on together.
+func _show(made: Array) -> void:
+	if _worn == null:
+		if made[0] == null:
+			return
+		_worn = MeshInstance3D.new()
+		_worn.name = "Gear"
+		_body.get_parent().add_child(_worn)
+		_worn.transform = _body.transform
+		_worn.skin = _body.skin
+		_worn.skeleton = _worn.get_path_to(_vis.skeleton)
+		_worn.custom_aabb = _body.custom_aabb
+		_worn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vis._geoms.append(_worn)
+		_cloth = Game.make_toon_material(made[1], Color.WHITE, true)
+		match_fx(_worn)
+	_worn.visible = made[0] != null
+	_worn.mesh = made[0]
+	if made[0]:
+		_cloth.set_shader_parameter("albedo_texture", made[1])
+		_worn.set_surface_override_material(0, _cloth)
+
+
+static func _sew(want: Dictionary, scenes: Dictionary, bones: Dictionary, key: String) -> void:
+	var all := []
+	all.resize(Mesh.ARRAY_MAX)
+	all[Mesh.ARRAY_VERTEX] = PackedVector3Array()
+	all[Mesh.ARRAY_NORMAL] = PackedVector3Array()
+	all[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+	all[Mesh.ARRAY_COLOR] = PackedColorArray()
+	all[Mesh.ARRAY_BONES] = PackedInt32Array()
+	all[Mesh.ARRAY_WEIGHTS] = PackedFloat32Array()
+	all[Mesh.ARRAY_INDEX] = PackedInt32Array()
+	var sheet: Image = null
+	for part: String in want:
+		var from: Node = scenes[part].instantiate()
+		var made := from.find_child(want[part], true, false) as MeshInstance3D
+		if made == null:  # a rigid piece may be the scene's only mesh, under another name
+			made = from.find_children("*", "MeshInstance3D", true, false)[0]
+		var a := made.mesh.surface_get_arrays(0)
+		var tex := (made.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture
+		var count: int = a[Mesh.ARRAY_VERTEX].size()
+		var first: int = all[Mesh.ARRAY_VERTEX].size()
+		all[Mesh.ARRAY_VERTEX].append_array(a[Mesh.ARRAY_VERTEX])
+		all[Mesh.ARRAY_NORMAL].append_array(a[Mesh.ARRAY_NORMAL])
+		var spot: Vector2 = SPOT[part]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		for i in count:
+			uv[i] = uv[i] * 0.5 + spot
+		all[Mesh.ARRAY_TEX_UV].append_array(uv)
+		if a[Mesh.ARRAY_COLOR] == null:  # no outline of its own: along the normals
+			var white := PackedColorArray()
+			white.resize(count)
+			white.fill(Color.WHITE)
+			a[Mesh.ARRAY_COLOR] = white
+		all[Mesh.ARRAY_COLOR].append_array(a[Mesh.ARRAY_COLOR])
+		if a[Mesh.ARRAY_BONES] == null:  # a rigid piece hangs on one bone
+			var one := PackedInt32Array()
+			var full := PackedFloat32Array()
+			one.resize(count * 4)
+			full.resize(count * 4)
+			for i in count:
+				one[i * 4] = bones[part]
+				full[i * 4] = 1.0
+			a[Mesh.ARRAY_BONES] = one
+			a[Mesh.ARRAY_WEIGHTS] = full
+		all[Mesh.ARRAY_BONES].append_array(a[Mesh.ARRAY_BONES])
+		all[Mesh.ARRAY_WEIGHTS].append_array(a[Mesh.ARRAY_WEIGHTS])
+		var tris: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in tris.size():
+			tris[i] += first
+		all[Mesh.ARRAY_INDEX].append_array(tris)
+		from.free()
+		var img := tex.get_image()
+		if img == null or img.is_empty():
+			continue  # headless: textures have no pixels to read
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		img.convert(Image.FORMAT_RGBA8)
+		if img.get_width() != SHEET / 2:
+			img.resize(SHEET / 2, SHEET / 2)
+		if sheet == null:
+			sheet = Image.create_empty(SHEET, SHEET, false, Image.FORMAT_RGBA8)
+		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(spot * SHEET))
+	if sheet:
+		sheet.generate_mipmaps()
+	_sewed.call_deferred(all, sheet, key)
+
+
+static func _sewed(all: Array, sheet: Image, key: String) -> void:
+	WorkerThreadPool.wait_for_task_completion(_tasks[key])
+	_tasks.erase(key)
+	if _sewn.size() >= SEWN_MOST:
+		_sewn.erase(_sewn.keys()[0])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, all)
+	_sewn[key] = [mesh, ImageTexture.create_from_image(sheet) if sheet else null]
+	for look: GearLook in _sewing[key]:
+		if look._key() == key and is_instance_valid(look._body):  # he may have changed again meanwhile
+			look._show(_sewn[key])
+	_sewing.erase(key)
+
+
+## Every piece is modelled in the body mesh's own space, so a rigid one needs only its bone's place in his skin.
+func _bind_index(bone: String) -> int:
 	for i in _body.skin.get_bind_count():
-		if _body.skin.get_bind_name(i) == bone_name:
-			bind = _body.skin.get_bind_pose(i)
-	part.transform = bind
-	if side != "":
-		var back := bind.affine_inverse()
-		var arm := sk.get_bone_global_rest(bone).affine_inverse() * sk.get_bone_global_rest(sk.find_bone(side + "Arm")).origin
-		_pads.append([part, bone, sk.find_bone(side + "ForeArm"), bind, 1.0 if side == "Left" else -1.0, (back * arm).y, back])
+		if _body.skin.get_bind_name(i) == bone or (_body.skin.get_bind_name(i) == &"" and _body.skin.get_bind_bone(i) == _vis.skeleton.find_bone(bone)):
+			return i
+	return 0
 
 
 ## A piece put on in the middle of a flash or a fade joins in.
 func match_fx(root: Node) -> void:
-	for g: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
+	var parts := root.find_children("*", "GeometryInstance3D", true, false)
+	if root is GeometryInstance3D:
+		parts.append(root)
+	for g: GeometryInstance3D in parts:
 		for p in FX:
 			var now: Variant = _body.get_instance_shader_parameter(p)
 			if now != null:
 				g.set_instance_shader_parameter(p, now)
-
-
-## The shoulder pads lift and roll with the elbow, so a raised arm never cuts through one.
-func _fit() -> void:
-	var sk := _vis.skeleton
-	for pad: Array in _pads:
-		var side: float = pad[4]
-		var elbow: Vector3 = pad[6] * (sk.get_bone_global_pose(pad[1]).affine_inverse() * sk.get_bone_global_pose(pad[2]).origin)
-		var dy: float = elbow.y - pad[5]
-		var reach := clampf((dy + 0.075) / 0.09, 0.0, 1.0)
-		var high := clampf((dy - 0.010) / 0.08, 0.0, 1.0)
-		var lift := Basis(Vector3.BACK, side * reach * 0.48)
-		var roll := Basis(Vector3.RIGHT, -0.30 * reach - high * 1.08)
-		var hinge := Vector3.UP * 0.034
-		pad[0].transform = pad[3] * Transform3D(roll * lift, Vector3(0.144 * side, 0.677, 0.008) + roll * (hinge - lift * hinge))
 
 
 # ---------------------------------------------------------------- weapon and shield

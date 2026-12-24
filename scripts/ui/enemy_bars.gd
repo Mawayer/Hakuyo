@@ -1,6 +1,6 @@
 class_name EnemyBars
 extends Control
-## The name and HP bar over every ordinary enemy (Astra pack 38). The boss has the panel at the top
+## The name and HP bar over every ordinary enemy that is hurt or fighting (Astra pack 38, D213). The boss has the panel at the top
 ## instead. Drawn in three passes, all wells, all fills, then all names, so twelve enemies still
 ## batch into a few draw calls.
 
@@ -17,7 +17,9 @@ class Track:
 
 var shown := 0  ## bars drawn now; the tests read it
 var _tracks := {}  # instance id -> Track
-var _rows := []  # [distance, bar rect, value, ghost, label]
+var _rows := []  # [distance, bar rect, value, ghost, label, who]
+var _bodies := {}  # everyone in view, the hero too -> where they stand on the screen
+var names := 0  ## names drawn; the tests read it
 
 
 func _init() -> void:
@@ -28,7 +30,11 @@ func _init() -> void:
 ## `blocked`: screen rects of HUD pieces the bars must not run into.
 func tick(dt: float, blocked: Array[Rect2]) -> void:
 	_rows.clear()
+	_bodies.clear()
 	var cam := get_viewport().get_camera_3d()
+	if cam:
+		for h: Node3D in get_tree().get_nodes_in_group("hero"):
+			_add_body(cam, h)
 	var view := get_viewport_rect().grow(-20.0)
 	var seen := {}
 	for node in get_tree().get_nodes_in_group("enemy"):
@@ -50,6 +56,9 @@ func tick(dt: float, blocked: Array[Rect2]) -> void:
 		t.ghost = maxf(value, t.ghost if t.hold > 0.0 else move_toward(t.ghost, value, dt * 0.8))
 		if cam == null:
 			continue
+		_add_body(cam, m)
+		if not wanted(m):
+			continue
 		var at := m.get_global_transform_interpolated().origin + Vector3(0, float(m.get_meta("hud_height", HEAD)), 0)
 		if cam.is_position_behind(at):
 			continue
@@ -60,13 +69,37 @@ func tick(dt: float, blocked: Array[Rect2]) -> void:
 		if (far > FAR and cam.projection == Camera3D.PROJECTION_PERSPECTIVE) or p.y < TOP or p.y > BOTTOM or not view.encloses(plate) \
 				or blocked.any(func(b: Rect2) -> bool: return b.intersects(plate)):
 			continue
-		_rows.append([far, r, value, t.ghost, str(m.get_meta("kind_label", "Hooded Cultist"))])
+		_rows.append([far, r, value, t.ghost, str(m.get_meta("kind_label", "Hooded Cultist")), m])
 	_tracks = seen
 	if _rows.is_empty() and shown == 0:
 		return
 	shown = _rows.size()
 	_rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])  # the nearest on top
 	queue_redraw()
+
+
+func _add_body(cam: Camera3D, who: Node3D) -> void:
+	var feet := who.get_global_transform_interpolated().origin
+	if cam.is_position_behind(feet):
+		return
+	var low := cam.unproject_position(feet)
+	var tall := low.y - cam.unproject_position(feet + Vector3.UP * (float(who.get_meta("hud_height", HEAD)) - 0.3)).y
+	if tall <= 0.0:  # right beside the camera its head may be behind the lens
+		return
+	_bodies[who] = Rect2(low.x - tall * 0.25, low.y - tall, tall * 0.5, tall)
+
+
+## A name is written over nobody else's body; the bar alone may cross one.
+func _covers_someone(name_rect: Rect2, whose: Node) -> bool:
+	for who: Node in _bodies:
+		if who != whose and (_bodies[who] as Rect2).intersects(name_rect):
+			return true
+	return false
+
+
+## One that stands at its post, or sleeps, shows nothing until it has seen the hero or been hit.
+static func wanted(m: Monster) -> bool:
+	return m.state != Monster.State.IDLE or m.hp < m.max_hp
 
 
 func _draw() -> void:
@@ -77,13 +110,15 @@ func _draw() -> void:
 	# in a crowd the nearest names win, and none runs over a nearer bar; every bar stays
 	var words := HudKit.Words.new()
 	var taken: Array[Rect2] = []
+	names = 0
 	for i in range(_rows.size() - 1, -1, -1):
 		var r: Rect2 = _rows[i][1]
 		var wide := HudKit.width(_rows[i][4], 18, true)
 		var name_rect := Rect2(r.get_center().x - wide * 0.5, r.position.y - 27, wide, 20)
-		if taken.any(func(o: Rect2) -> bool: return o.intersects(name_rect)):
+		if _covers_someone(name_rect, _rows[i][5]) or taken.any(func(o: Rect2) -> bool: return o.intersects(name_rect)):
 			taken.append(r.grow(4))
 			continue
+		names += 1
 		taken.append(name_rect)
 		taken.append(r.grow(4))
 		words.add(_rows[i][4], Vector2(r.get_center().x, r.position.y - 16), 18, HudKit.PAPER, 1, true, 5)

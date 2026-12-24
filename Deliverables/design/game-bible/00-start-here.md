@@ -17,7 +17,7 @@ This is the reference for the whole game. Read this page, then the chapter you n
 | Engine | Godot 4.8, GL Compatibility renderer, GDScript, mouse and keyboard only |
 | The hook | You came to find out who your aunt was. Someone on this island has been ringing a bell for your boat since before you were born |
 | What you can play today | The combat arena: both classes, the first boss and the healer. The Dusk Coast from the wreck to the Sea-Gate, with its people, shop and all 13 quests, in `run_story.bat` (D186 to D190) |
-| What doesn't exist yet | Areas 2 and 3, the seven rooms of Tide Cave (only its last is playable), the map, mending, gathering, music. Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
+| What doesn't exist yet | Areas 2 and 3, mending, gathering, and seven of the ten music tracks. Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
 
 ## The six pillars
 
@@ -101,7 +101,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | Crystal Flurry | `twin_cross` |
 | Blade Spiral | `twin_spin` |
 | Leaping Slash / Shield Bash | `twin_leap` / `knight_bash` |
-| Q / E / R actions | `crescent` / `counter` / `skill_r` |
+| Q / C / R actions | `crescent` / `counter` / `skill_r` |
 | Combo button, Shield Bash, Leaping Slash actions | `combo` / `shield_bash` / `leaping_slash` |
 
 ## Sources and upkeep
@@ -113,7 +113,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 24, 2026. `main` at `fedc1f0` (PR 105, decision D205). PRs 106 to 109 (D206 to D210) are open. What was agreed on Dec 24 is marked **Planned** in the chapter it belongs to; later ideas are under [Future (agreed)](12-roadmap.md), and the bugs the balance audit found are in [chapter 13](13-open-questions.md).
+**Snapshot:** Dec 24, 2026. `main` at `68297b1` (PR 122, decision D221). What was agreed on Dec 24 is marked **Planned** in the chapter it belongs to; later ideas are under [Future (agreed)](12-roadmap.md), and the bugs the balance audit found are in [chapter 13](13-open-questions.md).
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 

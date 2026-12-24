@@ -112,10 +112,14 @@ func _gate() -> void:
 	Game.story_gear.grant(Game.Equipment.PIKE)
 	Game.story_gear.grant(Game.Equipment.BUCKLER)
 	Game.story.start("q5")
+	Game.story.flags["cave_cleared"] = CaveRooms.FIGHTS
+	Game.story.flags["cave_shrine"] = true
 	get_tree().change_scene_to_file("res://scenes/sea_gate.tscn")
 	await get_tree().create_timer(2.5).timeout
 	var g := get_tree().current_scene as SeaGate
 	g.hero.god_mode = true
+	g.hero.global_position = Vector3(0, 0, 7.0)
+	g.hero.reset_physics_interpolation()
 	await _shot("g01_start")
 	g.rig.set_mode(1, false)
 	await _shot("g02_start_ots", 1.0)
@@ -234,5 +238,5 @@ func _story() -> void:
 	await _shot("s13_brazier", 1.4)
 	w.side._see_boats()
 	w.scripted = true
-	w.look(SideQuests.BOATS + Vector3(1.5, 0, 0), 4.0, 9.0)
+	w.look(SideQuests.BOATS + Vector3(0.5, 0, 0.7), 4.0, 9.0)
 	await _shot("s14_boats", 1.8)

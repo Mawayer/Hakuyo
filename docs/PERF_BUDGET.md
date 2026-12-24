@@ -33,6 +33,7 @@ Leave the PC alone while these two run. Anything else that draws (a browser, a c
 | NPC or companion | 10,000 | 12,000 | one 1024² | 1 | 24 | 3.5 MB | 6 | **Proposal** (asset brief: maiden 8 to 10k, Haru ~8k) |
 | Prop | 2,500 | 3,000 | one 512² (hero weapons may use 1024²) | 1 | 0 | 1 MB | 0 | design doc (~2k, with slack) |
 | Armor piece (helmet, hat, cape, shoulder pad) | 1,200 | 3,000 | one 512² | 1 | 0 | 1 MB | 0 | D195 (was D150): at most 4 worn at once, 4,800 triangles together; 1,200 per piece approved by Lior (Dec 23) |
+| Fitted armor (`fit_*` a chest, `glv_*` a pair of gloves) | 1,200 | 3,000 | one 512² | 1 | 24, the hero's own | 1 MB | 0 | D195, D214: counts as one of the 4 pieces. Its second mesh, worn under a cape, replaces the first and isn't added |
 
 "Files" is the `.glb` plus the textures and hand-made clips beside it.
 
@@ -163,10 +164,12 @@ What one skill puts on the screen at its busiest, on three enemies, sparks and g
 | Guardian | Draws | Triangles | Duelist | Draws | Triangles |
 | --- | --- | --- | --- | --- | --- |
 | Thrust combo | 3 | 222 | Blade Combo | 3 | 298 |
-| Shieldquake | 3 | 1,082 | Crystal Flurry | 4 | 956 |
+| Shieldquake (D209, Dec 24) | 1 | 871 | Crystal Flurry | 4 | 956 |
 | Breakthrough | 2 | 136 | Passing Cut | 3 | 516 |
 | Guardian's Roar | 2 | 1,592 | Blade Spiral | 3 | 802 |
 | Shield Bash | 2 | 266 | Leaping Slash | 3 | 1,084 |
+
+Shieldquake's version that breaks the ground, kept for an upgrade, takes 3 draws and 1,082 triangles.
 
 A skill's mesh is drawn anew at most 60 times a second. The slowest single drawing of each took 0.1 to 2.7 ms in the last runs. In earlier ones, while the probe was saving a photograph every frame, one took 12 ms and two took 6 to 8.
 
@@ -208,3 +211,128 @@ The crowd test over the shoulder (`--tera-cam`) against the version before: 12 e
 - **One enemy at a time shows through the hero.** Each outline draws him twice more, about 22,000 triangles for the largest. With one for every enemy winding up in the hero's direction, the same test reached 252,000.
 - **Isometric:** 129 to 142 draws in four runs, 126 to 141 before. One earlier run reached 154 and it did not happen again; the cause is not known.
 - **The walk** on the coast road over the shoulder, measured before the outline was limited to one: 101 to 108 FPS before and 104 to 106 after, 60 to 64 at the 1% low before and 65 to 68 after, no frame over 33 ms in either.
+
+## Gear that fits his body (D214, Dec 24)
+
+The Guardian's Tier 1 set (helmet, chest, painted boots) against the version before, which wore the old helmet and shoulder pads.
+
+- **Putting the set on** takes 1.1 to 2.0 ms on the game's thread, against 19 to 21 ms before (37 ms the first time). The pictures and models are fetched on another thread, and he keeps his old gear for the few frames that takes.
+- **Draws**, standing alone:
+
+| View | Without armor | The new set | The old set |
+| --- | --- | --- | --- |
+| Low, isometric | 38 | 40 | 41 |
+| Low, over the shoulder | 46 | 48 | 49 |
+| Medium, isometric | 41 | 45 | 47 |
+| Medium, over the shoulder | 49 | 53 | 55 |
+
+- **The crowd test** (12 enemies and the maiden, Low), what the set costs within one run:
+
+| Version, view | Starter look: average / 1% low, most draws | The set on |
+| --- | --- | --- |
+| Before, isometric | 85 / 46, 112 | 80 / 41, 105 |
+| After, isometric | 67 / 39, 106 | 67 / 39, 111 |
+| Before, over the shoulder | 71 / 41, 114 | 72 / 45, 119 |
+| After, over the shoulder | 77 / 43, 111 | 79 / 42, 119 |
+
+- **No measurable cost.** Compare across a row, not down a column: other work was running on the PC, and its speed changed between the runs.
+
+## Every set has a shape (D215, Dec 24)
+
+A full Tier 2 set with gloves: helmet, chest, gloves and painted boots. All pieces are sewn into one mesh with one 1024 px picture.
+
+- **Draws**, standing alone: one more than without armor for the set, and one for the leaves of a better rarity.
+
+| View | Without armor | Full set, either class |
+| --- | --- | --- |
+| Low, isometric | 38 | 40 |
+| Low, over the shoulder | 46 | 48 |
+| Medium, isometric | 41 | 44 |
+| Medium, over the shoulder | 49 | 52 |
+
+- **Putting a set on** holds the game's thread for 1.5 ms in the middle case and 4.0 ms at most, over 12 sets worn for the first time. He shows it 63 ms later in the middle case, 164 ms at most.
+- **The worst frame in the 70 after it** is 12 ms in the middle case, against 7 ms with nothing put on. The largest was 31 ms, and 26 ms with nothing put on, so that one is the PC.
+- **The crowd test** (12 enemies and the maiden, Low), what the set costs within one run:
+
+| Class, view | Starter look: average / 1% low, most draws | The full set |
+| --- | --- | --- |
+| Guardian, isometric | 109 / 56, 106 | 112 / 64, 110 |
+| Guardian, over the shoulder | 108 / 61, 116 | 110 / 63, 115 |
+| Duelist, isometric | 112 / 57, 105 | 98 / 57, 110 |
+| Duelist, over the shoulder | 107 / 56, 124 | 113 / 68, 121 |
+
+- **The Duelist's isometric row was run three times,** because the first showed 13% less with the set on. The next two showed 4% less (118 / 65 against 113 / 60) and 3% more (107 / 58 against 110 / 60), so there is no steady cost. The largest draw count of the three was 123.
+- **The Duelist in full gear is now under 150 draws over the shoulder** (121). After D204 it was 151 to 153.
+
+## The whole of Tide Cave (D216, Dec 24)
+
+Astra's cave (packs 15 and 29) with every room's packs, the Warden and Shiori, at Low, VSync off, the Guardian standing among the room's first pack with all of it awake. One run on Lior's PC.
+
+| Room | Isometric: average / 1% low, draws, triangles | Over the shoulder |
+| --- | --- | --- |
+| 1 Landing | 92 / 48, 79, 91k | 91 / 45, 97, 152k |
+| 2 | 100 / 75, 83, 86k | 113 / 76, 95, 137k |
+| 3 Causeway | 95 / 18, 87, 120k | 100 / 69, 114, 181k |
+| 4 Cistern | 109 / 73, 87, 83k | 105 / 74, 98, 143k |
+| 5 Nave | 78 / 57, 80, 114k | 87 / 52, 106, 154k |
+| 6 Shrine | 111 / 74, 67, 50k | 118 / 79, 73, 64k |
+| 7 Sea-Gate, the Warden awake | 111 / 74, 79, 59k | 117 / 75, 78, 45k |
+
+- **Inside the budget in both cameras**: at most 114 draws of 150, 181,000 triangles.
+- **A pack that falls, the next one coming in and a chain that sinks** cost no slow frame: the worst was 18 ms.
+- **Everyone is made behind the loading card**, 2.9 to 4.7 s for the scene and its packs, then 0.3 to 1.1 s to draw every room once in both cameras. Those who wait for their room are asleep, off the screen and out of the physics.
+- **What not to do:** with all 30 enemies of the cave awake at once the same rooms ran at 49 to 101 FPS with frames of 216 and 315 ms. Rooms wake one at a time.
+- **The camera's reach over the shoulder** is 62 m, and haze closes the view at 58 m. Pulling it in to 42 m saves 6 to 9 draws and 13,000 to 21,000 triangles, with no steady gain in frames per second (-24, +21 and +12 in the three rooms tried).
+- **A weapon from the bag** goes into his hand in 2 to 4 ms, against 44 to 84 ms the first time before: its model is read on another thread as soon as it is in the bag.
+- **One slow frame is not explained.** Room 3's first fight had a single frame of 175 ms in two of three runs, both times as Shiori put out the first burn, and none over 40 ms in the third. Timed alone in two more runs, the text, ring, sound, line and cast of that moment took no frame over 35 ms.
+
+## What the rooms of Tide Cave tell (D217, Dec 24)
+
+Draws and triangles at Low, one picture each, the packs standing where they wait.
+
+| Moment | Isometric | Over the shoulder |
+| --- | --- | --- |
+| Room 3, the flood up | 79, 125k | 81, 75k |
+| Room 4, one lamp lit | 72, 74k | 77, 86k |
+| Room 5, the walkers bowing | 77, 152k | 80, 123k |
+| Room 6, the three hooks | 72, 61k | 78, 64k |
+| Room 6, Shiori's talk | not measured | 32, 73k |
+
+- **The flood** is two flat sheets with one shader, drawn only while the water is up.
+- **The lamps that are out** are the scene's own shader with a few more lines, so they cost no draw. The one that burns adds a glow, one draw.
+- **The kneeling walkers** play one baked clip, and their animation sleeps while they kneel still.
+
+## The coast road's sights and lamps (D218, Dec 24)
+
+`tools/perf/walk_test.gd` from 200 m on, where the packs stand closest: 70 m of road with up to 10 enemies awake, on Low.
+
+| | Isometric, before | after | Over the shoulder, before | after |
+| --- | --- | --- | --- | --- |
+| FPS, average / 1% low | 81 / 53 | 84 / 45 | 88 / 55 | 98 / 60 and 97 / 62 |
+| Worst frame, ms | 37 | 38 | 25 | 33 and 22 |
+| Most draws | 89 | 96 | 129 | 142 and 139 |
+
+- **Inside the budget of 150 draws**, with little to spare over the shoulder in a big fight. That is what sets the haze: closing at 32 m the same walk drew up to 154, at 34 m 155 and at 42 m 175. At 30 m it draws up to 144.
+- **One draw for the 16 new lamps**, one for each sight in view, and one each for all the burning papers and all the glows: another lamp that catches costs none.
+- **The frame rates say little about the change itself.** Two more runs after it, while other programs worked, gave 73 FPS; compare the draws.
+- **How long scenery hides him:** `tools/coast/hidden_check.gd` (about a minute, needs a window) stands him every 0.85 m along the road in the isometric view and measures how much of him shows. 1 of 475 spots hides him, behind the shrine's statue, for 0.25 s at a walk. It exits with 1 past half a second.
+
+## The minimap and the map (D219, Dec 24)
+
+The same 70 m of road as above, from 200 m on, with up to 10 enemies awake, on Low.
+
+| | Before | With the minimap |
+| --- | --- | --- |
+| Over the shoulder, FPS average / 1% low | 98 / 60, 97 / 62 | 97 / 61 |
+| Most draws | 142, 139 | 147 |
+| Isometric | 84 / 45 | 101 / 64 |
+| Most draws | 96 | 101 |
+
+- **The minimap costs three draws** in every place tried (72 with it and 69 without on the beach, 147 and 144 at the Sea-Gate): the island, the frame with all its marks, and the place's name. The island is one picture that a shader moves, so walking redraws nothing but the marks.
+- **Every mark and the frame are on one sheet**, so another foe or lantern on it costs no draw. Keep new marks on that sheet.
+- **Over the shoulder 3 draws are left** of the budget of 150 in the biggest fight on the road. The next thing that is drawn there has to save as much elsewhere.
+- **The two pictures** take about 15 MB of video memory with their smaller sizes.
+
+## Music (D220, Dec 24)
+
+The same 70 m of road, over the shoulder, on Low, one after the other on a quiet machine: **104 FPS, 67 at the 1% low with music; 104 and 63 without it.** Isometric with music: 102 and 60. A track is an OGG of about 2 MB that the sound thread decodes while it plays, so it costs no measurable frame time.

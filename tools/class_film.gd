@@ -39,10 +39,11 @@ func _record(id: String, i: int) -> void:
 	var out := {"id": prefix + id, "i": i, "role": h.role, "clip": v.current_clip(), "drawn": v.weapon_drawn, "bones": {}, "props": {}}
 	for b in v.skeleton.get_bone_count():
 		out.bones[v.skeleton.get_bone_name(b)] = _flat(into * v.skeleton.global_transform * v.skeleton.get_bone_global_pose(b))
-	for key: String in v.gear_look._anchors:
-		var anchor: BoneAttachment3D = v.gear_look._anchors[key]
-		var bone := v.skeleton.find_bone(anchor.bone_name)
-		out.props[key] = _flat(into * v.skeleton.global_transform * v.skeleton.get_bone_global_pose(bone) * (anchor.get_child(0) as Node3D).transform)
+	for key: String in v.gear_look.pieces:
+		if not GearLook.BONE.has(key): continue  # a fitted piece bends with the bones above
+		var bone := v.skeleton.find_bone(GearLook.BONE[key])
+		var bind := v.gear_look._body.skin.get_bind_pose(v.gear_look._bind_index(GearLook.BONE[key]))
+		out.props[key] = _flat(into * v.skeleton.global_transform * v.skeleton.get_bone_global_pose(bone) * bind)
 	# through the bones, not the attachment nodes, which are a frame behind
 	for held: Array in [["weapon", v.weapon_prop], ["offhand", v.twin_prop if v.twins else null], ["shield", v.shield_prop if v.shield_shown else null]]:
 		var prop: Node3D = held[1]

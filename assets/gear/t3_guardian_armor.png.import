@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://vwvvmd7uu8a1"
+path="res://.godot/imported/t3_guardian_armor.png-1726d7f5e03eaa75c9130011d5e0bc84.image"
+
+[deps]
+
+source_file="res://assets/gear/t3_guardian_armor.png"
+dest_files=["res://.godot/imported/t3_guardian_armor.png-1726d7f5e03eaa75c9130011d5e0bc84.image"]
+
+[params]
+

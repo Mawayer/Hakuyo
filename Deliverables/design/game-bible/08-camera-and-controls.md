@@ -18,6 +18,9 @@
 
 - Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
+- On the Dusk Coast the haze over the shoulder closes at 30 m, so the next thing on the road shows. It was 25.5 m (**Built**, D218).
+- After a journey by lantern, either camera is there with the hero at once instead of crossing the island to him (**Built**, D219).
+- In the isometric view, trees, roofs and rocks open in a circle around the hero. He is never hidden for over half a second on the road (**Built**, D218).
 - Every map and boss must read and play in both views (D174).
 
 ### The Warden's fight, isometric
@@ -55,6 +58,26 @@
 - **An enemy winding up behind the hero shows his outline through him**, in his warning's colour. Never through a wall, another enemy or in the isometric view. If several are hidden, the first to wind up shows.
 - The switch is "Step back in fights", on the pause card's settings page. It turns off only the camera's move.
 
+### In a talk
+
+**Built** (D213). Every talk has one framed shot, the same from both cameras: the speaker's face, the hero beside them, and nothing in front.
+
+![Talking to Haru over the shoulder, before and after: his back to an empty square, then both of them. Below, Shiori, Daikichi from behind his stall, and a statue.](img/talk-view.jpg)
+
+| | |
+| --- | --- |
+| Lens | 28°, looking down 9° |
+| Where it stands | About 36° beside the way the speaker looks, so both eyes show |
+| The two of them | In the left 58% of the screen, above the talk box; the answers are to their right |
+| With a statue, a lantern or the eave | Far enough round to see the hero's own face too, where it can |
+| From over the shoulder | It glides there in 0.55 s, and back |
+| From the isometric view, or when it would turn more than 70° | It cuts there and settles in |
+
+- It tries 29 places round the speaker and takes the one where no net, banner, stall or wall hides a face.
+- The hero turns to whoever he talks to, and they turn to him. Someone behind a work table turns only the head.
+- The HP frame, the skill belt, the key hints and the name plates step aside until the talk ends.
+- The player's own camera, zoom and angle come back after it. `V` and the wheel do nothing during a talk.
+
 ## Aim modes
 
 `F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Planned**.
@@ -77,20 +100,22 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Left mouse | Basic attack | Built |
 | Right mouse | Wanderer: Roll. Guardian: Guard. Duelist: Dash | Built |
 | Wheel click | Guardian: Step Back. Duelist: Leaping Slash | Built |
-| **Space** | **Combo button:** casts the skill under "Available combos" | Built (D171) |
+| **Space** | **Combo button:** casts the skill lit up on the skill bar | Built (D171) |
 | X | Guardian: Shield Bash | Built (D171) |
-| Q, E, R | Class skills | Built |
+| Q, R | Class skills | Built |
+| **C** | The rush skills: Breakthrough, Passing Cut | **Built** (D207; they were on E) |
+| E | Empty, kept for a skill to come | **Built** (D207) |
 | V | Change camera | Built |
 | Alt (hold) | Over the shoulder: free the cursor | Built |
 | Wheel scroll, `=` / `-` | Zoom | Built |
-| C or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built |
+| Z or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built; the key was C (D207) |
 | Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
-| Esc, then **Settings** | The settings page: a **Camera shake** slider from 0 to 100%, for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Built (D201) |
+| Esc, then **Settings** | The settings page: a **Music** slider (**Built**, D220) and a **Camera shake** slider, each from 0 to 100%. The second is for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Built (D201) |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |
 | Shift | Quickening: faster attacks (Guardian, Duelist) | Built (D155) |
-| M | Island map; click a lit lantern to travel | Planned |
+| **M** | The island's map. Click a burning lantern to travel there, or a quest's mark to follow it. Esc or M closes it | Built (D219) |
 | **F** | Talk and use; hold it for a chest or a way out | Built (D186). Gathering not built |
 | **G** | Drink a potion. Over a potion in the inventory: keep that one on the key | Built (D178) |
 | **I** | **Inventory**, gear and looks. The game runs on behind it, in both cameras | Built (D176) |
@@ -111,8 +136,6 @@ A **Controls** screen in Settings, to rebind any action, is **Planned** (below).
 | F | Talks to people | Built (D186) |
 | Controls screen | In Settings: click an action, then press a new key to rebind it | Planned |
 | Facing | A setting: the hero faces the mouse while he strafes. On by default, in the combat stance only | Planned |
-| Rush skills | From E to C; E is left empty | Planned (D207, PR 107 open) |
-| Turning the view with a debug panel open | From C to Z | Planned (D207, PR 107 open) |
 
 ## Arena and test keys
 
@@ -124,7 +147,7 @@ A **Controls** screen in Settings, to rebind any action, is **Planned** (below).
 | N | Shiori |
 | F1 | Movement Lab: tune movement and combat live |
 | F2 | Show hitboxes |
-| F3 | Stats panel with live sliders, and where the combo hint shows. Also the arena level, skill locks by level (Built, D172) and a Tier 0 to 3 gear switch (Built, D170) |
+| F3 | Stats panel with live sliders, and the combo hint on or off. Also the arena level, skill locks by level (Built, D172) and a Tier 0 to 3 gear switch (Built, D170) |
 | F4 | Low or Medium quality |
 | F6 | Reload tuning |
 | F7 | Passive monster |

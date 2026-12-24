@@ -92,6 +92,7 @@ var _echo_fx_done := false
 var _echo_flash := 0.0
 var _echo_evaded_emitted := false
 
+var waits := false  ## at his rope, not minding anyone, until the fight begins
 var _slow_mult := 1.0
 var _slow_t := 0.0
 
@@ -503,6 +504,8 @@ func _on_enter(s: State) -> void:
 
 # ================================================================ AI
 func _tick_boss_idle(delta: float) -> void:
+	if waits:
+		return
 	if _move_vel != Vector3.ZERO:
 		_decel(delta)
 	var h := _hero_ref()

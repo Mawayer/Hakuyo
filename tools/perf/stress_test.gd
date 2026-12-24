@@ -18,8 +18,8 @@ extends SceneTree
 
 const WARMUP := 4.0
 const FULL_GEAR := {
-	"lancer": [&"arm_sea_gate_bulwark", &"arm_t2_guardian_helmet", &"arm_t2_guardian_boots", &"sec_t3_kite", &"wpn_stormfork"],
-	"swordsman": [&"arm_tidewalker_haori", &"arm_t2_duelist_helmet", &"arm_t2_duelist_boots", &"wpn_cinder_gale"],
+	"lancer": [&"arm_sea_gate_bulwark", &"arm_t2_guardian_helmet", &"arm_t2_guardian_gloves", &"arm_t2_guardian_boots", &"sec_t3_kite", &"wpn_stormfork"],
+	"swordsman": [&"arm_tidewalker_haori", &"arm_t2_duelist_helmet", &"arm_t2_duelist_gloves", &"arm_t2_duelist_boots", &"wpn_cinder_gale"],
 }
 ## --class-skill keeps casting the class's C attack (Leaping Slash, Shield Bash) once a second.
 ## Model and attack clip for the kinds the game doesn't wire in yet.

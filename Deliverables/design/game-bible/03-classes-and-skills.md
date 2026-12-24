@@ -25,7 +25,8 @@ The key plan is D140, changed by D171. **Built** (D171).
 | **Space** | – | **The suggested combo** | **The suggested combo** |
 | X | – | Shield Bash (after a block) | – |
 | Q | – | Shieldquake | Crystal Flurry |
-| E | – | Breakthrough | Passing Cut |
+| **C** (**Built**, D207) | – | Breakthrough | Passing Cut |
+| E | – | Empty, kept for a skill to come | Empty, kept for a skill to come |
 | R | – | Guardian's Roar | Blade Spiral |
 | Shift | – | Quickening | Quickening |
 | G | Potion | Potion | Potion |
@@ -36,12 +37,12 @@ The Dash is animated as a shoulder roll, and D140 calls it "the roll". Its name 
 
 ### Space, the combo button
 
-**Built** (D171). When a combo opens, the "Available combos" card shows its skill and the key to press. Space casts that skill, exactly as its own key would. With nothing suggested, Space does nothing. Pressed up to 0.25 s too early, it waits for the suggestion.
+**Built** (D171). When a combo opens, its skill lights up on the skill bar (**Built**, D208). Space casts that skill, exactly as its own key would. With nothing suggested, Space does nothing. Pressed up to 0.25 s too early, it waits for the suggestion.
 
 | After | Guardian | Duelist |
 | --- | --- | --- |
 | A blocked hit (3 s) | Shield Bash | – |
-| The third basic hit, or E (0.8 s) | Shieldquake, fast | Blade Spiral, at half its cooldown |
+| The third basic hit, or C (0.8 s) | Shieldquake, fast | Blade Spiral, at half its cooldown |
 | Shield Bash's pike (0.8 s) | Shieldquake, fast | – |
 
 The Roar and Crystal Flurry are never suggested. They still get their bonus in that window: Flurry comes out fast, and the Roar recharges in 4 s.
@@ -50,13 +51,13 @@ The Roar and Crystal Flurry are never suggested. They still get their bonus in t
 
 This is the heart of both classes: **finish the combo, then press Q.**
 
-1. Swing the third basic hit, or finish E. A miss still counts.
+1. Swing the third basic hit, or finish the rush skill (C). A miss still counts.
 2. Until **0.8 s** after that move ends, Q comes out fast: it skips its first 5 frames and plays at full speed.
 3. In the same window, R recharges in **4 s** instead of 8. R itself never plays faster.
 
 | Detail | Rule |
 | --- | --- |
-| What opens the window | The third basic hit from the moment it would land, even if it misses, or the last strike of E |
+| What opens the window | The third basic hit from the moment it would land, even if it misses, or the last strike of the rush skill |
 | Also, for the Guardian | Shield Bash's pike hit opens it too: a fast Q, and the Roar's 4 s cooldown (D141) |
 | What doesn't | Blocking, the first two hits, any other skill |
 | What uses it up | Casting Q or R |
@@ -91,16 +92,16 @@ Times count from the start of each swing. All damage in this chapter is at level
 | **Step Back** | Wheel click | Hop back 1.7 m facing the enemy, safe for 0.68 s, the whole move | – | 5 s |
 | **Shield Bash** | X, or Space when suggested | Only as your first attack within 3 s of a blocked hit. The shield stuns for 0.6 s, then the pike pushes | 12, then 20 | 6 s |
 | **Shieldquake** | Q | Leap 0.68 m and slam the rim. Everyone within 1.85 m is stunned for 1.5 s | **61** (D192) | 5 s |
-| **Breakthrough** | E | Charge up to 3.6 m, stop at the first enemy, thrust three times | 9, 10, 13 | 5 s |
+| **Breakthrough** | C | Charge up to 3.6 m, stop at the first enemy, thrust three times | 9, 10, 13 | 5 s |
 | **Guardian's Roar** | R | Shout that hits and taunts everyone within 6 m for 6 s | 16.8 | 8 s, or 4 s in the window |
 
-- Shield Bash's chance is used up by a thrust, Q, E or R, or by a broken guard. A Step Back or being hit doesn't use it up.
+- Shield Bash's chance is used up by a thrust, Q, C or R, or by a broken guard. A Step Back or being hit doesn't use it up.
 - The Roar turns enemies to face you, except one already winding up, so a warning you're watching never moves.
-- Every skill's effect shows its real reach, and Shieldquake leaves cracks in the ground for 1.5 s, **Built** (D202). [Chapter 9](09-art-and-design-system.md) shows them all.
+- Every skill's effect shows its real reach, **Built** (D202). Shieldquake is one gold shockwave, **Built** (D209); its version that breaks the ground is kept for a later upgrade of the skill. [Chapter 9](09-art-and-design-system.md) shows them all.
 - Timing: the Roar's shout comes at 0.59 s. Shieldquake lands at 0.74 s when slow. Shield Bash strikes at 0.19 and 0.53 s.
 - A hit staggers the Guardian for 40% less time than the Duelist (D173); see [chapter 4](04-combat-systems.md).
 - No Guardian skill costs MP.
-- **Q is the strongest thing a class does**, **Built** (D192). Straight after the third hit or E, Shieldquake deals 2.0 times the combo's damage per second and Crystal Flurry 1.7 times. On one ordinary foe they land 60 and 74 (27 and 50 before). Flurry gets less because a landed third hit halves its cooldown.
+- **Q is the strongest thing a class does**, **Built** (D192). Straight after the third hit or C, Shieldquake deals 2.0 times the combo's damage per second and Crystal Flurry 1.7 times. On one ordinary foe they land 60 and 74 (27 and 50 before). Flurry gets less because a landed third hit halves its cooldown.
 
 ## Duelist
 
@@ -109,7 +110,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 | **Dash** | Right mouse | Roll 1.9 m in 0.60 s, safe the whole way, through enemies | – | 2 charges, 4.5 s each |
 | **Leaping Slash** | Wheel click | Jump on the spot: a cut all round in the air, then a landing hit within 1.7 m that pushes | 12, then 18 | 10 s |
 | **Crystal Flurry** | Q | Ten rapid cuts, a drawn breath, then a wide crystal fan that **always crits** | 10 × 5, then **28** (D192) | 8 s, or half after a landed third hit |
-| **Passing Cut** | E | Run up to 3.6 m, stop at the first enemy, cut twice | 10, then 14 | 3 s |
+| **Passing Cut** | C | Run up to 3.6 m, stop at the first enemy, cut twice | 10, then 14 | 3 s |
 | **Blade Spiral** | R | Two full turns, both blades out. Hits everyone within 1.86 m four times | 4 × 12.1 | 8 s, or 4 s in the window |
 
 - Leaping Slash hits at 0.58 s, lands at 0.73 s and ends at 1.20 s. It can't be hit until 0.85 s and doesn't spend a Dash charge.
@@ -126,7 +127,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 | Faster (1.3×, so 23% shorter) | Unchanged |
 | --- | --- |
 | Basic combos, their lunges and the pause after hit 3 | Walking and running |
-| Q, E and R of both classes | Step Back, Guard, Dash and Leaping Slash |
+| Q, C and R of both classes | Step Back, Guard, Dash and Leaping Slash |
 | Shield Bash | Every cooldown, MP, guard refill |
 | | The 0.8 s chain windows and Shield Bash's 3 s |
 
@@ -177,14 +178,6 @@ The glyph-style layer planned here earlier is replaced by skill points and quest
 ## Planned changes (agreed Dec 24)
 
 Everything above this section is the game on `main`. None of this is in it yet. Ideas for later are under [Future (agreed)](12-roadmap.md).
-
-### Keys, hint and Shieldquake
-
-| What | Change | State |
-| --- | --- | --- |
-| Rush skills | Breakthrough and Passing Cut move from E to C, for both classes. E is empty, kept for one new skill per class | Planned (D207, PR 107 open) |
-| Combo hint | Only on the skill's icon. The "Available combos" panel goes, and that spot reads *K: Skills* | Planned (D208, PR 107 open) |
-| Guardian's Q | The plain version, one gold shockwave, is the base. The ground slam of PR 102, in the game today, becomes its quest upgrade | Planned (D209, PR 108 open) |
 
 ### No mana
 

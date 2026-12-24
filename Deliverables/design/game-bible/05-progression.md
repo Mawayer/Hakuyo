@@ -1,6 +1,6 @@
 # 5. Progression
 
-**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Built** (D182). Damage that grows with level and weapon is **Built** (D193). The rest is not built. Numbers are Decided first-model values unless marked.
+**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Built** (D182). Damage that grows with level and weapon is **Built** (D193). The rest is not built. Numbers are first-model values from the design unless marked.
 
 ## Levels
 
@@ -180,7 +180,7 @@ A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look
 | Gloves | Take the place of the ring |
 | Boots | |
 
-Helmet, Armor, Gloves and Boots show on the hero. Gloves have no look yet. Heavy armor for the Guardian, light for the Duelist. The stats below are Neon's plan (`Deliverables/design/armor-gear/plan.md`), in the game for playtest; every piece is a row in `data/items.json`.
+Helmet, Armor, Gloves and Boots show on the hero. Every helmet, armor and pair of gloves has a shape of its own, after its icon in the bag (**Built**, D214, D215); boots are painted on. Heavy armor for the Guardian, light for the Duelist. The stats below are Neon's plan (`Deliverables/design/armor-gear/plan.md`), in the game for playtest; every piece is a row in `data/items.json`.
 
 | Whole set of Helmet, Armor, Gloves and Boots | Tier 1 | Tier 2 | Tier 3 |
 | --- | --- | --- | --- |
@@ -276,7 +276,7 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 | Bags: Ferry Satchel / Cedar Pack / Keeper's Trunk (+3 slots each) | 75 / 150 / 300 |
 | Selling back | 25% of the price; junk and ingots at full value |
 
-- **Built** (D159, D178): potions share a 10 s cooldown, stack to 100 and are drunk with `G`. It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. No MP potions. The skewer's bonus doesn't stack and ends on death.
+- **Built** (D159, D178): potions stack to 100 and are drunk with `G`. How they heal and the wait between them are in [chapter 4](04-combat-systems.md) (D210). It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. No MP potions. The skewer's bonus doesn't stack and ends on death.
 - **Built** (D166, D176): the bag holds 20 slots, 29 with all three bags. Materials share it; quest items and cosmetics take no slots.
 - **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). **Built:** tabs Buy, Sell and Reforge. Tier 1 armor from Quest 2, Tier 2 and keepsakes after Boss 1, bags one after another. He sells no weapons.
 - Coins are picked up by walking over them, items with `F`.
@@ -290,7 +290,7 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 - **Where they come from:** bosses, Old Haru's coin shop and quests. Monsters never drop them.
 - **How they show:** always over your gear. Take one off and it returns to the inventory, and the gear shows again.
 - **Helmet toggle:** hides only the gear helmet. A cosmetic hat stays.
-- **What covers what:** an outfit covers armor, boots and shoulder pads; a hat replaces the helmet; a cape covers the shoulder pads.
+- **What covers what:** an outfit covers armor, boots and shoulder pads; a hat replaces the helmet; a cape covers the shoulder pads and plates, and the rest of the chest still shows.
 
 | Piece | From |
 | --- | --- |

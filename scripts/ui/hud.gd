@@ -16,7 +16,9 @@ var hero: Hero
 var monster: Monster  ## the boss, while there is one
 var shiori: CharacterBody3D
 var _reticle: Reticle
+var _play: Control  ## what he plays with: gone during a talk
 var _enemy_bars: EnemyBars
+var minimap: MiniMap  ## StoryWorld gives it the island
 var _hero_frame: HeroFrame
 var _hp_bar: Bar
 var _mp_bar: Bar
@@ -33,8 +35,6 @@ var _mon_panel: BossPanel
 var _mon_bar: Bar
 var _mon_name: Label
 var _skill_bar: SkillBar
-var _chain_prompt: ChainPrompt  ## beside the hero
-var _combo_card: ChainPrompt  ## "Available combos", over the skill bar
 var _exp_belt: ExpBelt
 var _level_banner: LevelBanner
 var _combo: ComboCount
@@ -58,34 +58,36 @@ func _ready() -> void:
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(root)
 
+	_play = Control.new()
+	_play.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_play.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_play)
 	_enemy_bars = EnemyBars.new()  # first: under every other piece
 	_enemy_bars.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(_enemy_bars)
+	_play.add_child(_enemy_bars)
+	minimap = MiniMap.new()
+	_play.add_child(minimap)
 	_reticle = Reticle.new()
 	_reticle.set_anchors_preset(Control.PRESET_CENTER)
 	_reticle.visible = false
-	root.add_child(_reticle)
+	_play.add_child(_reticle)
 
-	# --- bottom: skill bar, combo prompt, key hints
+	# --- bottom: skill bar, key hints
 	_skill_bar = SkillBar.new()
 	_skill_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(_skill_bar)
+	_play.add_child(_skill_bar)
 	_potion_slot = PotionSlot.new()
-	root.add_child(_potion_slot)
+	_play.add_child(_potion_slot)
 	_exp_belt = ExpBelt.new()
 	_exp_belt.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(_exp_belt)
-	_combo_card = ChainPrompt.new(true)
-	root.add_child(_combo_card)
-	_chain_prompt = ChainPrompt.new()
-	root.add_child(_chain_prompt)
+	_play.add_child(_exp_belt)
 	_hints = KeyHints.new()
 	_hints.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(_hints)
+	_play.add_child(_hints)
 
 	# --- top left: the hero's frame, what is on the hero, Shiori
 	_hero_frame = HeroFrame.new()
-	root.add_child(_hero_frame)
+	_play.add_child(_hero_frame)
 	_hp_bar = _bar(_hero_frame, Rect2(100, 49, 330, 24), HudKit.HP, "HP")
 	_mp_bar = _bar(_hero_frame, Rect2(100, 82, 330, 21), HudKit.MP, "MP")
 	_mp_bar.lingers = false
@@ -94,23 +96,23 @@ func _ready() -> void:
 	_burn_badge = BurnBadge.new()
 	_burn_badge.size = Vector2(142, 28)
 	_burn_badge.visible = false
-	root.add_child(_burn_badge)
+	_play.add_child(_burn_badge)
 	_quick_pill = QuickPill.new()
 	_quick_pill.size = Vector2(240, 58)
 	_quick_pill.visible = false
-	root.add_child(_quick_pill)
+	_play.add_child(_quick_pill)
 	_meal_pill = MealPill.new()
 	_meal_pill.size = Vector2(240, 58)
 	_meal_pill.visible = false
-	root.add_child(_meal_pill)
+	_play.add_child(_meal_pill)
 	_shiori_frame = ShioriStrap.new()
 	_shiori_frame.size = Vector2(240, 66)
 	_shiori_frame.visible = false
-	root.add_child(_shiori_frame)
-	# her speech, under the strap, only while her overhead line is off screen
+	_play.add_child(_shiori_frame)
+	# her speech, under the strap
 	_shiori_line_panel = BarkScene.instantiate()
 	_shiori_line_panel.visible = false
-	root.add_child(_shiori_line_panel)
+	_play.add_child(_shiori_line_panel)
 	_shiori_line = _shiori_line_panel.get_node("Line")
 	_shiori_line.add_theme_font_override("font", HudKit.body)
 	var speaker: Label = _shiori_line_panel.get_node("Speaker")
@@ -122,7 +124,7 @@ func _ready() -> void:
 
 	_combo = ComboCount.new()
 	_combo.position = Vector2(152, 527)
-	root.add_child(_combo)
+	_play.add_child(_combo)
 
 	_pickups = PickupFeed.new()
 	root.add_child(_pickups)
@@ -204,8 +206,7 @@ func _bind() -> void:
 		hero.combo_changed.connect(_combo.set_count)
 		hero.weapon_awakened_changed.connect(_on_weapon_awakened)
 		hero.status_changed.connect(_update_burn_badge)
-		hero.chain_taken.connect(_chain_prompt.taken)
-		hero.chain_taken.connect(_combo_card.taken)
+		hero.chain_taken.connect(_skill_bar.taken)
 		_hp_bar.snap(hero.hp / hero.max_hp)
 		_update_burn_badge()
 	set_target(get_tree().get_first_node_in_group("boss") as Monster)
@@ -262,6 +263,8 @@ func _process(delta: float) -> void:
 	var dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
 	_last_us = now
 	var dead := hero != null and hero.state == Hero.State.DEAD
+	var talk := get_tree().get_first_node_in_group(TalkBox.GROUP) as TalkBox
+	_play.visible = talk == null or not talk.visible
 	_reticle.visible = Game.mouse_look_wanted() and not dead
 	if hero:
 		if _reticle.visible:
@@ -282,6 +285,9 @@ func _process(delta: float) -> void:
 	var blocked: Array[Rect2] = [Rect2(0, 0, _hero_frame.size.x + 40.0, _left_bottom)]
 	if _mon_panel.visible:
 		blocked.append(_mon_panel.get_global_rect().grow(20.0))
+	minimap.tick(dt)
+	if minimap.visible:
+		blocked.append(MiniMap.rect().grow(8.0))
 	_enemy_bars.visible = not dead
 	_enemy_bars.tick(dt, blocked)
 	_note.position.y = NOTE_Y_BOSS if _mon_panel.visible else NOTE_Y
@@ -318,11 +324,10 @@ func _update_hero(dt: float) -> void:
 	_skill_bar.visible = not dead
 	_potion_slot.tick(hero, _skill_bar._belt, dt)
 	_potion_slot.visible = not dead
-	_chain_prompt.tick(hero, dt, _debug_panel_open())
-	_combo_card.tick(hero, dt, _debug_panel_open())
 	_hints.visible = not dead and not _f3_open()
 	if dead:
 		_combo.set_count(0)
+	_hints.map = is_instance_valid(minimap.world)
 	_hints.refresh()
 	# the inventory shows his HP and MP itself; what sticks out around it would only be scraps
 	var bag := get_tree().get_first_node_in_group("inventory_window") as InventoryWindow
@@ -366,15 +371,6 @@ func _f3_open() -> bool:
 	return f3 != null and bool(f3.visible)
 
 
-## F1, F3 or T: the prompt stays out of their way.
-func _debug_panel_open() -> bool:
-	for group: String in ["movement_lab", "arena_stats_panel", "monster_spawner"]:
-		var panel := get_tree().get_first_node_in_group(group)
-		if panel and bool(panel.visible):
-			return true
-	return false
-
-
 func _update_burn_badge() -> void:
 	var burning := hero != null and is_instance_valid(hero) and hero.has_burn()
 	_burn_badge.set_burn(hero.burn_time if burning else 0.0)
@@ -393,22 +389,12 @@ func _update_shiori_hud() -> void:
 				float(s.emergency_ready_frac()))
 
 
-## One speech line: over her head while that is on screen, else here. Her own timer runs
-## it either way, so moving across the screen edge never restarts or repeats a line.
+## Her line under her strap, never over the fighters (D213).
 func _update_shiori_line(f3_open: bool) -> void:
 	var s: Variant = shiori
 	var left := 0.0 if shiori == null else float(s.bark_time_left())
-	var off := false
-	if left > 0.0 and visible and not f3_open:
-		var cam := get_viewport().get_camera_3d()
-		if cam:
-			var at: Vector3 = s.bark_anchor()
-			off = cam.is_position_behind(at) \
-					or not get_viewport().get_visible_rect().grow(-30.0).has_point(cam.unproject_position(at))
-	if shiori != null:
-		s.set_bark_in_hud(off)
-	_shiori_line_panel.visible = off
-	if not off:
+	_shiori_line_panel.visible = left > 0.0 and not f3_open
+	if not _shiori_line_panel.visible:
 		return
 	var line := String(s.last_bark)
 	var width := minf(346.0, get_viewport().get_visible_rect().size.x - 96.0)
@@ -753,14 +739,17 @@ class ComboCount extends Control:
 		HudKit.text(self, "HITS", Vector2(13, 16), 25, HudKit.PAPER, 0, true, 8)
 
 
-## The keys worth knowing, in the bottom corners; H lists the rest.
+## The keys worth knowing, in the bottom corners, and the skill window's over the skill bar; H lists the rest.
 class KeyHints extends Control:
-	const LEFT := [[[&"inventory", "Inventory"], [&"skill_window", "Skills"]], [["H", "Controls"], [&"camera_toggle", "Camera"]]]
+	const LEFT := [[[&"inventory", "Inventory"]], [["H", "Controls"], [&"camera_toggle", "Camera"]]]
+	const SKILLS := [&"skill_window", "Skills"]
+	const SKILLS_AT := Vector2(960, 878)  ## its middle: over the belt, clear of a tile's glow
 	const ARENA := [[["1", ""], ["2", ""], ["3", "Class"], ["F3", "Stats"]], [["T", "Spawn"], ["B", "Boss"], ["N", "Shiori"]]]
-	const STORY := [[[&"quest_log", "Quests"]]]
+	const STORY := [[[&"quest_log", "Quests"], [&"world_map", "Map"]]]
 	const Y := 1026.0
 	const LEFT_STEP := 40.0
 	const RIGHT := 1868.0
+	var map := false  ## there is a map of this place
 	var _arena := false
 	var _keys := []
 	var _words: HudKit.Words
@@ -774,7 +763,8 @@ class KeyHints extends Control:
 
 	## A rebound key shows at once.
 	func refresh() -> void:
-		var now := (LEFT[0] + LEFT[1] + STORY[0]).map(func(row: Array) -> String: return _key(row[0]))
+		var now := (LEFT[0] + LEFT[1] + STORY[0] + [SKILLS]).map(func(row: Array) -> String: return _key(row[0]))
+		now.append(map)
 		if now != _keys:
 			_keys = now
 			queue_redraw()
@@ -788,6 +778,10 @@ class KeyHints extends Control:
 				x += _wide([_key(row[0]), row[1]], 21) + 26.0
 			wide = maxf(wide, x)
 		return Rect2(52, Y - 16 - LEFT_STEP, wide, 32 + LEFT_STEP)
+
+	func skills_rect() -> Rect2:
+		var wide := _wide([_key(SKILLS[0]), SKILLS[1]], 21)
+		return Rect2(SKILLS_AT - Vector2(wide * 0.5, 16.0), Vector2(wide, 32.0))
 
 	func arena_rect() -> Rect2:
 		var wide := 0.0
@@ -810,9 +804,13 @@ class KeyHints extends Control:
 			x = 52.0
 			for row: Array in LEFT[i]:
 				x = _hint(x, Y - LEFT_STEP * (LEFT.size() - 1 - i), _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER) + 26.0
+		_hint(skills_rect().position.x, SKILLS_AT.y, _key(SKILLS[0]), SKILLS[1], 21, HudKit.GOLD, HudKit.PAPER)
 		if not _arena:
-			var row: Array = STORY[0][0]
-			_hint(RIGHT - _wide([_key(row[0]), row[1]], 21), Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER)
+			x = RIGHT
+			for row: Array in [STORY[0][1], STORY[0][0]] if map else [STORY[0][0]]:
+				x -= _wide([_key(row[0]), row[1]], 21)
+				_hint(x, Y, _key(row[0]), row[1], 21, HudKit.GOLD, HudKit.PAPER)
+				x -= 26.0
 			return
 		for i in ARENA.size():
 			x = RIGHT - _line_width(ARENA[i])

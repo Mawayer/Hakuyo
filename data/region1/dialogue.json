@@ -1767,6 +1767,45 @@
 					]
 				}
 			}
+		},
+		"hooks": {
+			"entry": [
+				{
+					"if": "",
+					"to": "pegs"
+				}
+			],
+			"nodes": {
+				"pegs": {
+					"lines": [
+						"*Three pegs on a board. A bell-rope's end. A jade leaf. The third holds only a snag of crimson thread.",
+						"He kept the bell. I kept the place. She kept the lamp.",
+						"She went over the water, so there'd be a light on that side too.",
+						"He'd ring, and she'd answer. Every tide. I used to be jealous of how little they said.",
+						"Forty tides ago she didn't answer."
+					],
+					"choices": [
+						{
+							"say": "She died.",
+							"to": "then"
+						},
+						{
+							"say": "(Say nothing.)",
+							"to": "then"
+						}
+					]
+				},
+				"then": {
+					"lines": [
+						"…Then he's been ringing into the dark. He'd ring harder. That's what he'd do.",
+						"She left him a letter. He read it every tide until there was nothing left on it.",
+						"He had a name. I've kept his place all this time, and I can't tell you whose it is.",
+						"*She takes the jade leaf off its peg, and puts it in your hand.",
+						"It goes where you go. I don't."
+					],
+					"do": "bookmark|stir"
+				}
+			}
 		}
 	}
 }

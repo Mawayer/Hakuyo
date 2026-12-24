@@ -4,6 +4,22 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- Every pull request up to #122 is merged, so what was labelled Merging is now Built, and the Dec 24 changes that were built leave the planned lists: chapters 0 to 13.
+- The Guardian's pike stands upright on his back instead of lying across it, as Lior asked, labelled Merging (D221): chapter 9.
+- Music for the coast, Tide Cave and the Bell Warden, and a slider for it, labelled Merging (D220): chapters 0, 8, 11 and 12.
+- A minimap, and the island's painted map on `M` with travel by lantern, labelled Merging (D219): chapters 2, 8, 9 and 12.
+- Something to see every 20 m of the coast road, lamps that come back with the lanterns, and a thinner haze over the shoulder, labelled Merging (D218): chapters 2, 8, 12 and 13.
+- The rooms of Tide Cave tell their story: the flood, the one lamp, the kneeling walkers, the two stirrings and the Bookmark, labelled Merging (D217): chapters 1, 6, 7, 12 and 13.
+- All seven rooms of Tide Cave can be walked and fought through, with chains across each way on and a shrine to come back to, labelled Merging (D216): chapters 0, 6 and 12.
+- Every set of armor has its own helmet, chest and gloves with a real shape, after its icons, and all he wears is one draw, labelled Merging (D215): chapters 5, 9 and 12.
+- The Guardian's Tier 1 helmet and armor have a shape of their own and bend with him, approved by Lior on stills, and gear goes on without a hitch, labelled Merging (D214): chapters 5, 9 and 12.
+- Every talk has one framed shot with the speaker's face in it, in both cameras; Shiori's lines stay off the fighters, and an enemy's bar waits until it is hurt or fighting, labelled Merging (D213): chapters 7, 8, 9 and 12.
+- The hero's new head, with helmets, headbands and hats fitted to it and his face in the portrait, approved by Lior on the seventh board, labelled Merging (D212): chapters 9 and 12.
+- The stowed pike rests on the Guardian's back, and the scarf's tails stay out of his body and above his heels, as Lior asked after playing, labelled Merging (D211): chapter 9.
+- A potion heals half at once and half over 5 s, and the next one waits 15 s, as Lior asked after playing, labelled Merging (D210): chapters 4, 5 and 13.
+- Shieldquake looks again as it did before Astra's pack 20, and the version that breaks the ground waits for an upgrade, as Lior asked after playing, labelled Merging (D209): chapters 3, 9 and 13.
+- The combo hint is only on the skill's own icon, and the rush skills move from E to C with E left empty, as Lior asked after playing, labelled Merging (D207, D208): chapters 0, 3, 8, 9 and 13.
+- In the shade the hero's skin stays warm and his hair silver-blue instead of violet, labelled Merging (D206): chapter 9.
 - Every clickable window frees the cursor, Esc closes it or opens the game menu, and the Roar's middle tier is a wider ring and more damage, all Planned: chapters 3, 8 and 13.
 - Answers to the open questions, all Planned: the mark adds damage taken, the Roar keeps its damage until parties exist, potion percents by size, 2x closer top-down zoom, which screens free the cursor, Echo-Step on the rush skills, and a Controls screen: chapters 3, 4, 8, 12 and 13.
 - The Dec 24 decisions added and marked Planned: keys, combo hint, Shieldquake, potions, no MP, skill points, role skills, Medium difficulty, balance, camera and facing, the lantern procession and the monster book; later ideas under Future (agreed): chapters 2 to 9, 12 and 13.

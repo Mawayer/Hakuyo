@@ -15,16 +15,15 @@
 | Done | **Skill window on `K`** | Merged (D154) |
 | Done | **Quickening** on Shift | Merged (D155). Still to come: its own sound |
 | Now | **World systems**, eight steps, below | Planned (D156). Steps 1 and 2 Built, and so are the chest, shop, people, quests and island |
-| Now | **The revamp**, 17 pull requests, below | Planned (D191 to D198). World-system steps not yet built wait until its phases 1 and 2 are merged |
+| Done | **The revamp**, 17 pull requests, below | Built (D191 to D221) |
 | Later | **Glyph-style tweaks** in the skill window: small changes per skill | Replaced by skill points, see [chapter 3](03-classes-and-skills.md) |
 
 ### Agreed on Dec 24
 
-**Planned**, unless a pull request is named. Each is described in its own chapter.
+**Planned.** Each is described in its own chapter. The keys, combo hint, Shieldquake and split potions agreed the same day are Built (D207 to D210).
 
 | What | Chapter |
 | --- | --- |
-| Rush skills on C, combo hint on the icon (PR 107), plain Shieldquake (PR 108), split potion healing (PR 109) | [3](03-classes-and-skills.md), [4](04-combat-systems.md) |
 | No MP, skill points, role skills, class balance | [3](03-classes-and-skills.md) |
 | Percent potions, 30% damage floor, shield defence 2, Warden at 4,200 HP | [4](04-combat-systems.md) |
 | Medium difficulty | [6](06-dungeons-and-difficulty.md) |
@@ -34,7 +33,7 @@
 
 ### The revamp: combat feel, look, then world
 
-**Planned** (D191 to D198), from `Deliverables/design/revamp/plan.md`, which has each pull request's scope and test. One at a time, in this order.
+**Built** (D191 to D198), from `Deliverables/design/revamp/plan.md`, which has each pull request's scope and test. Done one at a time, in this order.
 
 | PRs | What they do | State |
 | --- | --- | --- |
@@ -45,9 +44,8 @@
 | 5 | **Combat:** an outline and a wind-up sound for each enemy, bolts that fly (D196) | Built (D203) |
 | 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Built (D204) |
 | 7 | **Combat:** the Warden's framing and sounds | Built (D205) |
-| 8 | **Look:** warmer shade on the hero's skin and hair | Planned (D206, PR 106 open) |
-| 9 to 12 | **Look:** a new head (D194, Lior approves stills first), HUD and talk camera, fitted gear (D195, a pilot of two pieces first) | Planned |
-| 13 to 17 | **World:** Tide Cave's six rooms, the coast's dressing, map and minimap, music | Not built |
+| 8 to 12 | **Look:** warmer shade, a new head (**Built**, D212), HUD and talk camera (**Built**, D213), fitted gear for every set (**Built**, D214, D215) | Built |
+| 13 to 17 | **World:** Tide Cave's rooms (**Built**, D216) and what each tells (**Built**, D217), the coast's sights and lamps (**Built**, D218), map and minimap (**Built**, D219), music (**Built**, D220) | Built. Five of the eight tracks the first area needs are missing |
 
 ### World systems: the build order
 
@@ -60,11 +58,11 @@
 | 3 | Boss chest (Built, D189). Left: rarity bonuses, drops on the ground |
 | 4 | Haru's shop (Built). Left: Kintsugi mending |
 | 5 | People, dialogue, quest log, all 13 Area 1 quests (Built, D186) |
-| 6 | The playable Dusk Coast and fast travel (Built). Left: minimap and map |
+| 6 | The playable Dusk Coast and fast travel (Built). The minimap and map are **Built** (D219) |
 | 7 | Gathering and light crafting |
-| 8 | The playable Tide Cave. Its last room is Built (D188). Left: rooms 1 to 6 |
+| 8 | The playable Tide Cave. Its last room is Built (D188), rooms 1 to 6 are **Built** (D216), and so is what each of them tells (D217) |
 
-**Needed from Astra:** helmets, hats, capes, outfits, glove looks and Tier 3 armor to replace the placeholders, four portraits of islanders and two of the warriors, a painted map, then gathering icons and spots, and a boss chest model.
+**Needed from Astra:** hats, capes and outfits to replace the placeholders, four portraits of islanders and two of the warriors, then gathering icons and spots, and a boss chest model.
 
 Also waiting, in no agreed order:
 
@@ -72,11 +70,12 @@ Also waiting, in no agreed order:
 | --- | --- |
 | Fuller skill effects | Astra 20 delivered |
 | Real models for the elite, shade and crab | Built, from Astra 16. The cinder caster waits for the cave |
-| Listening to the new sounds in the game, then music | Sounds Built, music planned |
+| Listening to the new sounds and the music in the game | Sounds Built, music **Built** (D220) |
+| Five more music tracks: fight, village, Warden phase 2, Shiori, Pine Shore Shrine | Prompts ready; Lior makes them in Stable Audio |
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
 | Weapon ladder, rare drops and the boss chest with visible odds | Planned. World systems step 3. The weapons' looks are Built (D182) |
-| Armor, gloves and cosmetics (D146 to D152) | Built (D176, D177, D180), with placeholder helmets and looks |
+| Armor, gloves and cosmetics (D146 to D152) | Built (D176, D177, D180), with placeholder hats, capes and outfits. Helmets, chests and gloves have their own shapes (**Built**, D214, D215) |
 
 ### Reported from the Dec 22 call
 
@@ -134,7 +133,7 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, fishing
 ### How a change reaches the game
 
 1. One task, one branch, one worktree, started from the latest `main`.
-2. The automatic tests pass (`tools/run_autotest.ps1`; 1,457 checks for the Dec 23 QA fixes; 2,262 on PR 105).
+2. The automatic tests pass (`tools/run_autotest.ps1`; 1,457 checks for the Dec 23 QA fixes; 2,262 on PR 105; all checks pass on `main` at `68297b1`).
 3. A different session reviews it and posts the review on the pull request.
 4. Lior merges.
 

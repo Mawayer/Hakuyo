@@ -11,6 +11,8 @@ const WAKE := Vector3(43.6, 0.9, -26.0)
 @onready var camps: Camps = $Camps
 @onready var rig: Node3D = $CameraRig
 var story: StoryWorld
+var roadside: Roadside
+const SEES := 30.0  ## m to where the haze closes over the shoulder: 25.5 as Astra set it, and from 32 a big fight draws over the budget (D218)
 var _steps: Array = JSON.parse_string(FileAccess.get_file_as_string("res://region1/steps.json"))
 var _lifted := false
 const VIEWS: Array[Vector3] = [Vector3(43.6, 0.9, -26), Vector3(91, 1.5, -31), Vector3(66, 4.5, -108), Vector3(92, 12.5, -144), Vector3(163, 12.5, -158),
@@ -24,6 +26,10 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	coast.walker = hero
 	coast.fit_actor(hero)
+	coast.reach = SEES
+	roadside = Roadside.new()
+	add_child(roadside)
+	roadside.build(coast)
 	story = StoryWorld.new()
 	add_child(story)
 
@@ -56,18 +62,13 @@ func _build_filter() -> void:
 ## Behind a card, the camps' monsters are made and everything the island shows is drawn once in both cameras,
 ## the fights included, so nothing stutters in later.
 func _prime() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 50
-	var cover := ColorRect.new()
-	cover.color = Color("112934")
-	cover.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cover.draw.connect(func() -> void: HudKit.text(cover, "The Dusk Coast", Vector2(960, 540), 44, HudKit.PAPER, 1, true))
-	layer.add_child(cover)
-	add_child(layer)
+	var card := LoadingCard.new("The Dusk Coast")
+	add_child(card)
 	get_tree().paused = true
 	var mode: int = rig.mode
 	await camps.build_all()
 	await folk.warm()
+	story.ready_talks()
 	var here := hero.global_position
 	for m: int in [0, 1]:
 		rig.set_mode(m, false)
@@ -86,7 +87,7 @@ func _prime() -> void:
 	rig.set_mode(mode, false)
 	await RenderingServer.frame_post_draw
 	get_tree().paused = false
-	layer.queue_free()
+	card.queue_free()
 
 
 ## His feet on the steps of the two stairs, whose collision is a ramp.

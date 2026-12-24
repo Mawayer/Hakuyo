@@ -4,7 +4,7 @@ extends Node
 ##       [--film-cam=iso,tera] [--film-shot=guardian,duelist]
 ## Bigger than the screen works too: the window is borderless.
 
-const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain", "bar_prompt",
+const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain",
 		"combo_shieldquake", "combo_spiral", "combo_spiral_mp", "bar_locked",
 		"crowd", "boss", "help", "pause", "death", "stats", "spawner", "quick_guardian", "quick_duelist",
 		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked",
@@ -45,7 +45,6 @@ func _run() -> void:
 	_set_exp(4, 675, 442)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
-	var mode := Game.chain_prompt_mode
 	for size in _arg("--film-size=", "1920x1080").split(","):
 		DisplayServer.window_set_size(Vector2i(int(size.get_slice("x", 0)), int(size.get_slice("x", 1))))
 		DisplayServer.window_set_position(Vector2i.ZERO)
@@ -60,7 +59,6 @@ func _run() -> void:
 				image.save_png("%s/%s_%s_%s.png" % [dir, shot, cam, size])
 				print("[hud-film] %s %s asked %s got %s" % [shot, cam, size, image.get_size()])
 				_reset()
-				Game.chain_prompt_mode = mode
 				await _sec(0.1)
 	get_tree().quit()
 
@@ -110,7 +108,6 @@ func _pose(shot: String) -> void:
 	hero.global_position = Vector3.ZERO
 	hero.hp = hero.max_hp * 0.83
 	hero.reserve.mp = 24.0
-	Game.chain_prompt_mode = "bar" if shot == "bar_prompt" else "hero"
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if shot == "crowd":
 		for kind in 4:
@@ -135,7 +132,7 @@ func _pose(shot: String) -> void:
 	match shot:
 		"wanderer":
 			hero.hp = hero.max_hp * 0.71
-		"guardian", "bar_prompt":
+		"guardian":
 			hero.guard_meter = hero.guard_max * 0.68
 			hero.rush_cd = 3.2
 			hero.r_cd = 6.1

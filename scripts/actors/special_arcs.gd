@@ -28,6 +28,8 @@ var buckler := ConvexPolygonShape3D.new()
 var contact := PhysicsShapeQueryParameters3D.new()
 var tuck := Vector3.ZERO
 var h: Hero
+## Where the base Shieldquake hit, and when: [place, age]. See burst.
+var _bursts: Array = []
 var _main := GOLD
 var _deep := AMBER
 var _edge := IVORY
@@ -91,6 +93,7 @@ func clear() -> void:
 	mode = &""
 	_cut = &""
 	_wakes.clear()
+	_bursts.clear()
 	surface.clear_surfaces()
 	mark.clear()
 	tuck = Vector3.ZERO
@@ -100,6 +103,7 @@ func _begin_mode(next: StringName) -> void:
 	age = 0.0
 	twin = h.role == Hero.Role.SWORDSMAN
 	_wakes.clear()
+	_bursts.clear()
 
 func wind_up() -> void:
 	_begin_mode(&"charge")
@@ -199,7 +203,68 @@ func _draw_wakes(strength := 1.0) -> void:
 			sheet(a[0].lerp(a[1], 0.3), a[0].lerp(a[1], 1.2), b[0].lerp(b[1], 0.3), b[0].lerp(b[1], 1.2),
 					_main if side == 1 else _deep, _edge, was * strength, now * strength)
 
-# ================================================================ Shieldquake
+# ================================================================ Shieldquake, as every Guardian has it
+## One gold shockwave out to the real reach and sparks off the shield's rim: the look from before Astra's pack
+## 20, which Lior chose for the base skill (D209). Nothing stays on the ground.
+const SLAM_LIFE := 0.37
+const SLAM_FIRE := Color("ff741e")
+
+func slam(at: Vector3, reach: float) -> void:
+	_begin_mode(&"slam")
+	_limit(at, reach, 0.24)
+	var disc := h.visual.shield_disc()
+	rim = disc[0] if not disc.is_empty() else origin
+	rim.y = origin.y + 0.035
+
+## An enemy the shockwave reached: a small burst where it struck him.
+func burst(at: Vector3) -> void:
+	_bursts.append([at, age])
+	_fresh = true  # shown at once: game time all but stops in the hit-stop that follows
+
+func _slam() -> void:
+	var t := clampf(age / SLAM_LIFE, 0.0, 1.0)
+	var r := 0.22 + (radius - 0.22) * (1.0 - pow(1.0 - t, 2.8))
+	var fade := 1.0 - smoothstep(0.28, 1.0, t)
+	_wave(r, 0.34, SLAM_FIRE, 0.83 * fade)
+	_wave(r, 0.086, IVORY, fade)
+	_wave(r * 0.85, 0.035, GOLD, 0.79 * fade)
+	for i in 32:
+		var d := _dir(TAU * i / 32)
+		if r > 0.3 and r <= _clip(TAU * i / 32):
+			_fleck(origin + d * r + Vector3.UP * 0.04, -d * (0.09 + 0.19 * absf(sin(i * 17.13))), 0.029, GOLD, fade)
+		if i % 2 == 0: continue
+		var k := 0.5 + 0.5 * sin(i * 137.2)
+		var v := d * (0.14 + k * 0.23) + Vector3.UP * (0.08 + k * 0.24)
+		var p := rim + v * (0.2 + age * 4.2) - Vector3.UP * age * age * 5.0
+		if p.y >= 0.02 and CombatMath.flat(p - origin).length() < _clip_to(p - origin):
+			_fleck(p, v * 0.51, 0.022, IVORY, fade)
+		var ray := rim + d * 0.26 - origin
+		if age < 0.105 and ray.length() < _clip_to(ray):
+			_fleck(rim, d * 0.26 + Vector3.UP * 0.047, 0.047, IVORY, 1.0 - age / 0.105)
+	for b: Array in _bursts:
+		var u := (age - float(b[1])) / 0.17
+		if u > 1.0: continue
+		for i in 13:
+			var d := (_dir(TAU * i / 13) + Vector3.UP * (0.28 + sin(i * 3.9))).normalized()
+			_fleck(b[0] + d * (0.055 + u * (0.21 + 0.14 * sin(i * 4.23))), d * 0.15 * (1.0 - u), 0.021 * (1.0 - u), IVORY if i % 3 else GOLD, 1.0 - u)
+
+## A flat ring out to r, clear on the inside and strongest at its edge, cut at walls.
+func _wave(r: float, width: float, ink: Color, a: float) -> void:
+	var p := origin + Vector3.UP * 0.034
+	var inner := maxf(0.0, r - width)
+	for i in N:
+		var j := (i + 1) % N
+		if minf(_clip(TAU * i / N), _clip(TAU * j / N)) < r - 0.002: continue
+		face(p + DIRS[i] * r, p + DIRS[j] * r, p + DIRS[j] * inner, p + DIRS[i] * inner, Color(ink, a), Color(ink, 0.0))
+
+## A thin spark from p along v, fading to its tip.
+func _fleck(p: Vector3, v: Vector3, width: float, ink: Color, a: float) -> void:
+	var side := v.normalized().cross(Vector3(0.42, 0.62, 0.66)).normalized() * width
+	tri(p - side, p + side, p + v, Color(ink, a))
+	_colors[_n - 1] = Color(ink, a * 0.12)
+
+# ================================================================ Shieldquake that breaks the ground, and the leap's landing
+## The ground version (pack 20) waits for an upgrade of the skill: Hero.quake_breaks_ground (D209).
 var _raise_from := 0.0
 var _raise_rate := 1.0
 
@@ -223,7 +288,7 @@ func _light_shield(lit: float) -> void:
 
 const LAND_LIFE := 0.42
 
-## The blow of a landing: Shieldquake's broken gold ground, or the ice ring of the Duelist's leap.
+## The blow of a landing: the upgraded Shieldquake's broken gold ground, or the ice ring of the Duelist's leap.
 func land(at: Vector3, reach: float, duelist := false) -> void:
 	var kept := _wakes.duplicate() if duelist else []  # the leap's sheet of ice fades under the ring
 	_begin_mode(&"land")
@@ -700,6 +765,7 @@ func _over() -> bool:
 		&"roar": return _roar_frame() > 33.0
 		&"charge": return h.state != Hero.State.CRESCENT
 		&"raise": return h.state != Hero.State.COUNTER
+		&"slam": return age > SLAM_LIFE
 		&"land": return age > LAND_LIFE
 		&"spin": return age > 0.885
 		&"leap": return h.state != Hero.State.LEAP
@@ -735,6 +801,7 @@ func _build() -> void:
 		&"charge": _charge()
 		&"raise": _raise()
 		&"spin": _spin()
+		&"slam": _slam()
 		&"land":
 			if twin: _draw_wakes()
 			_land()

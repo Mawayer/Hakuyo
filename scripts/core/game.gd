@@ -40,11 +40,10 @@ var cast_to_cursor := true
 ## --tera-cam: start on the over-the-shoulder camera (V switches in game).
 var start_ots_camera := false
 
-## Where the combo prompt pops up (D141): "hero" (beside the hero), "bar" (over the skill bar) or "off".
-const CHAIN_PROMPT_MODES: Array[String] = ["hero", "bar", "off"]
 const SETTINGS := "user://settings.cfg"
-var chain_prompt_mode := "hero"
+var combo_hint := true  ## see set_combo_hint
 var camera_shake := 1.0  ## see set_camera_shake
+var music_volume := 1.0  ## see set_music_volume
 var fight_camera := true  ## see set_fight_camera
 ## The toon shader that also marks its pixels in the stencil buffer. The hero wears it, so an enemy winding up
 ## behind him can show through him and nothing else (shaders/seen_through.gdshader).
@@ -169,10 +168,10 @@ func _ready() -> void:
 	if not automated:
 		var cfg := ConfigFile.new()
 		cfg.load(SETTINGS)
-		var saved := str(cfg.get_value("ui", "chain_prompt_mode", "hero"))
-		chain_prompt_mode = saved if saved in CHAIN_PROMPT_MODES else "hero"
+		combo_hint = bool(cfg.get_value("ui", "combo_hint", str(cfg.get_value("ui", "chain_prompt_mode", "")) != "off"))  # the old setting
 		camera_shake = clampf(float(cfg.get_value("camera", "shake", 1.0)), 0.0, 1.0)
 		fight_camera = bool(cfg.get_value("camera", "fight_view", true))
+		music_volume = clampf(float(cfg.get_value("audio", "music", 1.0)), 0.0, 1.0)
 	get_tree().root.size_changed.connect(_apply_render_scale)
 	_apply_quality()
 	if _cli_screenshot_path != "":
@@ -190,6 +189,16 @@ func set_camera_shake(amount: float) -> void:
 		cfg.save(SETTINGS)
 
 
+## 0 is no music, 1 is as it was mixed. Saved like the shake.
+func set_music_volume(amount: float) -> void:
+	music_volume = clampf(amount, 0.0, 1.0)
+	if not automated:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS)
+		cfg.set_value("audio", "music", music_volume)
+		cfg.save(SETTINGS)
+
+
 ## Whether the view over the shoulder steps back in a fight (D197). Saved like the shake.
 func set_fight_camera(on: bool) -> void:
 	fight_camera = on
@@ -200,17 +209,16 @@ func set_fight_camera(on: bool) -> void:
 		cfg.save(SETTINGS)
 
 
-## Saved for the next launch, except in automated runs.
-func set_chain_prompt_mode(mode: String) -> void:
-	if mode not in CHAIN_PROMPT_MODES:
-		return
-	chain_prompt_mode = mode
+## Whether the skill bar lights up the next skill of an open combo (D208). Saved for the next launch, except
+## in automated runs.
+func set_combo_hint(on: bool) -> void:
+	combo_hint = on
 	if not automated:
 		var cfg := ConfigFile.new()
 		cfg.load(SETTINGS)
-		cfg.set_value("ui", "chain_prompt_mode", mode)
+		cfg.set_value("ui", "combo_hint", on)
 		cfg.save(SETTINGS)
-	note_posted.emit("Combo prompts: %s" % ["beside the hero", "over the skill bar", "off"][CHAIN_PROMPT_MODES.find(mode)])
+	note_posted.emit("Combo hint: %s" % ("on" if on else "off"))
 
 
 # ---------------------------------------------------------------- tuning
@@ -245,7 +253,7 @@ func make_toon_material(albedo: Texture2D = null, color := Color.WHITE, hero := 
 
 static func _marked(shader: Shader) -> Shader:
 	var out := Shader.new()
-	out.code = shader.code.replace("render_mode ", "stencil_mode write, compare_always, 1;\nrender_mode ")
+	out.code = shader.code.replace("render_mode ", "#define HERO\nstencil_mode write, compare_always, 1;\nrender_mode ")
 	return out
 
 
@@ -703,7 +711,7 @@ func is_ots() -> bool:
 
 func toggle_camera() -> void:
 	var rig := _camera_rig()
-	if rig == null or get_tree().paused:
+	if rig == null or get_tree().paused or rig.talking():
 		return
 	rig.toggle_mode()
 	note_posted.emit("Camera: over the shoulder  (V back, Alt frees the cursor)" if rig.is_ots() else "Camera: isometric")

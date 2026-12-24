@@ -8,12 +8,15 @@ The first group blocks work that is coming soon.
 | --- | --- | --- |
 | 1 | **Is the unlock order right?** Lior asked for skills to open with levels; the order in D172 (levels 2 to 5) is Claude's pick | Each skill's rule is one line in `skill_catalog.gd` |
 | 2 | **Damage multiples for both classes** | Blocks real campaign numbers |
+| 3 | **How long should Tide Cave be?** The aim was 18 to 21 minutes; as built an automatic player needs under 4 (D216) | Keep it short, or add packs to its rooms |
 
 | Later question | Source |
 | --- | --- |
 | Should the Guardian's counter need a **timed** perfect block? Today any blocked hit opens it for 3 s | D171 |
 | Is Blade Spiral the right skill for the Duelist's combo button, now that Flurry is never suggested? | D171 |
-| Where exactly does the combo hint sit on screen? To be judged by eye | Prompt plan, point 3 |
+| Which skill goes on E, now that it is empty? | D207 |
+| Do the wordless sights on the coast road fit the story? The nine toy boats and the dropped crates above all | D218 |
+| How does the Guardian earn the Shieldquake that breaks the ground? It is built and waits, switched off | D209 |
 | Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
 | Does the Guardian start with the Weathered Kite, as now, or change to a kite at the awakening? | Progression plan, point 4; D182 |
 | What are the rare weapons and armor of bosses 2 and 3? Their odds are set (D158) | World systems plan |
@@ -23,7 +26,6 @@ The first group blocks work that is coming soon.
 | Should finds lie on the ground when the bag is full, instead of being lost? | D179 |
 | Do achievements give cosmetics? | Armor plan, section 6 |
 | Is 170 coins for the Duelist's first two charms fair, when the Guardian's shield is free? | Progression plan, point 5 |
-| What does Shiori give at her shrine, now that the shield comes at Quest 2? | C2 |
 | Does Shiori appear at later shrines? | OD-6 |
 | How much does Chapter 1 reveal about the aunt? | OD-2 |
 | Do shrines, boards and landmarks give quests? | OD-5 |
@@ -46,12 +48,11 @@ The first group blocks work that is coming soon.
 
 ## Known issues
 
-Confirmed against `main` at `fedc1f0`, from the balance audit (`Deliverables/design/balance-audit/plan.md`). Not fixed yet.
+Confirmed against `main` at `fedc1f0`, from the balance audit (`Deliverables/design/balance-audit/plan.md`). Not fixed yet, and not tested again since the revamp was merged.
 
 | Issue | Effect |
 | --- | --- |
 | Crystal Flurry's cooldown can be halved twice | Each finished combo halves what is left again, so Flurry returns far sooner than intended |
-| Hard's multipliers aren't applied to Tide Cave's trash packs | Would make Hard's rooms as easy as Easy's; the rooms aren't playable yet |
 | The Warden's phase 2 wakes the weapon again on repeat clears | +15% on top of the weapon's own woken damage |
 | The Warden's respawn drops Hard's 1.6× HP | His HP returns to Easy's |
 | Level 8 gives no attack growth | Levels 7 and 8 have the same weapon hit, 7 to 13 |
@@ -84,7 +85,7 @@ The last column is what this bible uses.
 | Cultist's reach | The design doc says 1.2 m; it is 0.93 m since D138 | 0.93 m |
 | Caster's bolt | D50 designs it at 8 m/s; the approved revamp plan says 9 | 9 m/s, 7 m range (D203) |
 | Combo prompts | The plan assumes a 3 s Shield Bash cooldown; D140 makes it 6 s | 6 s. A block in the first 3 s after a Shield Bash never lights the prompt up in time; a later one does |
-| What opens fast Q | D109 lists only the last combo hit and E; the approved plan adds Shield Bash | All three (D141) |
+| What opens fast Q | D109 lists only the last combo hit and the rush skill (then on E); the approved plan adds Shield Bash | All three (D141) |
 
 ### Shiori and story
 
@@ -131,10 +132,10 @@ The last column is what this bible uses.
 
 | Document | What to ignore |
 | --- | --- |
-| `docs/Hakuyo-game-design.md` | Says the camera is fixed. Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200). Says every kill pauses nothing; Q's does (D201) |
+| `docs/Hakuyo-game-design.md` | Says the camera is fixed, and gives potions a 10 s wait; it is 15 s (D210). Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200). Says every kill pauses nothing; Q's does (D201) |
 | `docs/Hakuyo-project-plan.md` | Its "current state" table and sound checklist |
 | `docs/QA_REPORT.md`, `docs/V2-*.md` | History only |
-| Tide Cave clear times | Calculated before D135, D140, D192 and D193 |
+| Tide Cave clear times | Calculated before D135, D140, D192, D193 and D216. The cave as built is much shorter |
 | Meshy spend | 136 credits in the plan, 301 in the README. Check the account |
 
 ## In the game, but not what its name says

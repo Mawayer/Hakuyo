@@ -57,7 +57,7 @@ She gives way when he walks at her and slides along walls.
 
 ## Her lines
 
-One line at a time, shown for 3.2 s, with 8 s between repeats of the same kind. If she's off screen the line appears at the screen edge.
+One line at a time, shown for 3.2 s, with 8 s between repeats of the same kind. It stands under her strap at the left of the screen, not over her head (**Built**, D213).
 
 | Moment | Line |
 | --- | --- |
@@ -86,7 +86,7 @@ The arena keeps the older single line.
 | In the arena | Built. Toggle with `N`, or start with `--shiori` |
 | Heal effects | Built: leaves in the three colours above |
 | In Tide Cave | Built: she fights beside you at the Sea-Gate |
-| What she gives at her shrine | **Proposal:** the Bookmark, a jade leaf that carries her words elsewhere. Waits for room 6 |
+| What she gives at her shrine | The Bookmark, a jade leaf that carries her words elsewhere. **Built** (D217): she gives it in room 6. Her far lines don't look like handwriting yet |
 | Later shrines | **Open** (OD-6) |
 
 Later companions, from Chapter 2: a shrine-guardian tank first, then a damage dealer (D68). Roles are data, so a real player could one day fill one.
