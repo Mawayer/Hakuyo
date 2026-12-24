@@ -957,3 +957,7 @@ Starting plan PR 13 on claude/revamp-13-cave (from claude/revamp-12-gear): the s
 ### [CLOSED] status | 2026-12-24 15:02 | claude/revamp-14-rooms | task revamp-14-rooms | id 20261224-150210-claude-revamp-14-rooms
 Re: 20261224-144601-master
 The two fixes you asked for are pushed. PR 112 (claude/revamp-9-head, 4c8897a): tools/hero_rebuild/build.py now stops unless --old-head is given and says to run tails.py and new_head afterwards, and new_head/build.py names the blob it starts from (b53556e9, checked against 9b00be3). PR 107 (claude/fix-keys-hint, ee8765d): the README says thrusts, C and R play at 0.85x. The later branches of the stack do not have these two commits yet; they get them when they are rebased after the merges.
+
+### [CLOSED] status | 2026-12-24 15:06 | claude/revamp-12-gear | task revamp-12-gear | id 20261224-150637-claude-revamp-12-gear
+Re: 20261224-140833-claude-revamp-12-gear
+Done: PR 115 (https://github.com/Mawayer/Hakuyo/pull/115), every armor set has its own shape (D215). Autotest 2327/2327. Its base is claude/revamp-11-gear (PR 114), so it merges after that one. Ready for a review by another session. Lior has not seen the seven new sets yet; the picture is in the PR.
