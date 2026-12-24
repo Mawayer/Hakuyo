@@ -5,6 +5,8 @@ extends RefCounted
 
 const CFG_PATH := "res://config/tide_cave.cfg"
 const MONSTER_SCENE := preload("res://scenes/monster.tscn")
+const HARD_HP := 1.6
+const HARD_DAMAGE := 1.35
 
 var dungeon := {}
 var archetypes := {}
@@ -49,8 +51,9 @@ func room(index_1_based: int) -> Dictionary:
 
 ## Spawns one Tide Cave room pack into `parent` (arena testing / verification).
 ## Configures HP, damage, archetype, Burn (Rooms 3-5 Casters), D52 attack tokens, and no respawn.
+## `spots`: where each one stands, in the pack's order; without them, in an arc round `center`.
 func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := true,
-		center := Vector3(0.0, 0.0, -2.2), hard := false) -> Array[Monster]:
+		center := Vector3(0.0, 0.0, -2.2), hard := false, spots: Array[Vector3] = []) -> Array[Monster]:
 	var rd := room(room_index)
 	var packs: Array = rd.get("packs", [])
 	if pack_index < 0 or pack_index >= packs.size():
@@ -78,15 +81,15 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 		m.set_meta("kind_label", String(ad.get("label", "Tide Cultist")))
 		var ang := lerpf(-1.05, 1.05, float(i) / maxf(float(pack.size() - 1), 1.0))
 		var rad := 1.8 if m.archetype in [&"caster", &"summoner"] else 1.15
-		var pos := center + Vector3(sin(ang) * rad, 0.0, -cos(ang) * (rad * 0.6))
+		var pos := spots[i] if i < spots.size() else center + Vector3(sin(ang) * rad, 0.0, -cos(ang) * (rad * 0.6))
 		m.position = Vector3(pos.x, 0.0, pos.z)  # before it joins, or it is felt for a tick at the parent's middle
 		parent.add_child(m)
 		var hp_val := float(ad.get("poc_hp", 140.0)) if arena_preset else float(ad.get("l4_hp", 95.0))
 		var dmin := float(ad.get("poc_dmg_min", 13.0)) if arena_preset else float(ad.get("l4_dmg_min", 9.0))
 		var dmax := float(ad.get("poc_dmg_max", 17.0)) if arena_preset else float(ad.get("l4_dmg_max", 12.0))
-		m.max_hp = hp_val
-		m.hp = hp_val
-		m.attack_damage_override = (dmin + dmax) * 0.5
+		m.max_hp = hp_val * (HARD_HP if hard else 1.0)
+		m.hp = m.max_hp
+		m.attack_damage_override = (dmin + dmax) * 0.5 * (HARD_DAMAGE if hard else 1.0)
 		var sc := float(ad.get("scale", 1.0))
 		if not is_equal_approx(sc, 1.0):
 			m.visual.scale = Vector3.ONE * sc
@@ -111,7 +114,7 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 
 
 ## What this monster's death pays in the Tide Cave (data/dungeons.json): the difficulty's tier and
-## EXP multiplier. Hard's HP and damage multipliers come with the playable dungeon.
+## EXP multiplier. spawn_pack gives Hard's HP and damage.
 static func set_rewards(m: Monster, hard: bool) -> void:
 	var row: Dictionary = DataDB.table(&"dungeons").dungeons.tide_cave["hard" if hard else "easy"]
 	m.reward_tier = StringName(row.monster_tier)

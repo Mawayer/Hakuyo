@@ -4,7 +4,7 @@
 [ext_resource type="Shader" path="res://shaders/floor_grid.gdshader" id="2_floor"]
 [ext_resource type="Shader" path="res://shaders/bg_gradient.gdshader" id="3_bg"]
 [ext_resource type="Script" path="res://scripts/core/sun_light.gd" id="4_sun"]
-[ext_resource type="Script" path="res://scripts/core/arena.gd" id="5_arena"]
+[ext_resource type="Script" path="res://scripts/world/cave_floor.gd" id="5_arena"]
 [ext_resource type="PackedScene" path="res://scenes/hero.tscn" id="6_hero"]
 [ext_resource type="Script" path="res://scripts/core/background.gd" id="7_bg"]
 [ext_resource type="Script" path="res://scripts/story/sea_gate.gd" id="8_gate"]
@@ -48,7 +48,6 @@ shadow_enabled = false
 
 [node name="Arena" type="Node3D" parent="." groups=["arena"]]
 script = ExtResource("5_arena")
-is_combat_arena = false
 
 [node name="Floor" type="MeshInstance3D" parent="Arena"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
@@ -61,6 +60,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7.2)
 [node name="CameraRig" type="Node3D" parent="." groups=["camera_rig"]]
 script = ExtResource("1_cam")
 target_path = NodePath("../Hero")
+roams = true
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
 projection = 1

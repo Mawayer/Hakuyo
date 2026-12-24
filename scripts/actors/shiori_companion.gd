@@ -225,9 +225,10 @@ func _track_hero(delta: float) -> void:
 
 ## Room left between `p` and the arena wall on each side (metres from her body to the stone).
 func _wall_clearance(p: Vector3) -> float:
-	if _arena == null or not _arena.has_method("half_extent"):
+	if _arena == null or not _arena.has_method("room_around"):
 		return INF
-	return float(_arena.call("half_extent")) - maxf(absf(p.x), absf(p.z))
+	var room: PackedFloat32Array = _arena.call("room_around", p)
+	return minf(minf(room[0], room[1]), minf(room[2], room[3]))
 
 
 func _enemy_distance(p: Vector3) -> float:
@@ -294,13 +295,12 @@ func _slide_along_walls(v: Vector3) -> Vector3:
 		return v
 	var margin := maxf(_d("movement", "wall_margin", 1.0) - RADIUS, 0.05)
 	var walls: Array = []  # [inward normal, weight 0..1]
-	if _arena and _arena.has_method("half_extent"):
-		var lim := float(_arena.call("half_extent")) - RADIUS
-		var p := global_position
-		for side: Array in [[Vector3.LEFT, lim - p.x], [Vector3.RIGHT, lim + p.x],
-				[Vector3.FORWARD, lim - p.z], [Vector3.BACK, lim + p.z]]:
-			if float(side[1]) < margin:
-				walls.append([side[0], clampf(1.0 - float(side[1]) / margin, 0.0, 1.0)])
+	if _arena and _arena.has_method("room_around"):
+		var room: PackedFloat32Array = _arena.call("room_around", global_position)
+		for i in 4:
+			var left := room[i] - RADIUS
+			if left < margin:
+				walls.append([[Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD][i], clampf(1.0 - left / margin, 0.0, 1.0)])
 	for i in get_slide_collision_count():
 		var n := CombatMath.flat(get_slide_collision(i).get_normal())
 		if n.length() > 0.5:
@@ -609,6 +609,8 @@ func _finish_cast() -> void:
 
 
 func on_boss_entered() -> void:
+	if _hero and _wall_clearance(global_position) <= 0.0:  # the way closed between them
+		_spirit_blink()
 	say(&"boss_entry")
 
 

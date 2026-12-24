@@ -115,9 +115,52 @@ func clamp_to_floor(p: Vector3, radius: float) -> Vector3:
 	return Vector3(clampf(p.x, -lim, lim), p.y, clampf(p.z, -lim, lim))
 
 
+## Metres of floor left on each side of `p`: toward -x, +x, -z and +z.
+func room_around(p: Vector3) -> PackedFloat32Array:
+	var h := half_extent()
+	return PackedFloat32Array([h + p.x, h - p.x, h + p.z, h - p.z])
+
+
 ## The arena is flat at height 0 (WorldGround answers this on a map).
 func floor_y(_p: Vector3) -> float:
 	return 0.0
+
+
+## The Warden at his place, before his fight or for it.
+func place_boss(hp_override := -1.0) -> Monster:
+	var boss: Variant = BOSS_SCENE.instantiate()
+	boss.arena_preset = is_combat_arena
+	boss.hp_override = hp_override if hp_override > 0.0 else Game.boss_hp_override
+	get_parent().add_child(boss)
+	_boss = boss as Monster
+	half_extent_override = float(boss.arena_half_extent())
+	rebuild()
+	var bspot: Vector3 = boss.boss_spawn_pos()
+	boss.global_position = bspot
+	boss.facing_yaw = Hero.yaw_of(CombatMath.flat(boss.hero_entry_pos() - bspot).normalized())
+	boss.rotation.y = boss.facing_yaw
+	boss.reset_physics_interpolation()
+	return _boss
+
+
+## The camera, his bar and Shiori turn to the fight.
+func begin_boss_fight() -> void:
+	boss_mode = true
+	var hero := get_tree().get_first_node_in_group("hero") as Hero
+	if hero:
+		hero.reset_weapon_awakening()
+		Game.on_dungeon_entered(hero)
+	_frame_camera(half_extent_override)
+	var hud := get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_method("set_target"):
+		hud.set_target(_boss)
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	if rig and rig.has_method("frame_fight"):
+		rig.frame_fight(_boss)
+	if is_instance_valid(_shiori):
+		_shiori.on_boss_entered()
+		if not _boss.died.is_connected(_shiori.on_boss_defeated):
+			_boss.died.connect(_shiori.on_boss_defeated)
 
 
 ## Toggles Boss 1 (The Bell Warden) in the combat arena. Returns the BossBellWarden when active.
@@ -127,7 +170,6 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 	var hero := get_tree().get_first_node_in_group("hero") as Hero
 	var hud := get_tree().get_first_node_in_group("hud")
 	if enabled:
-		boss_mode = true
 		var spawner := get_tree().get_first_node_in_group("monster_spawner")
 		if spawner and not spawner.spawned.is_empty():
 			spawner.clear_spawned()
@@ -139,42 +181,19 @@ func set_boss_mode(enabled: bool, hp_override := -1.0) -> Monster:
 				_saved_cultist.process_mode = Node.PROCESS_MODE_DISABLED
 				_saved_cultist.collision.set_deferred("disabled", true)
 				break
-		var boss: Variant = BOSS_SCENE.instantiate()
-		boss.arena_preset = is_combat_arena
-		boss.hp_override = hp_override if hp_override > 0.0 else Game.boss_hp_override
-		get_parent().add_child(boss)
-		_boss = boss as Monster
-		half_extent_override = float(boss.arena_half_extent())
-		rebuild()
-		_frame_camera(half_extent_override)
+		var boss: Variant = place_boss(hp_override)
 		var bspot: Vector3 = boss.boss_spawn_pos()
-		var hspot: Vector3 = boss.hero_entry_pos()
 		if hero:
-			hero.reset_weapon_awakening()
-			Game.on_dungeon_entered(hero)
-			hero.global_position = hspot
-			hero.facing_yaw = Hero.yaw_of(CombatMath.flat(bspot - hspot).normalized())
+			hero.global_position = boss.hero_entry_pos()
+			hero.facing_yaw = Hero.yaw_of(CombatMath.flat(bspot - hero.global_position).normalized())
 			hero.rotation.y = hero.facing_yaw
 			hero.reset_physics_interpolation()
-		boss.global_position = bspot
-		boss.facing_yaw = Hero.yaw_of(CombatMath.flat(hspot - bspot).normalized())
-		boss.rotation.y = boss.facing_yaw
-		boss.reset_physics_interpolation()
+		if is_instance_valid(_shiori) and hero:
+			_shiori.global_position = boss.shiori_entry_pos()
+			_shiori.reset_physics_interpolation()
 		_ensure_bell_marker(boss.west_bell_pos())
 		Fx.spawn_puff(bspot)
-		if hud and hud.has_method("set_target"):
-			hud.set_target(boss)
-		var rig := get_tree().get_first_node_in_group("camera_rig")
-		if rig and rig.has_method("frame_fight"):
-			rig.frame_fight(boss)
-		if is_instance_valid(_shiori) and hero:
-			var sspot: Vector3 = boss.shiori_entry_pos()
-			sspot.y = 0.0
-			_shiori.global_position = sspot
-			_shiori.reset_physics_interpolation()
-			_shiori.on_boss_entered()
-			if not boss.died.is_connected(_shiori.on_boss_defeated):
-				boss.died.connect(_shiori.on_boss_defeated)
+		begin_boss_fight()
 		if is_combat_arena:
 			Game.note_posted.emit("Boss 1: The Bell Warden (%.0f HP arena preset)   ·   B exits boss mode" % boss.max_hp)
 		return boss
@@ -235,7 +254,7 @@ func set_shiori_enabled(enabled: bool, at_boss_anchor := false) -> CharacterBody
 			s.on_boss_entered()
 			if not _boss.died.is_connected(s.on_boss_defeated):
 				_boss.died.connect(s.on_boss_defeated)
-		else:
+		elif is_combat_arena:  # in the story her lines come from the scene
 			s.say(&"entry")
 		if is_combat_arena:
 			Game.note_posted.emit("Shiori joined (AI healer)   ·   N dismisses")
