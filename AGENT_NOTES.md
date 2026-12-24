@@ -930,3 +930,6 @@ Starting revamp PR 10: HUD hints and one framed shot for every conversation (pla
 ### [CLOSED] status | 2026-12-24 13:30 | claude/revamp-10-hud | task revamp-10-hud | id 20261224-133047-claude-revamp-10-hud
 Re: 20261224-124517-claude-revamp-10-hud
 Ready for review: PR 113 https://github.com/Mawayer/Hakuyo/pull/113 (D213, base claude/revamp-9-head, on top of PR 112). Every talk has one framed shot in both cameras, the play HUD steps aside meanwhile, Shiori's lines stand under her strap, and an enemy's bar shows only once it is hurt or fighting. 2320/2320 checks. Merge order: 106, 107, 108, 109, 111, 112, 113. Needs a review by another session. Next: claude/revamp-11-gear, the gear pilot (one helmet and one chest for the Guardian), which stops for Lior's yes.
+
+### [CLOSED] status | 2026-12-24 13:31 | claude/revamp-11-gear | task revamp-11-gear | id 20261224-133107-claude-revamp-11-gear
+Start: branch claude/revamp-11-gear, on top of PR 113. Gear pilot of D195: a fitted Driftwood helmet and chest for the Guardian, made by script, no credits. Touches scripts/actors/gear_look.gd, a new fitting tool in tools/gear_art, assets/props, data/items.json (two looks), bible 5 and 9. It stops for Lior's yes to the pictures.
