@@ -48,9 +48,9 @@
 
 ![The hero in the shade, before above and after below: on Dusk Coast in both cameras, from the side, and in the cave.](img/warm-shade.jpg)
 
-Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. The Duelist's grips stand off his back, below the hair, and the blades lean in to him (D212). The pike rests across the shoulder blades, head past the right shoulder. The scarf's tails bend with the coat under them and end above the heels of a run. **Merging** (D211). `tools/gear_art/tail_check.py` measures both.
+Sheathed weapons lie outside the tails and beside the hair and helmet; over a cape they move 7.5 cm further out. The Duelist's grips stand off his back, below the hair, and the blades lean in to him (D212). The pike stands upright on his back: its lower end on the small of his back, its shaft on the back of his head, blade up. It follows his head as he moves and makes room for each helmet, hat and cape. **Merging** (D221). The scarf's tails bend with the coat under them and end above the heels of a run. **Merging** (D211). `tools/gear_art/tail_check.py` measures both.
 
-![The hero from behind and from the side, before above and after below: the pike off his back and on it, and the scarf's tails while he runs.](img/pike-scarf.jpg)
+![The Guardian before above and after below: the pike across his back and upright on it, without a helmet and with one, in the isometric view and running.](img/pike-upright.jpg)
 
 **Helmets, headbands and hats** are fitted to the hair of the model in the game, by `tools/gear_art/fitted.py` (helmets, headbands) and `make_props.py` (hats). Run both again after any change to the hair, then `tools/hero_rebuild/new_head/clear_paint.py`, which keeps armor paint off the head. **Merging** (D212).
 

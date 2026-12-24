@@ -525,18 +525,41 @@ func _packs(host: Node, hero: Hero) -> void:
 	Game.reset_arena_kit()
 
 
-## The stowed pike lies on the middle of his back, and the scarf's two tails end above his heels (D211).
+## The stowed pike stands upright on his back (D221), and the scarf's two tails end above his heels (D211).
 func _back(hero: Hero) -> void:
 	hero.switch_class(Hero.Role.LANCER)
 	var v := hero.visual
 	v.set_weapon_drawn(false)
 	var sk := v.skeleton
-	var from := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Spine"))).orthonormalized().affine_inverse()
-	var line := v.sword_world()
-	var a := from * line[0]
-	var way := from * line[1] - a
-	var mid := a - way * (a.x / way.x)  # where the shaft crosses his spine
-	_check.call(absf(mid.y) < 0.06 and -mid.z > 0.115 and -mid.z < 0.14, "the pike rests on the middle of his back %s" % mid)
+	v.dress({}, {})
+	var stand := func() -> Array:  # [its lower end from his spine, its way up from behind, where it passes the back of his head]
+		var spine := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Spine"))).orthonormalized().affine_inverse()
+		var head := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))).orthonormalized().affine_inverse()
+		var shaft := v.sheath_holder.global_transform
+		var butt := shaft * v.butt_local
+		var tip := shaft * v.blade_tip_local
+		var a := head * butt
+		var b := head * tip
+		return [spine * butt, sk.global_basis.orthonormalized().inverse() * (tip - butt).normalized(), a.lerp(b, (0.1 - a.y) / (b.y - a.y))]
+	var bare: Array = stand.call()
+	_check.call(absf(bare[1].x) < 0.1 and bare[1].y > 0.88, "the pike stands upright on his back, head up %s" % bare[1])
+	_check.call(absf(bare[0].x) < 0.08 and -bare[0].z > 0.13 and -bare[0].z < 0.17, "its lower end rests on the small of his back %s" % bare[0])
+	_check.call(-bare[2].z > 0.285 and -bare[2].z < 0.32, "and its shaft on the back of his hair %s" % bare[2])
+	var nod := sk.get_bone_pose_rotation(sk.find_bone("Head"))
+	sk.set_bone_pose_rotation(sk.find_bone("Head"), nod * Quaternion(Vector3.RIGHT, -0.3))
+	v._stand_weapon()
+	var nodded: Array = stand.call()
+	_check.call(nodded[2].distance_to(bare[2]) < 0.01 and nodded[0].distance_to(bare[0]) < 0.01, "it follows his head as he moves %s" % nodded[2])
+	sk.set_bone_pose_rotation(sk.find_bone("Head"), nod)
+	for worn: Array in [[&"helmet", &"arm_t1_guardian_helmet"], [&"helmet", &"arm_t2_guardian_helmet"], [&"helmet", &"arm_t3_guardian_helmet"], [&"hat", &"cos_ferry_hat"], [&"hat", &"cos_woven_rain_kasa"]]:
+		var on := {worn[0]: worn[1]}
+		v.dress(on if worn[0] == &"helmet" else {}, on if worn[0] == &"hat" else {})
+		var out: Array = stand.call()
+		_check.call(bare[2].z - out[2].z > 0.025 and absf(out[1].x) < 0.1, "%s: the pike makes room for it %s" % [worn[1], out[2]])
+	v.dress({}, {&"cape": &"cos_pine_cape"})
+	_check.call(bare[0].z - stand.call()[0].z > 0.07, "and for a cape")
+	v.dress({}, {})
+	_check.call(stand.call()[2].distance_to(bare[2]) < 0.005, "and comes back without them")
 	var low := 9.0
 	var points := 0
 	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
