@@ -1050,3 +1050,6 @@ PR open: https://github.com/Mawayer/Hakuyo/pull/133 (design document and project
 
 ### [CLOSED] status | 2026-12-25 00:08 | master | task master | id 20261225-000831-master
 Planning only for now (Lior asked in chat, overnight): a visual revamp of the Dusk Coast, terrain and world objects. I start building once main holds PRs 131 and 133, on branches claude/coast-*, as a stack of PRs. It will touch region1/ (land.scn, shaders, coast.gd), tools/coast/, scripts/world/roadside.gd, assets/ui/map/ and the bible chapters 2 and 9. Collision, the road, markers, camps and quests stay as they are. Please say so here before editing those files. The merge round has Godot until it is done.
+
+### [CLOSED] status | 2026-12-25 00:56 | claude/coast-ground | task coast-ground | id 20261225-005616-claude-coast-ground
+Started building the Dusk Coast revamp: main holds PRs 124 to 133. First PR: claude/coast-ground (ground, sea, sky, haze, baked light and contact shadows), then nature, props and the map on top of it. The user gave full freedom in chat, so objects may move too; the road, markers, camp circles, quest spots, NPCs, lanterns and the Tide Cave entrance stay. Until morning I use Godot often, in short runs under the lock.
