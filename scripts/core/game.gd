@@ -44,6 +44,7 @@ var start_ots_camera := false
 const CHAIN_PROMPT_MODES: Array[String] = ["hero", "bar", "off"]
 const SETTINGS := "user://settings.cfg"
 var chain_prompt_mode := "hero"
+var camera_shake := 1.0  ## see set_camera_shake
 
 ## The class the arena starts on: 1 fists (default), 2 Lancer (`--pike`), 3 Swordsman.
 var start_class := 1
@@ -97,6 +98,8 @@ var _perf_label: Label
 var _pause_panel: Control
 var _quit_button: Button
 var _place_button: Button
+var _settings_button: Button
+var settings_page: SettingsPage
 var _save_failed := false
 var _perf_timer := 0.0
 
@@ -164,10 +167,22 @@ func _ready() -> void:
 		cfg.load(SETTINGS)
 		var saved := str(cfg.get_value("ui", "chain_prompt_mode", "hero"))
 		chain_prompt_mode = saved if saved in CHAIN_PROMPT_MODES else "hero"
+		camera_shake = clampf(float(cfg.get_value("camera", "shake", 1.0)), 0.0, 1.0)
 	get_tree().root.size_changed.connect(_apply_render_scale)
 	_apply_quality()
 	if _cli_screenshot_path != "":
 		_take_cli_screenshot.call_deferred()
+
+
+## 0 keeps the camera still on every hit, 1 is the full push, shake and zoom. Saved for the next launch,
+## except in automated runs.
+func set_camera_shake(amount: float) -> void:
+	camera_shake = clampf(amount, 0.0, 1.0)
+	if not automated:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS)
+		cfg.set_value("camera", "shake", camera_shake)
+		cfg.save(SETTINGS)
 
 
 ## Saved for the next launch, except in automated runs.
@@ -575,7 +590,10 @@ func close_modals(but: Node = null) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		toggle_pause()
+		if settings_page.visible:
+			show_settings(false)
+		else:
+			toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("camera_toggle"):
@@ -738,7 +756,7 @@ func set_paused(p: bool) -> void:
 	_save_failed = false
 	_quit_button.text = "Save & Quit"
 	_place_button.text = "Play the story" if in_arena() else "Go to the arena"
-	_place_button.visible = kept_gear == null  # not out of a memory, with its borrowed weapon
+	show_settings(false)
 	if p:
 		Controls.release_all()
 
@@ -777,6 +795,26 @@ func _build_overlay() -> void:
 	_place_button.position = Vector2(820, 740)
 	_place_button.pressed.connect(func() -> void: travel("res://scenes/dusk_coast.tscn" if in_arena() else "res://scenes/main.tscn"))
 	_pause_panel.add_child(_place_button)
+	_settings_button = HudKit.button("Settings", 280.0)
+	_settings_button.position = Vector2(820, 812)
+	_settings_button.pressed.connect(show_settings.bind(true))
+	_pause_panel.add_child(_settings_button)
+	settings_page = SettingsPage.new()
+	settings_page.closed.connect(show_settings.bind(false))
+	_pause_panel.add_child(settings_page)
+
+
+## Turns the pause card to its settings and back.
+func show_settings(on: bool) -> void:
+	if on:
+		settings_page.open()
+	elif settings_page.visible:
+		settings_page.close()  # comes back here through its signal
+		return
+	_quit_button.visible = not on
+	_settings_button.visible = not on
+	_place_button.visible = not on and kept_gear == null  # not out of a memory, with its borrowed weapon
+	_pause_panel.queue_redraw()
 
 
 ## A save that fails keeps the game open; a second click leaves without it.
@@ -800,7 +838,10 @@ func is_save_failed_shown() -> bool:
 
 
 func _draw_pause() -> void:
-	HudKit.title_card(_pause_panel, "Paused", &"pause", "Resume")
+	if settings_page.visible:
+		HudKit.title_card(_pause_panel, "Settings", &"pause", "Back")
+	else:
+		HudKit.title_card(_pause_panel, "Paused", &"pause", "Resume")
 
 
 func _process(delta: float) -> void:

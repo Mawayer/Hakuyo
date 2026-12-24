@@ -55,6 +55,23 @@ There is no timed perfect block and no parry. Any blocked hit opens Shield Bash 
 
 Being hit staggers the hero for 0.32 s, or longer if the hit says so (0.45 s for the red slam). The Guardian is staggered as often but only 0.6× as long: 0.19 s, and 0.27 s for the red slam (**Built**, D173). Neither has super armour in basic attacks, but no skill can be staggered (**Built**, D185). You can evade out of the last 40% of it, but not out of a broken guard.
 
+## How hard a hit feels
+
+**Merging** (D201). Every hit of the hero's has one of three strengths. Damage, reach and stagger are separate.
+
+| Strength | Hits | Freeze on screen | Camera push | Zoom |
+| --- | --- | --- | --- | --- |
+| Light | First two combo hits, Blade Spiral, first Passing Cut, first two of Breakthrough | About 50 ms (Guardian's combo up to 80) | 3.5 px | None |
+| Heavy | Last combo hit, second Passing Cut, last of Breakthrough, Shield Bash, Roar, Leaping Slash | About 85 ms | 9 px | 3.5% |
+| Explosive | Shieldquake, Crystal Flurry's fan | About 115 ms, 67 ms on a kill | 18 px | 5% |
+
+- The camera moves the way the blow goes, and down for Shieldquake, the Roar and Leaping Slash's landing. Pixels are counted on a 1080-line screen and are the same in both cameras.
+- Only an explosive kill freezes the game. Any other kill pauses nothing.
+- Crystal Flurry's ten quick cuts have no strength: no freeze, push or zoom.
+- A hit lights the edge of whoever it struck for 0.05 s, so the pose stays readable.
+- Hits **on** the hero shake the camera instead of pushing it.
+- **New hits pick a strength** (`HitInfo.land_as()`), never their own numbers. They live in `scripts/actors/impact.gd`, and `tools/perf/feel_probe.gd` measures them.
+
 ## Status effects
 
 | Effect | Rule | State |

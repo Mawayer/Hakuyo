@@ -87,7 +87,7 @@ const FLOW_DEFAULTS := {
 	"slam_cd": 5.00,
 	"slam_travel": 0.68,
 	"slam_power": 4.36,
-	"slam_stop": 0.10,
+	"slam_stop": 0.095,
 	"slam_slow": 0.70,
 	"lancer_rate": 0.85,
 	"rush_rate": 0.85,
@@ -231,7 +231,6 @@ var _combo_timer := 0.0
 var _resume_left := 0.0
 var _resume_hit := 0
 var _hurt_time := 0.3
-var _flash := 0.0
 var _pending_sweep := []
 ## The sword's blade-following ribbon (BladeTrail), drawn while a cut's hit window is open.
 var _blade_trail: BladeTrail
@@ -780,9 +779,6 @@ func _process(delta: float) -> void:
 		aim_marker.global_position = aim_point + Vector3(0, 0.03, 0)
 	_update_pose()
 	_update_quick_glow(delta)
-	if _flash > 0.0:
-		_flash = maxf(_flash - delta / maxf(Game.tuning.flash_duration, 0.01), 0.0)
-		visual.set_flash(_flash * Game.tuning.flash_scale)
 
 
 ## Puts the equipped weapon's prop in use (hand or back), with its blade's hit radius.
@@ -1194,7 +1190,9 @@ func _tick_roar(_delta: float) -> void:
 
 func _fire_roar() -> void:
 	Sfx.play(&"skill_guardians_roar", global_position, 0.0, 0.03, 0.14)  # from its horn blast
-	Fx.shake(0.45)
+	_felt = false
+	_stopped = false
+	Fx.push(Vector3.DOWN, Impact.HEAVY, global_position)  # felt even with nobody in reach
 	var rad := float(flow.roar_radius)
 	var taunt_dur := float(flow.roar_taunt)
 	for e in _enemies():
@@ -1215,8 +1213,8 @@ func _fire_roar() -> void:
 		hit.crit_multiplier = crit_damage
 		hit.knock_dir = out
 		hit.knockback = 0.0
-		hit.hitstop = 0.0
-		hit.shake = 0.0
+		hit.land_as(Impact.HEAVY)
+		hit.push_dir = Vector3.DOWN
 		hit.stagger = 0.25
 		target.take_hit(hit)
 		if target.state != Monster.State.DEAD:
@@ -1228,6 +1226,7 @@ func _fire_roar() -> void:
 		record_skill_hit(hit)
 		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
+		_feel_cast(hit)
 
 
 # ---------------------------------------------------------------- Duelist wheel click: Leaping Slash
@@ -1302,7 +1301,7 @@ func _leap_strike(landing: bool) -> void:
 	if landing:
 		_special.land(global_position, radius, true)
 		Sfx.play(&"skill_leaping_slash", global_position, 0.0, 0.04, 0.235)  # from its landing
-		Fx.shake(0.22)
+		Fx.push(Vector3.DOWN, Impact.LIGHT, global_position)  # the landing itself; a hit makes it heavy
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e):
 			continue
@@ -1314,8 +1313,9 @@ func _leap_strike(landing: bool) -> void:
 		hit.is_finisher = landing
 		hit.knockback = 3.0 if landing else 0.0
 		hit.stagger = 0.5 if landing else 0.3
-		hit.hitstop = 0.07 if landing else 0.045
-		hit.shake = 0.34 if landing else 0.18
+		hit.land_as(Impact.HEAVY)
+		if landing:
+			hit.push_dir = Vector3.DOWN
 		_strike_feel(e, hit)
 
 
@@ -1454,8 +1454,7 @@ func _bash_strike(pike: bool) -> void:
 		hit.is_finisher = pike
 		hit.knockback = 3.2 if pike else 4.2  # 4.2 = about 0.3 m
 		hit.stagger = 0.44 if pike else 0.6
-		hit.hitstop = 0.055 if pike else 0.05
-		hit.shake = 0.28 if pike else 0.24
+		hit.land_as(Impact.HEAVY)
 		_strike_feel(e, hit, 0.45 if pike else 0.0)  # the shield has its shock ring instead
 
 
@@ -1686,8 +1685,11 @@ func _radial(slam: bool, angle: float) -> void:
 		# Blade Spiral: the push comes with the last hit, so a target at the edge is still in reach for it
 		var spin_last := _spin_index >= SPIN_HITS - 1
 		hit.knockback = 3.25 if slam else (2.7 if spin_last else 0.0)
-		hit.hitstop = flow.slam_stop if slam else (0.043 if spin_last else SPIN_LIGHT_STOP)
-		hit.shake = 0.45 if slam else 0.19
+		if slam:
+			hit.land_as(Impact.EXPLOSIVE, float(flow.slam_stop))
+			hit.push_dir = Vector3.DOWN
+		else:
+			hit.land_as(Impact.LIGHT)
 		hit.stagger = 1.5 if slam else 0.38
 		target.take_hit(hit)
 		if slam:
@@ -1705,8 +1707,8 @@ func _radial(slam: bool, angle: float) -> void:
 		_feel_cast(hit)
 
 
-## Hit feel for an area strike: shake and zoom punch once per strike (a cast, or each Crosscut
-## cut), and one hit-stop, from the first target that survives it (a kill pauses nothing).
+## Hit feel for an area strike: push and zoom once per strike (a cast, or each Crosscut
+## cut), and one hit-stop, from the first target that survives it (see Impact for kills).
 func _feel_cast(hit: HitInfo) -> void:
 	if not _felt:
 		_felt = true
@@ -1715,7 +1717,7 @@ func _feel_cast(hit: HitInfo) -> void:
 		if not _stopped:
 			Fx.hit_stop(hit)
 		if hit.is_crit and hit.kind in [&"combo", &"skill"]:
-			Fx.zoom_punch(0.015)
+			Fx.zoom_punch(Impact.CRIT_ZOOM)
 	if not hit.killed:
 		_stopped = true
 
@@ -1775,7 +1777,6 @@ func _try_sweep() -> bool:
 const SPIN_TURN_END := 0.536
 const SPIN_TURN := 0.35
 const SPIN_HITS := 4
-const SPIN_LIGHT_STOP := 0.015  # hit-stop (s) of all but the last
 
 
 ## When hit i's half turn ends (s into the state); hit -1's end is the first one's start.
@@ -2192,8 +2193,7 @@ func _arr(name: StringName, i: int) -> float:
 			&"lunge_time": return 0.135 / _rate(&"sword_rate") # the time the clips' stepping foot is off the floor
 			&"knockback": return 2.7 if i == 2 else 0.5
 			&"stagger": return 0.52 if i == 2 else 0.21
-			&"hitstop": return 0.06 if i == 2 else 0.029
-			&"shake": return 0.24 if i == 2 else 0.1
+			&"hitstop": return 0.065 if i == 2 else 0.029
 	var a: PackedFloat32Array = Game.tuning.get(("sword_" if is_sword() else "combo_") + String(name))
 	return a[i]
 
@@ -2333,8 +2333,7 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.is_finisher = i == combo_entries().size()-1
 	hit.knockback = _arr(&"knockback", i)
 	hit.stagger = _arr(&"stagger", i)
-	hit.hitstop = _arr(&"hitstop", i)
-	hit.shake = _arr(&"shake", i)
+	hit.land_as(Impact.HEAVY if hit.is_finisher else Impact.LIGHT, _arr(&"hitstop", i))
 	hit.contact = contact
 	target.take_hit(hit)  # resolves hit.damage against the target's defense
 	if hit.is_finisher:
@@ -2436,7 +2435,7 @@ func receive_hit(hit: HitInfo) -> StringName:
 		# his hurt clip bows forward: more against it for a blow from the front, less from behind
 		_tipping = false
 		visual.hit_lean(hit.knock_dir, 44.0 - 14.0 * forward().dot(CombatMath.flat(hit.knock_dir).normalized()))
-	_flash = 1.0
+	visual.light_edge()
 	Fx.hit_feel(hit)
 	var at: Vector3 = hit.contact if hit.contact != Vector3.ZERO else global_position + Vector3(0, CHEST_HEIGHT, 0)
 	Fx.sparks(at, hit.knock_dir, Fx.COLOR_VIOLET.lerp(Fx.COLOR_WHITE, 0.3), 1.2)
@@ -3163,8 +3162,7 @@ func _rush_thrust(beat: int) -> void:
 	hit.is_finisher = last
 	hit.knockback = 3.6 if last else 0.0
 	hit.stagger = 0.44 if last else 0.0
-	hit.hitstop = 0.055 if last else 0.0
-	hit.shake = 0.31 if last else 0.08
+	hit.land_as(Impact.HEAVY if last else Impact.LIGHT)
 	e.take_hit(hit)
 	record_skill_hit(hit)
 	_class_sparks(hit)
@@ -3175,6 +3173,8 @@ func _rush_thrust(beat: int) -> void:
 ## The Swordsman's Rush ends in two cuts (TWIN_RUSH_HITS) through everyone in front.
 func _rush_slash(beat: int) -> void:
 	var second := beat == TWIN_RUSH_HITS.size() - 1
+	_felt = false  # each cut has its own weight
+	_stopped = false
 	if beat == 0:  # one sound for both cuts
 		Sfx.play(&"skill_passing_cut", global_position, 0.0, 0.04)
 	Fx.slash(global_position+Vector3.UP*(0.51 if second else 0.34),_cast_direction,1.05,135.0,0.2 if second else 0.14,KINTSUGI_GOLD if weapon_awakened else SILVER,0.16)
@@ -3183,12 +3183,11 @@ func _rush_slash(beat: int) -> void:
 		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.05,135.0): continue
 		# the former single cut (24 damage, push 1.6 m, stagger 0.27 s) is shared out: the scoop does
 		# 10 and pushes nothing (so the second beat still reaches whoever stood at the edge), the drop does 14
-		# and carries the push, stagger and shake
+		# and carries the push and stagger
 		var hit := _skill_hit(e, TWIN_RUSH_DAMAGE[beat], CombatMath.flat(e.global_position-global_position).normalized(), 0.5)
 		hit.knockback = 1.6 if second else 0.0
 		hit.stagger = 0.27 if second else 0.0
-		hit.hitstop = 0.046 if second else 0.03
-		hit.shake = 0.18 if second else 0.08
+		hit.land_as(Impact.HEAVY if second else Impact.LIGHT)
 		e.take_hit(hit)
 		record_skill_hit(hit)
 		_class_sparks(hit)
@@ -3253,8 +3252,8 @@ func _flurry_strike(beat: int) -> void:
 		hit.contact = e.global_position + Vector3.UP * (0.50 if fan else 0.48) - hit.knock_dir * e.hit_radius()
 		hit.knockback = 3.6 if fan else 0.0
 		hit.stagger = 0.55 if fan else 0.0
-		hit.hitstop = 0.09 if fan else 0.0
-		hit.shake = 0.34 if fan else 0.0
+		if fan:
+			hit.land_as(Impact.EXPLOSIVE)
 		e.take_hit(hit)
 		record_skill_hit(hit)
 		if fan:

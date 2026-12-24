@@ -21,14 +21,19 @@ var is_crit := false
 var crit_multiplier := 1.0
 var was_blocked := false
 var is_finisher := false
-## Set by the target: this hit killed it (no hit stop on a kill).
+## Set by the target: this hit killed it (only an explosive kill stops the game, see Impact).
 var killed := false
 ## Knockback speed (m/s) along knock_dir (XZ).
 var knockback := 0.0
 var knock_dir := Vector3.ZERO
 var stagger := 0.0
 var hitstop := 0.0
+## Camera shake (0..1) of a blow that isn't the hero's; his have a strength instead.
 var shake := 0.0
+## Impact.LIGHT, HEAVY or EXPLOSIVE. Set by land_as().
+var strength := Impact.NONE
+## Which way the camera is pushed, when not along knock_dir (a slam goes down).
+var push_dir := Vector3.ZERO
 ## &"combo", &"monster", or a hero skill (see is_skill)
 var kind := &"combo"
 ## Where the blade / hand touched the body (world), for sparks. ZERO = unknown.
@@ -39,6 +44,12 @@ var on_shield := false
 var applies_burn := false
 var burn_duration := 4.0
 var burn_dps_frac := 0.03
+
+
+## Gives a blow of the hero's its strength; `stop` replaces that strength's own hit stop (the combos').
+func land_as(how: int, stop := -1.0) -> void:
+	strength = how
+	hitstop = Impact.STOP[how] if stop < 0.0 else stop
 
 
 ## A hero skill's hit: 1.5x threat, and it staggers elites (D58).

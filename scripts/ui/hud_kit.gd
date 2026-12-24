@@ -265,6 +265,27 @@ static func button(line: String, wide: float) -> Button:
 	return b
 
 
+## A slider from 0 to 1 in steps of 5%: a bar in its well, with the gem to drag.
+static func slider(wide: float) -> HSlider:
+	var s := HSlider.new()
+	s.size = Vector2(wide, 40)
+	s.max_value = 1.0
+	s.step = 0.05
+	s.focus_mode = Control.FOCUS_NONE
+	s.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	for part: String in ["slider", "grabber_area", "grabber_area_highlight"]:
+		s.add_theme_stylebox_override(part, StyleBoxEmpty.new())
+	var none := ImageTexture.create_from_image(Image.create_empty(34, 34, false, Image.FORMAT_RGBA8))
+	for part: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		s.add_theme_icon_override(part, none)  # drawn below; its width is the gem's room at each end
+	s.draw.connect(func() -> void:
+		var mid := s.size.y * 0.5
+		bar(s, Rect2(17, mid - 7, s.size.x - 34, 14), s.value, GOLD)
+		picture(s, GEM, Vector2(17 + (s.size.x - 34) * s.value, mid), 40.0))
+	return s
+
+
 ## A band across the screen with a big title and the key that goes on.
 static func title_card(on: Control, title: String, action: StringName, line: String) -> void:
 	var c := Vector2(960, 500)

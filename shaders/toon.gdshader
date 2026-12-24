@@ -2,7 +2,7 @@
 // Light comes from global shader uniforms (sun_direction, sun_color, shade_color)
 // instead of the engine's realistic lighting: lit side = albedo * warm sun,
 // shadow side = albedo * cool violet, separated by a soft band.
-// Per-instance: flash (hit white flash), dissolve (death dissolve).
+// Per-instance: flash (the edge lit by a hit), dissolve (death dissolve).
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_opaque, shadows_disabled;
 
@@ -69,15 +69,13 @@ void fragment() {
 	float rim = pow(side, rim_power) * rim_strength;
 	col += rim_color.rgb * rim * (0.35 + 0.65 * lit);
 	if (quickening_glow > 0.0) {
-		// before the flash, so a hit still reads white on top
+		// before the flash, so a hit's edge still reads white on top
 		float q_rim = pow(side, 1.7) * 1.1 + 0.13;
 		col = mix(col, col * vec3(0.84, 0.95, 1.15) + vec3(0.231, 0.545, 1.0) * q_rim, clamp(quickening_glow, 0.0, 1.0));
 	}
 	if (flash > 0.0) {
-		// lit up, not painted over: white from the edges in, so the face and the pose still read
-		// (light clothes stay under white, or they would lose their folds)
-		vec3 bright = min(base * 1.4 + flash_color.rgb * mix(0.12, 0.34, lit), vec3(0.86));
-		col = mix(col, mix(bright, flash_color.rgb, clamp(side * 1.4, 0.0, 1.0)), clamp(flash, 0.0, 1.0));
+		// only the edge: the face, the clothes and the pose stay as they are
+		col = mix(col, flash_color.rgb, smoothstep(0.4, 0.7, side) * clamp(flash, 0.0, 1.0));
 	}
 	if (dissolve > 0.0) {
 		float n = value_noise(UV * noise_scale) * 0.65 + value_noise(UV * noise_scale * 2.7) * 0.35;

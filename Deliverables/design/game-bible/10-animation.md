@@ -54,18 +54,18 @@ One Blade Combo to the next takes about 1.72 s.
 
 | | Light hits | Third hit |
 | --- | --- | --- |
-| Duelist hit-stop | 0.029 s | 0.06 s |
-| Guardian and Wanderer hit-stop | 0.05 to 0.06 s | 0.09 s |
+| Duelist hit-stop | 0.029 s | 0.065 s (**Merging**, D201; 0.06 before) |
+| Guardian and Wanderer hit-stop | 0.05 to 0.06 s | 0.075 s (**Merging**, D201; 0.09 before) |
 | Knockback, Duelist / Guardian | 0.5 / 2.5 to 3 | 2.7 / 7.5 |
 | Step into the hit, Duelist | 0.13 to 0.16 m | 0.32 m |
 | Step into the hit, Guardian | 0.25 to 0.30 m | 0.85 m |
 
-- **On a hit:** a tiny freeze, a short shake, a white flash that keeps the pose readable, sparks and a number. Third hits and crits add a small zoom punch.
+- **On a hit:** a tiny freeze, a push of the camera along the blow, a bright edge on the victim, sparks and a number. Heavy hits and crits add a small zoom. [Chapter 4](04-combat-systems.md) has the three strengths (**Merging**, D201).
 - **The victim bends away from the blow,** further for heavy ones.
 - Crystal Flurry's rapid cuts have no freeze. Ten freezes would ruin the rhythm. The fan gets the weight.
 - Only the hero's death slows time.
 
-Astra has proposed stronger hit-stop in pack 35. That's a Proposal.
+The skills' freezes are longer since D201 (**Merging**), which answers Astra's proposal in pack 35.
 
 ## Movement
 

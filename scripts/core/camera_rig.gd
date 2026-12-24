@@ -19,13 +19,19 @@ extends Node3D
 @onready var camera: Camera3D = $Camera3D
 var target: Node3D
 
-## Screen shake: trauma 0..1, offset = shake_max_offset * trauma^2 * noise. Decays in real time.
+## Screen shake: trauma 0..1, offset = shake_max_px * trauma^2 * noise. Decays in real time.
 var trauma := 0.0
+## A blow's push (Impact): pixels of a 1080-line screen, right and up, and how far through it is.
+var _push := Vector2.ZERO
+var _push_t := 0.0
+var _push_time := 0.0
+var _push_at := Vector3.ZERO
 var _noise := FastNoiseLite.new()
 var _noise_t := 0.0
 var _last_us := 0
 ## Zoom punch: briefly narrows the ortho view (fraction), recovers in real time.
 var _punch := 0.0
+var _zoom := 0.0  ## what this frame shows of it
 ## Current view height (m) and where it is easing to.
 var zoom_size := 0.0
 var zoom_target := 0.0
@@ -222,11 +228,43 @@ func add_trauma(amount: float) -> void:
 	trauma = clampf(maxf(trauma, amount), 0.0, 1.0)
 
 
+## Pushes the view `px` pixels the way a blow at `at` goes, for `seconds` in all. A weaker blow doesn't
+## cut a stronger one short.
+func push(dir: Vector3, px: float, seconds: float, at: Vector3) -> void:
+	if px < _push_now().length():
+		return
+	var b := camera.global_basis
+	var way := Vector2(dir.dot(b.x), dir.dot(b.y))
+	if way.length() < 0.05:  # straight into the picture
+		way = Vector2(0.0, -1.0)  # down, as for a slam
+	_push = way.normalized() * px
+	_push_t = 0.0
+	_push_time = seconds
+	_push_at = at
+
+
+## All of it on the first frame, then back past the middle and home.
+func _push_now() -> Vector2:
+	if _push_t >= _push_time:
+		return Vector2.ZERO
+	var k := _push_t / _push_time
+	return _push * (1.0 - k) * (1.0 - k) * cos(TAU * 1.25 * k)
+
+
+## Metres that one pixel of a 1080-line screen covers at `at`.
+func _pixel(at: Vector3) -> float:
+	if camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		return camera.size / 1080.0
+	var depth := maxf((at - camera.global_position).dot(-camera.global_basis.z), 0.5)
+	return 2.0 * depth * tan(deg_to_rad(camera.fov) * 0.5) / 1080.0
+
+
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
 	var real_dt := 0.0 if _last_us == 0 else minf((now - _last_us) / 1_000_000.0, 0.1)
 	_last_us = now
 	_update_shake(real_dt)
+	_zoom = _punch * Game.camera_shake
 	_punch = move_toward(_punch, 0.0, real_dt * 0.25)
 	if is_ots():
 		_process_ots(real_dt)
@@ -238,7 +276,7 @@ func _process(delta: float) -> void:
 	zoom_size = lerpf(zoom_size, zoom_target, 1.0 - exp(-12.0 * real_dt))
 	if absf(zoom_size - zoom_target) < 0.001:
 		zoom_size = zoom_target
-	camera.size = zoom_size * (1.0 - _punch)
+	camera.size = zoom_size * (1.0 - _zoom)
 	if target == null:
 		return
 	var k := 1.0 - exp(-Game.tuning.camera_follow_smoothing * delta)
@@ -246,18 +284,18 @@ func _process(delta: float) -> void:
 
 
 func _update_shake(real_dt: float) -> void:
-	if trauma <= 0.0:
-		camera.h_offset = 0.0
-		camera.v_offset = 0.0
-		return
-	var t := Game.tuning
-	_noise_t += real_dt * 60.0
-	var amt := t.shake_max_offset * trauma * trauma
-	if is_ots():
-		amt *= t.ots_shake_scale
-	camera.h_offset = amt * _noise.get_noise_2d(_noise_t, 0.0)
-	camera.v_offset = amt * _noise.get_noise_2d(0.0, _noise_t + 100.0)
-	trauma = maxf(trauma - t.shake_decay * real_dt, 0.0)
+	var off := Vector2.ZERO
+	if _push_t < _push_time:
+		off = _push_now() * _pixel(_push_at)
+		_push_t += real_dt
+	if trauma > 0.0 and target != null:
+		var t := Game.tuning
+		_noise_t += real_dt * 60.0
+		off += Vector2(_noise.get_noise_2d(_noise_t, 0.0), _noise.get_noise_2d(0.0, _noise_t + 100.0)) \
+				* t.shake_max_px * trauma * trauma * _pixel(target.global_position)
+		trauma = maxf(trauma - t.shake_decay * real_dt, 0.0)
+	camera.h_offset = off.x * Game.camera_shake
+	camera.v_offset = off.y * Game.camera_shake
 
 
 func _goal() -> Vector3:
@@ -388,7 +426,8 @@ func _process_ots(real_dt: float) -> void:
 	var at := anchor + b.z * _ots_cam_dist
 	at.y = maxf(at.y, (_ots_pivot.y - t.ots_pivot_height if roams else 0.0) + FLOOR_CLEARANCE)
 	camera.global_transform = Transform3D(b, at)
-	camera.fov = t.ots_fov_deg * (1.0 - _punch * 1.4)
+	# the lens that shows everything as much larger as the isometric view's smaller size does
+	camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(t.ots_fov_deg) * 0.5) * (1.0 - _zoom)))
 	var hero := target as Hero
 	if hero:
 		# dithered away when a wall pushes the camera into them

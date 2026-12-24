@@ -185,6 +185,7 @@ func _run() -> void:
 	await _skill_window_tests()
 	await _quickening_checks()
 	await _hitstop_checks()
+	await _strength_checks()
 	await _empty_arc_checks()
 	await _late_frame_checks()
 	await _cross_feel_checks()
@@ -2273,14 +2274,58 @@ func _skill_stop(shield: bool, key: String, first_hp: float, second_hp: float, s
 	return [slowest, dead]
 
 func _hitstop_checks() -> void:
-	for skill in [[false,"counter","Passing Cut",1.0], [false,"skill_r","Blade Spiral",1.0], [true,"crescent","Shieldquake",1.0], [false,"crescent","Crystal Flurry",18.0]]:
-		# Crystal Flurry deals 10 net across the 10 rapid hits (<=15 even if all crit); 18 HP dies right on the F56 fan
+	for skill in [[false,"counter","Passing Cut",1.0], [false,"skill_r","Blade Spiral",1.0], [true,"crescent","Shieldquake",1.0], [false,"crescent","Crystal Flurry",55.0]]:
+		# Crystal Flurry deals 40 net across the 10 rapid hits (52.5 if all crit); 55 HP dies right on the F56 fan
 		var side := 1.0 if skill[1] == "skill_r" else -1.0
 		var hp0: float = float(skill[3])
 		var r := await _skill_stop(skill[0], skill[1], hp0, 500.0, side)
 		_assert(r[1] == 1 and r[0] < 0.5, "%s: the survivor still gets hit-stop after a kill %s" % [skill[2], r])
 		r = await _skill_stop(skill[0], skill[1], hp0, hp0, side)
-		_assert(r[1] == 2 and is_equal_approx(r[0], 1.0), "%s: kills alone pause nothing %s" % [skill[2], r])
+		if skill[1] == "crescent":
+			_assert(r[1] == 2 and r[0] < 0.5, "%s: explosive, so kills alone still get hit-stop %s" % [skill[2], r])
+		else:
+			_assert(r[1] == 2 and is_equal_approx(r[0], 1.0), "%s: kills alone pause nothing %s" % [skill[2], r])
+
+## The strength of every hit of every skill (revamp A2), and that each strike stops the game and pushes the camera.
+func _strength_checks() -> void:
+	const L := Impact.LIGHT
+	const H := Impact.HEAVY
+	const E := Impact.EXPLOSIVE
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	for row: Array in [[false, "attack", 0.85, [L, L, H]], [false, "counter", 2.2, [L, H]], [false, "skill_r", 1.0, [L, L, L, L]],
+			[false, "leaping_slash", 1.0, [H, H]], [false, "crescent", 0.9, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, E]],
+			[true, "attack", 0.95, [L, L, H]], [true, "counter", 2.2, [L, L, H]], [true, "skill_r", 1.4, [H]],
+			[true, "shield_bash", 1.0, [H, H]], [true, "crescent", 1.0, [E]]]:
+		await _place(true, row[0], [Vector3(0, 0, -float(row[2]))])
+		h.crit_rate = 0.0
+		h.reserve.mp = 999.0
+		for cd: String in ["rush_cd", "crescent_cd", "r_cd", "bash_cd", "leap_cd", "counter_cd"]:
+			if cd in h: h.set(cd, 0.0)
+		foes[0].max_hp = 5000.0
+		foes[0].hp = 5000.0
+		if row[1] == "shield_bash": h._bash_window = 1.0
+		var got := []
+		var weak := []  # hits with a strength that stopped or pushed less than it should
+		var log_hit := func(hit: HitInfo) -> void:
+			got.append(hit.strength)
+			TimeManager.clear(&"hitstop")
+			rig._push_time = 0.0
+			(func() -> void:  # once the strike is over
+				if hit.strength != Impact.NONE and (not TimeManager.is_active(&"hitstop") or not is_equal_approx(rig._push.length(), Impact.PUSH[hit.strength]) or rig._push_time <= 0.0):
+					weak.append(got.size())).call_deferred()
+		foes[0].damaged.connect(log_hit)
+		var want: Array = row[3]
+		for i in roundi(2.4 * Engine.physics_ticks_per_second):
+			if row[1] == "attack" and got.size() < 3 and i % 12 == 0: Input.action_press("attack")
+			elif row[1] == "attack" and i % 12 == 6: Input.action_release("attack")
+			elif i == 0: Input.action_press(row[1])
+			elif i == 3: Input.action_release(row[1])
+			await _ticks(1)
+			if got.size() >= want.size(): break
+		await _ticks(2)
+		foes[0].damaged.disconnect(log_hit)
+		_assert(got == want and weak.is_empty(), "%s %s: each hit has its strength, freeze and push (got %s, weak %s)" % ["Guardian" if row[0] else "Duelist", row[1], got, weak])
+	h.crit_rate = Game.tuning.crit_chance
 
 ## A Crystal Flurry interrupted before the F56 fan has nothing to draw in its late frames;
 ## run_autotest.ps1 fails on the engine's empty-surface error.
@@ -2344,14 +2389,14 @@ func _burst_builds(hit: Callable) -> Array[int]:
 	return out
 
 ## Crystal Flurry feel: 11 hits (78 raw: ten of 5 and a last one of 28, D192), zero stop/shake on the 10 rapid hits,
-## the heavy hit-stop and shake on the F56 crystal fan only, which always crits; the rapid ones roll.
+## the explosive hit-stop and push on the F56 crystal fan only, which always crits; the rapid ones roll.
 func _cross_feel_checks() -> void:
 	await _place(true, false, [Vector3(0,0,-1.0)])
 	var prev_crit := h.crit_rate
 	h.crit_rate = 0.0
 	var rig := get_tree().get_first_node_in_group("camera_rig")
 	TimeManager.clear_all()
-	rig.trauma = 0.0
+	rig._push_time = 0.0
 	var hp0 := foes[0].hp
 	var log := [] # [raw damage, crit, time in the cast] of each hit
 	var log_hit := func(hit: HitInfo) -> void: log.append([hit.raw_damage, hit.is_crit, h.state_time])
@@ -2372,7 +2417,7 @@ func _cross_feel_checks() -> void:
 		if not r.is_empty() and r.until_us != last:
 			last = r.until_us
 			stops.append(r.duration) # as asked: the time left depends on how slow the frame was
-			shakes.append(rig.trauma / Game.tuning.shake_scale)
+			shakes.append(rig._push.length())
 	var lost := hp0 - foes[0].hp
 	foes[0].damaged.disconnect(log_hit)
 	var raw := 0.0
@@ -2382,10 +2427,10 @@ func _cross_feel_checks() -> void:
 	_assert(log.slice(0, 10).all(func(one: Array) -> bool: return not one[1]) and log[-1][1], "Duelist Crystal Flurry: the last hit crits at 0% crit rate, the others don't")
 	var gap: float = log[10][2] - log[9][2]
 	_assert(gap > 0.36 and gap < 0.44, "Duelist Crystal Flurry: the last hit winds up for 0.40 s when slow (%.3f s)" % gap)
-	_assert(stops.size() == 1 and stops[0] > 0.06 and stops[0] <= 0.095,
-			"Duelist Crystal Flurry: heavy hit-stop on F56 fan only (stops=%s)" % str(stops))
-	_assert(shakes.size() == 1 and shakes[0] >= 0.26 and shakes[0] <= 0.36,
-			"Duelist Crystal Flurry: camera shake on F56 fan only (shakes=%s)" % str(shakes))
+	_assert(stops.size() == 1 and is_equal_approx(stops[0], Impact.STOP[Impact.EXPLOSIVE]),
+			"Duelist Crystal Flurry: explosive hit-stop on F56 fan only (stops=%s)" % str(stops))
+	_assert(shakes.size() == 1 and is_equal_approx(shakes[0], Impact.PUSH[Impact.EXPLOSIVE]),
+			"Duelist Crystal Flurry: camera push on F56 fan only (pixels=%s)" % str(shakes))
 	# Independent crit roll per rapid hit: at 50% crit rate across 2 flurries (20 rapid hits), expect both crits and non-crits
 	await _place(true, false, [Vector3(0,0,-1.0)])
 	var crit_counts := [0, 0] # [crits, non-crits] on rapid hits only

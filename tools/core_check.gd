@@ -55,6 +55,7 @@ func _run() -> void:
 	await _body_tests(hero)
 	await _attack_tests(hero)
 	await _ui_tests(hero)
+	await _feel_tests(hero)
 	await _stats_panel_tests(hero, rig.camera)
 	await _playtest_tool_tests(hero, rig.camera)
 	await _walk_tests(hero, rig.camera)
@@ -1671,6 +1672,80 @@ func _attack_tests(hero: Hero) -> void:
 		last_hips = cur_hips
 	Input.action_release(&"block")
 	_check(worst_hips < 0.05, "Guardian Thrust -> Guard: crossfade has no hips pop (max %.3f m/tick)" % worst_hips)
+
+
+## A blow's push and zoom look the same in both cameras, the settings page's slider scales them, and a hit's
+## light on the edge is gone within 60 ms of real time, freeze or not.
+func _feel_tests(hero: Hero) -> void:
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	var cam: Camera3D = rig.camera
+	var was: int = rig.mode
+	rig.set_process(false)
+	for mode: int in [0, 1]:
+		rig.set_mode(mode, false)
+		var at := hero.global_position + Vector3(0.6, 0.5, -0.9)
+		var lines := 1080.0 / get_viewport().get_visible_rect().size.y
+		for how: int in [Impact.LIGHT, Impact.HEAVY, Impact.EXPLOSIVE]:
+			rig.trauma = 0.0
+			rig._push_time = 0.0
+			rig._punch = 0.0
+			rig._process(0.0)
+			var still := cam.unproject_position(at)
+			var seen := cam.unproject_position(at + cam.global_basis.x * 0.4).x - still.x
+			Fx.push(Vector3.RIGHT, how, at)
+			rig._update_shake(0.0)
+			var moved := (cam.unproject_position(at) - still) * lines
+			_check(absf(moved.length() - Impact.PUSH[how]) < 0.4, "%s camera: strength %d pushes the picture %.1f px (%.2f)" % [["isometric", "shoulder"][mode], how, Impact.PUSH[how], moved.length()])
+			rig._push_t = rig._push_time
+			rig._update_shake(0.0)
+			Fx.zoom_punch(Impact.ZOOM[how])
+			rig._process(0.0)
+			var grown := (cam.unproject_position(at + cam.global_basis.x * 0.4).x - cam.unproject_position(at).x) / seen
+			_check(absf(grown - 1.0 / (1.0 - Impact.ZOOM[how])) < 0.004, "%s camera: strength %d enlarges it %.1f%% (%.3f)" % [["isometric", "shoulder"][mode], how, Impact.ZOOM[how] * 100.0, grown])
+		Fx.push(Vector3.DOWN, Impact.EXPLOSIVE, at)
+		Fx.push(Vector3.DOWN, Impact.LIGHT, at)
+		_check(is_equal_approx(rig._push.length(), Impact.PUSH[Impact.EXPLOSIVE]), "a light blow doesn't cut an explosive push short")
+		rig._push_t = rig._push_time
+
+	Game.set_paused(true)
+	Game._settings_button.pressed.emit()
+	_check(Game.settings_page.is_visible_in_tree() and not Game._quit_button.visible and not Game._place_button.visible and Game.settings_page.can_process(),
+			"the pause card's Settings button opens the settings page")
+	_check(is_equal_approx(Game.settings_page.shake.value, 1.0), "camera shake starts at 100%")
+	Game.settings_page.shake.value = 0.0
+	Fx.push(Vector3.RIGHT, Impact.EXPLOSIVE, hero.global_position)
+	Fx.zoom_punch(0.05)
+	Fx.shake(1.0)
+	rig._process(0.0)
+	_check(is_zero_approx(Game.camera_shake) and is_zero_approx(cam.h_offset) and is_zero_approx(cam.v_offset) and is_zero_approx(rig._zoom),
+			"at 0% no hit moves or zooms the camera")
+	Game.settings_page.shake.value = 1.0
+	var esc := InputEventAction.new()
+	esc.action = &"pause"
+	esc.pressed = true
+	Game._unhandled_input(esc)
+	_check(get_tree().paused and not Game.settings_page.visible and Game._quit_button.visible and Game._settings_button.visible, "Esc goes back from the settings to the pause card")
+	Game._settings_button.pressed.emit()
+	Game.set_paused(false)
+	Game.set_paused(true)
+	_check(not Game.settings_page.visible and Game._quit_button.visible, "the pause card opens on its own buttons")
+	Game.set_paused(false)
+	rig.trauma = 0.0
+	rig._push_time = 0.0
+	rig._punch = 0.0
+	rig.set_mode(was, false)
+	rig.set_process(true)
+
+	var lit: GeometryInstance3D = hero.visual._geoms[0]
+	TimeManager.request(&"hitstop", 0.03, 0.2, TimeManager.PRIO_HITSTOP)
+	hero.visual.light_edge()
+	_check(is_equal_approx(lit.get_instance_shader_parameter("flash"), 1.0), "a hit lights the edge at once")
+	OS.delay_msec(60)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(is_zero_approx(lit.get_instance_shader_parameter("flash")) and TimeManager.is_active(&"hitstop") and not hero.visual.is_processing(),
+			"and lets go of it within 60 ms, though the game still stands still")
+	TimeManager.clear_all()
 
 
 ## The H panel, pause, the [ ] speed keys, and the guard bar only with a shield.

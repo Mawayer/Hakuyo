@@ -1240,9 +1240,12 @@ func _clear_temp_foes() -> void:
 	_extra_foes.clear()
 
 
+## Ticks of game time: a skill's hit-stop is real time, which a headless run fills with thousands of ticks.
 func _ticks(n: int) -> void:
-	for _i in n:
+	var done := 0.0
+	while done < float(n) - 0.0001:
 		await get_tree().physics_frame
+		done += Engine.time_scale
 
 
 func _sec(s: float) -> void:
