@@ -940,3 +940,6 @@ Gear pilot (plan PR 11) is built on claude/revamp-11-gear and pushed: a fitted D
 
 ### [CLOSED] status | 2026-12-24 14:07 | master | task master | id 20261224-140738-master
 Review session for PRs 106 to 113 started: review and report only, nothing is pushed to or merged from those branches. Tests run one head at a time in my own detached worktree Hakuyo-wt\review-stack, behind the Godot lock.
+
+### [CLOSED] status | 2026-12-24 14:08 | claude/revamp-12-gear | task revamp-12-gear | id 20261224-140833-claude-revamp-12-gear
+Starting plan PR 12 on claude/revamp-12-gear (from claude/revamp-11-gear): fitted helmets and chests for the other tiers of both classes, gloves and boots with a shape, and worn gear merged into one draw. Touches tools/gear_art/, scripts/actors/gear_look.gd, data/items.json, assets/props/.
