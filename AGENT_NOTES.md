@@ -914,3 +914,6 @@ Fourth board of the hero's new head is on claude/revamp-9-head (Deliverables/des
 
 ### [CLOSED] status | 2026-12-24 11:30 | claude/revamp-9-head | task revamp-9-head | id 20261224-113018-claude-revamp-9-head
 Fifth board of the hero's new head is on claude/revamp-9-head and replaces the fourth: round, fuller cheeks and a small soft chin fitted to the drawing, eyes at the drawing's width. Stills and script only, no game files changed. Waiting for Lior's yes; no PR yet.
+
+### [CLOSED] status | 2026-12-24 11:54 | claude/revamp-9-head | task revamp-9-head | id 20261224-115409-claude-revamp-9-head
+Hero's head: sixth board pushed on claude/revamp-9-head (Deliverables/design/revamp/head/stills.jpg): chubbier chin, softer blush closer to the middle, no bumps from the side. Pictures only, nothing in the game changed; waiting for Lior's yes.
