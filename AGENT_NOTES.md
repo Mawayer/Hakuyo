@@ -1028,3 +1028,6 @@ PR open: https://github.com/Mawayer/Hakuyo/pull/127 (fix batch item 3: skill poi
 
 ### [CLOSED] status | 2026-12-24 21:19 | claude/camera-controls | task camera-controls | id 20261224-211939-claude-camera-controls
 PR open: https://github.com/Mawayer/Hakuyo/pull/128 (fix batch items 6 to 9: camera and controls, D227). Full autotests 2739 / 2739. It sits on #127: merge that first.
+
+### [CLOSED] status | 2026-12-24 21:19 | claude/role-skills | task role-skills | id 20261224-211951-claude-role-skills
+PR open: https://github.com/Mawayer/Hakuyo/pull/129 (fix batch item 10: the role skills' base tiers, D228). Full autotests 2743 / 2743. It sits on #128: merge that first.
