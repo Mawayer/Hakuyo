@@ -122,6 +122,8 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 - **Sparks grow with the hit:** 8 for a light one, 20 for a heavy one, 26 for an explosive one. Heavy and explosive hits also raise dust.
 - **The ground remembers only Crystal Flurry:** its frost stays for 1.5 s. Marks always lie under the enemies' warnings.
 - **Kept for an upgrade of Shieldquake** (D209): a flash on the floor, cracks of gold light, dust, and dark cracks that stay for 1.5 s. It is built and tested, and nothing in the game turns it on yet.
+
+![Shieldquake in both cameras. Top row: as it is now. Bottom row: the version kept for an upgrade.](img/shieldquake.jpg)
 - Rings and marks stop at walls, and end where the hit ends.
 
 ## Interface

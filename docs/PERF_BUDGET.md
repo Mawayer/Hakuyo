@@ -163,10 +163,12 @@ What one skill puts on the screen at its busiest, on three enemies, sparks and g
 | Guardian | Draws | Triangles | Duelist | Draws | Triangles |
 | --- | --- | --- | --- | --- | --- |
 | Thrust combo | 3 | 222 | Blade Combo | 3 | 298 |
-| Shieldquake | 3 | 1,082 | Crystal Flurry | 4 | 956 |
+| Shieldquake (D209, Dec 24) | 1 | 871 | Crystal Flurry | 4 | 956 |
 | Breakthrough | 2 | 136 | Passing Cut | 3 | 516 |
 | Guardian's Roar | 2 | 1,592 | Blade Spiral | 3 | 802 |
 | Shield Bash | 2 | 266 | Leaping Slash | 3 | 1,084 |
+
+Shieldquake's version that breaks the ground, kept for an upgrade, takes 3 draws and 1,082 triangles.
 
 A skill's mesh is drawn anew at most 60 times a second. The slowest single drawing of each took 0.1 to 2.7 ms in the last runs. In earlier ones, while the probe was saving a photograph every frame, one took 12 ms and two took 6 to 8.
 
