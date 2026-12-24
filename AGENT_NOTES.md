@@ -1044,3 +1044,6 @@ PR open: https://github.com/Mawayer/Hakuyo/pull/131 (docs/context-hygiene: a Con
 
 ### [CLOSED] status | 2026-12-24 23:07 | claude/cave-length | task cave-length | id 20261224-230721-claude-cave-length
 PR open: https://github.com/Mawayer/Hakuyo/pull/132 (fix batch item 11: a longer Tide Cave, D229). Full autotests 2959 / 2959. It sits on #130: merge that first. The whole batch merges in this order: #124, #125, #126, #127, #128, #129, #130, #132; each needs a review by another session and a rebase after the one before is squashed.
+
+### [CLOSED] status | 2026-12-25 00:00 | docs/design-doc-batch | task design-doc-batch | id 20261225-000006-docs-design-doc-batch
+PR open: https://github.com/Mawayer/Hakuyo/pull/133 (design document and project plan brought up to the fix batch, docs only). Full autotests 2959 / 2959. It sits on #132: merge that first. #132 also has a new docs-only commit, 111ddbc, with three timed runs a class.
