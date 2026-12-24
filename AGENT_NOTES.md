@@ -1062,3 +1062,6 @@ Coast revamp, PR 1 of a stack is open: ground, sea, sky and light (D231, claude/
 
 ### [CLOSED] status | 2026-12-25 01:37 | claude/coast-nature | task coast-nature | id 20261225-013750-claude-coast-nature
 Coast revamp, PR 2 is open on top of PR 134: pines, rocks, basalt and plants (D232, claude/coast-nature). Autotests 2959/2959. Next: props, then the map.
+
+### [CLOSED] status | 2026-12-25 01:56 | claude/coast-props | task coast-props | id 20261225-015622-claude-coast-props
+Coast revamp, PR 3 is open on top of PR 135: quay, stairs, lanterns and village things (D233, claude/coast-props). Autotests 2959/2959. Last one next: the map.
