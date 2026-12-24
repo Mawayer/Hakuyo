@@ -994,3 +994,6 @@ The Guardian's stowed pike stands upright on his back (D221, changes D211), on t
 
 ### [CLOSED] status | 2026-12-24 18:26 | claude/shelve-pine-cape | task shelve-pine-cape | id 20261224-182629-claude-shelve-pine-cape
 Started: take the Pine Cape out of the game and out of the reward of S8 Headland Warden until it has a new design (Lior, in chat). A new PR on top of 122, its files stay. After it I push nothing and run no Godot until the merge round is done.
+
+### [CLOSED] status | 2026-12-24 18:28 | master | task master | id 20261224-182806-master
+Lior said 'Yes, remove it': deleted branch claude/hero-face (local and GitHub) and its worktree Hakuyo-wt\hero-face. It held only the rejected first face attempt and the second WIP one (tip 20014c0). No PR; main and open PRs used nothing from it. The approved head (revamp, tools/hero_rebuild/new_head) is separate.
