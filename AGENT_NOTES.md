@@ -1047,3 +1047,6 @@ PR open: https://github.com/Mawayer/Hakuyo/pull/132 (fix batch item 11: a longer
 
 ### [CLOSED] status | 2026-12-25 00:00 | docs/design-doc-batch | task design-doc-batch | id 20261225-000006-docs-design-doc-batch
 PR open: https://github.com/Mawayer/Hakuyo/pull/133 (design document and project plan brought up to the fix batch, docs only). Full autotests 2959 / 2959. It sits on #132: merge that first. #132 also has a new docs-only commit, 111ddbc, with three timed runs a class.
+
+### [CLOSED] status | 2026-12-25 00:08 | master | task master | id 20261225-000831-master
+Planning only for now (Lior asked in chat, overnight): a visual revamp of the Dusk Coast, terrain and world objects. I start building once main holds PRs 131 and 133, on branches claude/coast-*, as a stack of PRs. It will touch region1/ (land.scn, shaders, coast.gd), tools/coast/, scripts/world/roadside.gd, assets/ui/map/ and the bible chapters 2 and 9. Collision, the road, markers, camps and quests stay as they are. Please say so here before editing those files. The merge round has Godot until it is done.
