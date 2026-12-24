@@ -1,4 +1,4 @@
-"""Builds the placeholder hats, capes and helmets the hero wears until Astra's own models exist.
+"""Builds the placeholder hats and capes the hero wears until Astra's own models exist (helmets: fitted.py).
 
     python tools/gear_art/make_props.py
 
@@ -172,13 +172,6 @@ def band(d, v, wide, color, ink=2):
     d.rectangle([0, y - wide / 2 - ink, TEX, y + wide / 2 + ink], fill=INK)
     d.rectangle([0, y - wide / 2, TEX, y + wide / 2], fill=rgb(color))
     d.rectangle([0, y - wide / 2, TEX, y - wide / 2 + max(1, wide * 0.25)], fill=tuple(min(255, int(c * 1.22)) for c in rgb(color)))
-
-
-def spot(d, u, v, r, color):
-    x, y = u * TEX, v * TEX
-    d.ellipse([x - r - 2, y - r - 2, x + r + 2, y + r + 2], fill=INK)
-    d.ellipse([x - r, y - r, x + r, y + r], fill=rgb(color))
-    d.ellipse([x - r * 0.5, y - r * 0.6, x, y - r * 0.1], fill=(255, 246, 220))
 
 
 def swatch(d, u, v, size, color):
@@ -387,107 +380,7 @@ def dockworker_mantle():
     finish("cos_dockworker_mantle", m, im)
 
 
-# ---------------------------------------------------------------- helmets
-def dome(m, segments=22, low=1.010):
-    lathe(m, [(0.001, 1.268), (0.09, 1.258), (0.165, 1.226), (0.222, 1.168), (0.254, 1.092), (0.268, low + 0.01), (0.284, low - 0.006),
-              (0.270, low - 0.014), (0.248, low + 0.01), (0.236, 1.09), (0.19, 1.18), (0.001, 1.244)], segments, 0.02, 0.98)
-
-
-def driftwood_cap():
-    m = Mesh()
-    dome(m)
-    im = shade(canvas("8a5735"), 1.2, 0.88, 0.5)
-    im = grain(im, 0.4, 11, (3, 60))
-    d = ImageDraw.Draw(im)
-    for u in (0.0, 0.25, 0.5, 0.75, 1.0):  # iron straps over the crown
-        x = u * TEX
-        d.rectangle([x - 11, 0, x + 11, 0.5 * TEX], fill=INK)
-        d.rectangle([x - 8, 0, x + 8, 0.5 * TEX], fill=rgb("8494a3"))
-        d.rectangle([x - 8, 0, x - 4, 0.5 * TEX], fill=rgb("b9c6d0"))
-    band(d, 0.485, 20, "7d8d9c")
-    for i in range(8):
-        spot(d, (i + 0.5) / 8, 0.485, 4, "c8d2da")
-    d.rectangle([0, 0.56 * TEX, TEX, TEX], fill=rgb("3d2a22"))
-    tilt(m, -9)
-    fit(m)
-    finish("hlm_driftwood_cap", m, im)
-
-
-def cedar_kabuto():
-    m = Mesh()
-    dome(m)
-    # the lacquered neck guard behind
-    sweep(m, [(0.262, 0.262, 1.02), (0.292, 0.296, 0.962), (0.312, 0.318, 0.905)], 96, 14, 0.018, 0.40)
-    im = canvas("a8372f")
-    im = shade(im, 1.22, 0.8, 0.5)
-    d = ImageDraw.Draw(im)
-    for i in range(12):
-        x = (i + 0.5) * TEX / 12
-        d.line([x, 0, x, 0.44 * TEX], fill=rgb("6f1f22"), width=3)
-    band(d, 0.485, 20, "dca548")
-    for i in range(12):
-        spot(d, i / 12 + 1 / 24, 0.485, 3, "fbe3a0")
-    d.rectangle([0, 0.56 * TEX, TEX, TEX], fill=rgb("3b1d22"))
-    im = grain(im, 0.1, 13)
-    d = ImageDraw.Draw(im)
-    swatch(d, 0.1, 0.9, 16, "f0bd58")
-    swatch(d, 0.3, 0.9, 16, "f7ecd0")
-    for side in (-1, 1):  # the gold horns
-        start = len(m.v)
-        plate(m, [(0.012, -0.01), (0.075, 0.028), (0.128, 0.098), (0.146, 0.172), (0.098, 0.112), (0.046, 0.062), (0.008, 0.036)], 0.020, 0.1, 0.9)
-        m.transform(np.diag([side, 1, 1]).astype(float), np.zeros(3), start)
-        if side < 0:  # mirrored: turn its faces back out
-            first = next(i for i, t in enumerate(m.t) if min(t) >= start)
-            m.t[first:] = [t[::-1] for t in m.t[first:]]
-        m.transform(turn_x(-14), np.array([0, 1.056, 0.258]), start)
-    start = len(m.v)
-    plate(m, [(x * 1.35, y * 1.35) for x, y in DIAMOND], 0.030, 0.3, 0.9)
-    m.transform(turn_x(-10), np.array([0, 1.062, 0.274]), start)
-    tilt(m, -9)
-    fit(m)
-    finish("hlm_cedar_kabuto", m, im)
-
-
-def headband(name, cloth, trim, gem, crest):
-    m = Mesh()
-    # its inner edge runs well into the hair, so no gap shows from above
-    lathe(m, [(0.150, 1.072), (0.226, 1.052), (0.243, 1.030), (0.240, 1.004), (0.150, 0.996), (0.150, 1.072)], 30, 0.02, 0.60, (1.0, 1.0))
-    im = shade(canvas(cloth), 1.15, 0.85, 0.6)
-    d = ImageDraw.Draw(im)
-    band(d, 0.20, 5, trim)
-    band(d, 0.325, 5, trim)
-    im = grain(im, 0.12, 17)
-    d = ImageDraw.Draw(im)
-    swatch(d, 0.1, 0.86, 16, gem)
-    swatch(d, 0.3, 0.86, 16, trim)
-    swatch(d, 0.5, 0.86, 16, cloth)
-    if crest:  # two swept wings and a stone
-        for side in (-1, 1):
-            start = len(m.v)
-            first = len(m.t)
-            plate(m, [(0.012, -0.022), (0.060, -0.004), (0.108, 0.030), (0.142, 0.082), (0.092, 0.050), (0.044, 0.030), (0.010, 0.026)], 0.018, 0.3, 0.86)
-            m.transform(np.diag([side, 1, 1]).astype(float), np.zeros(3), start)
-            if side < 0:
-                m.t[first:] = [t[::-1] for t in m.t[first:]]
-            m.transform(turn_y(side * 20), np.array([side * 0.004, 1.026, 0.240]), start)
-        start = len(m.v)
-        plate(m, DIAMOND, 0.028, 0.1, 0.86)
-        m.transform(np.eye(3), np.array([0, 1.030, 0.252]), start)
-    else:  # an iron plate in front, and the knot's two tails behind
-        start = len(m.v)
-        plate(m, [(-0.052, -0.021), (0.052, -0.021), (0.060, 0.0), (0.052, 0.021), (-0.052, 0.021), (-0.060, 0.0)], 0.018, 0.1, 0.86)
-        m.transform(np.eye(3), np.array([0, 1.027, 0.242]), start)
-        for side in (-1, 1):
-            start = len(m.v)
-            plate(m, [(-0.017, 0.0), (0.017, 0.0), (0.024, -0.10), (0.010, -0.148), (-0.004, -0.128), (-0.020, -0.142)], 0.014, 0.5, 0.86)
-            m.transform(turn_x(12) @ turn_z(side * 15), np.array([side * 0.014, 1.026, -0.246]), start)
-    tilt(m, -7)
-    fit(m, ring=0.236)
-    finish(name, m, im)
-
-
-ALL = {"rain_kasa": (), "ferry_hat": (), "pine_cape": (), "dockworker_mantle": (), "driftwood_cap": (), "cedar_kabuto": (),
-       "headband": ("hlm_driftwood_band", "3c5f99", "c7894b", "9fb0be", False)}
+ALL = {"rain_kasa": (), "ferry_hat": (), "pine_cape": (), "dockworker_mantle": ()}
 
 
 def build(job):
@@ -495,6 +388,6 @@ def build(job):
 
 
 if __name__ == "__main__":
-    jobs = list(ALL.items()) + [("headband", ("hlm_cedar_circlet", "586b86", "dfe8ee", "58c7ac", True))]
+    jobs = list(ALL.items())
     with ProcessPoolExecutor(len(jobs)) as pool:
         list(pool.map(build, jobs))

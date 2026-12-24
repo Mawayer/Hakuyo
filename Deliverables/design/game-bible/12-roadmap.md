@@ -31,7 +31,7 @@
 | 5 | **Combat:** an outline and a wind-up sound for each enemy, bolts that fly (D196) | Merging (D203) |
 | 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Merging (D204) |
 | 7 | **Combat:** the Warden's framing and sounds | Merging (D205) |
-| 8 to 12 | **Look:** warmer shade, a new head (**Merging**, D212), HUD and talk camera (**Merging**, D213), fitted gear (first helmet and chest **Merging**, D214; the other sets next) | Not built |
+| 8 to 12 | **Look:** warmer shade, a new head (**Merging**, D212), HUD and talk camera (**Merging**, D213), fitted gear for every set (**Merging**, D214, D215) | Merging |
 | 13 to 17 | **World:** Tide Cave's six rooms, the coast's dressing, map and minimap, music | Not built |
 
 ### World systems: the build order
@@ -49,7 +49,7 @@
 | 7 | Gathering and light crafting |
 | 8 | The playable Tide Cave. Its last room is Built (D188). Left: rooms 1 to 6 |
 
-**Needed from Astra:** helmets, hats, capes, outfits, glove looks and Tier 3 armor to replace the placeholders, four portraits of islanders and two of the warriors, a painted map, then gathering icons and spots, and a boss chest model.
+**Needed from Astra:** hats, capes and outfits to replace the placeholders, four portraits of islanders and two of the warriors, a painted map, then gathering icons and spots, and a boss chest model.
 
 Also waiting, in no agreed order:
 
@@ -61,7 +61,7 @@ Also waiting, in no agreed order:
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
 | Weapon ladder, rare drops and the boss chest with visible odds | Decided. World systems step 3. The weapons' looks are Built (D182) |
-| Armor, gloves and cosmetics (D146 to D152) | Built (D176, D177, D180), with placeholder helmets and looks |
+| Armor, gloves and cosmetics (D146 to D152) | Built (D176, D177, D180), with placeholder hats, capes and outfits. Helmets, chests and gloves have their own shapes (**Merging**, D214, D215) |
 
 ### Reported from the Dec 22 call
 

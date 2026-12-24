@@ -4,7 +4,7 @@
     HERO=body.glb python tools/hero_rebuild/new_head/build.py <name>              # writes <name>.glb, <name>.png and <name>_look.png
 
 Then copy the two over assets/characters/hero/hero.glb and hero_Material_0_baseColor.png, import in Godot, and run
-tools/gear_art/make_props.py, which fits the hats to the hair, then clear_paint.py, which keeps armor paint off the head,
+tools/gear_art/make_props.py and fitted.py, which fit hats and helmets to the hair, then clear_paint.py, which keeps armor paint off the head,
 and portrait.py for the HUD. It marks skin and hair itself: don't run mark.py on the result.
 locks.py holds the locks, h.py reads models, r.py draws them. About 35 seconds. Needs numpy and Pillow."""
 from r import *

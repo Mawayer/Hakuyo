@@ -33,7 +33,7 @@ Leave the PC alone while these two run. Anything else that draws (a browser, a c
 | NPC or companion | 10,000 | 12,000 | one 1024² | 1 | 24 | 3.5 MB | 6 | **Proposal** (asset brief: maiden 8 to 10k, Haru ~8k) |
 | Prop | 2,500 | 3,000 | one 512² (hero weapons may use 1024²) | 1 | 0 | 1 MB | 0 | design doc (~2k, with slack) |
 | Armor piece (helmet, hat, cape, shoulder pad) | 1,200 | 3,000 | one 512² | 1 | 0 | 1 MB | 0 | D195 (was D150): at most 4 worn at once, 4,800 triangles together; 1,200 per piece approved by Lior (Dec 23) |
-| Fitted armor (`fit_*`, a chest that bends with him) | 1,200 | 3,000 | one 512² | 1 | 24, the hero's own | 1 MB | 0 | D195, D214: counts as one of the 4 pieces. Its second mesh, worn under a cape, replaces the first and isn't added |
+| Fitted armor (`fit_*` a chest, `glv_*` a pair of gloves) | 1,200 | 3,000 | one 512² | 1 | 24, the hero's own | 1 MB | 0 | D195, D214: counts as one of the 4 pieces. Its second mesh, worn under a cape, replaces the first and isn't added |
 
 "Files" is the `.glb` plus the textures and hand-made clips beside it.
 

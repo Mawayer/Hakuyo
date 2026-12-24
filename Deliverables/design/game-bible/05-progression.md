@@ -177,7 +177,7 @@ A duplicate pays 60 coins. Either weapon can be reforged to Tier 3, and its look
 | Gloves | Take the place of the ring |
 | Boots | |
 
-Helmet, Armor, Gloves and Boots show on the hero, and the Guardian's Tier 1 helmet and armor also change his outline (**Merging**, D214). Gloves have no look yet. Heavy armor for the Guardian, light for the Duelist. The stats below are Neon's plan (`Deliverables/design/armor-gear/plan.md`), in the game for playtest; every piece is a row in `data/items.json`.
+Helmet, Armor, Gloves and Boots show on the hero. Every helmet, armor and pair of gloves has a shape of its own, after its icon in the bag (**Merging**, D214, D215); boots are painted on. Heavy armor for the Guardian, light for the Duelist. The stats below are Neon's plan (`Deliverables/design/armor-gear/plan.md`), in the game for playtest; every piece is a row in `data/items.json`.
 
 | Whole set of Helmet, Armor, Gloves and Boots | Tier 1 | Tier 2 | Tier 3 |
 | --- | --- | --- | --- |
