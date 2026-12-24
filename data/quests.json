@@ -5,10 +5,10 @@
 		"notes": "Rewards only: steps, givers and items are in region1/quests.json. order is the story quest's number, which opens skills (scripts/core/skill_catalog.gd). Tide Cave's own clear EXP and coins are in dungeons.json."
 	},
 	"quests": {
-		"quest_story_a1_01": {"title": "Haru's Fine", "kind": "story", "order": 1, "rewards": {"exp": 345, "coins": 30}},
-		"quest_story_a1_02": {"title": "The Ruined Shrine", "kind": "story", "order": 2, "rewards": {"exp": 355, "coins": 30}},
-		"quest_story_a1_03": {"title": "Lantern Circuits", "kind": "story", "order": 3, "rewards": {"exp": 365, "coins": 30}},
-		"quest_story_a1_04": {"title": "The Sea-Gate Watch", "kind": "story", "order": 4, "rewards": {"exp": 375, "coins": 30}},
+		"quest_story_a1_01": {"title": "Haru's Fine", "kind": "story", "order": 1, "rewards": {"exp": 375, "coins": 30}},
+		"quest_story_a1_02": {"title": "The Ruined Shrine", "kind": "story", "order": 2, "rewards": {"exp": 385, "coins": 30}},
+		"quest_story_a1_03": {"title": "Lantern Circuits", "kind": "story", "order": 3, "rewards": {"exp": 395, "coins": 30}},
+		"quest_story_a1_04": {"title": "The Sea-Gate Watch", "kind": "story", "order": 4, "rewards": {"exp": 405, "coins": 30}},
 		"quest_story_a1_05": {"title": "Tide Cave", "kind": "story", "order": 5, "rewards": {"exp": 385, "coins": 32}},
 		"quest_side_a1_01": {"title": "Ren's Unfinished Boat", "kind": "side", "rewards": {"exp": 145, "coins": 20}},
 		"quest_side_a1_02": {"title": "Yuzu's Best Cloth", "kind": "side", "rewards": {"exp": 150, "coins": 20}},

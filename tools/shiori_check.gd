@@ -189,13 +189,13 @@ func _healing_and_cleanse_tests(hero: Hero, shiori: Variant) -> void:
 	_check(c1 == c0 and is_equal_approx(hero.hp, hero.max_hp * 0.72),
 			"Shiori does not heal at >=70%% HP (hp=%.1f, casts=%d)" % [hero.hp, c1 - c0])
 
-	# < 70% HP -> Tide Mend +12% max HP in 0.65 s, 3.0 s cadence from cast start
+	# < 70% HP -> Tide Mend +8% max HP in 0.65 s, 4.5 s cadence from cast start
 	hero.hp = hero.max_hp * 0.50
 	var t_start_1 := -1
 	var t_land_1 := -1
 	var t_start_2 := -1
 	var hp_after_1 := 0.0
-	var max_ticks := roundi(4.2 / dt)
+	var max_ticks := roundi(5.7 / dt)
 	var was_casting := false
 	var landed := false
 	for k in max_ticks:
@@ -211,18 +211,18 @@ func _healing_and_cleanse_tests(hero: Hero, shiori: Variant) -> void:
 			t_land_1 = k
 			hp_after_1 = hero.hp
 			landed = true
-			hero.hp = hero.max_hp * 0.50  # keep below 70% to measure 3.0 s repeat
+			hero.hp = hero.max_hp * 0.50  # keep below 70% to measure the repeat
 		was_casting = casting
 	var cast_dur := float(t_land_1 - t_start_1) * dt
 	var cadence := float(t_start_2 - t_start_1) * dt
-	_check(absf(hp_after_1 - hero.max_hp * 0.62) < 0.05,
-			"Tide Mend heals exact +12%% max HP (50.0 -> %.2f, expect 62.0)" % hp_after_1)
+	_check(absf(hp_after_1 - hero.max_hp * 0.58) < 0.05,
+			"Tide Mend heals exact +8%% max HP (50.0 -> %.2f, expect 58.0)" % hp_after_1)
 	_check(absf(cast_dur - 0.65) <= dt * 2.1,
 			"Tide Mend cast completes in 0.65 s (got %.3f s)" % cast_dur)
-	_check(absf(cadence - 3.0) <= 0.12,
-			"Tide Mend repeats on 3.0 s cadence from cast start (got %.3f s)" % cadence)
+	_check(absf(cadence - 4.5) <= 0.12,
+			"Tide Mend repeats on 4.5 s cadence from cast start (got %.3f s)" % cadence)
 
-	# Emergency Mend pre-empts Tide Mend when hero drops <= 35% HP (+40% in 0.45 s, 20 s CD)
+	# Emergency Mend pre-empts Tide Mend when hero drops <= 35% HP (+30% in 0.45 s, 25 s CD)
 	await _sec(0.8)
 	_reset_shiori_cds(shiori)
 	hero.hp = hero.max_hp * 0.60
@@ -237,15 +237,15 @@ func _healing_and_cleanse_tests(hero: Hero, shiori: Variant) -> void:
 		em_ticks += 1
 	var em_time := float(em_ticks + 2) * dt
 	_check(was_tide and preempted, "Emergency Mend pre-empts active Tide Mend when hero <= 35%% HP")
-	_check(absf(hero.hp - hero.max_hp * 0.70) < 0.05 and absf(em_time - 0.45) <= dt * 3.1,
-			"Emergency Mend heals +40%% max HP in 0.45 s (30.0 -> %.2f in %.3f s)" % [hero.hp, em_time])
-	_check(float(shiori.emergency_cd) > 19.0 and float(shiori.emergency_cd) <= 20.0,
-			"Emergency Mend enters 20.0 s cooldown (got %.2f s)" % float(shiori.emergency_cd))
+	_check(absf(hero.hp - hero.max_hp * 0.60) < 0.05 and absf(em_time - 0.45) <= dt * 3.1,
+			"Emergency Mend heals +30%% max HP in 0.45 s (30.0 -> %.2f in %.3f s)" % [hero.hp, em_time])
+	_check(float(shiori.emergency_cd) > 24.0 and float(shiori.emergency_cd) <= 25.0,
+			"Emergency Mend enters 25.0 s cooldown (got %.2f s)" % float(shiori.emergency_cd))
 	var em_count_before: int = int(shiori.casts_emergency)
 	hero.hp = hero.max_hp * 0.30
 	await _sec(0.60)
 	_check(int(shiori.casts_emergency) == em_count_before,
-			"Emergency Mend does not double-fire while on 20 s cooldown")
+			"Emergency Mend does not double-fire while on 25 s cooldown")
 
 	# Purify Cleanse priority: beats Tide Mend at 55% HP, loses to Emergency Mend at 30% HP
 	await _sec(0.8)
@@ -585,11 +585,11 @@ func _tide_cave_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node, base_
 			if not bool(r.get("safe_checkpoint", false)) or bool(r.get("burn_casters", false)):
 				packs_ok = false
 		else:
-			if not bool(r.get("is_boss_room", false)) or not is_equal_approx(float(r.get("boss_poc_hp", 0.0)), 2700.0) or not is_equal_approx(float(r.get("boss_l4_hp", 0.0)), 2900.0):
+			if not bool(r.get("is_boss_room", false)) or not is_equal_approx(float(r.get("boss_poc_hp", 0.0)), 2700.0) or not is_equal_approx(float(r.get("boss_l4_hp", 0.0)), 4200.0):
 				packs_ok = false
 			if bool(r.get("burn_casters", false)):
 				burn_rooms_ok = false
-	_check(packs_ok, "Tide Cave Rooms 1-5 use 3-6 packs (<=7 peak w/ live Shades), Room 6 safe checkpoint, Room 7 locked Boss 1 (2,900 L4 / 2,700 POC)")
+	_check(packs_ok, "Tide Cave Rooms 1-5 use 3-6 packs (<=7 peak w/ live Shades), Room 6 safe checkpoint, Room 7 locked Boss 1 (4,200 L4 / 2,700 POC)")
 	_check(burn_rooms_ok, "Tide Cave Burn applies on Room 3-5 Casters only (not Rooms 1-2, 6, or Boss 1)")
 
 	# End-to-end Room 3 Caster Burn -> Hero HUD burn badge -> Shiori Purify Cleanse
@@ -658,7 +658,7 @@ func _tide_cave_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node, base_
 		_check(first_min >= 15.0 and first_min <= 21.0 and clean_min >= 13.0 and clean_min <= 18.5,
 				"Tide Cave simulated run (%s): %.1f min the first time, %.1f when he knows it" % [cls, first_min, clean_min])
 		var warden: float = sim["per_room"][6]["combat_s"]
-		_check(warden > 90.0 and warden < 115.0, "the Warden's fight keeps its length, about 105 s (%.0f)" % warden)
+		_check(warden > 120.0 and warden < 180.0, "the Warden's fight takes 2 to 3 minutes (%.0f s, D224)" % warden)
 
 
 # ================================================================ 8. Live Summoner Shades (pooled, caps, Roar)

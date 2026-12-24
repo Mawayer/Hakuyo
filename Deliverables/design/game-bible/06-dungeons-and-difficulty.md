@@ -19,7 +19,7 @@ For Tide Cave only. Dungeons 2 and 3 are decided after playtesting it (D131).
 | Monster and boss HP | 1.0× | 1.6× |
 | Monster and boss damage | 1.0× | 1.35× |
 | Kill EXP | 1.0× | 1.5× |
-| Monster level, for the EXP cut (D175) | 2 | 4 |
+| Monster level, for the EXP cut (D175, D224) | 4 | 4 |
 | Boss coins, every clear | 120 | 180 |
 | First clear bonus | 975 EXP + 385 story EXP | 100 coins |
 
@@ -29,13 +29,11 @@ The open world has no difficulty setting.
 
 ### Planned difficulty (agreed Dec 24)
 
-**Planned.** Three difficulties: **Easy, Medium and Hard**. Medium sits between the other two. Its multipliers, rewards and how it unlocks are to be tuned. The Bell Warden goes from 2,900 to 4,200 HP on Easy, and Hard stays 1.6 times Easy (6,720).
+**Planned.** Three difficulties: **Easy, Medium and Hard**. Medium sits between the other two. Its multipliers, rewards and how it unlocks are to be tuned.
 
-### Known issues on Hard and repeat clears
+### What Hard reaches
 
-- The code that builds Tide Cave's trash packs doesn't apply Hard's HP and damage multipliers. Rooms 1 to 6 aren't playable yet, so no player meets it today.
-- On a repeat clear the Warden's phase 2 still wakes the weapon for +15%, on top of the woken or rare weapon already carried.
-- The boss's respawn sets his HP without Hard's 1.6×.
+**Built** (D224). Hard's HP and damage count for everything in the cave: the packs, the Bound Shades a summoner calls, and the Warden, also if he stands up again. His F3 damage readout includes them.
 
 ## Tide Cave
 
@@ -80,7 +78,7 @@ M cultist, C caster, B cinder caster, U summoner, E elite. A summoner adds up to
 
 **Built** (D186).
 
-1. At 45% HP the weapon awakens, its name burns in, and phase 2 begins.
+1. At 45% HP the weapon awakens, its name burns in, and phase 2 begins. Only the first clear wakes it (D224).
 2. At zero he doesn't fall. The first time, he kneels and keeps reaching for the rope. He can't be hit, and he waits as long as you do.
 3. `F` **Tell him.** *"Boat's in."* He lets go, and one white leaf rises.
 4. Shiori says her farewell. The chest comes up on the rope.
@@ -105,7 +103,7 @@ These are calculated, not played, and they predate the slower Duelist (D135), D1
 | | Sunken Temple | Blank Sanctum |
 | --- | --- | --- |
 | Recommended level | 7 | 9 |
-| Boss | Lantern Abbot, 3,000 HP | Many-Masked, 4,800 HP |
+| Boss | Lantern Abbot, 8,000 HP | Many-Masked, 11,000 HP |
 | Companion | None | None |
 | First clear | 1,300 EXP, 220 coins, Dusk Outfit | 1,550 EXP, 400 coins, Seam Weapon Skin |
 | Known idea | Braziers as a set piece | The boss steals your weapon for a while |

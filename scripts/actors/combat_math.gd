@@ -4,13 +4,15 @@ extends RefCounted
 
 ## Lowest damage a landed hit deals after defense.
 const MIN_HIT_DAMAGE := 1.0
+## Defense never takes more than the rest: this share of the hit always lands (D224).
+const MIN_HIT_SHARE := 0.30
 
 
-## One hit, in this order: crit, then defense (never below MIN_HIT_DAMAGE). Where the
+## One hit, in this order: crit, then defense (never below MIN_HIT_SHARE of the hit, or MIN_HIT_DAMAGE). Where the
 ## result goes (HP, or the guard meter on a blocked hit) is the target's business.
 static func resolve_damage(raw: float, is_crit: bool, crit_mult: float, target_def: float) -> Dictionary:
 	var pre_def := raw * crit_mult if is_crit else raw
-	var after_def := maxf(MIN_HIT_DAMAGE, pre_def - maxf(target_def, 0.0))
+	var after_def := maxf(maxf(MIN_HIT_DAMAGE, pre_def * MIN_HIT_SHARE), pre_def - maxf(target_def, 0.0))
 	return {"raw": raw, "pre_def": pre_def, "after_def": after_def}
 
 

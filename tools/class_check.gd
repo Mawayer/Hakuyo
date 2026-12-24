@@ -196,6 +196,7 @@ func _run() -> void:
 	await _switch_checks()
 	await _qa_dec23_checks()
 	await _tuning_checks()
+	await _class_gap_checks()
 	TimeManager.clear_all()
 	var deadline := Time.get_ticks_msec() + 1900
 	while Time.get_ticks_msec() < deadline:
@@ -203,6 +204,64 @@ func _run() -> void:
 		await get_tree().process_frame
 	print("[06] checks ", tests, " failed ", failed)
 	get_tree().quit(1 if failed else 0)
+
+## What each class deals in 40 s to a still target at level 4 with Tier 1 gear, playing its best loop: the
+## Duelist, who has no shield, leads by a little (D224).
+func _class_gap_checks() -> void:
+	var dps := {}
+	for shield: bool in [true, false]:
+		await _place(true, shield, [Vector3(0, 0, -0.8)])
+		var stats: Dictionary = DataDB.table(&"gear_presets").get("guardian" if shield else "duelist")[1]
+		h.attack_mult = Game.growth_at(4)
+		h.crit_rate = 0.0  # the dice are counted in afterwards
+		h.crit_damage = float(stats.crit_damage)
+		h.crescent_cd = 0.0
+		h.r_cd = 0.0
+		h.counter_cd = 0.0
+		foes[0].max_hp = 1e7
+		foes[0].hp = 1e7
+		var casts := {"crescent": 0, "skill_r": 0}
+		var ticks := roundi(40.0 * Engine.physics_ticks_per_second)
+		var held := ""
+		var i := 0
+		while i < ticks:
+			TimeManager.clear_all()  # game time only: hit-stop is the same for both
+			if h.state == Hero.State.MOVE:
+				h.global_position = Vector3.ZERO
+			foes[0].global_position = h.global_position + Vector3(0, 0, -0.8)
+			if held != "":
+				Input.action_release(held)
+				held = ""
+			elif i % 4 == 0:
+				var key := "attack"
+				if h.combo_q_ready() and h.skill_cd_left(&"shieldquake" if shield else &"crystal_flurry") <= 0.0:
+					key = "crescent"
+				elif not shield and h.combo_q_ready() and h.r_cd <= 0.0:
+					key = "skill_r"
+				Input.action_press(key)
+				held = key
+			var before := [h.skill_cd_left(&"shieldquake" if shield else &"crystal_flurry"), h.r_cd]
+			await _ticks(1)
+			casts.crescent += int(h.skill_cd_left(&"shieldquake" if shield else &"crystal_flurry") > before[0])
+			casts.skill_r += int(h.r_cd > before[1])
+			i += 1
+		if held != "":
+			Input.action_release(held)
+		var dealt := (1e7 - foes[0].hp) / 40.0 * (1.0 + float(stats.crit_rate) * (h.crit_damage - 1.0))
+		dps[shield] = dealt
+		print("[06] %s, 40 s at level 4: %.1f damage a second, %s" % ["Guardian" if shield else "Duelist", dealt, casts])
+		if shield:
+			print("[06] pike hits land at %s s, combo with its pause %.2f s" % [range(3).map(func(k: int) -> String: return "%.2f" % h.attack_times(k)[0]),
+					h.attack_times(0)[1] + h.attack_times(1)[1] + h.attack_times(2)[3] + float(h.flow.sword_pause)])
+		h.attack_mult = 1.0
+	var lead: float = dps[false] / dps[true] - 1.0
+	print("[06] the Duelist leads by %.1f%%" % (lead * 100.0))
+	_assert(lead > 0.0 and lead < 0.18, "the Duelist deals a little more than the Guardian: %+.1f%%" % (lead * 100.0))
+	foes[0].max_hp = 500.0
+	foes[0].hp = 500.0
+	h.load_combat_stats()
+	h.crit_rate = 0.0
+
 
 ## D113: the combo and Q windows, the short cooldowns after E or a last hit, Blade Spiral's
 ## radius, monster spacing and the Roar turning enemies.
@@ -1515,7 +1574,7 @@ func _bash_checks() -> void:
 	_hit(foes[0])
 	_assert(h.state == Hero.State.BASH, "a hit doesn't stagger it out")
 	at = await _hit_times(0, 2)
-	_assert(at.size() == 2 and at[1] >= 0.527 and at[1] < 0.551 and is_equal_approx(foes[0].hp, 470.0), "then the pike: 0.53 s, 20 damage (1 DEF) %s %.2f HP" % [at, foes[0].hp])
+	_assert(at.size() == 2 and at[1] >= 0.527 and at[1] < 0.551 and is_equal_approx(foes[0].hp, 462.0), "then the pike: 0.53 s, 28 damage (1 DEF) %s %.2f HP" % [at, foes[0].hp])
 	await _sec(0.22)
 	_assert(h.state == Hero.State.BLOCK and samples == {0:2}, "still holding guard: back behind the shield, two hits only")
 	_hit(foes[0])
@@ -1963,6 +2022,20 @@ func _playtest_checks() -> void:
 	h._start_attack(2)
 	await _sec(0.60)
 	_assert(h.crescent_cd < was * 0.5 and h.crescent_cd > was * 0.5 - 0.7 and h.combo_q_ready(), "Duelist Blade Combo 3: halves running CD %.2f -> %.2f and arms Q fast entry" % [was, h.crescent_cd])
+	# D224: each cooldown is halved once at most, by the cast after a combo or by the first combo that ends in it
+	was = h.crescent_cd
+	h._start_attack(2)
+	await _sec(0.60)
+	_assert(h.crescent_cd > was - 0.8, "a second Blade Combo doesn't halve the same cooldown again (%.2f -> %.2f)" % [was, h.crescent_cd])
+	await _place(true, false, [Vector3(0,0,-0.9)])
+	h._start_attack(2)
+	await _sec(0.60)
+	await _tap("crescent")
+	await _sec(1.4)
+	was = h.crescent_cd
+	h._start_attack(2)
+	await _sec(0.60)
+	_assert(was > 2.0 and h.crescent_cd > was - 0.8, "nor the 4 s one cast after a combo (%.2f -> %.2f)" % [was, h.crescent_cd])
 	# Fast entry from Hit 3: Q starts at F5 (25 ms blend, full 1.0x speed, half CD), first hit arrives earlier than standalone
 	await _place(true, false, [Vector3(0,0,-0.9)])
 	for i in 3:

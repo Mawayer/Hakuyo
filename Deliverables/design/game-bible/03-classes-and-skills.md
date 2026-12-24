@@ -63,7 +63,7 @@ This is the heart of both classes: **finish the combo, then press Q.**
 | What uses it up | Casting Q or R |
 | What cancels it | A new swing, raising the guard, evading, the class attack, or being hurt |
 | Q outside the window | Slow: Shieldquake at 0.7×, Crystal Flurry at 0.6× |
-| Duelist bonus | If the third hit **lands**, Crystal Flurry's cooldown is halved: the time left if it's already cooling down, or the whole of it if you cast it inside the window. **Known issue:** one cooldown can be halved twice ([chapter 13](13-open-questions.md)) |
+| Duelist bonus | If the third hit **lands**, Crystal Flurry's cooldown is halved: the time left if it's already cooling down, or the whole of it if you cast it inside the window. Each cooldown is halved once at most (**Built**, D224) |
 
 The combo itself is also forgiving. For 0.8 s after a swing ends, the next click continues the chain instead of restarting it (both classes, not the Wanderer). Clicks are remembered for 0.25 s. An evade can cut a swing's wind-up or recovery, never the hit itself.
 
@@ -76,7 +76,7 @@ Every basic attack hits all enemies in its arc. Damage is the arena value, befor
 | | Fist Combo | Thrust | Blade Combo |
 | --- | --- | --- | --- |
 | Damage 1 / 2 / 3 | 10 / 12 / 24 | 14 / 16 / 30 | 11 / 11 / 23 |
-| Hits land at | 0.25 / 0.14 / 0.23 s | 0.24 / 0.22 / 0.35 s | 0.18 / 0.16 / 0.25 s (D173) |
+| Hits land at | 0.25 / 0.14 / 0.23 s | 0.22 / 0.20 / 0.32 s (D224) | 0.18 / 0.16 / 0.25 s (D173) |
 | Arc | 90° | 70° | 150° |
 | Reach | About 0.7 m | 1.10 m | 0.83 m |
 | Pattern | Right, left, rising right | Three pike thrusts | Right, left, both blades |
@@ -90,7 +90,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 | --- | --- | --- | --- | --- |
 | **Guard** | Right mouse, hold | Stand planted behind a 120° shield that follows the cursor. Stops everything, the red slam included | – | Guard meter |
 | **Step Back** | Wheel click | Hop back 1.7 m facing the enemy, safe for 0.68 s, the whole move | – | 5 s |
-| **Shield Bash** | X, or Space when suggested | Only as your first attack within 3 s of a blocked hit. The shield stuns for 0.6 s, then the pike pushes | 12, then 20 | 6 s |
+| **Shield Bash** | X, or Space when suggested | Only as your first attack within 3 s of a blocked hit. The shield stuns for 0.6 s, then the pike pushes | 12, then 28 | 6 s |
 | **Shieldquake** | Q | Leap 0.68 m and slam the rim. Everyone within 1.85 m is stunned for 1.5 s | **61** (D192) | 5 s |
 | **Breakthrough** | C | Charge up to 3.6 m, stop at the first enemy, thrust three times | 9, 10, 13 | 5 s |
 | **Guardian's Roar** | R | Shout that hits and taunts everyone within 6 m for 6 s | 16.8 | 8 s, or 4 s in the window |
@@ -136,7 +136,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 
 | Move, start to end | Normal | Quickened |
 | --- | --- | --- |
-| Thrust combo, with its pause | 1.76 s | 1.35 s |
+| Thrust combo, with its pause | 1.63 s (**Built**, D224; it was 1.76) | 1.25 s |
 | Blade Combo, with its pause | 1.37 s | 1.06 s |
 | Shieldquake, slow / fast | 1.26 / 0.80 s | 0.97 / 0.62 s |
 | Crystal Flurry, slow / fast | 2.09 / 1.17 s | 1.61 / 0.90 s |
@@ -207,7 +207,7 @@ The tiers, as first agreed, are: 1 draws attention only, 2 also deals damage, 3 
 
 ### Class balance
 
-**Planned.** The Duelist's damage lead over the Guardian narrows to about 10 to 18%. The balance audit calculates 22 to 32% on `main` from level 3, part of it from the Flurry bug. The changes that get there are to be tuned.
+**Built** (D224). The Duelist's damage lead over the Guardian was 22 to 32% from level 3, by the balance audit's calculation. Three changes narrow it: one Crystal Flurry cooldown can no longer be halved twice, the pike combo is 9% faster, and Shield Bash's pike deals 28 instead of 20, so answering a block now beats the combo. Measured in the game, 40 s on a still target at level 4 in Tier 1 gear: Guardian 63.4 a second, Duelist 69.3, a lead of 9%. The Shield Bash is not in it, as nothing strikes him there. A small lead is meant: he has no shield. An automated test keeps it under 18%.
 
 ## Still being tuned
 

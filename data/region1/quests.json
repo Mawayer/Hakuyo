@@ -239,7 +239,7 @@
 			"id": "quest_story_a1_03",
 			"kind": "story",
 			"giver": "haru",
-			"level": 2,
+			"level": 1,
 			"needs": "done:q2",
 			"about": "Somebody used to walk that ridge and light those. Every dusk.",
 			"items": {
@@ -345,7 +345,7 @@
 			"id": "quest_story_a1_04",
 			"kind": "story",
 			"giver": "haru",
-			"level": 3,
+			"level": 1,
 			"needs": "done:q3",
 			"about": "Haru hasn't been down there since. He has a very good reason.",
 			"items": {
@@ -446,7 +446,7 @@
 			"id": "quest_story_a1_05",
 			"kind": "story",
 			"giver": "shiori",
-			"level": 3,
+			"level": 1,
 			"needs": "done:q4",
 			"about": "Reach the bell and stop it.",
 			"items": {},

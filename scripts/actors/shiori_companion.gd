@@ -8,9 +8,9 @@ extends CharacterBody3D
 ##     keep-out / telegraph avoidance / dash delay / spirit-blink when far or stuck.
 ##   - Untouchable (Lior, 21 Dec): enemies never target or hit her. No HP, no hit reactions.
 ##   - Cooldown-only strict priority queue:
-##       1. Emergency Mend (+40% max HP at <= 35% hero HP, 0.45 s cast, 20 s CD; pre-empts Tide Mend)
+##       1. Emergency Mend (+30% max HP at <= 35% hero HP, 0.45 s cast, 25 s CD; pre-empts Tide Mend)
 ##       2. Purify Cleanse (removes status_burn if hero > 35% HP, 0.50 s cast, 6 s CD)
-##       3. Tide Mend (+12% max HP at < 70% hero HP, 0.65 s cast, 3.0 s CD from cast start)
+##       3. Tide Mend (+8% max HP at < 70% hero HP, 0.65 s cast, 4.5 s CD from cast start)
 ##   - Astra 33 polish (res://polish/): leaf motes on a landed heal, off-screen speech.
 ##   - Single pooled ImmediateMesh for jade cast ring & tether arc (zero per-frame allocations).
 
@@ -41,7 +41,7 @@ var state := State.FOLLOW
 var state_time := 0.0
 var facing_yaw := 0.0
 
-## Cooldowns (s). Tide Mend CD starts when cast begins (exact 3.0 s metronome);
+## Cooldowns (s). Tide Mend CD starts when cast begins (exact metronome);
 ## a Tide Mend pre-empted by Emergency Mend gets its cooldown back.
 var emergency_cd := 0.0
 var cleanse_cd := 0.0
@@ -138,7 +138,7 @@ func cast_progress() -> float:
 
 
 func emergency_ready_frac() -> float:
-	var full := maxf(_d("healing", "emergency_cd", 20.0), 0.1)
+	var full := maxf(_d("healing", "emergency_cd", 25.0), 0.1)
 	return clampf(1.0 - emergency_cd / full, 0.0, 1.0)
 
 
@@ -535,17 +535,17 @@ func _try_start_cast() -> bool:
 	var emerg_thresh := _d("healing", "emergency_hp_frac", 0.35)
 	var tide_thresh := _d("healing", "tide_hp_frac", 0.70)
 
-	# Priority 1: Emergency Mend (+40% at <= 35% hero HP, 20 s CD)
+	# Priority 1: Emergency Mend (+30% at <= 35% hero HP, 25 s CD)
 	if dist <= rng and hp_frac <= emerg_thresh + 0.0001 and emergency_cd <= 0.0:
-		_begin_cast(&"emergency", _d("healing", "emergency_cast_time", 0.45), _d("healing", "emergency_cd", 20.0), &"cast_heal")
+		_begin_cast(&"emergency", _d("healing", "emergency_cast_time", 0.45), _d("healing", "emergency_cd", 25.0), &"cast_heal")
 		return true
 	# Priority 2: Purify Cleanse (hero has status_burn AND hero > 35% HP, 6 s CD)
 	if dist <= rng and _hero.has_burn() and hp_frac > emerg_thresh and cleanse_cd <= 0.0:
 		_begin_cast(&"cleanse", _d("healing", "cleanse_cast_time", 0.50), _d("healing", "cleanse_cd", 6.0), &"cast_cleanse")
 		return true
-	# Priority 3: Tide Mend (+12% at < 70% hero HP, 3.0 s CD starts at cast begin)
+	# Priority 3: Tide Mend (+8% at < 70% hero HP, 4.5 s CD starts at cast begin)
 	if dist <= rng and hp_frac < tide_thresh - 0.0001 and tide_cd <= 0.0:
-		_begin_cast(&"tide", _d("healing", "tide_cast_time", 0.65), _d("healing", "tide_cd", 3.0), &"cast_heal")
+		_begin_cast(&"tide", _d("healing", "tide_cast_time", 0.65), _d("healing", "tide_cd", 4.5), &"cast_heal")
 		return true
 	return false
 
@@ -563,7 +563,7 @@ func _begin_cast(kind: StringName, dur: float, cd: float, clip_id: StringName) -
 			cleanse_cd = cd
 		&"tide":
 			_cast_prev_cd = tide_cd
-			tide_cd = cd  # exact 3.0 s metronome starts at cast begin
+			tide_cd = cd  # exact metronome starts at cast begin
 	_set_state(State.CASTING)
 	if visual.has_anims() and visual.has_clip(clip_id):
 		# the arms open (the clip's `impact`) as the heal lands; the rest of the gesture follows
@@ -578,7 +578,7 @@ func _tick_casting(delta: float) -> void:
 		if hp_frac <= _d("healing", "emergency_hp_frac", 0.35) + 0.0001 and dist <= _d("healing", "cast_range", 10.0):
 			# Restore Tide Mend CD since it was pre-empted before landing
 			tide_cd = _cast_prev_cd
-			_begin_cast(&"emergency", _d("healing", "emergency_cast_time", 0.45), _d("healing", "emergency_cd", 20.0), &"cast_heal")
+			_begin_cast(&"emergency", _d("healing", "emergency_cast_time", 0.45), _d("healing", "emergency_cd", 25.0), &"cast_heal")
 			return
 
 	# Slow to 30% speed (0.95 m/s) while casting so she visibly channels while drifting from rings
@@ -597,7 +597,7 @@ func _finish_cast() -> void:
 	match kind:
 		&"emergency":
 			if _hero and _hero.state != Hero.State.DEAD:
-				amount = _hero.max_hp * _d("healing", "emergency_heal_frac", 0.40)
+				amount = _hero.max_hp * _d("healing", "emergency_heal_frac", 0.30)
 				_hero.heal(amount, true)
 				casts_emergency += 1
 				Sfx.play(&"shiori_heal", _hero.global_position, 0.0, 0.05)
@@ -610,7 +610,7 @@ func _finish_cast() -> void:
 				say(&"cleanse")
 		&"tide":
 			if _hero and _hero.state != Hero.State.DEAD:
-				amount = _hero.max_hp * _d("healing", "tide_heal_frac", 0.12)
+				amount = _hero.max_hp * _d("healing", "tide_heal_frac", 0.08)
 				_hero.heal(amount, false)
 				casts_tide += 1
 				Sfx.play(&"shiori_heal", _hero.global_position, -3.0, 0.06)

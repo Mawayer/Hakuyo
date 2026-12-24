@@ -174,11 +174,12 @@ func _place_warden() -> void:
 	boss.remove_from_group("boss")
 	boss.returns = false
 	boss.kneels = first
+	boss.wakes_weapon = first
 	boss.hard_mode = hard
 	if hard:
 		boss.damage_mult = TideCaveConfig.HARD_DAMAGE
-		boss.max_hp *= TideCaveConfig.HARD_HP
-		boss.hp = boss.max_hp
+		boss.hp_mult = TideCaveConfig.HARD_HP
+		boss.reset_hp()
 	if not first:
 		boss.cfg.boss.display_name = "THE BELL WARDEN"
 	boss.move_started.connect(func(id: StringName) -> void: last_move = id)
@@ -400,7 +401,7 @@ func _on_hero_died() -> void:
 	var line := "He fell to %d%%." % left
 	if best <= 100:
 		line += " Your best is %d%%." % mini(best, left)
-	if left < 45:
+	if left < 45 and boss.wakes_weapon:
 		line += " Your weapon woke. It will wake again."
 	hud._death_card.lines.assign(["The bell rings on.", line, tip(lost)])
 	hud._death_card.queue_redraw()

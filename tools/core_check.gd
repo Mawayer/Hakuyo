@@ -148,7 +148,7 @@ func _start_view_tests(rig: Node) -> void:
 	_check(is_equal_approx(rig.start_zoom(cfg), 5.6), "a zoom saved against this start size is kept")
 
 
-## Crit, defense and the minimum-1 rule. Crit Rate is forced to 0 or 1: no dice.
+## Crit, defense and the 30% floor (D224). Crit Rate is forced to 0 or 1: no dice.
 func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 	var monster := get_tree().get_first_node_in_group("enemy") as Monster
 	if monster == null:
@@ -161,9 +161,11 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 	d = CombatMath.resolve_damage(14.0, true, 1.25, 5.0)
 	_check(is_equal_approx(d.after_def, 12.5), "crit first, then DEF: 14 x 1.25 - 5 = 12.5 (%.2f)" % d.after_def)
 	d = CombatMath.resolve_damage(3.0, false, 1.25, 8.0)
-	_check(is_equal_approx(d.after_def, 1.0), "DEF above the damage still deals 1 (%.2f)" % d.after_def)
-	d = CombatMath.resolve_damage(5.0, false, 1.25, 5.0)
-	_check(is_equal_approx(d.after_def, 1.0), "DEF equal to the damage still deals 1 (%.2f)" % d.after_def)
+	_check(is_equal_approx(d.after_def, 1.0), "a small hit still deals 1 (%.2f)" % d.after_def)
+	d = CombatMath.resolve_damage(10.0, false, 1.25, 50.0)
+	_check(is_equal_approx(d.after_def, 3.0), "DEF never takes more than 70%% of a hit: 10 against 50 DEF = 3 (%.2f)" % d.after_def)
+	d = CombatMath.resolve_damage(10.0, true, 1.25, 50.0)
+	_check(is_equal_approx(d.after_def, 3.75), "and of a crit, 30%% of the crit (%.2f)" % d.after_def)
 	var bh := HitInfo.new()
 	bh.raw_damage = 14.0
 	bh.resolve(5.0, true)
@@ -181,7 +183,7 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 	_use(hero, Hero.Role.FISTS)
 	_check(hero.effective_defense() == 1.0, "fists: no shield, DEF 1 (%.0f)" % hero.effective_defense())
 	_use(hero, Hero.Role.LANCER)
-	_check(hero.effective_defense() == 5.0, "the Lancer's shield adds 4 DEF (%.0f)" % hero.effective_defense())
+	_check(hero.effective_defense() == 4.0, "the Lancer's shield adds 3 DEF (%.0f)" % hero.effective_defense())
 
 	# --- the hero hitting the monster, with and without a crit
 	var thrust: float = t.sword_damage[0] # the Lancer's first thrust, from tuning
@@ -196,7 +198,7 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 				"the Lancer's thrust at %.0f%% crit takes %.2f off the monster (%.2f)" % [rate * 100.0, want, taken])
 
 	# --- the monster hitting the hero through its real attack path
-	for case: Array in [[Hero.Role.LANCER, 0.0, 9.0], [Hero.Role.LANCER, 1.0, 12.5], [Hero.Role.FISTS, 0.0, 13.0], [Hero.Role.FISTS, 1.0, 16.5]]:
+	for case: Array in [[Hero.Role.LANCER, 0.0, 10.0], [Hero.Role.LANCER, 1.0, 13.5], [Hero.Role.FISTS, 0.0, 13.0], [Hero.Role.FISTS, 1.0, 16.5]]:
 		_use(hero, case[0])
 		await _place(hero, monster)
 		hero._iframes = 0.0
@@ -207,13 +209,13 @@ func _damage_tests(hero: Hero, cam: Camera3D) -> void:
 		_check(is_equal_approx(lost, case[2]) and monster.last_hit_dealt.is_crit == (case[1] > 0.0) and is_equal_approx(hero.last_hit_taken.final, case[2]),
 				"monster hit, %s, %.0f%% crit: hero loses %.1f (%.2f)" % [Hero.Role.find_key(case[0]), case[1] * 100.0, case[2], lost])
 
-	# --- minimum 1 on a live hit
+	# --- the 30% floor on a live hit
 	_use(hero, Hero.Role.LANCER)
 	await _place(hero, monster)
 	monster.defense = 100.0
 	var hp1 := monster.hp
 	hero._land_hit(monster, 0, monster.global_position)
-	_check(is_equal_approx(hp1 - monster.hp, 1.0), "a monster with 100 DEF still loses 1 HP (%.2f)" % (hp1 - monster.hp))
+	_check(is_equal_approx(hp1 - monster.hp, 4.2), "a monster with 100 DEF still loses 30%% of a hit of 14 (%.2f)" % (hp1 - monster.hp))
 
 	# --- Bug B: multi-target mixed crit (1st enemy normal, 2nd enemy crit) keeps per-enemy colour, crit sound, zoom punch and hit-stop
 	var saved_combo_hs: PackedFloat32Array = t.combo_hitstop.duplicate()
@@ -286,6 +288,8 @@ func _growth_tests(hero: Hero) -> void:
 	for level in [1, 2, 3, 4, 5]:
 		got.append(snappedf(Game.growth_at(level), 0.001))
 	_check(got == [1.0, 1.154, 1.231, 1.385, 1.462], "growth with a first weapon, levels 1 to 5 (%s)" % [got])
+	for level in range(2, 11):
+		_check(Game.growth_at(level) > Game.growth_at(level - 1), "level %d hits harder than level %d" % [level, level - 1])
 	got = [&"wpn_t2_pike", &"wpn_tidecrest_pike", &"wpn_t3_pike"].map(func(id: StringName) -> float: return snappedf(Game.growth_at(4, id), 0.001))
 	_check(got == [1.615, 1.692, 1.846], "at level 4 with a Tier 2, a rare and a Tier 3 pike (%s)" % [got])
 	_check(ItemDB.items().keys().all(func(id: String) -> bool: return ItemDB.slot(id) != &"weapon" or ItemDB.type(id) != "gear" or ItemDB.stats(id).has("hit_max")),
@@ -345,9 +349,9 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	await _ticks(3)
 	var hud := get_tree().get_first_node_in_group("hud")
 	monster._try_hit_hero(Vector3.ZERO)
-	_check(monster.last_hit_dealt.guard == 9.0 and monster.last_hit_dealt.final == 0.0 and hero.hp == hero.max_hp
-			and is_equal_approx(hero.guard_meter, hero.guard_max - 9.0),
-			"a blocked swipe: 14 - 5 DEF = 9 off the meter, HP 0 (meter %.1f, hp %.1f)" % [hero.guard_meter, hero.hp])
+	_check(monster.last_hit_dealt.guard == 10.0 and monster.last_hit_dealt.final == 0.0 and hero.hp == hero.max_hp
+			and is_equal_approx(hero.guard_meter, hero.guard_max - 10.0),
+			"a blocked swipe: 14 - 4 DEF = 10 off the meter, HP 0 (meter %.1f, hp %.1f)" % [hero.guard_meter, hero.hp])
 	_check(_popup("Blocked") != null, "a blocked hit pops \"Blocked\"")
 	_check(is_equal_approx(Engine.time_scale, 1.0), "Guardian Guard: plain block keeps time_scale at 1.0 (got %.2f)" % Engine.time_scale)
 	await _ticks(3)
@@ -356,8 +360,8 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	var before := hero.guard_meter
 	monster.crit_rate = 1.0
 	monster._try_hit_hero(Vector3.ZERO)
-	_check(is_equal_approx(before - hero.guard_meter, 12.5) and hero.hp == hero.max_hp,
-			"a blocked crit drains 14 x 1.25 - 5 = 12.5 (%.2f)" % (before - hero.guard_meter))
+	_check(is_equal_approx(before - hero.guard_meter, 13.5) and hero.hp == hero.max_hp,
+			"a blocked crit drains 14 x 1.25 - 4 = 13.5 (%.2f)" % (before - hero.guard_meter))
 	monster.crit_rate = 0.0
 
 	# --- no refill while the shield is up, however long
@@ -371,7 +375,7 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	slam.kind = &"red_slam"
 	slam.unblockable = true
 	var r := hero.receive_hit(slam)
-	_check(r == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0) and hero.guard_meter == held
+	_check(r == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 6.0) and hero.guard_meter == held
 			and hero.state == Hero.State.HURT,
 			"the red slam goes through the block: HP %.0f, meter %.1f (%s)" % [hero.hp, hero.guard_meter, r])
 	# ...also in the short invulnerability after a hit (it read as blocked: Dec 15 playtest);
@@ -393,8 +397,8 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	hero._iframes = 0.0
 	Input.action_press(&"block")
 	await _ticks(3)
-	hero.guard_meter = 5.0
-	r = hero.receive_hit(_monster_hit(monster, hero, true))  # 5 after DEF: exactly empties it
+	hero.guard_meter = 6.0
+	r = hero.receive_hit(_monster_hit(monster, hero, true))  # 6 after DEF: exactly empties it
 	_check(r == &"blocked" and hero.guard_meter == 0.0 and hero.guard_broken and hero.hp == hero.max_hp
 			and hero.state == Hero.State.GUARD_BREAK,
 			"emptying the meter breaks the guard, HP untouched (%s, %s)" % [r, Hero.State.keys()[hero.state]])
@@ -417,7 +421,7 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 		if ticks == 10:
 			hero._iframes = 0.0
 			var during := hero.receive_hit(_monster_hit(monster, hero))
-			hurt_done = during == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0)
+			hurt_done = during == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 6.0)
 			TimeManager.clear_all()
 		if ticks < int(0.4 * tps) and hero.state != Hero.State.GUARD_BREAK:
 			acted = true
@@ -469,7 +473,7 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	hero._enter_block()
 	hero.guard_meter = 0.0
 	r = hero.receive_hit(_monster_hit(monster, hero, true))
-	_check(r == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0), "with the meter empty a hit goes to HP (%s, %.0f)" % [r, hero.hp])
+	_check(r == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 6.0), "with the meter empty a hit goes to HP (%s, %.0f)" % [r, hero.hp])
 
 	# --- Item 5: plain unblocked hit enters HURT (Guardian hit from behind, Wanderer in MOVE + hurt i-frames)
 	await _place(hero, monster, cam)
@@ -480,8 +484,8 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	hero.facing_yaw = PI  # face away from the monster
 	await _ticks(2)
 	var r_back := hero.receive_hit(_monster_hit(monster, hero))
-	_check(r_back == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 5.0) and hero.state == Hero.State.HURT,
-			"Guardian Guard: unblocked hit from behind enters HURT and deals 5 HP (res=%s state=%s hp=%.1f)" % [r_back, Hero.State.keys()[hero.state], hero.hp])
+	_check(r_back == &"hit" and is_equal_approx(hero.hp, hero.max_hp - 6.0) and hero.state == Hero.State.HURT,
+			"Guardian Guard: unblocked hit from behind enters HURT and deals 6 HP (res=%s state=%s hp=%.1f)" % [r_back, Hero.State.keys()[hero.state], hero.hp])
 	Input.action_release(&"block")
 	_use(hero, Hero.Role.FISTS)
 	await _place(hero, monster, cam)
@@ -500,7 +504,7 @@ func _guard_tests(hero: Hero, cam: Camera3D) -> void:
 	hero.hp = hero.max_hp
 	monster.crit_rate = 1.0
 	monster._try_hit_hero(Vector3.ZERO)
-	var lbl := _popup("13!")  # 14 x 1.25 - 5 = 12.5
+	var lbl := _popup("14!")  # 14 x 1.25 - 4 = 13.5
 	_check(lbl != null and Color(lbl.modulate, 1.0).is_equal_approx(Fx.COLOR_ENEMY_CRIT),
 			"a monster's crit on the hero shows amber with \"!\"")
 	hero.crit_rate = 1.0
@@ -2172,35 +2176,35 @@ func _curve_tests() -> void:
 				"level %d with %.2f EXP in the bar loses %.2f and stays level %d" % [row[1], (had - PlayerProgress.start_c(row[1])) / 100.0, lost / 100.0, row[1]])
 
 
-## The plan's walk through Region 1, paid from the data: 4,539 EXP and level 5.
+## One clear of Region 1, paid from the data: 4,650 EXP and level 5; the story alone never locks (D224).
 func _reward_tests() -> void:
 	for row: Array in [[-1, 100], [2, 100], [3, 50], [4, 50], [5, 10], [8, 10]]:
 		_check(PlayerProgress.gap_percent(row[0]) == row[1], "%d levels above a monster: %d%% of its EXP" % row)
-	for row: Array in [[&"A", &"melee", 4, 0.59, 1.0, [200, 2]], [&"A", &"melee", 4, 0.6, 1.0, [200, 0]], [&"A", &"melee", 5, 0.0, 1.0, [100, 2]],
-			[&"A", &"caster", 7, 0.0, 1.0, [20, 2]], [&"B", &"summoner", 7, 0.0, 1.0, [400, 4]], [&"C", &"melee", 10, 0.0, 1.0, [600, 7]],
-			[&"A", &"elite", 4, 0.99, 1.0, [600, 4]], [&"A", &"shade", 1, 0.0, 1.0, [0, 0]], [&"A", &"melee", 4, 0.9, 1.5, [300, 0]]]:
+	for row: Array in [[&"A", &"melee", 4, 0.59, 1.0, [400, 2]], [&"A", &"melee", 4, 0.6, 1.0, [400, 0]], [&"A", &"melee", 5, 0.0, 1.0, [200, 2]],
+			[&"A", &"caster", 7, 0.0, 1.0, [40, 2]], [&"A+", &"melee", 5, 0.0, 1.0, [500, 2]], [&"B", &"summoner", 7, 0.0, 1.0, [400, 4]], [&"C", &"melee", 10, 0.0, 1.0, [600, 7]],
+			[&"A", &"elite", 4, 0.99, 1.0, [1200, 4]], [&"A", &"shade", 1, 0.0, 1.0, [0, 0]], [&"A", &"melee", 4, 0.9, 1.5, [600, 0]]]:
 		var pay := PlayerProgress.kill_reward(row[0], row[1], row[2], row[3], row[4])
 		_check(pay == Array(row[5], TYPE_INT, &"", null), "tier %s %s at level %d, roll %.2f, x%.1f: %s (EXP in hundredths, coins)" % [row[0], row[1], row[2], row[3], row[4], pay])
 
 	var p := PlayerProgress.new()
-	# [quests, normal kills, elites, EXP after it, level after it]
-	for zone: Array in [[["story_a1_01", "side_a1_01", "side_a1_02"], 40, 0, 720, 1], [["story_a1_02", "side_a1_03", "side_a1_04"], 45, 0, 1475, 2],
-			[["story_a1_03", "side_a1_05", "side_a1_06"], 54, 1, 2279, 3], [["story_a1_04", "side_a1_07", "side_a1_08"], 54, 1, 3113, 4]]:
+	# [quests, normal kills, elites, the camps' tier, EXP after it, level after it]: every camp of the map once
+	for zone: Array in [[["story_a1_01", "side_a1_01", "story_a1_02", "side_a1_02"], 21, 0, &"A", 1139, 2], [["side_a1_03", "side_a1_04"], 7, 0, &"A", 1477, 2],
+			[["story_a1_03", "side_a1_05", "side_a1_06"], 15, 1, &"A+", 2287, 3], [["story_a1_04", "side_a1_07", "side_a1_08"], 15, 1, &"A+", 3127, 4]]:
 		for id: String in zone[0]:
 			_check(p.complete_quest("quest_" + id), "quest_%s pays" % id)
 		for i in zone[1]:
-			p.reward_kill(&"A", &"melee", 1.0)
+			p.reward_kill(zone[3], &"melee", 1.0)
 		for i in zone[2]:
-			p.reward_kill(&"A", &"elite", 1.0)
-		_check(p.exp_c == zone[3] * 100 and p.level == zone[4], "after this area: %.2f EXP, level %d (plan: %d, level %d)" % [p.exp_c / 100.0, p.level, zone[3], zone[4]])
+			p.reward_kill(zone[3], &"elite", 1.0)
+		_check(p.exp_c == zone[4] * 100 and p.level == zone[5], "after this area: %.2f EXP, level %d (plan: %d, level %d)" % [p.exp_c / 100.0, p.level, zone[4], zone[5]])
 	for i in 30:
-		p.reward_kill(&"A", &"melee", 1.0)
-	p.reward_kill(&"A", &"elite", 1.0)
+		p.reward_kill(&"A+", &"melee", 1.0)
+	p.reward_kill(&"A+", &"elite", 1.0)
 	var coins := p.coins
 	p.clear_dungeon("tide_cave")
 	_check(p.coins - coins == 120, "the Bell Warden pays 120 coins on Easy")
 	p.complete_quest("quest_story_a1_05")
-	_check(p.exp_c == 453900 and p.level == 5 and p.bar_c().x == 37900, "Region 1 ends at 4,539 EXP: level 5 with 379 in the bar (%.2f)" % (p.exp_c / 100.0))
+	_check(p.exp_c == 465200 and p.level == 5 and p.bar_c().x == 49200, "Region 1 ends at 4,652 EXP: level 5 with 492 in the bar (%.2f)" % (p.exp_c / 100.0))
 	_check(p.coins == 314 + 120 + 12, "its quests pay 314 coins, the boss 120 and three elites 12 (%d)" % p.coins)
 	_check(p.story_quests_done() == 5, "all five story quests are done")
 	var before := p.exp_c
@@ -2222,20 +2226,34 @@ func _reward_tests() -> void:
 	for i in 30:
 		run.reward_kill(monster.reward_tier, &"melee", 1.0, monster.kill_exp_mult)
 	run.reward_kill(monster.reward_tier, &"elite", 1.0, monster.kill_exp_mult)
-	_check(run.exp_c - from == 9900, "a level 5 hero earns 99 kill EXP from a Hard run (%.2f)" % ((run.exp_c - from) / 100.0))
+	_check(run.exp_c - from == 24750, "a level 5 hero earns 247.5 kill EXP from a Hard run (%.2f)" % ((run.exp_c - from) / 100.0))
 	TideCaveConfig.set_rewards(monster, false)
-	_check(monster.reward_tier == &"A" and monster.kill_exp_mult == 1.0 and not monster.hard_mode, "Easy: tier A, x1")
+	_check(monster.reward_tier == &"A+" and monster.kill_exp_mult == 1.0 and not monster.hard_mode, "Easy: tier A+, x1")
 	var room := Node3D.new()
 	add_child(room)
 	for hard: bool in [true, false]:
 		var pack := TideCaveConfig.new().spawn_pack(room, 1, 0, true, Vector3(0, 0, 20), hard)
-		_check(not pack.is_empty() and pack.all(func(m: Monster) -> bool: return m.hard_mode == hard and m.reward_tier == (&"A+" if hard else &"A")),
+		_check(not pack.is_empty() and pack.all(func(m: Monster) -> bool: return m.hard_mode == hard and m.reward_tier == &"A+"),
 				"a spawned pack pays by its difficulty (hard %s)" % hard)
 		for m: Monster in pack:
 			m.free()
 	room.free()
 
-	_check(PlayerProgress.kill_reward(&"A", &"crab", 2, 0.0) == Array([200, 2], TYPE_INT, &"", null), "a Breaker Crab pays like a melee monster")
+	_check(PlayerProgress.kill_reward(&"A", &"crab", 2, 0.0) == Array([400, 2], TYPE_INT, &"", null), "a Breaker Crab pays like a melee monster")
+
+	# the story alone, with only the camps it needs: no quest waits for a level
+	for key: String in ["q1", "q2", "q3", "q4", "q5"]:
+		_check(int(DataDB.table(&"region1/quests").quests[key].level) == 1, "%s asks for no level" % key)
+	var pack := TideCaveConfig.new()
+	for hard: bool in [false, true]:
+		var room4 := pack.spawn_pack(self, 4, 1, false, Vector3(0, 0, 20), hard)
+		for m: Monster in room4:
+			for s: Monster in m._shade_pool:
+				_check(is_equal_approx(s.max_hp, 40.0 * (1.6 if hard else 1.0)) and is_equal_approx(s.attack_damage(), 6.0 * (1.35 if hard else 1.0)),
+						"a Bound Shade in the cave, hard %s: %.0f HP, %.2f damage" % [hard, s.max_hp, s.attack_damage()])
+		for m: Monster in room4:
+			m.free_shade_pool()
+			m.free()
 
 	# at the cap, gained reports only what was taken
 	var capped := PlayerProgress.new()
@@ -2386,16 +2404,17 @@ func _progress_tests(hero: Hero) -> void:
 	var story := Game.story_progress
 	var mine := Game.arena_progress
 	mine.from_save({})
+	monster.reward_tier = &"A"  # the reward tests left the cave's
 	monster._die()
-	_check(mine.exp_c == 200 and mine.coins in [0, 2] and story.exp_c == 0 and story.coins == 0, "an arena kill pays 2 EXP to the arena hero and nothing to the story")
+	_check(mine.exp_c == 400 and mine.coins in [0, 2] and story.exp_c == 0 and story.coins == 0, "an arena kill pays 4 EXP to the arena hero and nothing to the story")
 	_check(monster.reward_kind() == &"melee" and monster.reward_tier == &"A", "the cultist is a tier A melee monster")
 	monster.is_elite = true
 	monster._die()
-	_check(mine.exp_c == 800, "an elite pays 6")
+	_check(mine.exp_c == 1600, "an elite pays 12")
 	monster.is_elite = false
 	monster.archetype = &"shade"
 	monster._die()
-	_check(mine.exp_c == 800, "a Bound Shade pays nothing")
+	_check(mine.exp_c == 1600, "a Bound Shade pays nothing")
 	monster.archetype = &"melee"
 
 	var hp := hero.max_hp
@@ -2429,7 +2448,7 @@ func _progress_tests(hero: Hero) -> void:
 
 	# the F3 gear switch (D151)
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
-	for row: Array in [[Hero.Role.LANCER, 1, 112.0, 5.0], [Hero.Role.LANCER, 3, 145.0, 7.0], [Hero.Role.SWORDSMAN, 2, 118.0, 3.0], [Hero.Role.LANCER, 0, 100.0, 1.0]]:
+	for row: Array in [[Hero.Role.LANCER, 1, 112.0, 4.0], [Hero.Role.LANCER, 3, 145.0, 6.0], [Hero.Role.SWORDSMAN, 2, 118.0, 3.0], [Hero.Role.LANCER, 0, 100.0, 1.0]]:
 		_use(hero, row[0])
 		panel.set_gear_tier(row[1])
 		_check(hero.max_hp == row[2] and hero.defense + hero.shield_defense_bonus == row[3], "gear tier %d: %d HP, %d defence" % [row[1], hero.max_hp, hero.defense + hero.shield_defense_bonus])

@@ -54,7 +54,7 @@ func _table() -> void:
 			odd.append(key)
 	_check.call(odd.is_empty(), "every item row is whole and its look is in the project (%s)" % [odd])
 	var full := ItemDB.total([&"arm_t2_guardian_helmet", &"arm_t2_guardian_armor", &"arm_t2_guardian_gloves", &"arm_t2_guardian_boots", &"sec_t2_kite"])
-	_check.call(full.hp == 27.0 and full.defense == 2.0 and full.shield_defense == 3.0 and is_equal_approx(full.crit_rate, 0.02) and is_equal_approx(full.guard_mult, 1.1),
+	_check.call(full.hp == 27.0 and full.defense == 2.0 and full.shield_defense == 2.0 and is_equal_approx(full.crit_rate, 0.02) and is_equal_approx(full.guard_mult, 1.1),
 			"the Guardian's Tier 2 set adds up to the plan's +27 HP, +2 and +3 DEF, 2%% crit, 1.1x guard (%s)" % [full])
 	_check.call(ItemDB.sell_price(&"pot_hp_large") == 5 and ItemDB.sell_price(&"junk_tide_etched_shard") == 8 and ItemDB.sell_price(&"qitem_ferry_tag") == 0,
 			"a quarter back for a potion, its own price for salvage, nothing for a quest item")
@@ -210,12 +210,12 @@ func _arena_gear(host: Node, hero: Hero) -> void:
 	hero.switch_class(Hero.Role.LANCER)
 	hero.reset_arena_stats()
 	var b := Game.arena_bag
-	_check.call(hero.max_hp == 100.0 and hero.effective_defense() == Game.tuning.hero_base_defense + 4.0, "the arena Guardian starts at his 100 HP and DEF 5")
+	_check.call(hero.max_hp == 100.0 and hero.effective_defense() == Game.tuning.hero_base_defense + 3.0, "the arena Guardian starts at his 100 HP and DEF 4")
 	_check.call(Game.equip_cell(_find(b, &"arm_t1_duelist_armor")) == "Only for the Duelist", "a Guardian can't wear the Duelist's armor")
 	hero.hp = 60.0
 	for slot: String in ["helmet", "armor", "gloves", "boots"]:
 		Game.equip_cell(_find(b, StringName("arm_t1_guardian_" + slot)))
-	_check.call(hero.max_hp == 111.0 and hero.effective_defense() == 5.0 and is_equal_approx(hero.crit_rate, Game.tuning.crit_chance + 0.01) and hero.hp == 60.0,
+	_check.call(hero.max_hp == 111.0 and hero.effective_defense() == 4.0 and is_equal_approx(hero.crit_rate, Game.tuning.crit_chance + 0.01) and hero.hp == 60.0,
 			"Tier 1 on: +11 HP and 1%% crit, no healing (%s/%s, DEF %s)" % [hero.hp, hero.max_hp, hero.effective_defense()])
 	hero.hp = 105.0
 	for i in 3:
@@ -259,9 +259,9 @@ func _arena_gear(host: Node, hero: Hero) -> void:
 	# the F3 gear switch stands for a whole set
 	var panel := host.get_tree().get_first_node_in_group("arena_stats_panel")
 	panel.set_gear_tier(3)
-	_check.call(hero.max_hp == 145.0 and hero.effective_defense() == 7.0, "the F3 gear switch leaves worn pieces out (%s)" % hero.max_hp)
+	_check.call(hero.max_hp == 145.0 and hero.effective_defense() == 6.0, "the F3 gear switch leaves worn pieces out (%s)" % hero.max_hp)
 	panel.set_gear_tier(-1)
-	_check.call(hero.max_hp > 111.0 and hero.effective_defense() == 5.0, "and puts them back (%s HP)" % hero.max_hp)
+	_check.call(hero.max_hp > 111.0 and hero.effective_defense() == 4.0, "and puts them back (%s HP)" % hero.max_hp)
 	Game.arena_stats.erase("hero")
 	while b.first_free() >= 0:
 		b.add(&"arm_t1_duelist_boots")
@@ -775,7 +775,7 @@ func _story_gear(hero: Hero) -> void:
 	var b := Game.story_bag
 	b.add(&"arm_t1_guardian_armor")
 	b.add(&"arm_t2_guardian_armor")
-	_check.call(hero.max_hp == 51.0 and hero.shield_defense_bonus == 3.0, "in the story the first kite gives its own +1 HP and +3 DEF (%s, %s)" % [hero.max_hp, hero.shield_defense_bonus])
+	_check.call(hero.max_hp == 51.0 and hero.shield_defense_bonus == 2.0, "in the story the first kite gives its own +1 HP and +2 DEF (%s, %s)" % [hero.max_hp, hero.shield_defense_bonus])
 	_check.call(Game.equip_cell(_find(b, &"arm_t2_guardian_armor")) == "Needs level 4" and Game.equip_cell(_find(b, &"arm_t1_guardian_armor")) == "", "Tier 2 waits for level 4, Tier 1 doesn't")
 	_check.call(hero.max_hp == 55.0, "level 1 with Tier 1 armor: 55 HP")
 	_check.call(is_equal_approx(hero.effective_attack_mult(), 1.0), "level 1 with the first pike hits at 100%% (%.3f)" % hero.effective_attack_mult())

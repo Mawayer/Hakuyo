@@ -139,7 +139,7 @@ extends Resource
 ## Physical Defense: taken off every incoming hit, after the crit.
 @export var hero_base_defense := 1.0
 ## Added while the shield is equipped (the sword set), whether or not it is raised.
-@export var hero_shield_defense_bonus := 4.0
+@export var hero_shield_defense_bonus := 3.0
 @export var monster_base_defense := 1.0
 
 @export_group("Block")

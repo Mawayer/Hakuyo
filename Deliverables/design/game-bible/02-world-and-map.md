@@ -132,14 +132,14 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 
 ## Story quests, Area 1
 
-**Built** (D186). Times are design estimates. Quest 1 starts by itself on the beach; Old Haru gives the next three and Shiori the fifth. The EXP, coins and rewards are pack 44's, unchanged.
+**Built** (D186). Times are design estimates. Quest 1 starts by itself on the beach; Old Haru gives the next three and Shiori the fifth. The coins and rewards are pack 44's; Quests 1 to 4 pay 30 EXP more than it says (D224).
 
 | # | Quest | What happens | EXP | Coins | Unlocks | Min |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Haru's Fine** | Read the note, sign Haru's book, clear 1A and 1B bare-fisted, bring back 3 ferry tags, light the first lantern. One tag has your own name on it | 345 | 30 | Shop, hub shrine, 2 small potions | 11 |
-| 2 | **The Ruined Shrine** | Clear 1D, then 4 walkers kneeling in the courtyard. Touch both statues and play what they remember, then choose one weapon for good. Relight the shrine, clear 2C | 355 | 30 | Class weapon, basics and evade; the skills follow by level (D172). Boots | 14 |
-| 3 | **Lantern Circuits** | Take an ember from the shrine, clear 3A, 3B and 3D and light a lantern at each. First elite. At the last one you see the Sea-Gate, and Haru finally says it: *"There's a bell."* | 365 | 30 | Gloves, 2 small potions | 11 |
-| 4 | **The Sea-Gate Watch** | Clear 4A, 4B and 4C, light the Sea-Gate lantern. Issei explains the three rings, and swings three that don't work. Meet Shiori | 375 | 30 | Sea-Gate warp, Tide Cave Easy, 1 scroll | 11 |
+| 1 | **Haru's Fine** | Read the note, sign Haru's book, clear 1A and 1B bare-fisted, bring back 3 ferry tags, light the first lantern. One tag has your own name on it | 375 | 30 | Shop, hub shrine, 2 small potions | 11 |
+| 2 | **The Ruined Shrine** | Clear 1D, then 4 walkers kneeling in the courtyard. Touch both statues and play what they remember, then choose one weapon for good. Relight the shrine, clear 2C | 385 | 30 | Class weapon, basics and evade; the skills follow by level (D172). Boots | 14 |
+| 3 | **Lantern Circuits** | Take an ember from the shrine, clear 3A, 3B and 3D and light a lantern at each. First elite. At the last one you see the Sea-Gate, and Haru finally says it: *"There's a bell."* | 395 | 30 | Gloves, 2 small potions | 11 |
+| 4 | **The Sea-Gate Watch** | Clear 4A, 4B and 4C, light the Sea-Gate lantern. Issei explains the three rings, and swings three that don't work. Meet Shiori | 405 | 30 | Sea-Gate warp, Tide Cave Easy, 1 scroll | 11 |
 | 5 | **Tide Cave** | Fight the Warden with Shiori, tell him the boat is in, open what comes up on the rope, read the letter | 385 + 975 | 32 + 120 | Awakened weapon, first Leaf, Amber-or-better item, large potion, Hard mode, Area 2 | 18 to 21 |
 
 ## Side requests, Area 1
@@ -170,9 +170,9 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 | S7 | Spent Censer Shard | The summoner at 4B |
 | S8 | Braided Warden Cord | The elite at 4D only, given or taken |
 
-**Area 1 totals:** the plan counts 4,539 EXP (D168), about 710 coins and 142 to 150 minutes. The EXP figure needs 193 island kills, and the island spawns 60 enemies that pay EXP, so one clear gives less: [chapter 5](05-progression.md) has the real figures.
+**Area 1 totals:** one clear of the island pays 4,652 EXP (D224), about 710 coins and takes 142 to 150 minutes. [Chapter 5](05-progression.md) has it step by step.
 
-**Level gates** (Built): Quests 1 and 2 need level 1, Quest 3 level 2, Quests 4 and 5 level 3. A player who does only the story is locked out of Quest 3 ([known issues](13-open-questions.md)).
+**No level gates** (**Built**, D224): a story quest waits only for the one before it, so a player who follows the story alone is never locked out. Shiori still warns a hero below level 4 at Tide Cave.
 
 Only two armour pieces are free in Area 1, the boots and the gloves, so the shop matters. The gloves were a ring until D146.
 
@@ -180,8 +180,6 @@ Only two armour pieces are free in Area 1, the boots and the gloves, so the shop
 
 | What | Rule | State |
 | --- | --- | --- |
-| No level gates on story quests | A player who only follows the story is never locked out | Planned |
-| More EXP from quests and monsters | Enough for that same player to keep up. The new values are to be tuned | Planned |
 | Night lantern procession | A rare walk of cultists at night. Follow it unseen to a hidden reward; be spotted and they fight. How rare, and the reward, are to be tuned | Planned |
 | Monster book, at Old Haru's | Each monster's page fills as you witness its moves, such as blocking an elite's heavy hit. A full page shows its drop odds and a timing hint, never its stats | Planned |
 
