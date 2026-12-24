@@ -237,6 +237,33 @@ The Guardian's Tier 1 set (helmet, chest, painted boots) against the version bef
 
 - **No measurable cost.** Compare across a row, not down a column: other work was running on the PC, and its speed changed between the runs.
 
+## Every set has a shape (D215, Dec 24)
+
+A full Tier 2 set with gloves: helmet, chest, gloves and painted boots. All pieces are sewn into one mesh with one 1024 px picture.
+
+- **Draws**, standing alone: one more than without armor for the set, and one for the leaves of a better rarity.
+
+| View | Without armor | Full set, either class |
+| --- | --- | --- |
+| Low, isometric | 38 | 40 |
+| Low, over the shoulder | 46 | 48 |
+| Medium, isometric | 41 | 44 |
+| Medium, over the shoulder | 49 | 52 |
+
+- **Putting a set on** holds the game's thread for 1.5 ms in the middle case and 4.0 ms at most, over 12 sets worn for the first time. He shows it 63 ms later in the middle case, 164 ms at most.
+- **The worst frame in the 70 after it** is 12 ms in the middle case, against 7 ms with nothing put on. The largest was 31 ms, and 26 ms with nothing put on, so that one is the PC.
+- **The crowd test** (12 enemies and the maiden, Low), what the set costs within one run:
+
+| Class, view | Starter look: average / 1% low, most draws | The full set |
+| --- | --- | --- |
+| Guardian, isometric | 109 / 56, 106 | 112 / 64, 110 |
+| Guardian, over the shoulder | 108 / 61, 116 | 110 / 63, 115 |
+| Duelist, isometric | 112 / 57, 105 | 98 / 57, 110 |
+| Duelist, over the shoulder | 107 / 56, 124 | 113 / 68, 121 |
+
+- **The Duelist's isometric row was run three times,** because the first showed 13% less with the set on. The next two showed 4% less (118 / 65 against 113 / 60) and 3% more (107 / 58 against 110 / 60), so there is no steady cost. The largest draw count of the three was 123.
+- **The Duelist in full gear is now under 150 draws over the shoulder** (121). After D204 it was 151 to 153.
+
 ## The whole of Tide Cave (D216, Dec 24)
 
 Astra's cave (packs 15 and 29) with every room's packs, the Warden and Shiori, at Low, VSync off, the Guardian standing among the room's first pack with all of it awake. One run on Lior's PC.
