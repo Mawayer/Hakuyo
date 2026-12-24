@@ -43,8 +43,6 @@ The first group blocks work that is coming soon.
 | --- | --- |
 | Are Medium's multipliers, rewards and unlock rule the middle of Easy and Hard? | Only the name and its place are agreed |
 | Which key does the Duelist's mark use? | E is kept for the new skill |
-| What does the Roar's second tier add while there are no parties? | The base Roar already deals damage |
-| How do the shop, the quest log and the map get a cursor? | Only the inventory and the skill window free it; elsewhere it takes Esc, which today closes a screen |
 
 ## Known issues
 

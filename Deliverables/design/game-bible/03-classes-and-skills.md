@@ -209,6 +209,7 @@ Everything above this section is the game on `main`. None of this is in it yet. 
 | Guardian's Roar | Effect |
 | --- | --- |
 | Base, until parties exist | Taunts and keeps its damage of today, 16.8 |
+| Middle tier, until parties exist | A wider ring and more damage, both to be tuned |
 | Top tier | Also raises the Guardian's own defence |
 | When parties exist | The defence buff for party members |
 

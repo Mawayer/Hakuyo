@@ -106,7 +106,8 @@ A **Controls** screen in Settings, to rebind any action, is **Planned** (below).
 | --- | --- | --- |
 | Zoom in, top-down view | The top-down view zooms about twice as close as today's closest: from 4.0 m of view height to about 2.0 m | Planned |
 | Alt (hold) | The camera turns around the hero (free look). It no longer frees the cursor | Planned |
-| Free cursor | The inventory and the `K` skill window free it while open. Everywhere else it comes out only with Esc | Planned |
+| Free cursor | Every window you click in (inventory, `K` skills, shop, quest log, map) frees it while open. Otherwise it comes out only with Esc | Planned |
+| Esc | Closes the open window. With nothing open, it opens a game menu with settings and controls | Planned |
 | F | Talks to people | Built (D186) |
 | Controls screen | In Settings: click an action, then press a new key to rebind it | Planned |
 | Facing | A setting: the hero faces the mouse while he strafes. On by default, in the combat stance only | Planned |
