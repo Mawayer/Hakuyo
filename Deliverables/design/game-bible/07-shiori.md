@@ -34,6 +34,13 @@ Built. No mana. Range 10 m.
 
 She heals at full strength in the boss fight and on Hard. A typical Easy run is expected to take about 36 regular heals, 5 emergency heals and 6 cleanses.
 
+**Planned** (agreed Dec 24): she heals less, so standing still in front of the Warden no longer works.
+
+| Spell | On `main` | Planned |
+| --- | --- | --- |
+| Tide Mend | 12% of max HP every 3 s | 8% every 4.5 s |
+| Emergency heal | 40% every 20 s | 30% every 25 s |
+
 ## How she moves
 
 She walks **beside** the hero, at his side and slightly back, always facing him (D137). Her feet stay on the floor; she doesn't float.

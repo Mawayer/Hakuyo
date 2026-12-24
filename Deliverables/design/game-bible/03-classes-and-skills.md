@@ -62,7 +62,7 @@ This is the heart of both classes: **finish the combo, then press Q.**
 | What uses it up | Casting Q or R |
 | What cancels it | A new swing, raising the guard, evading, the class attack, or being hurt |
 | Q outside the window | Slow: Shieldquake at 0.7×, Crystal Flurry at 0.6× |
-| Duelist bonus | If the third hit **lands**, Crystal Flurry's cooldown is halved: the time left if it's already cooling down, or the whole of it if you cast it inside the window |
+| Duelist bonus | If the third hit **lands**, Crystal Flurry's cooldown is halved: the time left if it's already cooling down, or the whole of it if you cast it inside the window. **Known issue:** one cooldown can be halved twice ([chapter 13](13-open-questions.md)) |
 
 The combo itself is also forgiving. For 0.8 s after a swing ends, the next click continues the chain instead of restarting it (both classes, not the Wanderer). Clicks are remembered for 0.25 s. An evade can cut a swing's wind-up or recovery, never the hit itself.
 
@@ -81,7 +81,7 @@ Every basic attack hits all enemies in its arc. Damage is the arena value, befor
 | Pattern | Right, left, rising right | Three pike thrusts | Right, left, both blades |
 | Pause after hit 3 | 0.25 s | 0.25 s | 0.25 s |
 
-Times count from the start of each swing. All damage in this chapter is at level 1 with a first weapon. In the story it grows with level and weapon, **Merging** (D193): 1.15× at level 2, 1.38× at level 4; see [chapter 5](05-progression.md).
+Times count from the start of each swing. All damage in this chapter is at level 1 with a first weapon. In the story it grows with level and weapon, **Built** (D193): 1.15× at level 2, 1.38× at level 4; see [chapter 5](05-progression.md).
 
 ## Guardian
 
@@ -96,11 +96,11 @@ Times count from the start of each swing. All damage in this chapter is at level
 
 - Shield Bash's chance is used up by a thrust, Q, E or R, or by a broken guard. A Step Back or being hit doesn't use it up.
 - The Roar turns enemies to face you, except one already winding up, so a warning you're watching never moves.
-- Every skill's effect shows its real reach, and Shieldquake leaves cracks in the ground for 1.5 s, **Merging** (D202). [Chapter 9](09-art-and-design-system.md) shows them all.
+- Every skill's effect shows its real reach, and Shieldquake leaves cracks in the ground for 1.5 s, **Built** (D202). [Chapter 9](09-art-and-design-system.md) shows them all.
 - Timing: the Roar's shout comes at 0.59 s. Shieldquake lands at 0.74 s when slow. Shield Bash strikes at 0.19 and 0.53 s.
 - A hit staggers the Guardian for 40% less time than the Duelist (D173); see [chapter 4](04-combat-systems.md).
 - No Guardian skill costs MP.
-- **Q is the strongest thing a class does**, **Merging** (D192). Straight after the third hit or E, Shieldquake deals 2.0 times the combo's damage per second and Crystal Flurry 1.7 times. On one ordinary foe they land 60 and 74 (27 and 50 before). Flurry gets less because a landed third hit halves its cooldown.
+- **Q is the strongest thing a class does**, **Built** (D192). Straight after the third hit or E, Shieldquake deals 2.0 times the combo's damage per second and Crystal Flurry 1.7 times. On one ordinary foe they land 60 and 74 (27 and 50 before). Flurry gets less because a landed third hit halves its cooldown.
 
 ## Duelist
 
@@ -114,10 +114,10 @@ Times count from the start of each swing. All damage in this chapter is at level
 
 - Leaping Slash hits at 0.58 s, lands at 0.73 s and ends at 1.20 s. It can't be hit until 0.85 s and doesn't spend a Dash charge.
 - Flurry's fan reaches 1.85 m across 120°; the rapid cuts reach 1.42 m across 96°.
-- Flurry's cuts were 2 each until D173: with 1 defence off every hit, each one showed as 1. A cast now takes 50.25 off an enemy with 1 defence, up from 30.25.
+- Flurry's cuts were 2 each until D173: with 1 defence off every hit, each one showed as 1. A cast now takes 74 off an enemy with 1 defence, up from 30.25 (75.4 with the Tier 1 crit damage).
 - Flurry's fan comes after a wind-up of 0.40 s, or 0.24 s when Q is fast.
 - Blade Spiral costs 9 MP and is the only skill that costs any. The push comes with its last hit.
-- Crystal Flurry leaves frost on the ground for 1.5 s where the fan burst, **Merging** (D202).
+- Crystal Flurry leaves frost on the ground for 1.5 s where the fan burst, **Built** (D202).
 
 ## Quickening
 
@@ -162,7 +162,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 
 A class skill also needs the class: it opens when you take up the weapon, before Quest 2 is handed in (D188). Region 1 ends at level 5 (D168), but the Warden is usually fought at level 4, so the level 5 skills come after him. The level-up banner names what just opened. The arena stays fully open; **F3 → Skill locks: By level** makes it follow the arena's own level.
 
-**Later:** a light glyph-style layer of small tweaks per skill, such as a shorter cooldown or an extra hit.
+The glyph-style layer planned here earlier is replaced by skill points and quest upgrades, below.
 
 ## Shared rules
 
@@ -171,8 +171,52 @@ A class skill also needs the class: it opens when you take up the weapon, before
 | Cancel a skill | The class's evade cuts short any skill in progress, if a charge is ready. So does Leaping Slash, but nothing cuts Leaping Slash short in the air |
 | Can't be staggered or pushed during | Any skill, both classes, from start to end. The damage still lands. Basic attacks can still be interrupted (**Built**, D185) |
 | Rushes | Stop at enemies and walls. Evades pass through enemies |
-| MP | 30 in the arena, +2 per second, +1 for each basic swing that hits |
+| MP | 30 in the arena, +2 per second, +1 for each basic swing that hits. In practice it never runs out. Removing it is **Planned** |
 | Aim | You swing the way you're facing. Skills go to the cursor (or crosshair) |
+
+## Planned changes (agreed Dec 24)
+
+Everything above this section is the game on `main`. None of this is in it yet. Ideas for later are under [Future (agreed)](12-roadmap.md).
+
+### Keys, hint and Shieldquake
+
+| What | Change | State |
+| --- | --- | --- |
+| Rush skills | Breakthrough and Passing Cut move from E to C, for both classes. E is empty, kept for one new skill per class | Planned (D207, PR 107 open) |
+| Combo hint | Only on the skill's icon. The "Available combos" panel goes, and that spot reads *K: Skills* | Planned (D208, PR 107 open) |
+| Guardian's Q | The plain version, one gold shockwave, is the base. The ground slam of PR 102, in the game today, becomes its quest upgrade | Planned (D209, PR 108 open) |
+
+### No mana
+
+**Planned.** MP is removed for both classes: no MP bar and no MP on gear or levels. Cooldowns alone limit skills. Every MP value in this bible describes `main` as it is today.
+
+### How skills grow
+
+**Planned.** Level-ups and boss kills strengthen a skill's numbers. Only quests change what a skill does.
+
+| Rule | Value |
+| --- | --- |
+| Skill points | 1 per level, and 1 per first clear of a boss (Neon's plan) |
+| Where they are spent | The `K` window |
+| What a point buys | Stronger numbers. How much is to be tuned |
+| What a point never does | Unlock a changed skill |
+| Real changes and upgrades | From quests only |
+
+### Role skills
+
+**Planned.** Which keys they use, their cooldowns and damage are to be tuned.
+
+| Guardian's Roar | Effect |
+| --- | --- |
+| Tier 1 | Draws the enemies' attention only |
+| Tier 2 | Also deals damage |
+| Tier 3 | Also raises the defence of party members |
+
+**Duelist's mark:** a strike that marks one enemy. While marked, about 8 s, its defence is 10% lower (5% on bosses) for everyone who hits it. The cut is flat and doesn't stack.
+
+### Class balance
+
+**Planned.** The Duelist's damage lead over the Guardian narrows to about 10 to 18%. The balance audit calculates 22 to 32% on `main` from level 3, part of it from the Flurry bug. The changes that get there are to be tuned.
 
 ## Still being tuned
 

@@ -38,14 +38,14 @@ Every feature carries one of these labels.
 | --- | --- |
 | **Built** | In the game on `main`. You can play it, unless the text says only tests reach it |
 | **Merging** | Decided and coded, on a branch that isn't merged yet |
-| **Decided** | Settled, not built. D14 to D80 are Claude's recommendations, which Lior may overrule |
+| **Planned** | Agreed, not built yet. A number that isn't agreed reads *to be tuned*. D14 to D80 are Claude's recommendations, which Lior may overrule |
 | **Proposal** | Suggested by an agent. Not approved |
 | **Open** | Needs a decision |
 
 - `D140` and similar are entries in the decision log. The newer one wins, with one exception: D1 to D13 are Lior's own and beat D14 to D80. An entry marked Proposed, such as D116, isn't settled.
 - **This bible shows the newest decision as the current value.**
 - `F12` means frame 12 of an animation at 60 frames per second, so 12 frames is 0.20 s. The keyboard keys F1 to F12 appear only in [chapter 8](08-camera-and-controls.md).
-- **Arena values and campaign values differ.** The arena is a test bed: the hero has 100 HP and a cultist 160. The campaign starts at 50 HP against 25 to 35. Tables say which is which.
+- **Arena values and campaign values differ.** The arena is a test bed: the hero has 100 HP and a cultist 160. The campaign starts at 50 HP against a level 1 cultist's 48. Tables say which is which.
 
 ## Chapters
 
@@ -113,7 +113,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 23, 2026. `main` at `d3d3cd2` (PR 92, decision D180). Of the world systems (D156 to D168) steps 1 and 2 are built, with the potions and monster drops of step 3.
+**Snapshot:** Dec 24, 2026. `main` at `fedc1f0` (PR 105, decision D205). PRs 106 to 109 (D206 to D210) are open. What was agreed on Dec 24 is marked **Planned** in the chapter it belongs to; later ideas are under [Future (agreed)](12-roadmap.md), and the bugs the balance audit found are in [chapter 13](13-open-questions.md).
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 

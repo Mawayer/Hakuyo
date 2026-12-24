@@ -14,29 +14,44 @@
 | Done | **The HUD in pack 38's look** | Merged (D153) |
 | Done | **Skill window on `K`** | Merged (D154) |
 | Done | **Quickening** on Shift | Merged (D155). Still to come: its own sound |
-| Now | **World systems**, eight steps, below | Decided (D156). Steps 1 and 2 Built, and so are the chest, shop, people, quests and island |
-| Now | **The revamp**, 17 pull requests, below | Decided (D191 to D198). World-system steps not yet built wait until its phases 1 and 2 are merged |
-| Later | **Glyph-style tweaks** in the skill window: small changes per skill | Decided in outline |
+| Now | **World systems**, eight steps, below | Planned (D156). Steps 1 and 2 Built, and so are the chest, shop, people, quests and island |
+| Now | **The revamp**, 17 pull requests, below | Planned (D191 to D198). World-system steps not yet built wait until its phases 1 and 2 are merged |
+| Later | **Glyph-style tweaks** in the skill window: small changes per skill | Replaced by skill points, see [chapter 3](03-classes-and-skills.md) |
+
+### Agreed on Dec 24
+
+**Planned**, unless a pull request is named. Each is described in its own chapter.
+
+| What | Chapter |
+| --- | --- |
+| Rush skills on C, combo hint on the icon (PR 107), plain Shieldquake (PR 108), split potion healing (PR 109) | [3](03-classes-and-skills.md), [4](04-combat-systems.md) |
+| No MP, skill points, role skills, class balance | [3](03-classes-and-skills.md) |
+| Percent potions, 30% damage floor, shield defence 2, Warden at 4,200 HP | [4](04-combat-systems.md) |
+| Medium difficulty | [6](06-dungeons-and-difficulty.md) |
+| Shiori heals less | [7](07-shiori.md) |
+| No story level gates, more EXP, lantern procession, monster book | [2](02-world-and-map.md) |
+| Camera, cursor and facing | [8](08-camera-and-controls.md) |
 
 ### The revamp: combat feel, look, then world
 
-**Decided** (D191 to D198), from `Deliverables/design/revamp/plan.md`, which has each pull request's scope and test. One at a time, in this order.
+**Planned** (D191 to D198), from `Deliverables/design/revamp/plan.md`, which has each pull request's scope and test. One at a time, in this order.
 
 | PRs | What they do | State |
 | --- | --- | --- |
-| 1 | Find and fix the stutter, free draw calls, measuring tools | Merging (D199) |
-| 2 | **Combat:** a strong Q, damage that grows, the Warden's health | Merging (D192, D193, D200) |
-| 3 | **Combat:** three hit strengths, the camera's push, a settings page | Merging (D201) |
-| 4 | **Combat:** Astra's effects for every skill, sparks by strength, marks on the ground | Merging (D202) |
-| 5 | **Combat:** an outline and a wind-up sound for each enemy, bolts that fly (D196) | Merging (D203) |
-| 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Merging (D204) |
-| 7 | **Combat:** the Warden's framing and sounds | Merging (D205) |
-| 8 to 12 | **Look:** warmer shade, a new head (D194, Lior approves stills first), HUD and talk camera, fitted gear (D195, a pilot of two pieces first) | Not built |
+| 1 | Find and fix the stutter, free draw calls, measuring tools | Built (D199) |
+| 2 | **Combat:** a strong Q, damage that grows, the Warden's health | Built (D192, D193, D200) |
+| 3 | **Combat:** three hit strengths, the camera's push, a settings page | Built (D201) |
+| 4 | **Combat:** Astra's effects for every skill, sparks by strength, marks on the ground | Built (D202) |
+| 5 | **Combat:** an outline and a wind-up sound for each enemy, bolts that fly (D196) | Built (D203) |
+| 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Built (D204) |
+| 7 | **Combat:** the Warden's framing and sounds | Built (D205) |
+| 8 | **Look:** warmer shade on the hero's skin and hair | Planned (D206, PR 106 open) |
+| 9 to 12 | **Look:** a new head (D194, Lior approves stills first), HUD and talk camera, fitted gear (D195, a pilot of two pieces first) | Planned |
 | 13 to 17 | **World:** Tide Cave's six rooms, the coast's dressing, map and minimap, music | Not built |
 
 ### World systems: the build order
 
-**Decided** (D156). Steps 1 and 2 are **Built** (D169, D170, D176 to D180), 3 to 6 and 8 in part (D186 to D190), step 7 not. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
+**Planned** (D156). Steps 1 and 2 are **Built** (D169, D170, D176 to D180), 3 to 6 and 8 in part (D186 to D190), step 7 not. One pull request per step, from Neon's plan (`Deliverables/design/world-systems/plan.md`).
 
 | Step | What it adds |
 | --- | --- |
@@ -60,7 +75,7 @@ Also waiting, in no agreed order:
 | Listening to the new sounds in the game, then music | Sounds Built, music planned |
 | Dark look for the arena | Phase 2 |
 | Dungeon rooms and packs in the real game | Data exists; only tests use it |
-| Weapon ladder, rare drops and the boss chest with visible odds | Decided. World systems step 3. The weapons' looks are Built (D182) |
+| Weapon ladder, rare drops and the boss chest with visible odds | Planned. World systems step 3. The weapons' looks are Built (D182) |
 | Armor, gloves and cosmetics (D146 to D152) | Built (D176, D177, D180), with placeholder helmets and looks |
 
 ### Reported from the Dec 22 call
@@ -70,6 +85,21 @@ Passed on by another session, not confirmed by Lior in writing. Treat as intenti
 | Item | Note |
 | --- | --- |
 | A new approach to voices | The current ones aren't liked |
+
+## Future (agreed)
+
+Agreed, but not scheduled, and not part of the Region 1 build. All numbers beyond those shown are to be tuned.
+
+| Idea | What it is |
+| --- | --- |
+| New skill on E, Guardian | He plants the pike for a gold ward ring that halves the drain on the guard meter |
+| New skill on E, Duelist | A Z-shaped dash through up to two enemies, then a delayed cross-cut |
+| Quickening upgrade, Gale | +30% speed. This is the default, as Quickening is today |
+| Quickening upgrade, Hearth | +15% speed and a faster guard refill |
+| Quickening upgrade, Frost-Tide | +15% speed, and the third combo hit slows |
+| Echo-Step | A later upgrade tier of the dash on C: it leaves an echo that repeats a finisher |
+
+The two E skills still need their details designed. The Quickening and Echo-Step upgrades would come from quests, like every change to a skill ([chapter 3](03-classes-and-skills.md)).
 
 ## Phases
 
@@ -104,7 +134,7 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, fishing
 ### How a change reaches the game
 
 1. One task, one branch, one worktree, started from the latest `main`.
-2. The automatic tests pass (`tools/run_autotest.ps1`; 1,457 checks for the Dec 23 QA fixes).
+2. The automatic tests pass (`tools/run_autotest.ps1`; 1,457 checks for the Dec 23 QA fixes; 2,262 on PR 105).
 3. A different session reviews it and posts the review on the pull request.
 4. Lior merges.
 
@@ -126,7 +156,7 @@ Online play, trading, guilds, PvP, raids, voice acting, housing, mounts, fishing
 | Setting | Target | Measured |
 | --- | --- | --- |
 | Low, integrated graphics, 1080p, the arena | 60 FPS | 155 average with 12 cultists, 93 at the 1% low (Dec 13) |
-| The same, walking and fighting on the Dusk Coast | 60 FPS at the 1% low | 99 to 111 average, 62 to 69 at the 1% low, no frame over 33 ms (D199, Merging). 45 at the 1% low in the first ten seconds after loading |
+| The same, walking and fighting on the Dusk Coast | 60 FPS at the 1% low | 99 to 111 average, 62 to 69 at the 1% low, no frame over 33 ms (D199, Built). 45 at the 1% low in the first ten seconds after loading |
 | Medium, entry-level graphics card | 60 FPS | Not measured |
 
 Both cameras. `docs/PERF_BUDGET.md` has the tables and how to repeat them.

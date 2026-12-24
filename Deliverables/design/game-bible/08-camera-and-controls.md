@@ -10,11 +10,11 @@
 | Projection | Orthographic | Perspective, 58° |
 | Angle | Pitch −30°, yaw 45°, fixed | Mouse turns it; pitch −52° to +18°, starts at −18° |
 | Distance | View height 9.4 m at the widest, 8.27 at the start, 4.0 at the closest | 4.6 m, from 2.6 to 6.8, plus 1.2 at the boss |
-| Boss arena | The player's own zoom, wider when the fight needs it, up to 14.8 m (**Merging**, D205; always 14.8 before) | – |
+| Boss arena | The player's own zoom, wider when the fight needs it, up to 14.8 m (**Built**, D205; always 14.8 before) | – |
 | Zoom step | 12% | 0.5 m |
 | Move | Relative to the screen | Relative to the view |
 | Skills go to | The cursor | The crosshair |
-| Shake and push | At most 42 pixels of a 1080-line screen (**Merging**, D201) | The same |
+| Shake and push | At most 42 pixels of a 1080-line screen (**Built**, D201) | The same |
 
 - Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
@@ -22,7 +22,7 @@
 
 ### The Warden's fight, isometric
 
-**Merging** (D205). The view frames the two fighters instead of the whole floor.
+**Built** (D205). The view frames the two fighters instead of the whole floor.
 
 ![The Warden's fight at the same moment, before and after: the whole floor, then the two fighters.](img/warden-view.jpg)
 
@@ -38,7 +38,7 @@
 
 ### In a fight, over the shoulder
 
-**Merging** (D197, D204). The camera steps back so the hero hides less of his enemy, and returns when the fight ends.
+**Built** (D197, D204). The camera steps back so the hero hides less of his enemy, and returns when the fight ends.
 
 ![The quiet view and the fight view, with the same cultist 1.5 m away winding up. Behind the hero, the cultist's outline shows through him.](img/fight-view.jpg)
 
@@ -57,7 +57,7 @@
 
 ## Aim modes
 
-`F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Decided**, not built.
+`F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Planned**.
 
 | Mode | Basic attacks | Skills |
 | --- | --- | --- |
@@ -85,12 +85,12 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | Wheel scroll, `=` / `-` | Zoom | Built |
 | C or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built |
 | Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
-| Esc, then **Settings** | The settings page: a **Camera shake** slider from 0 to 100%, for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Merging (D201) |
+| Esc, then **Settings** | The settings page: a **Camera shake** slider from 0 to 100%, for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Built (D201) |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |
 | Shift | Quickening: faster attacks (Guardian, Duelist) | Built (D155) |
-| M | Island map; click a lit lantern to travel | Decided, not built |
+| M | Island map; click a lit lantern to travel | Planned |
 | **F** | Talk and use; hold it for a chest or a way out | Built (D186). Gathering not built |
 | **G** | Drink a potion. Over a potion in the inventory: keep that one on the key | Built (D178) |
 | **I** | **Inventory**, gear and looks. The game runs on behind it, in both cameras | Built (D176) |
@@ -98,7 +98,19 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 
 `G` and `X` are used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.
 
-Full remapping in a settings menu is Decided, not built.
+Full remapping in a settings menu is **Planned**.
+
+## Planned changes (agreed Dec 24)
+
+| What | Change | State |
+| --- | --- | --- |
+| Zoom in, top-down view | The top-down view gets a zoom-in. It already zooms from 9.4 to 4.0 m of view height; how much closer is to be tuned | Planned |
+| Alt (hold) | Free look: the camera turns around the hero. It no longer frees the cursor | Planned |
+| Free cursor | Only through Esc | Planned |
+| F | Talks to people | Built (D186) |
+| Facing | A setting: the hero faces the mouse while he strafes. On by default, in the combat stance only | Planned |
+| Rush skills | From E to C; E is left empty | Planned (D207, PR 107 open) |
+| Turning the view with a debug panel open | From C to Z | Planned (D207, PR 107 open) |
 
 ## Arena and test keys
 

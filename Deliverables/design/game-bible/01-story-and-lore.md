@@ -60,7 +60,7 @@ This is the truth behind the story. **Chapter 1 only hints at it.** The plain re
 - Recovering a Leaf never makes the island more dangerous. Only the writing darkens.
 - Leaves reward knowledge and access, never stats.
 
-**The signature idea (D99, Decided, not built):** lost words show as blanks in place names, plaques, boss bars and speech, and fill in as Leaves are read. The first boss's bar already reads `— — — WARDEN`. Text the player must act on is never blanked: quest goals, item stats, controls and boss warnings. Filling the words in over three stages, one per Leaf, is a Proposal.
+**The signature idea (D99, **Planned**):** lost words show as blanks in place names, plaques, boss bars and speech, and fill in as Leaves are read. The first boss's bar already reads `— — — WARDEN`. Text the player must act on is never blanked: quest goals, item stats, controls and boss warnings. Filling the words in over three stages, one per Leaf, is a Proposal.
 
 ## Violet and red
 
@@ -103,9 +103,9 @@ The chosen warrior's echo returns at a few moments and then fades. The hero stay
 
 | Moment | What happens | Status |
 | --- | --- | --- |
-| Pine Shore Shrine | Dormant weapon, its name mostly blank | Decided |
-| Outer Floodgate, Tide Cave | First stirring: a gold seam, the first letters | Decided in outline, lines are drafts |
-| Tide Cave Shrine | Second stirring, half the name | Decided in outline, lines are drafts |
+| Pine Shore Shrine | Dormant weapon, its name mostly blank | Planned |
+| Outer Floodgate, Tide Cave | First stirring: a gold seam, the first letters | Planned in outline, lines are drafts |
+| Tide Cave Shrine | Second stirring, half the name | Planned in outline, lines are drafts |
 | Bell Warden at 45% HP | The weapon awakens mid-fight and its name burns in: **Holdfast** (Guardian) or **Ebb & Flood** (Duelist) | Built (D186) |
 | Areas 2 and 3, Dungeon 3 | Short returns | Proposal |
 
@@ -125,6 +125,6 @@ Tall masked cult figures. The hunger stretched them, and the proportions are mea
 - Humour is dry, comes mostly from the islanders, and goes quiet when the Leaves turn dark.
 - Islanders never mention the bell until Quest 3 is done. If you ask, it is *the weather*.
 - Write short, weathered lines. Suggest; don't explain.
-- Restoring a shrine is always free and always good news. Each one warms Haru's Landing a little (D102, Decided, not built).
+- Restoring a shrine is always free and always good news. Each one warms Haru's Landing a little (D102, **Planned**).
 
 **Writing check:** never say "the Unwritten" in Chapter 1, never explain the cultists, never call the hero a knight.

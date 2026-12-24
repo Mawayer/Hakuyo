@@ -4,9 +4,9 @@
 
 | | |
 | --- | --- |
-| Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139). Six more **Merging** (D203), and four for the Warden (D205) |
+| Sound effects | **Built.** 62 synthesized sounds, seven of them the story's, played with random variations (D139). Six more **Built** (D203), and four for the Warden (D205) |
 | Footsteps | Built, for the hero |
-| Voice acting | None, by design. Text blips are Decided, not built |
+| Voice acting | None, by design. Text blips are Planned |
 | Music | **None in the game.** Six tracks are planned with ready prompts |
 | Listening check | As of the last team note (Dec 22), nobody had listened to the new sounds in the game |
 
@@ -25,7 +25,7 @@ Each fighter owns a material. You should know who struck with your eyes closed.
 
 The Breaker Crab snaps its pincers when it strikes.
 
-**Every kind winds up with a sound of its own** (**Merging**, D203), loudest as the blow comes, so you know who is about to strike without seeing him:
+**Every kind winds up with a sound of its own** (**Built**, D203), loudest as the blow comes, so you know who is about to strike without seeing him:
 
 | Kind | Winds up with |
 | --- | --- |
@@ -36,7 +36,7 @@ The Breaker Crab snaps its pincers when it strikes.
 | Tide Elite | A deep growl |
 | Breaker Crab | Claws clacking quicker and quicker |
 
-**The Warden's blows** (**Merging**, D205). They shared one sound, and he wound up with a cultist's breath.
+**The Warden's blows** (**Built**, D205). They shared one sound, and he wound up with a cultist's breath.
 
 | Blow | Sounds like |
 | --- | --- |

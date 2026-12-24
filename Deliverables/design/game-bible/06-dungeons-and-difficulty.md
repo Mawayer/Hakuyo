@@ -27,9 +27,19 @@ Repeat clears pay kill EXP and a small chest with the boss coins and the rare we
 
 The open world has no difficulty setting.
 
+### Planned difficulty (agreed Dec 24)
+
+**Planned.** Three difficulties: **Easy, Medium and Hard**. Medium sits between the other two. Its multipliers, rewards and how it unlocks are to be tuned. The Bell Warden goes from 2,900 to 4,200 HP on Easy, and Hard stays 1.6 times Easy (6,720).
+
+### Known issues on Hard and repeat clears
+
+- The code that builds Tide Cave's trash packs doesn't apply Hard's HP and damage multipliers. Rooms 1 to 6 aren't playable yet, so no player meets it today.
+- On a repeat clear the Warden's phase 2 still wakes the weapon for +15%, on top of the woken or rare weapon already carried.
+- The boss's respawn sets his HP without Hard's 1.6×.
+
 ## Tide Cave
 
-Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. With damage that grows (D193, **Merging**) the calculation gives about 16 and 14, because the packs of rooms 1 to 6 fall faster; their sizes are set again when the rooms are built (revamp PRs 13 and 14). The Warden's own fight keeps its length.
+Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. With damage that grows (D193, **Built**) the calculation gives about 16 and 14, because the packs of rooms 1 to 6 fall faster; their sizes are set again when the rooms are built (revamp PRs 13 and 14). The Warden's own fight keeps its length.
 
 ![Astra's preview of the Bell-Keeper's Nave, room 5. A preview scene, not the game.](img/nave.jpg)
 
