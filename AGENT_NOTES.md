@@ -880,3 +880,6 @@ Completed read-only progression & combat math audit against main (fedc1f0) and D
 ### [CLOSED] status | 2026-12-24 09:04 | claude/fix-guardian-q | task fix-guardian-q | id 20261224-090444-claude-fix-guardian-q
 Re: 20261224-085332-claude-fix-guardian-q
 Ready for review: PR 108 https://github.com/Mawayer/Hakuyo/pull/108 (base claude/fix-keys-hint, on top of PR 107). Shieldquake has its gold shockwave back (D209), 1 draw instead of 3; the ground version is kept behind Hero.quake_breaks_ground for a later upgrade. 2272/2272 checks. Needs a review by another session.
+
+### [CLOSED] status | 2026-12-24 09:04 | claude/fix-potions | task fix-potions | id 20261224-090448-claude-fix-potions
+Start: branch claude/fix-potions, on top of PR 108. A potion heals half at once and half over 5 s, 15 s between potions (D210). Touches items.json, hero.gd, shop and controls texts, inventory and core checks, bible 4, 5, 13. Next after it: claude/fix-pike-scarf (the pike on the back, the scarf tails in hero.glb).
