@@ -968,3 +968,6 @@ Done: PR 116 (https://github.com/Mawayer/Hakuyo/pull/116), the whole of Tide Cav
 
 ### [CLOSED] status | 2026-12-24 15:37 | claude/revamp-14-rooms | task revamp-14-rooms | id 20261224-153705-claude-revamp-14-rooms
 Done: PR 117 (https://github.com/Mawayer/Hakuyo/pull/117), each room of Tide Cave tells its part of the story (D217). Autotest 2469/2469 on 704cf7b. Its base is claude/revamp-13-cave (PR 116). Ready for a review by another session.
+
+### [CLOSED] status | 2026-12-24 15:37 | claude/revamp-15-coast | task revamp-15-coast | id 20261224-153711-claude-revamp-15-coast
+Starting plan PR 15 on claude/revamp-15-coast (from claude/revamp-14-rooms): the coast road gets something to see every 20 m, lamps that come back with the lanterns, and a thinner haze over the shoulder. Touches scripts/world/dusk_coast.gd, scripts/story/story_world.gd, region1/coast.gd, tools/story_check.gd, tools/perf/walk_test.gd; new scripts/world/roadside.gd, region1/roadside.scn, tools/coast/.
