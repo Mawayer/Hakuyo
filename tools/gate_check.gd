@@ -186,6 +186,7 @@ func _tales() -> void:
 	# room 4: one lamp
 	var dim := cave.scenery().filter(func(m: MeshInstance3D) -> bool: return (m.get_active_material(0) as ShaderMaterial).shader.code.contains("unlit"))
 	_check(dim.size() == cave.scenery().size(), "the cave's paint knows which lamps are out")
+	tales._put_out_the_lamps()  # as when he comes in again: the autotest fails on the error it would log
 	await _fell(4)
 	_check(CaveTales.SAYS.lamps.all(func(l: String) -> bool: return gate.cards.seen.has(l)), "Shiori tells of the lamp")
 

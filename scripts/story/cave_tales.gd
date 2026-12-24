@@ -123,11 +123,12 @@ func _tick_flood(delta: float) -> void:
 
 # ---------------------------------------------------------------- the cistern
 ## Astra's lamps all burn: the scene's own shader paints their paper and the warm light round them. Here only one does.
+## The scene stays in memory with its lamps out, so there is nothing to do the next time he comes in.
 func _put_out_the_lamps() -> void:
 	var done := {}
 	for m: MeshInstance3D in cave.scenery():
 		var mat := m.get_active_material(0) as ShaderMaterial
-		if mat == null or done.has(mat.shader):
+		if mat == null or done.has(mat.shader) or mat.shader.has_meta(&"lamps_out"):
 			continue
 		var code := mat.shader.code
 		if not (code.contains(PAPER) and code.contains(BAKED)):
@@ -141,6 +142,7 @@ func _put_out_the_lamps() -> void:
 		code = code.replace(PAPER, "if(UV.x>1. && UV.x<2. && uv.x>.75 && uv.y>.75)c=mix(vec3(1.,.76,.32),vec3(.36,.38,.47)*(.75+.35*sun),step(.5,unlit)*step(.8,off));\n   else c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(.52,.60,.78),%s);" % cold)
 		var shader := Shader.new()
 		shader.code = code
+		shader.set_meta(&"lamps_out", true)
 		done[mat.shader] = true
 		mat.shader = shader
 		done[shader] = true
