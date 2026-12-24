@@ -211,3 +211,28 @@ The crowd test over the shoulder (`--tera-cam`) against the version before: 12 e
 - **One enemy at a time shows through the hero.** Each outline draws him twice more, about 22,000 triangles for the largest. With one for every enemy winding up in the hero's direction, the same test reached 252,000.
 - **Isometric:** 129 to 142 draws in four runs, 126 to 141 before. One earlier run reached 154 and it did not happen again; the cause is not known.
 - **The walk** on the coast road over the shoulder, measured before the outline was limited to one: 101 to 108 FPS before and 104 to 106 after, 60 to 64 at the 1% low before and 65 to 68 after, no frame over 33 ms in either.
+
+## Gear that fits his body (D214, Dec 24)
+
+The Guardian's Tier 1 set (helmet, chest, painted boots) against the version before, which wore the old helmet and shoulder pads.
+
+- **Putting the set on** takes 1.1 to 2.0 ms on the game's thread, against 19 to 21 ms before (37 ms the first time). The pictures and models are fetched on another thread, and he keeps his old gear for the few frames that takes.
+- **Draws**, standing alone:
+
+| View | Without armor | The new set | The old set |
+| --- | --- | --- | --- |
+| Low, isometric | 38 | 40 | 41 |
+| Low, over the shoulder | 46 | 48 | 49 |
+| Medium, isometric | 41 | 45 | 47 |
+| Medium, over the shoulder | 49 | 53 | 55 |
+
+- **The crowd test** (12 enemies and the maiden, Low), what the set costs within one run:
+
+| Version, view | Starter look: average / 1% low, most draws | The set on |
+| --- | --- | --- |
+| Before, isometric | 85 / 46, 112 | 80 / 41, 105 |
+| After, isometric | 67 / 39, 106 | 67 / 39, 111 |
+| Before, over the shoulder | 71 / 41, 114 | 72 / 45, 119 |
+| After, over the shoulder | 77 / 43, 111 | 79 / 42, 119 |
+
+- **No measurable cost.** Compare across a row, not down a column: other work was running on the PC, and its speed changed between the runs.
