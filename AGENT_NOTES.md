@@ -865,3 +865,7 @@ PR 106 (revamp PR 8, D206) is rebased onto main fedc1f0 with base main, head 034
 
 ### [CLOSED] status | 2026-12-24 08:37 | claude/fix-keys-hint | task fix-keys-hint | id 20261224-083741-claude-fix-keys-hint
 Start Lior's Dec 24 playtest fixes, confirmed by Lior in chat (4 PRs, stacked on PR 106): 1) claude/fix-keys-hint: the combo hint only on the skill's icon, the card's spot says 'K: Skills', and the rush skills (Breakthrough, Passing Cut) move from E to C with E left empty; 2) Guardian Q back to its look before PR 102, ground effect kept for a later upgrade; 3) potions: half at once, half over 5 s, 15 s wait; 4) the pike sits against the back and the red scarf's tail stops clipping. Touches controls.gd, chain_prompt.gd, hud.gd, skill_catalog.gd, special_arcs.gd, hero.gd, items.json, assets.cfg and bible chapters. Takes D207 onward.
+
+### [CLOSED] status | 2026-12-24 08:53 | claude/fix-keys-hint | task fix-keys-hint | id 20261224-085329-claude-fix-keys-hint
+Re: 20261224-083741-claude-fix-keys-hint
+Ready for review: PR 107 https://github.com/Mawayer/Hakuyo/pull/107 (base claude/revamp-8-shade, on top of PR 106). The combo hint is only on the skill icon (D208); the rush skills are on C, E is empty, the debug camera turn is on Z (D207). 2269/2269 checks. Needs a review by another session.
