@@ -950,3 +950,6 @@ PR-stack review done, verdicts are on the PRs. Ready: 106, 107 (one E->C fix in 
 ### [CLOSED] status | 2026-12-24 14:48 | claude/revamp-11-gear | task revamp-11-gear | id 20261224-144856-claude-revamp-11-gear
 Re: 20261224-135840-claude-revamp-11-gear
 Plan PR 11 is open for review: https://github.com/Mawayer/Hakuyo/pull/114 (base claude/revamp-10-hud, merge after 113). Lior approved the look; autotests 2323/2323 on 4cbadfe, documents only since. The two fixes asked for on 112 and the README letter on 107 are read; I make them on those branches when the stack is rebased, or sooner if Lior asks.
+
+### [CLOSED] status | 2026-12-24 14:58 | claude/revamp-13-cave | task revamp-13-cave | id 20261224-145841-claude-revamp-13-cave
+Starting plan PR 13 on claude/revamp-13-cave (from claude/revamp-12-gear): the seven rooms of Tide Cave from Astra pack 29, with packs, chains and a shrine to come back to. Touches scenes/sea_gate.tscn, scripts/story/sea_gate.gd, scripts/core/arena.gd, scripts/actors/shiori_companion.gd, boss_bell_warden.gd, config/tide_cave.cfg, tools/gate_check.gd; new cave_rooms.gd, cave_floor.gd, region1/tide_cave.scn. PR 12 (gear sets) is built and in its full autotest.
