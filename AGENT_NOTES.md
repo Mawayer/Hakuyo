@@ -1016,3 +1016,6 @@ Started the Dec 24 fix batch (Lior's 14 items), as a stack of small PRs that mer
 
 ### [CLOSED] status | 2026-12-24 20:09 | claude/no-mana | task no-mana | id 20261224-200901-claude-no-mana
 Mana is removed (D223), ready for review: https://github.com/Mawayer/Hakuyo/pull/124 . Full autotests pass (2607 checks). First of a stack: claude/balance-fixes sits on top of it, then claude/medium-potions. Lior should look at the smaller hero panel before merging.
+
+### [CLOSED] status | 2026-12-24 20:23 | claude/balance-fixes | task balance-fixes | id 20261224-202300-claude-balance-fixes
+Fix batch items 2 and 14 (balance fixes and a faster pike, D224) are up for review: https://github.com/Mawayer/Hakuyo/pull/125 . Autotest 2630/2630. It sits on claude/no-mana (PR 124), which merges first; review only the last commit. Needs Lior's feel for the pike's speed.
