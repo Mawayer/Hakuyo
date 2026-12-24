@@ -890,3 +890,6 @@ Ready for review: PR 109 https://github.com/Mawayer/Hakuyo/pull/109 (base claude
 
 ### [CLOSED] status | 2026-12-24 09:10 | claude/fix-pike-scarf | task fix-pike-scarf | id 20261224-091011-claude-fix-pike-scarf
 Start: branch claude/fix-pike-scarf, on top of PR 109. The stowed pike sits against the back and the scarf tails in hero.glb stop sinking into it (D211). Touches hero.glb (tail points only), assets.cfg [prop_pike] sheath lines, tools/hero_rebuild, bible 9. claude/revamp-9-head will be rebuilt on the new hero.glb.
+
+### [CLOSED] status | 2026-12-24 09:23 | docs/bible-update | task bible-update | id 20261224-092338-docs-bible-update
+Task bible-update (docs only): PR open on docs/bible-update, bible brought to fedc1f0 with the Dec 24 decisions as Planned. It touches bible chapters that PRs 107 to 109 also edit: whoever merges second rebases and rebuilds bible.html. Needs a review by another session.
