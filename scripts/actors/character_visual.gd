@@ -111,8 +111,8 @@ func fit_twins(enabled: bool) -> void:
 			var slot := Node3D.new()
 			slot.name = "UpperBlade" if sign_x > 0 else "LowerBlade"
 			mount.add_child(slot)
-			slot.position = Vector3(0.192*sign_x,0.106,-0.210-0.019*sign_x-(OVER_CAPE if _over_cape else 0.0))*scale_inv
-			slot.basis = Basis(Vector3.RIGHT,deg_to_rad(-8.0))*Basis(Vector3.BACK,deg_to_rad(138.0*sign_x))
+			slot.position = Vector3(0.192*sign_x,0.109,-0.218-0.019*sign_x-(OVER_CAPE if _over_cape else 0.0))*scale_inv
+			slot.basis = Basis(Vector3.RIGHT,deg_to_rad(-8.0))*Basis(Vector3.BACK,deg_to_rad(141.0*sign_x))
 			slot.scale = full_scale * 0.8
 			back_pair.append(slot)
 		if gear_look:
