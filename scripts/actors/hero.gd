@@ -287,6 +287,9 @@ func _ready() -> void:
 	Game.tuning_reloaded.connect(apply_anim_choices)
 	_dress()
 	Game.gear_changed.connect(_dress)
+	_fetch_gear()
+	Game.gear_changed.connect(_fetch_gear)
+	Game.bag().changed.connect(_fetch_gear)
 	visual.set_weapon_drawn(false)
 	get_parent().add_child.call_deferred(preload("res://scripts/actors/hitbox_debug.gd").new())
 	Fx.prewarm.call_deferred(global_position)
@@ -320,6 +323,15 @@ func load_combat_stats() -> void:
 ## Puts what is worn, gear and looks, on the model.
 func _dress() -> void:
 	visual.dress(Game.gear().worn_set(), Game.wardrobe().worn_set(), Game.wardrobe().show_helmet)
+
+
+## Whatever he carries or wears is read ahead, so that putting it on never stops the game.
+func _fetch_gear() -> void:
+	var ids := Game.gear().worn_set().values() + Game.wardrobe().worn_set().values()
+	for cell in Game.bag().cells:
+		if not cell.is_empty() and ItemDB.type(cell.id) == "gear":
+			ids.append(cell.id)
+	GearLook.fetch(ids)
 
 
 ## Max HP and MP with what is worn and eaten; also settles that this is what they now include.

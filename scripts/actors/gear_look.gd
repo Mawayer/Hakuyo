@@ -30,6 +30,7 @@ var _leaves: RarityLeaves
 var _held := {}  # slot -> the item whose model shows: &"weapon", &"shield"
 
 static var _images := {}
+static var _scenes := {}  ## prop -> its scene, or null while a thread still reads it from the disk
 
 
 func _init(visual: CharacterVisual) -> void:
@@ -61,7 +62,7 @@ func dress(gear: Dictionary, looks: Dictionary, show_helmet := true) -> void:
 		head = gear.get(&"helmet", &"")
 	want["head"] = ItemDB.look(head).get("prop", "")
 	want["cape"] = ItemDB.look(looks.get(&"cape", &"")).get("prop", "")
-	# a cape lies over the shoulders, so the pads go: never more than three pieces at once (D150)
+	# a cape lies over the shoulders, so the pads go: never more than four pieces at once (D195)
 	for pad: String in ItemDB.look(armor).get("pads", []) if want["cape"] == "" else []:
 		want["pad_l" if pad.ends_with("_l") else "pad_r"] = pad
 	var fit: String = ItemDB.look(armor).get("fit", "")
@@ -149,6 +150,36 @@ static func _image(tex: Texture2D) -> Image:
 
 
 # ---------------------------------------------------------------- rigid pieces
+## Reads the pieces of these items ahead of time, on a thread: one from the disk takes about 10 ms, and a set
+## put on in a fight would drop frames. Pieces nobody carries any more are let go.
+static func fetch(ids: Array) -> void:
+	var need := {}
+	for id: StringName in ids:
+		var look := ItemDB.look(id)
+		for prop: String in [look.get("prop", ""), look.get("fit", "")] + look.get("pads", []):
+			if prop != "":
+				need[prop] = true
+	for prop: String in _scenes.keys():
+		if not need.has(prop) and (_scenes[prop] != null or ResourceLoader.load_threaded_get_status(_file(prop)) != ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+			_scene(prop)  # a finished request is only let go once it is collected
+			_scenes.erase(prop)
+	for prop: String in need:
+		if not _scenes.has(prop) and ResourceLoader.load_threaded_request(_file(prop)) == OK:
+			_scenes[prop] = null
+
+
+static func _scene(prop: String) -> PackedScene:
+	if not _scenes.has(prop):
+		return load(_file(prop))
+	if _scenes[prop] == null:
+		_scenes[prop] = ResourceLoader.load_threaded_get(_file(prop))
+	return _scenes[prop]
+
+
+static func _file(prop: String) -> String:
+	return "res://assets/props/%s/%s.glb" % [prop, prop]
+
+
 func _hang(key: String, prop: String) -> void:
 	if pieces.get(key, "") == prop:
 		return
@@ -165,8 +196,7 @@ func _hang(key: String, prop: String) -> void:
 	pieces.erase(key)
 	if prop != "":
 		pieces[key] = prop
-		var file := prop.trim_suffix(UNDER_CAPE)
-		var scene: PackedScene = load("res://assets/props/%s/%s.glb" % [file, file])
+		var scene := _scene(prop.trim_suffix(UNDER_CAPE))
 		if key == "chest":
 			_wear(key, prop, scene)
 		else:

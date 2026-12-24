@@ -305,9 +305,14 @@ def guard():
             for _ in range(4):
                 ring = np.maximum((np.roll(ring, 1) + 2 * ring + np.roll(ring, -1)) / 4, far[:-1] * 0.99)
             far = np.append(ring, ring[0])
-        # the coat's sides are sewn to the arms; armor stays on the trunk
-        loose = bones[:, arms].sum(1)
-        bones[:, arms] = 0
+            for _ in range(4):  # nor does one point pull further than its neighbours
+                b = bones[:-1]
+                b = (np.roll(b, 1, 0) + 2 * b + np.roll(b, -1, 0)) / 4
+                bones = np.concatenate([b, b[:1]])
+        # the coat's sides are sewn to the arms. The thick front stays on the trunk; the thin sides and back go with it
+        free = 1 - ease(np.abs((deg.ravel() + 180) % 360 - 180), 45, 80)
+        loose = bones[:, arms].sum(1) * free
+        bones[:, arms] *= (1 - free)[:, None]
         up = ease(y.ravel(), 0.48, 0.60)
         bones[:, h.names.index("Spine02")] += loose * (1 - up)
         bones[:, h.names.index("Spine")] += loose * up
@@ -338,14 +343,15 @@ def guard():
         p.lines([(0, y + 4), (1024, y + 4)], WOOD_DARK, 12)
         for i in range(14):  # each board is nailed on, and split here and there
             x = (i + 0.5 + 0.25 * (k % 2)) * 1024 / 14
-            p.stud(x, y + tall * 0.46, 6)
+            if k == ROWS - 1 or not (44 < abs(x / 1024 * 360 - 180) < 145):  # not on the slant of the armhole
+                p.stud(x, y + tall * 0.46, 6)
         for x in self_cracks(k):
             p.lines([(x, y + tall * 0.25), (x + 46, y + tall * 0.32), (x + 80, y + tall * 0.28)], WOOD_DARK, 4)
 
     # -- the belt
     ring = np.linspace(-180, 180, 25)
     b_out = 0.004 + 0.022 * (1 - ease(np.abs(ring), 100, 140))
-    rows = [on_coat(ring, y, o) for y, o in ((0.484, b_out * 0.3), (0.482, b_out), (0.440, b_out), (0.438, b_out * 0.2))]
+    rows = [on_coat(ring, y, o, True) for y, o in ((0.484, b_out * 0.3), (0.482, b_out), (0.440, b_out), (0.438, b_out * 0.2))]
     m.grid(np.array([r[0] for r in rows]), np.array([place(BELT, (ring + 180) / 360, v) for v in (0.0, 0.06, 0.94, 1.0)]), np.array([r[1] for r in rows]))
     p.boards(BELT, LEATHER, grain=0.1, light=1.35, dark=0.8)
     for y in (BELT[1] + 9, BELT[3] - 10):
@@ -614,9 +620,9 @@ def cap():
     LAMES = 3
     pts, uvs = [], []
     for j in range(LAMES):
-        for s, o, at in ((j / LAMES, 0.004, 0.02), ((j + 1) / LAMES, 0.021, 0.92), ((j + 1) / LAMES, 0.004, 0.99)):
-            y = brim(turn) + 0.014 - (0.150 - 0.030 * (1 - ease(edge, 0, 30))) * s
-            flare = 0.012 + 0.022 * s + o * ease(edge, -4, 16) + 0.008 * (1 - ease(edge, 0, 20))
+        for s, o, at in ((j / LAMES, 0.004, 0.02), ((j + 1) / LAMES, 0.018, 0.92), ((j + 1) / LAMES, 0.004, 0.99)):
+            y = brim(turn) + 0.014 - (0.138 - 0.030 * (1 - ease(edge, 0, 30))) * s
+            flare = 0.010 + 0.014 * s + o * ease(edge, -4, 16) + 0.008 * (1 - ease(edge, 0, 20))
             pts.append(hull.round(turn, y, flare, above=0.96)), uvs.append(place(NECK, (turn - 86) / 188, (j + at) / LAMES))
     pts = np.array(pts)
     m.slab(pts, pts - pts_out(pts, hull.C) * 0.012, np.array(uvs), one(pts), EDGE, DARK)
