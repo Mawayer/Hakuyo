@@ -17,7 +17,7 @@ This is the reference for the whole game. Read this page, then the chapter you n
 | Engine | Godot 4.8, GL Compatibility renderer, GDScript, mouse and keyboard only |
 | The hook | You came to find out who your aunt was. Someone on this island has been ringing a bell for your boat since before you were born |
 | What you can play today | The combat arena: both classes, the first boss and the healer. The Dusk Coast from the wreck to the Sea-Gate, with its people, shop and all 13 quests, in `run_story.bat` (D186 to D190) |
-| What doesn't exist yet | Areas 2 and 3, the seven rooms of Tide Cave (only its last is playable), the map, mending, gathering, music. Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
+| What doesn't exist yet | Areas 2 and 3, rooms 1 to 6 of Tide Cave (**Merging**, D216), the map, mending, gathering, music. Levels, coins and saving are in (D169); so are the inventory, gear and potions (D176) |
 
 ## The six pillars
 

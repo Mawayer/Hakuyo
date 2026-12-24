@@ -332,6 +332,13 @@ func _fetch_gear() -> void:
 		if not cell.is_empty() and ItemDB.type(cell.id) == "gear":
 			ids.append(cell.id)
 	GearLook.fetch(ids)
+	var models := []
+	for id: StringName in ids:
+		for hand: String in ["model", "left"]:
+			var model: String = ItemDB.look(id).get(hand, "")
+			if model != "":
+				models.append_array([model, model + "_dual"])
+	CharacterVisual.fetch_models(models)
 
 
 ## Max HP and MP with what is worn and eaten; also settles that this is what they now include.

@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- All seven rooms of Tide Cave can be walked and fought through, with chains across each way on and a shrine to come back to, labelled Merging (D216): chapters 0, 6 and 12.
 - Every set of armor has its own helmet, chest and gloves with a real shape, after its icons, and all he wears is one draw, labelled Merging (D215): chapters 5, 9 and 12.
 - The Guardian's Tier 1 helmet and armor have a shape of their own and bend with him, approved by Lior on stills, and gear goes on without a hitch, labelled Merging (D214): chapters 5, 9 and 12.
 - Every talk has one framed shot with the speaker's face in it, in both cameras; Shiori's lines stay off the fighters, and an enemy's bar waits until it is hurt or fighting, labelled Merging (D213): chapters 7, 8, 9 and 12.

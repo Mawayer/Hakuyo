@@ -1,6 +1,7 @@
 extends Node
 ## Plays the Sea-Gate headless: `tools/godot.ps1 --headless --fixed-fps 60 res://scenes/sea_gate.tscn '--' --gate-check`.
-## Both classes go through the story's fight, its ending, the chest and the letter; then a Hard run.
+## The cave's rooms first, then both classes go through the story's fight, its ending, the chest and the letter; then a
+## Hard run.
 
 var failed := 0
 var passed := 0
@@ -23,9 +24,10 @@ func _run() -> void:
 	seed(7)
 	for i in 30:  # the windows of the scene it started in finish warming up
 		await get_tree().physics_frame
+	await _rooms()
 	for role: String in ["guardian", "duelist"]:
 		_begin(role)
-		await _open_scene()
+		await _open_gate()
 		await _story_fight(role)
 	await _hard()
 	_chances()
@@ -55,6 +57,92 @@ func _open_scene() -> void:
 	for i in 90:
 		await get_tree().physics_frame
 	gate = get_tree().current_scene as SeaGate
+
+
+## At the shrine with every room behind him, then onto the Warden's floor.
+func _open_gate() -> void:
+	Game.story.flags["cave_cleared"] = CaveRooms.FIGHTS
+	Game.story.flags["cave_shrine"] = true
+	await _open_scene()
+	await _walk_to(Vector3(0, 0, 7.0))
+
+
+func _walk_to(at: Vector3) -> void:
+	gate.hero.global_position = at
+	gate.hero.reset_physics_interpolation()
+	for i in 6:
+		await get_tree().physics_frame
+
+
+## Every room from the landing to the shrine: who stands where, the chain across the way on, and what a death gives back.
+func _rooms() -> void:
+	_begin("guardian")
+	await _open_scene()
+	var cave := gate.cave
+	var hero := gate.hero
+	hero.god_mode = true
+	_check(cave.here == 1 and hero.global_position.distance_to(Vector3(0, 0, 152)) < 0.6, "the cave starts at its landing (%s)" % hero.global_position)
+	_check(not cave.fighting_warden and gate.boss.waits and gate.boss.state == Monster.State.IDLE, "the Warden waits")
+	_check(gate.spots.is_there(gate.spots.spots.entry), "he can go back out from the landing")
+	var codes := {"M": &"melee", "C": &"caster", "B": &"caster", "U": &"summoner", "E": &"elite"}
+	for room in range(1, 6):
+		var r := cave.rooms[room - 1]
+		var cfg: Dictionary = cave.config.room(room)
+		_check(r.packs.size() == (cfg.packs as Array).size(), "room %d has its %d packs" % [room, (cfg.packs as Array).size()])
+		var middle := Vector3(r.floor.get_center().x, 0, r.floor.get_center().y)
+		for k in r.packs.size():
+			var marks := cave._cave.get_node_or_null("Anchors/R%d/Pack%d" % [room, k + 1])
+			if marks == null:
+				marks = cave._cave.get_node("Anchors/R%d/Wave%d" % [room, k + 1])
+			var want: Array = marks.get_children().map(func(m: Node) -> String: return m.get_meta("role")).filter(func(c: String) -> bool: return c != "s")
+			for i in r.packs[k].size():
+				var m: Monster = r.packs[k][i]
+				_check(m.archetype == codes[want[i]] and r.floor.has_point(Vector2(m.home.x, m.home.z)), "room %d: %s stands on its marker" % [room, m.name])
+				_check(m.applies_burn == (m.archetype == &"caster" and room >= 3), "room %d: casters burn from room 3 on" % room)
+		await _walk_to(middle + Vector3(0, 0, r.floor.size.y * 0.5 - 0.6))
+		_check(cave.here == room and r.packs[0].all(func(m: Monster) -> bool: return m.is_in_group("enemy")), "room %d wakes" % room)
+		if r.packs.size() > 1:
+			_check(r.packs[1].all(func(m: Monster) -> bool: return m.docile if not cave.waves(room) else not m.is_in_group("enemy")), "room %d: the second pack waits its turn" % room)
+		_check(gate.cards.seen.any(func(l: String) -> bool: return l.contains(SeaGate.ROOM_LINES[room])), "room %d: Shiori's line" % room)
+		var past := Vector3(r.way_on.get_center().x, 0, r.way_on.get_center().y)
+		_check(r.chain.visible and gate.arena.clamp_to_floor(past, Hero.RADIUS).z > r.floor.position.y, "room %d: the way on is closed" % room)
+		for k in r.packs.size():
+			for i in 400:
+				var up: Array = r.packs[k].filter(func(m: Monster) -> bool: return m.state != Monster.State.DEAD)
+				if up.is_empty():
+					break
+				for m: Monster in up:
+					_strike(m, 500.0)
+				await get_tree().physics_frame
+			_check(cave.standing(room, k) == 0, "room %d: pack %d falls" % [room, k + 1])
+			for i in 4:
+				await get_tree().physics_frame
+			if k + 1 < r.packs.size():
+				_check(r.packs[k + 1].all(func(m: Monster) -> bool: return m.is_in_group("enemy") and not m.docile), "room %d: then the next comes" % room)
+				_check(cave.down == room - 1, "room %d: the way on waits for both" % room)
+		_check(cave.down == room and int(Game.story.flags.get("cave_cleared", 0)) == room, "room %d is cleared, and stays so" % room)
+		_check(gate.arena.clamp_to_floor(past, Hero.RADIUS).is_equal_approx(past), "room %d: the way on is open" % room)
+	hero.hp = 10.0
+	await _walk_to(Vector3(0, 0, 18.0))
+	_check(cave.here == 6 and hero.hp == hero.max_hp and Game.story.flags.has("cave_shrine"), "the shrine heals him and keeps his place")
+	_check(not cave.fighting_warden, "the Warden still waits")
+	await _open_scene()
+	_check(gate.cave.here == 6 and gate.cave.down == 5, "after a death he wakes at the shrine, the rooms still cleared")
+	_check(get_tree().get_nodes_in_group("enemy").is_empty(), "and nobody stands in them")
+	gate.hero.god_mode = true
+	await _walk_to(Vector3(0, 0, 7.0))
+	_check(gate.cave.fighting_warden and gate.boss.state != Monster.State.DEAD and not gate.boss.waits, "on his floor the Warden turns")
+	_check(gate.arena.clamp_to_floor(Vector3(0, 0, 10), Hero.RADIUS).z < 8.0 and not gate.spots.is_there(gate.spots.spots.entry), "and the way back closes")
+	var shiori := get_tree().get_first_node_in_group("shiori") as Node3D
+	_check(shiori != null and shiori.global_position.z < 8.0, "with Shiori inside")
+
+
+func _strike(m: Monster, damage: float) -> void:
+	var h := HitInfo.new()
+	h.attacker = gate.hero
+	h.raw_damage = damage
+	h.crit_multiplier = 1.0
+	m.take_hit(h)
 
 
 func _hit(damage: float) -> void:
@@ -129,7 +217,11 @@ func _story_fight(role: String) -> void:
 
 func _hard() -> void:
 	Game.story.flags["cave_hard"] = true
+	CaveRooms.forget(Game.story)
 	await _open_scene()
+	var m: Monster = gate.cave.rooms[0].packs[0][0]
+	_check(is_equal_approx(m.max_hp, 95.0 * 1.6) and is_equal_approx(m.attack_damage_override, 10.5 * 1.35), "Hard: the rooms' monsters too (%.0f HP, %.2f damage)" % [m.max_hp, m.attack_damage_override])
+	await _open_gate()
 	gate.hero.god_mode = true
 	var b := gate.boss
 	_check(is_equal_approx(b.max_hp, 4640.0) and is_equal_approx(b.damage_mult, 1.35) and b.hard_mode and not b.kneels, "Hard: 1.6 x HP, 1.35 x damage, and he doesn't kneel")

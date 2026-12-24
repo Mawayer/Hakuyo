@@ -263,3 +263,25 @@ A full Tier 2 set with gloves: helmet, chest, gloves and painted boots. All piec
 
 - **The Duelist's isometric row was run three times,** because the first showed 13% less with the set on. The next two showed 4% less (118 / 65 against 113 / 60) and 3% more (107 / 58 against 110 / 60), so there is no steady cost. The largest draw count of the three was 123.
 - **The Duelist in full gear is now under 150 draws over the shoulder** (121). After D204 it was 151 to 153.
+
+## The whole of Tide Cave (D216, Dec 24)
+
+Astra's cave (packs 15 and 29) with every room's packs, the Warden and Shiori, at Low, VSync off, the Guardian standing among the room's first pack with all of it awake. One run on Lior's PC.
+
+| Room | Isometric: average / 1% low, draws, triangles | Over the shoulder |
+| --- | --- | --- |
+| 1 Landing | 92 / 48, 79, 91k | 91 / 45, 97, 152k |
+| 2 | 100 / 75, 83, 86k | 113 / 76, 95, 137k |
+| 3 Causeway | 95 / 18, 87, 120k | 100 / 69, 114, 181k |
+| 4 Cistern | 109 / 73, 87, 83k | 105 / 74, 98, 143k |
+| 5 Nave | 78 / 57, 80, 114k | 87 / 52, 106, 154k |
+| 6 Shrine | 111 / 74, 67, 50k | 118 / 79, 73, 64k |
+| 7 Sea-Gate, the Warden awake | 111 / 74, 79, 59k | 117 / 75, 78, 45k |
+
+- **Inside the budget in both cameras**: at most 114 draws of 150, 181,000 triangles.
+- **A pack that falls, the next one coming in and a chain that sinks** cost no slow frame: the worst was 18 ms.
+- **Everyone is made behind the loading card**, 2.9 to 4.7 s for the scene and its packs, then 0.3 to 1.1 s to draw every room once in both cameras. Those who wait for their room are asleep, off the screen and out of the physics.
+- **What not to do:** with all 30 enemies of the cave awake at once the same rooms ran at 49 to 101 FPS with frames of 216 and 315 ms. Rooms wake one at a time.
+- **The camera's reach over the shoulder** is 62 m, and haze closes the view at 58 m. Pulling it in to 42 m saves 6 to 9 draws and 13,000 to 21,000 triangles, with no steady gain in frames per second (-24, +21 and +12 in the three rooms tried).
+- **A weapon from the bag** goes into his hand in 2 to 4 ms, against 44 to 84 ms the first time before: its model is read on another thread as soon as it is in the bag.
+- **One slow frame is not explained.** Room 3's first fight had a single frame of 175 ms in two of three runs, both times as Shiori put out the first burn, and none over 40 ms in the third. Timed alone in two more runs, the text, ring, sound, line and cast of that moment took no frame over 35 ms.

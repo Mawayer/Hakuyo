@@ -1,6 +1,6 @@
 # 6. Dungeons and difficulty
 
-Three dungeons, one at the end of each area. Only Tide Cave is designed. **Built** (D188): its last room, the Sea-Gate, is playable from the story, on Easy and Hard. Rooms 1 to 6 are not built; they exist as Astra's preview.
+Three dungeons, one at the end of each area. Only Tide Cave is designed. All seven of its rooms are playable from the story, on Easy and Hard (**Merging**, D216). In `main` only the last one is (**Built**, D188).
 
 ## Entering
 
@@ -29,9 +29,9 @@ The open world has no difficulty setting.
 
 ## Tide Cave
 
-Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. With damage that grows (D193, **Merging**) the calculation gives about 16 and 14, because the packs of rooms 1 to 6 fall faster; their sizes are set again when the rooms are built (revamp PRs 13 and 14). The Warden's own fight keeps its length.
+Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. **As built it is much shorter.** An automatic player at level 4 with Tier 1 gear walked and fought through it in 3.4 minutes as the Guardian and 3.8 as the Duelist, without dying. A person looks around, reads and makes mistakes, so expect two or three times that, still far from the aim. The aim counted 13 minutes of walking, and the path is 160 m. Whether to keep the cave short or add packs waits for Lior ([chapter 13](13-open-questions.md)).
 
-![Astra's preview of the Bell-Keeper's Nave, room 5. A preview scene, not the game.](img/nave.jpg)
+![Five of the rooms in the game: the landing, the causeway and the nave over the shoulder; the shrine in both cameras, and the Sea-Gate behind it.](img/cave-rooms.jpg)
 
 | Room | Size (m) | Enemies | What it teaches |
 | --- | --- | --- | --- |
@@ -45,7 +45,18 @@ Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 whe
 
 M cultist, C caster, B cinder caster, U summoner, E elite. A summoner adds up to 2 Bound Shades. One enemy may attack at a time in room 1, two in rooms 2 to 5.
 
-**If you die,** respawn at the entry or, once reached, at the room 6 shrine. Cleared rooms stay cleared.
+**How a room goes** (**Merging**, D216):
+
+- **The way on is closed by violet chains** until everyone in the room has fallen. Then they sink, and the next room wakes.
+- **Packs stand where Astra's markers are** and turn when you step into their room. A second pack minds its own business until the first has fallen. In room 4 it isn't there yet: it comes in when the first falls.
+- **Shiori comes along** and says a line in each room, once.
+- **The room 6 shrine** fills HP and MP the first time you reach it, and brings you back there from then on.
+- **The Warden stands at his rope** and doesn't look round. When you step onto his floor, chains close the way back and he turns.
+- **Leave** at the landing whenever nothing holds you: `F` **Go back out**.
+
+**If you die,** you wake at the entry or, once reached, at the room 6 shrine. Cleared rooms stay cleared, also after a break or after leaving. A new run starts once the Warden has fallen, or when you choose the other difficulty.
+
+**Still to come** (revamp PR 14): each room's own idea from the story (the flood in room 3, the lamps in room 4, the kneeling rows in room 5, the two stirrings in rooms 2 and 6, and the Bookmark at the shrine).
 
 ### The end of the fight
 
@@ -69,7 +80,7 @@ Later clears fight the cave's memory of him: he doesn't kneel and says nothing, 
 | Easy, first / practised | 18.4 / 16.4 min | 18.2 / 16.2 min |
 | Hard, first / practised | 21.6 / 19.6 min | 21.4 / 19.4 min |
 
-These are calculated, not played, and they predate the slower Duelist (D135) and D140. Treat them as rough.
+These are calculated, not played, and they predate the slower Duelist (D135), D140 and growing damage (D193). The cave as built is much shorter; see Tide Cave above.
 
 ## Dungeons 2 and 3
 

@@ -592,6 +592,8 @@ func choose_class(role: String) -> void:
 
 
 func enter_cave(difficulty: String) -> void:
+	if bool(story.flag("cave_hard")) != (difficulty == "hard"):
+		CaveRooms.forget(story)
 	story.flags["cave_hard"] = difficulty == "hard"
 	story.flags["at"] = "gate"
 	story.set_flag("in_cave")

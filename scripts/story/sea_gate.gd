@@ -1,15 +1,14 @@
 class_name SeaGate
 extends Node3D
-## The bottom of Tide Cave: the Bell Warden's fight as the story tells it, and what comes after. One room
-## until the seven-room cave is built. The first time he kneels at the end and has to be told; later runs
-## are the cave's memory of him. Story section 2, Quest 5.
+## Tide Cave: its rooms (CaveRooms) and at the bottom the Bell Warden's fight as the story tells it, and what comes
+## after. The first time he kneels at the end and has to be told; later runs are the cave's memory of him. Story
+## section 2, Quest 5.
 
 const LETTER := "To the keeper of the sea-gate bell.\nTwo seats. Mine can stay empty if it must. The other is for someone not yet born. Returning.\nRing for this one, Nagi. Every tide, however long it takes.\nAnd when they are standing in front of you, keep ringing.\nI had to put a name in the book, or there would be no crossing. There is something over the hill that hunts names. While you ring, it can't hear one.\nIf you ever st"
 const CHEST := Vector3(2.6, 0, -4.4)
 const TORII := Vector3(0, 0, -7.2)
 const WAY_OUT := Vector3(0, 0, 7.4)
-const HARD_HP := 1.6
-const HARD_DAMAGE := 1.35
+const THRESHOLD := 7.3  ## past this he is on the Warden's floor, and the way back closes
 const TIPS := {
 	&"crimson_bell_slam": ["Your shield stops the red ring too. Keep a third of your guard for it.", "You can't outrun the red ring. Dash through it as it lands."],
 	&"twin_reap": ["It's two swings, and the second is wider. Keep the shield up for both.", "It's two swings, and the second is wider. Save a Dash for it."],
@@ -19,6 +18,9 @@ const TIPS := {
 }
 const NAME_OF := {"guardian": ["H — — —", "HOLD — — —", "HOLDFAST"], "duelist": ["E — — —", "EBB & — — —", "EBB & FLOOD"]}
 const ECHO_SAYS := {"guardian": "One more pace. This one's forward.", "duelist": "I only ran the road. You finish it."}
+## Shiori as he comes into each room (story section 4).
+const ROOM_LINES := ["", "Stay in the lantern light. I'll keep your thread tied.", "Mind the third step. I never did.", "If you catch fire, tell me. Or fall in.",
+		"Don't read the lamps. They've nothing left to say.", "They used to sing in here. Badly.", "This is my room. Sorry about the dust."]
 ## Shiori before the bell, by class; after a loss, by how far he fell; and after a clear (story section 4).
 const WARNS := {
 	"guardian": ["Violet is borrowed shrine craft. Block it.", "Red is older. Hold firm, or step back."],
@@ -30,14 +32,15 @@ const AFTER_CLEAR := ["That isn't him. The cave remembers him.", "Quieter every 
 const VIOLET := Color("c79bff")
 
 @onready var hero: Hero = $Hero
-@onready var arena: Node3D = $Arena
+@onready var arena: CaveFloor = $Arena
 @onready var rig: Node3D = $CameraRig
 @onready var hud: CanvasLayer = $HUD
 
 var story: StoryLog
+var cave: CaveRooms
 var spots: StorySpots
 var cards: StoryCards
-var boss: Monster
+var boss: BossBellWarden
 var first := true  ## the story's own fight
 var hard := false
 var opened := false  ## this run's chest
@@ -68,51 +71,93 @@ func _ready() -> void:
 	add_child.call_deferred(QuestWindow.new())
 	var tracker := QuestTracker.new()
 	add_child.call_deferred(tracker)
-	_dress()
-	spots.add("tell", Vector3.ZERO, "Tell him", "!flag:landed", tell, null, 0.0, func() -> bool: return is_instance_valid(boss) and boss.kneeling).reach = 3.4
-	spots.add("chest", CHEST, "Open", "!flag:none", open_chest, null, 1.0, func() -> bool: return fell and not opened and not (story.is_active("q5") and story.flags.has("chest"))).reach = 2.4
-	spots.add("leaf", TORII + Vector3(0, 0, 1.0), "Look behind the torii", "step:q5:leaf", read_leaf, null).reach = 2.6
-	spots.add("out", WAY_OUT, "Go back out", "!flag:none", leave, null, 0.6, _may_leave).reach = 1.8
-	hero.died.connect(_on_hero_died)
-	if story.is_active("q5") and not first:  # he came back for the chest and the letter
-		fell = true
-		_raise_chest()
-		_start_shiori.call_deferred(false)
-	else:
-		_start.call_deferred()
-
-
-## The arena's room, in the cave's colours: dark wet stone, and no sky.
-func _dress() -> void:
-	var stone := ($Arena/Floor as MeshInstance3D).get_active_material(0) as ShaderMaterial
-	for it: Array in [["base_color", "4b4a68"], ["line_color", "302e49"], ["border_color", "252339"]]:
-		stone.set_shader_parameter(it[0], Color(it[1]))
-	var back := ($CameraRig/Camera3D/Background as MeshInstance3D).get_active_material(0) as ShaderMaterial
-	back.set_shader_parameter("top_color", Color("151327"))
-	back.set_shader_parameter("bottom_color", Color("1d3346"))
-	var gate := StoryProps.torii()
-	add_child(gate)
-	gate.position = TORII
+	cave = CaveRooms.new()
+	add_child(cave)
+	cave.setup(hero, arena, rig, ($WorldEnvironment as WorldEnvironment).environment, hard)
 	_rope = StoryProps.rope()
 	add_child(_rope)
 	_rope.position = Vector3(0, 0.4, TORII.z + 0.4)
-	for i in 4:
-		var g := StoryProps.glow(Color("a050ff") if not story.holds("flag:landed") else Color("ffb45a"), 2.6)
-		add_child(g)
-		g.position = Vector3([-7.4, 7.4, -7.4, 7.4][i], 1.3, [-7.4, -7.4, 7.4, 7.4][i])
-		var post := StoryProps.post()
-		add_child(post)
-		post.position = Vector3(g.position.x, 0, g.position.z)
+	spots.add("tell", Vector3.ZERO, "Tell him", "!flag:landed", tell, null, 0.0, func() -> bool: return is_instance_valid(boss) and boss.kneeling).reach = 3.4
+	spots.add("chest", CHEST, "Open", "!flag:none", open_chest, null, 1.0, func() -> bool: return fell and not opened and not (story.is_active("q5") and story.flags.has("chest"))).reach = 2.4
+	spots.add("leaf", TORII + Vector3(0, 0, 1.0), "Look behind the torii", "step:q5:leaf", read_leaf, null).reach = 2.6
+	spots.add("out", WAY_OUT, "Go back out", "!flag:none", leave, null, 0.6, func() -> bool: return fell and _may_leave()).reach = 1.8
+	spots.add("entry", cave.anchor("Entry") + Vector3(0, 0, 0.6), "Go back out", "!flag:none", leave, null, 0.6, _may_leave).reach = 1.8
+	hero.died.connect(_on_hero_died)
+	cave.entered.connect(_on_room)
+	if story.is_active("q5") and not first:  # he came back for the chest and the letter
+		fell = true
+		cave.down = CaveRooms.FIGHTS
+		cave.open_gate()
+		cave.start_at(true)
+		_raise_chest()
+		_start_shiori.call_deferred()
+	else:
+		_open.call_deferred()
 
 
-func _start() -> void:
-	boss = arena.set_boss_mode(true)
+## The cave as he finds it: the Warden at his bell, the rooms still standing, and Shiori beside him.
+func _open() -> void:
+	cave.start_at()
+	_place_warden()
+	_start_shiori()
+	if Game.automated:
+		cave.build_all()
+	else:
+		await _prime()
+	cave.wake(cave.here)
+	_on_room(cave.here)
+
+
+## Behind a card, everyone in the cave is made and every room is drawn once in both cameras, the hero's effects
+## included, so nothing stutters in later.
+func _prime() -> void:
+	var card := LoadingCard.new("Tide Cave")
+	add_child(card)
+	get_tree().paused = true
+	var mode: int = rig.mode
+	await cave.build_all()
+	var at := hero.global_position
+	for m: int in [0, 1]:
+		rig.set_mode(m, false)
+		for i in CaveRooms.GATE:
+			var middle := cave.rooms[i].floor.get_center()
+			hero.global_position = Vector3(middle.x, 0, middle.y)
+			hero.reset_physics_interpolation()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+	var cam := get_viewport().get_camera_3d()
+	await hero.warm_effects(cam.global_position - cam.global_basis.z * (cam.near + 5.0))
+	hero.global_position = at
+	hero.reset_physics_interpolation()
+	rig.set_mode(mode, false)
+	await RenderingServer.frame_post_draw
+	get_tree().paused = false
+	card.queue_free()
+
+
+func _on_room(room: int) -> void:
+	if fell or room < 1:
+		return
+	if room < ROOM_LINES.size():
+		if not story.flags.has("cave_said_%d" % room):
+			story.flags["cave_said_%d" % room] = true
+			cards.say("Shiori", ROOM_LINES[room])
+	if room == CaveRooms.SHRINE:
+		_before_the_bell()
+
+
+## He stands at the rope, and doesn't look round until someone is on his floor.
+func _place_warden() -> void:
+	boss = arena.place_boss()
+	boss.waits = true
+	boss.remove_from_group("enemy")
+	boss.remove_from_group("boss")
 	boss.returns = false
 	boss.kneels = first
 	boss.hard_mode = hard
 	if hard:
-		boss.damage_mult = HARD_DAMAGE
-		boss.max_hp *= HARD_HP
+		boss.damage_mult = TideCaveConfig.HARD_DAMAGE
+		boss.max_hp *= TideCaveConfig.HARD_HP
 		boss.hp = boss.max_hp
 	if not first:
 		boss.cfg.boss.display_name = "THE BELL WARDEN"
@@ -122,9 +167,21 @@ func _start() -> void:
 	if first:
 		boss.hp_changed.connect(_on_boss_hp)
 		boss.weapon_awakening_triggered.connect(_on_woke)
-	_start_shiori(true)
+
+
+## He steps onto the floor: the way back closes, and the Warden turns.
+func begin_fight() -> void:
+	cave.close_gate()
+	boss.waits = false
+	boss.add_to_group("enemy")
+	boss.add_to_group("boss")
+	arena.begin_boss_fight()
 	if first:
 		warden("Boat's… still out.")
+
+
+## What Shiori says in the shrine's room.
+func _before_the_bell() -> void:
 	var left := int(story.flags.get("warden_left", 0))
 	if left > 0:
 		story.flags.erase("warden_left")
@@ -134,8 +191,8 @@ func _start() -> void:
 			cards.say("Shiori", line)
 
 
-func _start_shiori(at_anchor: bool) -> void:
-	arena.set_shiori_enabled(true, at_anchor)
+func _start_shiori() -> void:
+	arena.set_shiori_enabled(true)
 	var shiori := get_tree().get_first_node_in_group("shiori") as ShioriCompanion
 	if shiori:
 		shiori.quiet.assign([&"boss_entry", &"boss_defeated"])  # said here instead, in the story's words
@@ -193,6 +250,9 @@ func tell() -> void:
 
 func _on_boss_died() -> void:
 	fell = true
+	cave.open_gate()
+	if not story.is_active("q5"):
+		CaveRooms.forget(story)
 	_rope.visible = false
 	Fx.text(boss.global_position + Vector3.UP * 2.0, "❦", Color.WHITE, 1.8, 3.0)
 	if scripted:
@@ -250,17 +310,19 @@ func read_leaf() -> void:
 func _may_leave() -> bool:
 	if story.is_active("q5") and story.holds("flag:landed"):
 		return story.holds("flag:leaf")
-	return fell or not is_instance_valid(boss) or boss.state == Monster.State.IDLE and not boss.kneeling
+	return fell or not cave.fighting_warden
 
 
 func leave() -> void:
 	story.flags["at"] = "gate"
+	if fell:
+		CaveRooms.forget(story)
 	Game.travel("res://scenes/dusk_coast.tscn")
 
 
 # ---------------------------------------------------------------- losing
 func _on_hero_died() -> void:
-	if not is_instance_valid(boss):
+	if not cave.fighting_warden or fell:
 		return
 	cards.hush()
 	var left := ceili(boss.hp / boss.max_hp * 100.0)
@@ -312,6 +374,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"interact") and not event.is_echo() and spots.free_hands():
 		spots.press()
 		get_viewport().set_input_as_handled()
+
+
+func _physics_process(_delta: float) -> void:
+	if not fell and is_instance_valid(boss) and not cave.fighting_warden and cave.here >= CaveRooms.SHRINE and hero.global_position.z < THRESHOLD:
+		begin_fight()
 
 
 func _process(delta: float) -> void:
