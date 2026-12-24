@@ -14,7 +14,7 @@ The first group blocks work that is coming soon.
 | --- | --- |
 | Should the Guardian's counter need a **timed** perfect block? Today any blocked hit opens it for 3 s | D171 |
 | Is Blade Spiral the right skill for the Duelist's combo button, now that Flurry is never suggested? | D171 |
-| Where exactly does the combo hint sit on screen? To be judged by eye | Prompt plan, point 3 |
+| Which skill goes on E, now that it is empty? | D207 |
 | Does the shield's gold glint stay bright for the whole 3 s Bash window? | Prompt plan, point 5 |
 | Does the Guardian start with the Weathered Kite, as now, or change to a kite at the awakening? | Progression plan, point 4; D182 |
 | What are the rare weapons and armor of bosses 2 and 3? Their odds are set (D158) | World systems plan |
@@ -58,7 +58,7 @@ The last column is what this bible uses.
 | Cultist's reach | The design doc says 1.2 m; it is 0.93 m since D138 | 0.93 m |
 | Caster's bolt | D50 designs it at 8 m/s; the approved revamp plan says 9 | 9 m/s, 7 m range (D203) |
 | Combo prompts | The plan assumes a 3 s Shield Bash cooldown; D140 makes it 6 s | 6 s. A block in the first 3 s after a Shield Bash never lights the prompt up in time; a later one does |
-| What opens fast Q | D109 lists only the last combo hit and E; the approved plan adds Shield Bash | All three (D141) |
+| What opens fast Q | D109 lists only the last combo hit and the rush skill (then on E); the approved plan adds Shield Bash | All three (D141) |
 
 ### Shiori and story
 

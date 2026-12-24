@@ -1152,7 +1152,7 @@ func _resists_interrupt() -> bool:
 
 
 ## Guardian R: Guardian's Roar (clip knight_roar at flow.roar_rate: plant to F17, breathe in, roar on
-## F30 with the damage and taunt; 8 s CD, 4 s right after E or the last thrust; 0 MP).
+## F30 with the damage and taunt; 8 s CD, 4 s right after Breakthrough or the last thrust; 0 MP).
 ## Never speeds up or uses fast entry.
 func _try_roar() -> bool:
 	if role != Role.LANCER or r_cd > 0.0 or not has_shield_equipped():
@@ -1470,7 +1470,7 @@ func _aegis_step(request: float) -> float:
 
 
 ## Guardian Q: no block needed, from idle, run, combat stance or the raised shield.
-## Fast entry after Thrust 3 or Breakthrough E skips preparation: it starts at F5 and plays at 1.0x.
+## Fast entry after Thrust 3 or Breakthrough skips preparation: it starts at F5 and plays at 1.0x.
 ## On its own it plays at flow.slam_slow.
 func _try_aegis_impact() -> bool:
 	if counter_cd > 0 or not has_shield_equipped():
@@ -1500,7 +1500,7 @@ func _arm_q_fast_entry() -> void:
 	_q_window = maxf(Game.tuning.q_fast_entry_window, 0.0)
 
 
-## Fast entry right after the last combo hit or right after E skips F0-F5 preparation
+## Fast entry right after the last combo hit or right after Passing Cut skips F0-F5 preparation
 ## and starts at F5 (full 1.0x speed). Consumes the window.
 func _take_q_entry() -> float:
 	var start := Q_FAST_ENTRY_FRAME if _q_window > 0.0 else 0.0
@@ -2766,7 +2766,7 @@ var _travel_left := 0.0
 var _travelled := 0.0
 var _step_total := 0.0
 var _step_distance := 0.0
-## Universal Q fast-entry: skips F0-F5 preparation (25 ms blend) after last combo hit or E.
+## Universal Q fast-entry: skips F0-F5 preparation (25 ms blend) after the last combo hit or the rush skill (C).
 const Q_FAST_ENTRY_FRAME := 5.0
 const Q_FAST_ENTRY_BLEND := 0.025
 ## Crystal Flurry (clip twin_cross): 10 rapid alternating hits + 1 wide crystal fan at F56.

@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- The combo hint is only on the skill's own icon, and the rush skills move from E to C with E left empty, as Lior asked after playing, labelled Merging (D207, D208): chapters 0, 3, 8, 9 and 13.
 - In the shade the hero's skin stays warm and his hair silver-blue instead of violet, labelled Merging (D206): chapter 9.
 - The isometric view frames the hero and the Bell Warden instead of the whole floor, and each of his blows has a sound of its own, labelled Merging (D205): chapters 4, 8, 11, 12 and 13.
 - Over the shoulder, a fight moves the camera back, up and aside, the hero walks eight ways while he watches the crosshair, and an enemy winding up behind him shows through him, labelled Merging (D197, D204): chapters 8, 10 and 12.

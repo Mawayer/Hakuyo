@@ -634,7 +634,7 @@ func _skill_window_tests() -> void:
 		for ev: InputEvent in was[id]:
 			InputMap.action_add_event(id, ev)
 	# locked: greyed with its condition, padlocked on the bar, not castable, not prompted
-	for row: Array in [[2, &"breakthrough", KEY_E, "Reach level 4"], [2, &"shieldquake", KEY_Q, "Reach level 2"], [3, &"blade_spiral", KEY_R, "Reach level 3"], [3, &"dash", -1, "Complete Quest 2"]]:
+	for row: Array in [[2, &"breakthrough", KEY_C, "Reach level 4"], [2, &"shieldquake", KEY_Q, "Reach level 2"], [3, &"blade_spiral", KEY_R, "Reach level 3"], [3, &"dash", -1, "Complete Quest 2"]]:
 		for locked: bool in [true, false]:
 			await _place(true, row[0] == 2, [])
 			h.reserve.mp = Hero.MP_MAX
@@ -657,7 +657,7 @@ func _skill_window_tests() -> void:
 	h._combo_rest = 0.3
 	h._buffer = &"attack"
 	h._buffer_age = 0.0
-	await _press(KEY_E)
+	await _press(KEY_C)
 	_assert(h._buffer == &"attack" or h.state == Hero.State.ATTACK, "a locked key doesn't lose the hit already pressed")
 	Game.skill_unlock_overrides = {&"shieldquake": false}
 	await _place(true, true, [])
@@ -694,14 +694,14 @@ func _skill_window_tests() -> void:
 	hud._process(0.016)
 	var bar: SkillBar = hud._skill_bar
 	_assert(bar.slot(&"breakthrough").locked and bar.slot(&"breakthrough").opens_at == "Lv 4" and not bar.slot(&"shield_bash").locked and bar.slot(&"shield_bash").opens_at == "",
-			"at level 3 E is padlocked with Lv 4 on it, Shield Bash is open")
+			"at level 3 C is padlocked with Lv 4 on it, Shield Bash is open")
 	win.page.refresh(h)
 	_assert(_window_row(win, &"breakthrough").locked and _window_row(win, &"breakthrough").note == "Reach level 4" and not _window_row(win, &"shield_bash").locked, "and the K window says the same")
 	Game.arena_progress.set_level(4)
 	hud._on_hero_leveled(4)
 	_assert(hud._level_banner.detail.contains("Breakthrough"), "the level banner names what it opened: " + hud._level_banner.detail)
-	await _press(KEY_E)
-	_assert(h.state == Hero.State.RUSH, "and E works from then on")
+	await _press(KEY_C)
+	_assert(h.state == Hero.State.RUSH, "and C works from then on")
 	locks.pressed.emit()
 	hud._on_hero_leveled(4)
 	_assert(not Game.arena_skill_locks and not hud._level_banner.detail.contains("Breakthrough"), "with the locks off it names none")
@@ -1013,35 +1013,39 @@ func _slot_keys(bar: SkillBar) -> Array:
 	return bar.slots.map(func(x: SkillBar.Slot) -> String: return "%s %s" % [x.id, x.key_text])
 
 
-## The skill bar's cooldowns and the combo hint (D141, D171).
+## The skills the bar lights up as the combo's next: never more than one.
+func _hinted(bar: SkillBar) -> Array:
+	return bar.slots.filter(func(x: SkillBar.Slot) -> bool: return x.hinted).map(func(x: SkillBar.Slot) -> StringName: return x.id)
+
+
+## The skill bar's cooldowns and the combo hint, which is on the skill's own tile alone (D171, D208).
 func _prompt_checks() -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	var bar: SkillBar = hud._skill_bar
-	var prompt: ChainPrompt = hud._chain_prompt
-	var card: ChainPrompt = hud._combo_card
+	var pieces := func() -> Array: return bar.get_parent().get_children().filter(func(n: Node) -> bool: return n is CanvasItem and n.visible).map(func(n: Node) -> String: return str(n))
 	var taken: Array[StringName] = []
 	var note := func(id: StringName) -> void: taken.append(id)
 	h.chain_taken.connect(note)
-	var mode := Game.chain_prompt_mode
-	Game.chain_prompt_mode = "hero"
+	var was_on := Game.combo_hint
+	Game.combo_hint = true
 	var prev_crit := h.crit_rate
 	h.crit_rate = 0.0
 
 	# Thrust 3 -> fast Shieldquake
 	await _place(true, true, [Vector3(0,0,-1.0)])
-	_assert(h.chain_skill() == &"" and not prompt.visible, "no prompt while nothing chains")
+	hud._process(0.016)
+	_assert(h.chain_skill() == &"" and _hinted(bar).is_empty(), "no hint while nothing chains")
 	h._start_attack(2)
 	await _sec(h.attack_times(2)[0] + 0.05)
 	_assert(h.chain_skill() == &"shieldquake" and is_equal_approx(h.chain_window_max(), 0.8), "Thrust 3 offers Shieldquake for 0.8 s")
-	await get_tree().process_frame
-	_assert(prompt.visible and prompt.skill == &"shieldquake" and prompt.cd_left == 0.0, "the prompt pops up with it")
-	_assert(prompt.skill in HudKit.ICON_ORDER, "with its icon")
-	_assert(card.visible and card.skill == &"shieldquake" and card._key == "Q" and card._combo_key == "SPACE" and card.lit(), "and the card over the bar, with Q and Space (%s, %s)" % [card._key, card._combo_key])
+	hud._process(0.016)
+	var quake := bar.slot(&"shieldquake")
+	_assert(_hinted(bar) == [&"shieldquake"] and quake.ready_now and quake.key_text == "Q" and quake.window > 0.5, "its own tile lights up, with its key and the time left (%s, %.2f)" % [_hinted(bar), quake.window])
 	await _sec(h.attack_times(2)[3] + 0.9)
-	await get_tree().process_frame
-	_assert(h.chain_skill() == &"" and (prompt.skill == &"" or prompt.leaving != ChainPrompt.Leave.NONE), "and goes when the window runs out %s %s %s %.2f" % [h.chain_skill(), prompt.skill, prompt.leaving, h._q_window])
+	hud._process(0.016)
+	_assert(h.chain_skill() == &"" and _hinted(bar).is_empty() and not quake.ready_now, "and goes out when the window runs out %s %s %.2f" % [h.chain_skill(), _hinted(bar), h._q_window])
 
-	# E -> Q for the Guardian, E -> R for the Duelist; his Q comes out fast there too, unprompted
+	# the rush -> Q for the Guardian, -> R for the Duelist; his Q comes out fast there too, unprompted
 	for shield in [true, false]:
 		var q: StringName = &"shieldquake" if shield else &"blade_spiral"
 		await _place(true, shield, [Vector3(0,0,-1.6)])
@@ -1049,7 +1053,7 @@ func _prompt_checks() -> void:
 		for i in 240:
 			if h.chain_skill() == q: break
 			await _ticks(1)
-		_assert(h.chain_skill() == q, "E chains into " + str(q))
+		_assert(h.chain_skill() == q, "the rush chains into " + str(q))
 		taken.clear()
 		for i in 120:
 			if h.state == Hero.State.MOVE: break
@@ -1066,16 +1070,20 @@ func _prompt_checks() -> void:
 
 	# on cooldown: still shown, with the seconds, and nothing else beside it
 	await _place(true, false, [])
+	await get_tree().process_frame
+	hud._process(0.016)
+	var before: Array = pieces.call()
 	h.r_cd = 2.0
 	h._arm_q_fast_entry()
 	await get_tree().process_frame
 	hud._process(0.016)
-	_assert(prompt.skill == &"blade_spiral" and prompt.cd_left > 1.8 and not card.lit(), "shown while cooling, %.2f s left" % prompt.cd_left)
-	_assert(bar.slot(&"blade_spiral").cd_left > 1.8, "the bar counts the same cooldown")
+	var spiral := bar.slot(&"blade_spiral")
+	_assert(_hinted(bar) == [&"blade_spiral"] and spiral.cd_left > 1.8 and not spiral.ready_now, "marked while cooling, not lit, %.2f s left" % spiral.cd_left)
+	_assert(pieces.call() == before, "an open combo puts nothing else on the screen %s -> %s" % [before, pieces.call()])
 	h.r_cd = 0.0
 	h.reserve.mp = 0.0
 	hud._process(0.016)
-	_assert(card.skill == &"blade_spiral" and card.blocked == "Low MP" and not card.lit(), "without the MP it says so")
+	_assert(_hinted(bar) == [&"blade_spiral"] and spiral.note == "Low MP" and not spiral.ready_now, "without the MP it says so")
 	h.reserve.mp = 30.0
 	taken.clear()
 	await _tap("skill_r")
@@ -1087,7 +1095,7 @@ func _prompt_checks() -> void:
 		h.counter_cd = wait
 		h._arm_q_fast_entry()
 		hud._process(0.016)
-		_assert(h.chain_skill() == &"shieldquake" and prompt.skill == &"shieldquake" and card.skill == &"shieldquake" and not bar.slot(&"guardians_roar").ready_now,
+		_assert(h.chain_skill() == &"shieldquake" and _hinted(bar) == [&"shieldquake"] and bar.slot(&"shieldquake").ready_now == (wait == 0.0) and not bar.slot(&"guardians_roar").ready_now,
 				"the Roar is never offered (Shieldquake back in %.0f s)" % wait)
 	taken.clear()
 	await _tap("skill_r")
@@ -1113,11 +1121,12 @@ func _prompt_checks() -> void:
 	await _block()
 	await get_tree().process_frame
 	hud._process(0.016)
-	_assert(prompt.skill == &"shield_bash" and prompt.cd_left > 0.5 and prompt.window_left > 2.8, "a block offers Shield Bash, greyed while cooling")
+	var bash := bar.slot(&"shield_bash")
+	_assert(_hinted(bar) == [&"shield_bash"] and bash.cd_left > 0.5 and bash.window > 0.93 and not bash.ready_now, "a block offers Shield Bash, greyed while cooling (%.2f)" % bash.window)
 	await _sec(1.1)
 	await get_tree().process_frame
 	hud._process(0.016)
-	_assert(prompt.skill == &"shield_bash" and prompt.cd_left == 0.0 and h.bash_ready() and bar.slot(&"shield_bash").ready_now, "and lit once it is back")
+	_assert(_hinted(bar) == [&"shield_bash"] and bash.cd_left == 0.0 and h.bash_ready() and bash.ready_now, "and lit once it is back")
 
 	# Shield Bash -> fast Shieldquake
 	taken.clear()
@@ -1150,28 +1159,29 @@ func _prompt_checks() -> void:
 	await _sec(0.1)
 	await get_tree().process_frame
 	hud._process(0.1)
-	_assert(h.chain_skill() == &"" and prompt.skill == &"", "nothing for the Wanderer")
+	_assert(h.chain_skill() == &"" and _hinted(bar).is_empty(), "nothing for the Wanderer")
 	await _place(true, true, [])
-	Game.chain_prompt_mode = "off"
 	h._arm_q_fast_entry()
-	await get_tree().process_frame
 	hud._process(0.016)
-	_assert(not prompt.visible and prompt.skill == &"" and not card.visible, "Off hides both")
-	Game.chain_prompt_mode = "bar"
-	h._arm_q_fast_entry()
-	await get_tree().process_frame
+	var state := h.state
+	h.state = Hero.State.HURT
 	hud._process(0.016)
-	_assert(card.visible and card.centre().is_equal_approx(ChainPrompt.CARD_AT) and not prompt.visible, "Bar keeps only the card over the skill bar " + str(card.centre()))
+	_assert(_hinted(bar).is_empty(), "no hint while he is hurt")
+	h.state = state
+	hud._process(0.016)
+	_assert(_hinted(bar) == [&"shieldquake"], "and back if the window is still open")
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
 	var button: Button = panel.find_child("ComboPrompts", true, false)
 	button.pressed.emit()
-	_assert(Game.chain_prompt_mode == "off" and button.text.contains("Off"), "the F3 button cycles bar -> off")
+	hud._process(0.016)
+	_assert(not Game.combo_hint and button.text.contains("Off") and _hinted(bar).is_empty() and h.chain_skill() == &"shieldquake", "the F3 button turns the hint off, not the combo")
 	button.pressed.emit()
-	_assert(Game.chain_prompt_mode == "hero", "and back to beside the hero")
+	hud._process(0.016)
+	_assert(Game.combo_hint and not button.text.contains("Off") and _hinted(bar) == [&"shieldquake"], "and on again")
 
 	h.chain_taken.disconnect(note)
 	h.crit_rate = prev_crit
-	Game.chain_prompt_mode = mode
+	Game.combo_hint = was_on
 	Input.action_release("block")
 
 
@@ -1229,7 +1239,7 @@ func _combo_key_checks() -> void:
 	await _press(KEY_SPACE)
 	await _sec(0.4)
 	_assert(h.state == Hero.State.CRESCENT, "pressed as the last cut lands: Blade Spiral follows it")
-	# rebound: the new key casts, the old one doesn't, and the card shows it
+	# rebound: the new key casts, the old one doesn't
 	var was := InputMap.action_get_events(&"combo")
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_J
@@ -1240,9 +1250,6 @@ func _combo_key_checks() -> void:
 	await _press(KEY_SPACE)
 	_assert(h.state == Hero.State.MOVE, "rebound: Space does nothing")
 	h._q_window = 0.8
-	var hud := get_tree().get_first_node_in_group("hud")
-	hud._process(0.016)
-	_assert(hud._combo_card._combo_key == "J", "the card shows the new key " + hud._combo_card._combo_key)
 	await _press(KEY_J)
 	_assert(h.state == Hero.State.COUNTER, "and it casts")
 	InputMap.action_erase_events(&"combo")
@@ -2485,7 +2492,7 @@ func _panel_checks() -> void:
 	var keys := []
 	for row: Array in groups[0][1]:
 		keys.append(row[0])
-	_assert(keys.count("F10") == 1 and keys.count("Evade") == 1 and keys.count("C (hold)") == 1, "H panel lists F10, the evade and the camera turn once each " + str(keys))
+	_assert(keys.count("F10") == 1 and keys.count("Evade") == 1 and keys.count("Z (hold)") == 1, "H panel lists F10, the evade and the camera turn once each " + str(keys))
 	# Crystal Flurry display name in H panel, HUD, and F3 panel
 	var h_text := ""
 	for g: Array in groups:
@@ -2500,7 +2507,9 @@ func _panel_checks() -> void:
 	var help: Node = get_tree().get_first_node_in_group("controls_panel")
 	var need: Vector2 = help._panel.get_combined_minimum_size()
 	_assert(need.x <= 1900.0 and need.y <= 900.0, "H controls panel fits a 16:9 screen " + str(need))
-	_assert(_bound(KEY_C) == [&"camera_turn"], "C belongs to the camera alone " + str(_bound(KEY_C)))
+	_assert(_bound(KEY_C) == [&"counter"] and _bound(KEY_Z) == [&"camera_turn"], "C is the rush skill alone, Z turns the camera %s %s" % [_bound(KEY_C), _bound(KEY_Z)])
+	_assert(_bound(KEY_E).is_empty(), "E is free for a skill to come (D207) " + str(_bound(KEY_E)))
+	_assert(h_text.contains("Guardian  C Breakthrough") and h_text.contains("Duelist  C Passing Cut") and not h_text.contains("Guardian  E") and not h_text.contains("Duelist  E"), "H controls panel: the rush skills are on C")
 	_assert(_bound(KEY_SPACE) == [&"combo"] and _bound(KEY_X) == [&"shield_bash"], "Space is the combo button alone, X Shield Bash %s %s" % [_bound(KEY_SPACE), _bound(KEY_X)])
 	var hud := get_tree().get_first_node_in_group("hud")
 	var panel := get_tree().get_first_node_in_group("arena_stats_panel")
@@ -2508,11 +2517,11 @@ func _panel_checks() -> void:
 	h.switch_class(Hero.Role.SWORDSMAN)
 	hud._process(0.016)
 	var bar: SkillBar = hud._skill_bar
-	_assert(_slot_keys(bar) == ["blade_combo LMB", "dash RMB", "crystal_flurry Q", "passing_cut E", "blade_spiral R", "leaping_slash MMB", "quickening SHIFT"],
+	_assert(_slot_keys(bar) == ["blade_combo LMB", "dash RMB", "crystal_flurry Q", "passing_cut C", "blade_spiral R", "leaping_slash MMB", "quickening SHIFT"],
 			"the Duelist's skill bar: icons and keys " + str(_slot_keys(bar)))
 	h.switch_class(Hero.Role.LANCER)
 	hud._process(0.016)
-	_assert(_slot_keys(bar) == ["thrust LMB", "guard RMB", "step_back MMB", "shieldquake Q", "breakthrough E", "guardians_roar R", "shield_bash X", "quickening SHIFT"],
+	_assert(_slot_keys(bar) == ["thrust LMB", "guard RMB", "step_back MMB", "shieldquake Q", "breakthrough C", "guardians_roar R", "shield_bash X", "quickening SHIFT"],
 			"the Guardian's skill bar: icons and keys " + str(_slot_keys(bar)))
 	h.switch_class(Hero.Role.FISTS)
 	hud._process(0.016)
@@ -2553,19 +2562,20 @@ func _bound(code: Key) -> Array:
 func _binding_checks() -> void:
 	var dodge := Hero.State.DASH
 	var still := Hero.State.MOVE
-	# [class, [Space, right button, wheel click] -> state]
-	for row: Array in [[1, still, dodge, still], [2, still, Hero.State.BLOCK, dodge], [3, still, dodge, Hero.State.LEAP]]:
-		for k in 3:
+	var rush := Hero.State.RUSH
+	# [class, [Space, right button, wheel click, C, E] -> state]
+	for row: Array in [[1, still, dodge, still, still, still], [2, still, Hero.State.BLOCK, dodge, rush, still], [3, still, dodge, Hero.State.LEAP, rush, still]]:
+		for k in 5:
 			await _place(row[0] > 1, row[0] == 2, [])
 			var seen := [h.state]
 			var watch := func() -> void: seen.append(h.state)
 			get_tree().physics_frame.connect(watch)
-			if k == 0: await _press(KEY_SPACE)
+			if k in [0, 3, 4]: await _press([KEY_SPACE, 0, 0, KEY_C, KEY_E][k])
 			else: await _click(MOUSE_BUTTON_RIGHT if k == 1 else MOUSE_BUTTON_MIDDLE)
 			get_tree().physics_frame.disconnect(watch)
 			var want: int = row[k + 1]
 			_assert(seen.has(want) if want != still else seen.all(func(s: int) -> bool: return s == still),
-					"class %d, %s: state %d (saw %s)" % [row[0], ["Space", "right button", "wheel click"][k], want, seen])
+					"class %d, %s: state %d (saw %s)" % [row[0], ["Space", "right button", "wheel click", "C", "E"][k], want, seen])
 	var rig := get_tree().get_first_node_in_group("camera_rig")
 	var zoom: float = rig.zoom_target
 	await _click(MOUSE_BUTTON_MIDDLE)

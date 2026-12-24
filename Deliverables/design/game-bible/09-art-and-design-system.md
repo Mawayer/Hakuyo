@@ -164,7 +164,8 @@ The minimap isn't on screen because the game doesn't have it yet; the pack has a
 | Grey, sweep and seconds | Cooling down; it flashes when it comes back |
 | Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken* |
 | Grey with a padlock | Not learned yet; a small gold tag says the level, *Lv 4* (Built, D172) |
-| Gold edge | The skill the combo hint shows, when it's ready |
+| Gold edge, breathing, and a bar above | The combo's next skill, with the time left (**Merging**, D208) |
+| Grey with a pale bar above | The combo's next skill, still cooling down or without the MP |
 | Blue edge `#3B8BFF`, bar above | Quickening is running; the sweep is its cooldown |
 | Two small bars above | The Duelist's roll charges |
 
@@ -180,27 +181,24 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 **Built** (D183; it was on the whole hero in D155). Only the weapon lights up: the pike, or both blades, in the hand or on the back. Body, clothes, armor and shield stay as they are. The weapon turns `#3B8BFF` from the edges in and breathes slowly, inside a soft blue shell with light running from grip to tip. From Medium quality up its outline turns the same blue. It costs one draw call per weapon while it runs and no light (`weapon_aura.gdshader`, and `quickening_glow` in `toon.gdshader` and `outline.gdshader`). It is a deeper blue than the Duelist's ice (`#74E9FF`), so the two don't mix.
 
-### Available combos
+### The combo hint
 
-**Built** (D171), in pack 38's look. It replaces the combo prompt of D141. When a combo opens, two pieces appear and count down together.
+**Merging** (D208). The hint is on the skill's own icon and nowhere else. It replaces the "Available combos" card and the tile beside the hero (D171): the card drew the eyes away from the fight, and the tile covered it.
 
-| Piece | What it shows |
-| --- | --- |
-| **Card**, 404 × 116 px over the skill bar | Title plate *Available combos*, 78 px icon with a gold rim, the skill's name, its own key (large, gold) *or* Space, what the combo gives, and a bar with the time left |
-| **Tile**, 72 px beside the hero | The icon, the skill's own key and the same bar. Right of the crosshair over the shoulder; beside the hero in the isometric view |
+![The combo hint on the skill bar](img/combo-hint.jpg)
 
-| Combo | Skill shown | Gives | Time |
+| Combo | Tile that lights up | Gives | Time |
 | --- | --- | --- | --- |
-| Guardian: blocked hit | Shield Bash | *Counter* | 3.0 s |
-| Guardian: third hit, E or Shield Bash | Shieldquake | *Fast* | 0.8 s |
-| Duelist: third hit or E | Blade Spiral | *Half CD* | 0.8 s |
+| Guardian: blocked hit | Shield Bash | A counter | 3.0 s |
+| Guardian: third hit, C or Shield Bash | Shieldquake | It comes out fast | 0.8 s |
+| Duelist: third hit or C | Blade Spiral | Half its cooldown | 0.8 s |
 
 - One skill at a time; a block comes before the rest. The Roar and Crystal Flurry are never shown.
-- As it opens it pops up, a band of gold light crosses the card once, and a soft glow breathes behind it.
-- Cooling down: grey, with a sweep and the seconds, and it lights up if the skill comes back in time. Without the MP it is grey and says *Low MP*.
-- Both keys are live, so a rebound key shows at once.
-- **F3 → Combo hint** has card and tile (default), card only, or off; the choice is remembered.
-- It is hidden while the hero is hurt, guard-broken or dead, and while the F1, F3 or T panel is open.
+- As the combo opens the tile flashes, then breathes in gold, with a bar above it running down. It flashes again when the skill is cast.
+- Cooling down or without the MP it stays grey with a pale bar, and it lights up if the skill comes back in time.
+- No text appears during a combo. Where the card was, the screen always says **K Skills**, the key of the skill window.
+- **F3 → Combo hint** turns it on or off; the choice is remembered.
+- It is hidden while the hero is hurt, guard-broken or dead.
 
 ### Skill window (K)
 

@@ -93,7 +93,7 @@ extends Resource
 @export_group("Input")
 ## A press is remembered this long, so it fires as soon as the current action allows.
 @export var input_buffer_time := 0.25
-## Seconds after the last combo hit or right after E during which pressing Q
+## Seconds after the last combo hit or right after the rush skill (C) during which pressing Q
 ## skips preparation and starts at source frame F5 (25 ms blend). R never speeds up, but
 ## inside the same window Blade Spiral and Guardian's Roar get their short cooldown.
 @export var q_fast_entry_window := 0.8

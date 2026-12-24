@@ -5,7 +5,7 @@ extends Node
 ##
 ## Each class has its own evade and class attack actions (Hero.evade_action), so two classes can share
 ## a button and each stays rebindable by itself. Space is the combo button for all of them: it casts
-## whatever the combo hint shows (Hero.chain_skill).
+## the skill the bar lights up (Hero.chain_skill). E is free, kept for a skill to come (D207).
 
 const KEYS := {
 	"move_up": [KEY_W, KEY_UP],
@@ -14,7 +14,7 @@ const KEYS := {
 	"move_right": [KEY_D, KEY_RIGHT],
 	"combo": [KEY_SPACE],  # the skill the combo hint shows
 	"crescent": [KEY_Q],
-	"counter": [KEY_E],
+	"counter": [KEY_C],  # Breakthrough / Passing Cut
 	"skill_r": [KEY_R],  # Swordsman Spin Sweep (class arena only)
 	"shield_bash": [KEY_X],  # Guardian
 	"speed_burst": [KEY_SHIFT],  # Quickening: faster attacks (D122)
@@ -27,7 +27,7 @@ const KEYS := {
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 	"camera_toggle": [KEY_V],  # isometric / over the shoulder
 	"free_cursor": [KEY_ALT],  # over the shoulder: hold to use the cursor
-	"camera_turn": [KEY_C],  # over the shoulder with a panel (F3) open: hold to turn the view
+	"camera_turn": [KEY_Z],  # over the shoulder with a panel (F3) open: hold to turn the view
 	"zoom_in": [KEY_EQUAL, KEY_KP_ADD],
 	"zoom_out": [KEY_MINUS, KEY_KP_SUBTRACT],
 }
