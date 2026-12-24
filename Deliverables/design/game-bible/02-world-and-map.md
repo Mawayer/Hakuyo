@@ -46,6 +46,8 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 
 **What grows here** (**Built**, D232) stands in groups, with bare ground between them: a mossy stone with grass at its foot, a drift of flowers, a bed of pampas, a low pine. Groups line the road and thin out behind it. Poppies belong to the meadow, daisies and dusk bells to the shrine and forest, dry gold grass to the plateau, basalt stubs to the black coast, driftwood and pebbles to the tide line.
 
+**What people left here** (**Built**, D233): a well, benches, firewood and fish racks in Haru's Landing; signposts where the ways part; low field walls by the meadow, the forest and the plateau; and small stone watchers in red bibs along the road, in ones, twos and threes. They are only to look at: none can be used, and the signs carry no readable words.
+
 The sea is pale at the shore, teal past it and indigo farther out, with surf lines and wet sand. It reaches to the hills on the horizon. The low sun stands in the north-east, so it's ahead on the climb from the village to the shrine.
 
 ### Along the road

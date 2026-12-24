@@ -365,6 +365,7 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 - **Amber belongs to lamps**, so a lit lantern is always the warmest thing in view.
 - **Shapes** (**Built**, D232): one clear outline first, soft bends and few hard edges. Pines are low clouds of needles with a ragged hem, dark beneath. Stones are cut, not lumpy. Columns and blocks have worn, lighter edges.
 - **Materials** (**Built**, D232): 64 painted tiles on one 2048 px sheet, `tools/coast/island/tiles.py`. Wood and stone tiles have a lighter rim, which paints the edge of every board and block.
+- **Stonework** (**Built**, D233): paving in big stones of a few sizes with worn, lighter edges, mostly one warm grey so fights stay readable; treads paler where people walk; sea walls in courses that darken toward the water.
 - To change the island, edit `tools/coast/island/` and run `python tools/coast/island/build.py` (20 s), then `tools/godot.ps1 --headless -s tools/coast/island/pack.gd` (5 s). `tools/coast/views.gd` photographs 18 spots in both cameras.
 
 ## Budgets

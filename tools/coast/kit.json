@@ -1,106 +1,106 @@
 {
  "StoneLight": {
   "at": 0,
-  "verts": 502,
-  "indices": 732
+  "verts": 1180,
+  "indices": 1716
  },
  "LintelRuin": {
-  "at": 21000,
+  "at": 49344,
   "verts": 388,
   "indices": 576
  },
  "MoonStone": {
-  "at": 37272,
+  "at": 65616,
   "verts": 1574,
   "indices": 2349
  },
  "OfferingTable": {
-  "at": 103332,
+  "at": 131676,
   "verts": 488,
   "indices": 720
  },
  "PearlDaisies": {
-  "at": 123780,
+  "at": 152124,
   "verts": 210,
   "indices": 432
  },
  "SunPoppies": {
-  "at": 133068,
+  "at": 161412,
   "verts": 176,
   "indices": 360
  },
  "ReedTuft": {
-  "at": 140844,
+  "at": 169188,
   "verts": 80,
   "indices": 144
  },
  "SplitRail": {
-  "at": 144300,
+  "at": 172644,
   "verts": 450,
   "indices": 648
  },
  "TeaCrate": {
-  "at": 163092,
+  "at": 191436,
   "verts": 432,
   "indices": 648
  },
  "SakeCask": {
-  "at": 181236,
+  "at": 209580,
   "verts": 540,
   "indices": 792
  },
  "CatchTray": {
-  "at": 203844,
+  "at": 232188,
   "verts": 600,
   "indices": 852
  },
  "MooringCoil": {
-  "at": 228852,
+  "at": 257196,
   "verts": 240,
   "indices": 360
  },
  "LanternLine": {
-  "at": 238932,
+  "at": 267276,
   "verts": 1524,
   "indices": 2220
  },
  "Driftwood": {
-  "at": 302676,
+  "at": 331020,
   "verts": 71,
   "indices": 246
  },
  "Shingle": {
-  "at": 306216,
+  "at": 334560,
   "verts": 265,
   "indices": 522
  },
  "Reef": {
-  "at": 317844,
+  "at": 346188,
   "verts": 209,
   "indices": 600
  },
  "DuneGrass": {
-  "at": 327768,
+  "at": 356112,
   "verts": 115,
   "indices": 183
  },
  "MendingNet": {
-  "at": 332640,
+  "at": 360984,
   "verts": 1332,
   "indices": 1968
  },
  "CinderFan": {
-  "at": 388464,
+  "at": 416808,
   "verts": 378,
   "indices": 588
  },
  "FishingSkiff": {
-  "at": 404424,
+  "at": 432768,
   "verts": 1080,
   "indices": 1620
  },
  "VotiveLantern": {
-  "at": 449784,
+  "at": 478128,
   "verts": 254,
   "indices": 372
  }

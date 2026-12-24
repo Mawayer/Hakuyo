@@ -92,7 +92,10 @@ void fragment(){
 
  if(focus.y>-80.){
   bool ots=PROJECTION_MATRIX[3][3]<.5;
-  c=mix(c,air(clamp(normalize(pos-CAMERA_POSITION_WORLD).y,-.10,.4)),mist(length(p-focus.xz),reach,ots));
+  float far=length(p-focus.xz);
+  // land above the eye would stand before the sky as one flat colour: it dissolves instead, as what grows on it does
+  if(ots && pos.y>CAMERA_POSITION_WORLD.y-.3 && far>reach-4. && fract(52.98*fract(dot(floor(FRAGCOORD.xy),vec2(.0671,.00584))))<(far-reach+4.)*.25)discard;
+  c=mix(c,air(clamp(normalize(pos-CAMERA_POSITION_WORLD).y,-.10,.4)),mist(far,reach,ots));
  }
  ALBEDO=c;
 }

@@ -10,13 +10,14 @@ from pathlib import Path
 import re
 import numpy as np
 import terrain as T
+import compose
 
 LOOSE = {"ReedTuft", "PearlDaisies", "SunPoppies", "DuneGrass", "Shingle", "CinderFan", "Driftwood"}
 ROOT = Path(__file__).resolve().parents[3]
 # pieces one must be able to walk round: how far from their middle they reach, at size 1
 WIDE = {"FisherHouse": 3.4, "NetHouse": 3.0, "TideShrine": 2.6, "OldHall": 7.5, "SeaBreak": 2.1, "Dike": 2.0, "WreckBow": 3.0, "LintelRuin": 1.8, "SplitRail": 1.6,
         "WindPine": 0.7, "CliffPine": 0.7, "Bluff": 1.5, "Reef": 1.2, "Pier": 2.4, "FishingSkiff": 2.6, "BrokenKeel": 1.4, "BanditCanvas": 2.6, "MendingNet": 1.4,
-        "WashLine": 2.0, "LanternLine": 2.4, "SeaArch": 11.0, "GraniteStep": 3.6, "PikeSentinel": 1.6, "TwinSentinel": 1.6, "OfferingTable": 2.0}
+        "WashLine": 2.0, "LanternLine": 2.4, "SeaArch": 11.0, "GraniteStep": 3.6, "GraniteStepB": 3.6, "GraniteStepC": 3.6, "PikeSentinel": 1.6, "TwinSentinel": 1.6, "OfferingTable": 2.0}
 SOLID = {"LowPine": 0.34, "Reef": 0.80, "Crag": 1.15}  # new ones get a wall this wide (pack.gd)
 
 
@@ -42,7 +43,7 @@ class Bed:
         self.out, self.walls = [], []
         self.keep = spots()
         self.solid = np.array([[p[1], -p[3], WIDE.get(p[0], 0.8) * float(np.max(p[5]))] for p in fixed])
-        self.taken = []
+        self.later = []
         # the drawn road's sights and lamps stand 3 to 7 m from its middle (tools/coast/roadside_bake.gd)
         text = (ROOT / "tools/coast/roadside_bake.gd").read_text(encoding="utf-8")
         line = np.array(T.route, float)
@@ -56,6 +57,10 @@ class Bed:
             p = line[k] + d * (m - leg[k])
             self.sights.append((p[0] + d[1] * side, p[1] - d[0] * side, room))
         self.sights = np.array(self.sights)
+
+    def block(self, circles):
+        if circles:
+            self.solid = np.vstack([self.solid, circles])
 
     def free(self, x, y, room=0.3, road=0.0):
         """Off the road and the camps' ground, not in the sea, a wall or somebody's place."""
@@ -131,6 +136,9 @@ def growth(layout):
         if p[0] in ("WindPine", "CliffPine"):
             p[4] = r.uniform(0, 360)
     b = Bed(fixed)
+    compose.vary(fixed)
+    for lost in compose.settle(b, T.h):
+        print("no room for", *lost)
     r = b.r
     centres = []
 
@@ -164,7 +172,9 @@ def growth(layout):
                 for u, v in b.ring(x, y, 0.9, 1.5, 4):
                     b.put(("ReedTuft", "Pebbles", "DuskBells")[int(r.integers(3))], u, v, 0.85)
         elif y < 52:
-            if k % 3 == 0:
+            if k % 3 == 0 and x > 64:
+                b.bed(x, y, "ReedTuft", 4, 0.6)  # no boulders among the houses
+            elif k % 3 == 0:
                 b.stones(x, y, "Reef", "ReedTuft", r.uniform(0.42, 0.62))
             elif k % 3 == 1:
                 b.bed(x, y, n=6, wide=0.8)

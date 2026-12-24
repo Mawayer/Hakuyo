@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 25, 2026
 
+- The Dusk Coast's quay, stairs and stone lanterns are made anew, and wells, racks, signposts, field walls and stone watchers join them, Built, waiting for Lior's look (D233): chapters 2 and 9.
 - The Dusk Coast's pines, rocks, basalt and plants are made anew and laid out in groups, and every material is repainted, Built, waiting for Lior's look (D232): chapters 2 and 9.
 - The Dusk Coast's ground, sea, sky and light are painted anew, Built, waiting for Lior's look (D231): chapters 2 and 9.
 

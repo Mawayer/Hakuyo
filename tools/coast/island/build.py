@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 import terrain as T
 import nature
+import props
 import scatter
 import tiles
 
@@ -29,7 +30,7 @@ SUN = np.array([0.50, 0.95, -0.72])  # toward the sun; the same line is in regio
 SUN /= np.linalg.norm(SUN)
 LEAN = -SUN[[0, 2]] / SUN[1]  # a shadow's step along the ground for each metre of height
 GRASSY = {"ReedTuft", "GoldTuft", "PearlDaisies", "SunPoppies", "DuskBells", "DuneGrass"}
-FLAT = {"QuayTile", "SeaWall", "GraniteStep", "GateSeal"}  # the ground of the paved places: gets shadows, gives none
+FLAT = {"QuayTile", "QuayTileB", "QuayTileC", "GraniteStep", "GraniteStepB", "GraniteStepC", "GateSeal", *("SeaWall%d" % k for k in range(16))}  # the ground of the paved places: gets shadows, gives none
 BURNING = {"HarbourLight", "LanternLine", "FisherHouse", "NetHouse", "TideShrine", "EmberPit"}  # always lit
 FLAMES = [(0, 9), (1, 15)]  # sheet and tile of what glows
 rng = np.random.default_rng(2027)
@@ -206,6 +207,7 @@ def place_all():
     lib = np.load(HERE / "pieces.npz")
     lib = {k: lib[k] for k in lib.files}
     lib.update(nature.make(lib))
+    lib.update(props.make(lib))
     kit(lib)
     layout, walls = scatter.growth(json.loads((HERE / "layout.json").read_text(encoding="utf-8")))
     (OUT / "walls.json").write_text(json.dumps(walls))
