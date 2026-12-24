@@ -124,10 +124,10 @@ static func set_rewards(m: Monster, hard: bool) -> void:
 ## expected_tide_heals, expected_emergency_heals, expected_cleanses, and per_room details.
 func simulate_run(role := Hero.Role.LANCER, arena_preset := false) -> Dictionary:
 	# Effective pack DPS (45-50% uptime w/ AoE skills) and Boss 1 DPS (45% uptime w/ P2 +15% awakening)
-	# L4 campaign scale = 0.68x POC damage (design §5 & boss-1 design §6).
-	var scale_dmg := 1.0 if arena_preset else 0.68
-	var pack_dps := (21.3 if role == Hero.Role.SWORDSMAN else 20.6) * scale_dmg
-	var boss_dps := (17.7 if role == Hero.Role.SWORDSMAN else 17.1) * scale_dmg
+	# with Q as it is since D192. In the story he comes at level 4 with his first weapon (D193).
+	var scale_dmg := 1.0 if arena_preset else Game.growth_at(4)
+	var pack_dps := (25.1 if role == Hero.Role.SWORDSMAN else 24.3) * scale_dmg
+	var boss_dps := (20.9 if role == Hero.Role.SWORDSMAN else 20.2) * scale_dmg
 	var combat_s := 0.0
 	var traversal_s := 0.0
 	var tide_heals := 0
@@ -137,7 +137,7 @@ func simulate_run(role := Hero.Role.LANCER, arena_preset := false) -> Dictionary
 	for rd in rooms:
 		var r_combat := 0.0
 		if bool(rd.get("is_boss_room", false)):
-			var bhp := float(rd.get("boss_poc_hp", 2700.0)) if arena_preset else float(rd.get("boss_l4_hp", 1800.0))
+			var bhp := float(rd.get("boss_poc_hp", 2700.0)) if arena_preset else float(rd.get("boss_l4_hp", 2900.0))
 			r_combat = bhp / maxf(boss_dps, 1.0)
 			tide_heals += 8
 			emerg_heals += 2

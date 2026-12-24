@@ -1,6 +1,6 @@
 # 5. Progression
 
-**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Built** (D182). The rest is not built. Numbers are Decided first-model values unless marked.
+**Levels, EXP, coins and saving are Built** (D169), and the weapon awakening in the boss fight is Built. The bag, gear, looks, potions and monster drops are **Built** (D176 to D180), and the weapons' looks are **Built** (D182). Damage that grows with level and weapon is **Merging** (D193). The rest is not built. Numbers are Decided first-model values unless marked.
 
 ## Levels
 
@@ -20,6 +20,24 @@ Skills are shown in the skill window (`K`), which greys out what you haven't unl
 | 8 | 2,550 | 106 | 51 | 7 to 13 |
 | 9 | 3,010 | 114 | 54 | 7 to 14 |
 | 10 | Cap | 122 | 57 | 8 to 15 |
+
+### How damage grows
+
+**Merging** (D193). Growth = (the middle of the level's weapon hit + the middle of the weapon's own) ÷ 6.5. It multiplies everything the hero deals. The bag shows it as **ATK**, and a weapon's card shows its share.
+
+| Level | First weapon (+1 to +2) | Tier 2 (+2 to +4) | Rare (+3 to +4) | Tier 3 (+3 to +6) |
+| --- | --- | --- | --- | --- |
+| 1 | 100% | – | – | – |
+| 2 | 115% | – | – | – |
+| 3 | 123% | – | – | – |
+| 4 | 138% | 162% | 169% | – |
+| 5 | 146% | 169% | 177% | – |
+| 7 | 177% | 200% | 208% | 223% |
+| 10 | 200% | 223% | 231% | 246% |
+
+- A hit doesn't roll between the two numbers: the middle counts, so the same hit always deals the same (D200, which replaces D48).
+- The arena stays at level 1, so its fights stay comparable. A better weapon does count there.
+- The Tier 4 trial pair hits like Tier 3 until it has numbers of its own.
 
 ### Where EXP comes from
 
@@ -87,16 +105,16 @@ This section follows Neon's plan (`Deliverables/design/progression/plan.md`), ap
 | Stage | When | How | Weapon hit | Status |
 | --- | --- | --- | --- | --- |
 | Bare fists | Level 1 | You wake with nothing | – | Built |
-| **Tier 1**, dormant | Quest 2 | Taken up from the fallen warrior | +1 to +2 | Built, looks only |
-| **Tier 2**, awakened | Bell Warden at 45% HP | The echo wakes the weapon mid-fight. Its name: **Holdfast** or **Ebb & Flood** | +2 to +4 | Built as +15% damage |
-| **Tier 2, rare** | From the Bell Warden's chest | Frostleaf or Tidecrest, by luck | +3 to +4 | Built, looks only |
-| **Tier 3**, reforged | From level 7 | Old Haru, 600 coins | +3 to +6 | Built, looks only |
+| **Tier 1**, dormant | Quest 2 | Taken up from the fallen warrior | +1 to +2 | Built; its damage is Merging (D193) |
+| **Tier 2**, awakened | Bell Warden at 45% HP | The echo wakes the weapon mid-fight. Its name: **Holdfast** or **Ebb & Flood** | +2 to +4 | The +15% in the fight is Built; the weapon's own damage is Merging (D193) |
+| **Tier 2, rare** | From the Bell Warden's chest | Frostleaf or Tidecrest, by luck | +3 to +4 | Built; its damage is Merging (D193) |
+| **Tier 3**, reforged | From level 7 | Old Haru, 600 coins | +3 to +6 | Built; its damage is Merging (D193) |
 
 **Frostleaf**, the blue crystal pair, was the Duelist's starting look. D140 saves it for a later drop, so the start looks humble and has room to grow.
 
 ### How the look steps up
 
-**Decided** (D142). The models and trail colours are **Built** (D182, chapter 9); the damage steps and the ways to earn them are not built. Start plain, and get brighter with each step.
+**Decided** (D142). The models and trail colours are **Built** (D182, chapter 9); the damage steps are **Merging** (D193). Start plain, and get brighter with each step.
 
 | Stage | Weapon | Attack effects |
 | --- | --- | --- |

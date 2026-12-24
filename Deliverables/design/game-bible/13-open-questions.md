@@ -85,7 +85,7 @@ The last column is what this bible uses.
 
 | Topic | Disagreement | Used here |
 | --- | --- | --- |
-| Tier 2 weapon | "+15% damage" in the arena, "+2 to +4" in the gear table | Both, labelled |
+| Tier 2 weapon | "+15% damage" in the arena, "+2 to +4" in the gear table | Both: +15% for the rest of the Warden's fight, then the weapon's own +2 to +4 (D193) |
 | Weapon and shield prices | The table still sells tiers 1 and 2, which the story now gives | Noted in chapter 5 |
 | Tier 3 reforge | 600 to 1,000 coins (D130); 600 in the approved plan | 600 |
 | Repeat clears | D123 pays only kill EXP and boss coins; Lior's Dec 22 chest rule adds the rare weapon roll. The quest plan also repeats the full boss drops on Hard | The chest rule |
@@ -106,13 +106,12 @@ The last column is what this bible uses.
 
 | Document | What to ignore |
 | --- | --- |
-| `docs/Hakuyo-game-design.md` | Says the camera is fixed. Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds |
+| `docs/Hakuyo-game-design.md` | Says the camera is fixed. Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200) |
 | `docs/Hakuyo-project-plan.md` | Its "current state" table and sound checklist |
 | `docs/QA_REPORT.md`, `docs/V2-*.md` | History only |
-| Tide Cave clear times | Calculated before D135 and D140 |
+| Tide Cave clear times | Calculated before D135, D140, D192 and D193 |
 | Meshy spend | 136 credits in the plan, 301 in the README. Check the account |
 
 ## In the game, but not what its name says
 
-- The **weapons of pack 39** differ in looks only; their damage per tier (D142) isn't built.
 - The **cinder caster** borrows another model, and only tests spawn it.

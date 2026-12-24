@@ -29,7 +29,7 @@ The open world has no difficulty setting.
 
 ## Tide Cave
 
-Seven flooded rooms, 18 to 21 minutes the first time and about 16 when you know it.
+Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. With damage that grows (D193, **Merging**) the calculation gives about 16 and 14, because the packs of rooms 1 to 6 fall faster; their sizes are set again when the rooms are built (revamp PRs 13 and 14). The Warden's own fight keeps its length.
 
 ![Astra's preview of the Bell-Keeper's Nave, room 5. A preview scene, not the game.](img/nave.jpg)
 

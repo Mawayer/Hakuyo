@@ -4,7 +4,7 @@ Everything here is **Built** in the arena unless marked.
 
 ## Damage
 
-**Damage = weapon hit × attack multiplier × crit − defence**, never below 1. In the arena the hero's and monsters' hits are fixed; only the boss rolls. A whole-number roll on every hit is Decided for the campaign (D48).
+**Damage = the hit's number × growth × crit − defence**, never below 1. The hero's and monsters' hits are fixed; only the boss rolls. The roll on every hit that D48 planned for the campaign is dropped, **Merging** (D200).
 
 | Value | Hero | Monster |
 | --- | --- | --- |
@@ -16,7 +16,16 @@ Everything here is **Built** in the arena unless marked.
 
 A potion heals at once, and all of them share a 10 s wait (**Built**, D178). The Seafoam Draught also puts out Burn.
 
-Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits. That is why Flurry's rapid cuts of 2 showed as 1 each; they deal 4 since D173.
+Defence counts on every hit, so many small hits lose more than one big hit. Crystal Flurry's last hit always crits. That is why Flurry's rapid cuts of 2 showed as 1 each; they deal 5 now, 4 after defence (D192, **Merging**).
+
+Growth comes from the hero's level and weapon (D193, **Merging**, [chapter 5](05-progression.md)). Combo hits it takes to fell a cultist of your own level:
+
+| Level | Cultist HP | Guardian | Duelist | One Shieldquake |
+| --- | --- | --- | --- | --- |
+| 1 | 48 | 3 | 4 | 60, falls |
+| 2 | 62 | 3 (was 4) | 5 | 69, falls |
+| 3 | 78 | 4 (was 5) | 6 | 74 |
+| 4 | 95 | 4 (was 6) | 6 (was 8) | 84 |
 
 ## Guard meter
 
@@ -121,7 +130,9 @@ Tier B monsters (level 5) have 50 to 70 HP and hit for 6 to 9. Tier C (level 8) 
 
 | | Campaign | Arena test | Hard |
 | --- | --- | --- | --- |
-| HP | 1,800 | 2,700 | 2,880 |
+| HP | 2,900 | 2,700 | 4,640 |
+
+The story's HP went up from 1,800 with the hero's damage, so the fight lasts as long as before (D192, **Merging**; changes D128). His size, reach and timing are as they were.
 
 | Attack | Warning | Damage | Shape | Rest after | Cooldown |
 | --- | --- | --- | --- | --- | --- |

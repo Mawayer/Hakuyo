@@ -202,9 +202,11 @@ The Meshy balance was 38 credits when last recorded. Nothing here spends any unt
 | Level | Cultist health | Growth | Guardian hits, now → new | Duelist hits, now → new | One Shieldquake |
 |---|---|---|---|---|---|
 | 1 | 48 | 6.5 ÷ 6.5 = 1.00 | 3 → 3 | 4 → 4 | 60, kills |
-| 2 | 62 | 7.5 ÷ 6.5 = 1.15 | 4 → 3 | 5 → 4 | 69, kills |
-| 3 | 78 | 8.0 ÷ 6.5 = 1.23 | 5 → 4 | 6 → 5 | 74 |
+| 2 | 62 | 7.5 ÷ 6.5 = 1.15 | 4 → 3 | 5 → 5 | 69, kills |
+| 3 | 78 | 8.0 ÷ 6.5 = 1.23 | 5 → 4 | 6 → 6 | 74 |
 | 4 | 95 | 9.0 ÷ 6.5 = 1.38 | 6 → 4 | 8 → 6 | 83 |
+
+Corrected in PR 2: the Duelist's hits at levels 2 and 3 read 4 and 5 here. He falls 1.4 and 0.6 health short of that.
 
 **Warden health.** The first fight is at level 4 with a tier 1 weapon, because the tier 2 one is its reward. The last 45% of his health is fought with +15%.
 - Now: 990 ÷ 36.5 + 810 ÷ 42.0 = 27.1 + 19.3 = 46.4 s.

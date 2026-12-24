@@ -37,7 +37,7 @@ const HERO_ROWS := [
 	["slam_radius", "Shieldquake radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
 	["slam_cd", "Shieldquake cooldown", 0, 12, 0.25, 1.0, "%.2f s"],
 	["slam_travel", "Shieldquake travel", 0, 1.8, 0.05, 1.0, "%.2f m"],
-	["slam_power", "Shieldquake damage", 0.1, 5, 0.1, 1.0, "%.2f ×"],
+	["slam_power", "Shieldquake damage", 0.1, 8, 0.02, 1.0, "%.2f ×"],
 	["slam_stop", "Shieldquake hit-stop", 0, 0.2, 0.01, 1.0, "%.2f s"],
 	["slam_slow", "Shieldquake speed, no combo", 0.3, 1.5, 0.05, 1.0, "%.2f ×"],
 	["lancer_rate", "Thrust combo speed", 0.3, 1.5, 0.05, 1.0, "%.2f ×"],

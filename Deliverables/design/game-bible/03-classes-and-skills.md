@@ -81,7 +81,7 @@ Every basic attack hits all enemies in its arc. Damage is the arena value, befor
 | Pattern | Right, left, rising right | Three pike thrusts | Right, left, both blades |
 | Pause after hit 3 | 0.25 s | 0.25 s | 0.25 s |
 
-Times count from the start of each swing. In the campaign, damage becomes a multiple of the weapon's hit. The fists are 0.7× / 0.85× / 1.7×; the class multiples are **Open**.
+Times count from the start of each swing. All damage in this chapter is at level 1 with a first weapon. In the story it grows with level and weapon, **Merging** (D193): 1.15× at level 2, 1.38× at level 4; see [chapter 5](05-progression.md).
 
 ## Guardian
 
@@ -90,7 +90,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 | **Guard** | Right mouse, hold | Stand planted behind a 120° shield that follows the cursor. Stops everything, the red slam included | – | Guard meter |
 | **Step Back** | Wheel click | Hop back 1.7 m facing the enemy, safe for 0.68 s, the whole move | – | 5 s |
 | **Shield Bash** | X, or Space when suggested | Only as your first attack within 3 s of a blocked hit. The shield stuns for 0.6 s, then the pike pushes | 12, then 20 | 6 s |
-| **Shieldquake** | Q | Leap 0.68 m and slam the rim. Everyone within 1.85 m is stunned for 1.5 s | 28 | 5 s |
+| **Shieldquake** | Q | Leap 0.68 m and slam the rim. Everyone within 1.85 m is stunned for 1.5 s | **61** (D192) | 5 s |
 | **Breakthrough** | E | Charge up to 3.6 m, stop at the first enemy, thrust three times | 9, 10, 13 | 5 s |
 | **Guardian's Roar** | R | Shout that hits and taunts everyone within 6 m for 6 s | 16.8 | 8 s, or 4 s in the window |
 
@@ -99,6 +99,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 - Timing: the Roar's shout comes at 0.59 s. Shieldquake lands at 0.74 s when slow. Shield Bash strikes at 0.19 and 0.53 s.
 - A hit staggers the Guardian for 40% less time than the Duelist (D173); see [chapter 4](04-combat-systems.md).
 - No Guardian skill costs MP.
+- **Q is the strongest thing a class does**, **Merging** (D192). Straight after the third hit or E, Shieldquake deals 2.0 times the combo's damage per second and Crystal Flurry 1.7 times. On one ordinary foe they land 60 and 74 (27 and 50 before). Flurry gets less because a landed third hit halves its cooldown.
 
 ## Duelist
 
@@ -106,7 +107,7 @@ Times count from the start of each swing. In the campaign, damage becomes a mult
 | --- | --- | --- | --- | --- |
 | **Dash** | Right mouse | Roll 1.9 m in 0.60 s, safe the whole way, through enemies | – | 2 charges, 4.5 s each |
 | **Leaping Slash** | Wheel click | Jump on the spot: a cut all round in the air, then a landing hit within 1.7 m that pushes | 12, then 18 | 10 s |
-| **Crystal Flurry** | Q | Ten rapid cuts, a drawn breath, then a wide crystal fan that **always crits** | 10 × 4, then 17 | 8 s, or half after a landed third hit |
+| **Crystal Flurry** | Q | Ten rapid cuts, a drawn breath, then a wide crystal fan that **always crits** | 10 × 5, then **28** (D192) | 8 s, or half after a landed third hit |
 | **Passing Cut** | E | Run up to 3.6 m, stop at the first enemy, cut twice | 10, then 14 | 3 s |
 | **Blade Spiral** | R | Two full turns, both blades out. Hits everyone within 1.86 m four times | 4 × 12.1 | 8 s, or 4 s in the window |
 

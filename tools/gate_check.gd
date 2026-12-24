@@ -80,7 +80,7 @@ func _story_fight(role: String) -> void:
 	var hero := gate.hero
 	hero.god_mode = true
 	_check(not Game.in_arena() and hero.role != Hero.Role.FISTS, "%s: the story's hero, not the arena's" % role)
-	_check(gate.boss.max_hp == 1800.0 and gate.boss.kneels, "%s: the story's Warden (%d HP)" % [role, gate.boss.max_hp])
+	_check(gate.boss.max_hp == 2900.0 and gate.boss.kneels, "%s: the story's Warden (%d HP)" % [role, gate.boss.max_hp])
 	_check(get_tree().get_first_node_in_group("shiori") != null, "%s: Shiori is with him" % role)
 	_check(s.step_id("q5") == "warden", "%s: the quest waits for the bell" % role)
 	await _down_to(0.7)
@@ -132,7 +132,7 @@ func _hard() -> void:
 	await _open_scene()
 	gate.hero.god_mode = true
 	var b := gate.boss
-	_check(is_equal_approx(b.max_hp, 2880.0) and is_equal_approx(b.damage_mult, 1.35) and b.hard_mode and not b.kneels, "Hard: 1.6 x HP, 1.35 x damage, and he doesn't kneel")
+	_check(is_equal_approx(b.max_hp, 4640.0) and is_equal_approx(b.damage_mult, 1.35) and b.hard_mode and not b.kneels, "Hard: 1.6 x HP, 1.35 x damage, and he doesn't kneel")
 	_check(b.boss_display_name().begins_with("THE BELL WARDEN"), "his bar reads in full (%s)" % b.boss_display_name())
 	var coins := Game.story_progress.coins
 	await _down_to(0.3)

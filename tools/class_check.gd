@@ -1332,8 +1332,13 @@ func _lancer_checks() -> void:
 	await _tap("crescent")
 	_assert(is_equal_approx(h.q_entry_frame, 5.0) and is_equal_approx(h._q_rate, 1.0) and not h.combo_q_ready(), "Guardian Shieldquake: fast entry after Thrust 3 starts at F5, used up")
 	samples.clear()
+	var foe_hp := foes[0].hp
+	var crits := h.crit_rate
+	h.crit_rate = 0.0
 	await _sec(0.47)
+	h.crit_rate = crits
 	_assert(samples == {0:1}, "Guardian Shieldquake: fast entry F5 lands by 0.47 s (earlier than standalone F0) " + str(samples))
+	_assert(roundi(foe_hp - foes[0].hp) == 60, "Guardian Shieldquake lands 60 on one foe (%.2f)" % (foe_hp - foes[0].hp))
 	# from idle, the held guard and a run
 	await _place(true, true, [])
 	h.combat_time = 0.0
@@ -1814,6 +1819,8 @@ func _pace_checks() -> void:
 		var full := clock - began
 		print("[06] Crystal Flurry %s: first hit %.3f s, fan %.3f s, over at %.3f s, %.1f damage, %.1f DPS while casting" % ["after the last cut" if after else "on its own", times[0], times[-1], full, 500.0 - hp, (500.0 - hp) / full])
 		casts.append([times[0], full])
+		_assert(times.size() == 11 and is_equal_approx(500.0 - hp, 74.0), "Crystal Flurry lands 74 on one foe (%.1f)" % (500.0 - hp))
+	_assert(absf(74.0 / casts[1][1] / (42.0 / 1.129) - 1.7) < 0.1, "after a combo it deals 1.7 times the combo's damage per second (%.2f)" % (74.0 / casts[1][1] / (42.0 / 1.129)))
 	h.crit_rate = prev_crit
 	_assert(casts[0][0] > casts[1][0] * 4.0 and casts[0][1] > casts[1][1] * 1.6, "Crystal Flurry on its own is clearly slower than after the combo (first hit, length: %s)" % str(casts))
 
@@ -2336,7 +2343,7 @@ func _burst_builds(hit: Callable) -> Array[int]:
 		out.append(h._special.builds - built)
 	return out
 
-## Crystal Flurry feel: 11 hits (57 raw: ten of 4 and a last one of 17), zero stop/shake on the 10 rapid hits,
+## Crystal Flurry feel: 11 hits (78 raw: ten of 5 and a last one of 28, D192), zero stop/shake on the 10 rapid hits,
 ## the heavy hit-stop and shake on the F56 crystal fan only, which always crits; the rapid ones roll.
 func _cross_feel_checks() -> void:
 	await _place(true, false, [Vector3(0,0,-1.0)])
@@ -2370,8 +2377,8 @@ func _cross_feel_checks() -> void:
 	foes[0].damaged.disconnect(log_hit)
 	var raw := 0.0
 	for one: Array in log: raw += one[0]
-	_assert(samples == {0:11} and is_equal_approx(raw, 57.0) and is_equal_approx(log[-1][0], 17.0) and absf(lost - 50.25) < 0.15,
-			"Duelist Crystal Flurry: 11 hits, 57 raw, 17 of it in the last; 3 a cut, 50.25 in all off a 1 DEF foe with its crit (hits=%s, raw=%.2f, lost=%.2f)" % [samples, raw, lost])
+	_assert(samples == {0:11} and is_equal_approx(raw, 78.0) and is_equal_approx(log[-1][0], 28.0) and absf(lost - 74.0) < 0.15,
+			"Duelist Crystal Flurry: 11 hits, 78 raw, 28 of it in the last; 4 a cut, 74 in all off a 1 DEF foe with its crit (hits=%s, raw=%.2f, lost=%.2f)" % [samples, raw, lost])
 	_assert(log.slice(0, 10).all(func(one: Array) -> bool: return not one[1]) and log[-1][1], "Duelist Crystal Flurry: the last hit crits at 0% crit rate, the others don't")
 	var gap: float = log[10][2] - log[9][2]
 	_assert(gap > 0.36 and gap < 0.44, "Duelist Crystal Flurry: the last hit winds up for 0.40 s when slow (%.3f s)" % gap)

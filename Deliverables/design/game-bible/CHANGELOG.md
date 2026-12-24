@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 23, 2026
 
+- Q is the strongest thing a class does, damage grows with level and weapon, and the story's Warden has 2,900 HP, labelled Merging (D192, D193, D200): chapters 3 to 6, 12 and 13.
 - The stutter in Region 1: a faster physics engine, WAV sounds, monsters and effects made behind the loading card, and one draw for all ground shadows, labelled Merging (D199): chapters 9, 11 and 12.
 - Lior's eight revamp decisions (D191 to D198) and the plan's 17 pull requests: chapters 9, 12 and 13. Each number changes in its own chapter when its pull request builds it.
 - PR 98 merged: Region 1's story, people, quests, shop, chest and the Sea-Gate are now Built (D186 to D190), and Lior confirmed the story's answers (D198): chapters 0 to 9 and 11 to 13.
