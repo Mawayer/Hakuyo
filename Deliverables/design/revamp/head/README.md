@@ -4,10 +4,10 @@ Plan part B2 (D194). `stills.jpg` is the fourth board, in both cameras, next to 
 
 | Asked for | What was done | Measured |
 |---|---|---|
-| Chin smaller and higher, by the drawing's proportions | The jaw follows the outline of the drawing's turnaround and stands clear of the scarf. It is a little fuller low down than the drawing, because the game's cameras look down on him and sharpen a chin | 13 to 17% narrower along the jaw than on the third board |
+| Chin smaller and higher, by the drawing's proportions | The jaw follows the outline of the drawing's turnaround and stands clear of the scarf. It is a little fuller low down than the drawing, because the game's cameras look down on him and sharpen a chin | Against the third board: 19% narrower near the tip, about 10% along the jaw, the same at the cheeks |
 | Head a tiny bit bigger | Scale 1.065 (was 1.045) | 2% |
-| Mouth less round, with a little depth | Nearly straight, lifted at its ends, fading in the middle, with a soft lip under it | Height of the arc over its width, in the game: 16% before, 9% now, about 10% in the drawing |
-| Eyes wider and shorter | Redrawn from the drawing's own eyes | Share of the head's height: 18.6% before, 15.9% now, 15.4% in the drawing. Width over height: 1.10 before, 1.37 now, 1.2 to 1.3 in the drawing |
+| Mouth less round, with a little depth | Nearly straight, lifted at its ends, fading in the middle, with a soft lip under it | Height of the arc over its width, in the game: 10.8% before, 8.3% now, 8.1% in the drawing |
+| Eyes wider and shorter | Redrawn from the drawing's own eyes | Share of the head's height: about 18.5% before, 16% now, 15 to 16% in the drawing. Width over height: 1.2 before, 1.5 now, 1.2 to 1.4 in the drawing, so they are now a touch wider than the drawing's |
 | Half the black lines in the hair (third board) | Lines start lower on the locks and are thinner; every second lock has only its tip inked | 12.9% of the hair on the second board, 6.2% now |
 | Nose like the drawing's profile (third board) | One slope from the bridge to a small raised tip, with its own line | |
 | A deeper, rounder back of the head (third board) | The hair is pushed back, the crown domed, the fringe drawn in | About 4 cm deeper at the back than the second board |
