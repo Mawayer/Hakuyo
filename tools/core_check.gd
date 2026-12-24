@@ -58,6 +58,7 @@ func _run() -> void:
 	await _ui_tests(hero)
 	await _own_keys_tests(hero)
 	await _look_and_strafe_tests(hero)
+	await _hud_piece_tests()
 	await _feel_tests(hero)
 	await _stats_panel_tests(hero, rig.camera)
 	await _playtest_tool_tests(hero, rig.camera)
@@ -1947,6 +1948,49 @@ func _own_keys_tests(hero: Hero) -> void:
 	_check(not page.visible and Game.settings_page.visible and get_tree().paused, "Esc again goes back to the settings")
 	Controls.reset_keys()
 	Game.set_paused(false)
+
+
+## The HUD's pieces (D230): each can be moved, sized and hidden by itself, and keeps its place in a file.
+func _hud_piece_tests() -> void:
+	var hud := get_tree().get_first_node_in_group("hud")
+	var pieces := {}
+	for p: HudPiece in get_tree().get_nodes_in_group(HudPiece.GROUP):
+		_check(not pieces.has(p.id), "one HUD piece is called %s" % p.id)
+		pieces[p.id] = p
+	_check(pieces.has_all([&"hero", &"status", &"shiori", &"boss", &"skill_bar", &"potion", &"exp", &"hints", &"minimap", &"combo", &"pickups", &"notes", &"level_up"]),
+			"every part of the HUD is a piece of its own (%s)" % [pieces.keys()])
+	hud._process(0.016)
+	var frame: Control = hud._hero_frame
+	var belt: Control = hud._skill_bar
+	var was := frame.get_global_rect()
+	var bar_was: Rect2 = hud._hp_bar.get_global_rect()
+	var belt_was := belt.get_global_rect()
+	HudPiece.put(&"hero", Vector2(300, 120), 1.5)
+	await get_tree().process_frame
+	var now := frame.get_global_rect()
+	_check(now.size.is_equal_approx(was.size * 1.5) and now.position.is_equal_approx(Vector2(348, 153) + (was.position - Vector2(48, 33)) * 1.5),
+			"the hero's panel moves and grows (%s to %s)" % [was, now])
+	_check(is_equal_approx(hud._hp_bar.get_global_rect().size.x, bar_was.size.x * 1.5) and belt.get_global_rect() == belt_was, "with all that is on it, and nothing else does")
+	_check(pieces[&"hero"].on_screen().encloses(now.grow(-0.5)), "and it knows where it is")
+	HudPiece.put(&"skill_bar", Vector2.ZERO, 1.0, false)
+	hud._process(0.016)
+	_check(belt.visible and not belt.is_visible_in_tree(), "a hidden piece stays hidden, whatever the game shows in it")
+	HudPiece.put(&"combo", Vector2.ZERO, 9.0)
+	_check(pieces[&"combo"].zoom == HudPiece.ZOOM_MOST, "a size out of bounds is held to them")
+	HudPiece.write_layout("user://hud_check.cfg")
+	HudPiece.reset_layout()
+	await get_tree().process_frame
+	_check(frame.get_global_rect().is_equal_approx(was) and belt.is_visible_in_tree(), "a reset puts all of it back")
+	HudPiece.read_layout("user://hud_check.cfg")
+	_check(pieces[&"hero"].move == Vector2(300, 120) and pieces[&"hero"].zoom == 1.5 and not pieces[&"skill_bar"].shown, "and a layout comes back from its file")
+	var broken := ConfigFile.new()
+	broken.set_value("hero", "move", "left")
+	broken.set_value("hero", "zoom", "big")
+	broken.save("user://hud_check.cfg")
+	HudPiece.read_layout("user://hud_check.cfg")
+	_check(pieces[&"hero"].move == Vector2.ZERO and pieces[&"hero"].zoom == 1.0, "a file with nonsense in it changes nothing")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://hud_check.cfg"))
+	HudPiece.reset_layout()
 
 
 ## Alt turns the view round the hero in both cameras and nothing else (D227); in a fight he watches the pointer as he walks.
