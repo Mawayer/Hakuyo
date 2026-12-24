@@ -8,7 +8,7 @@ The first group blocks work that is coming soon.
 | --- | --- | --- |
 | 1 | **Is the unlock order right?** Lior asked for skills to open with levels; the order in D172 (levels 2 to 5) is Claude's pick | Each skill's rule is one line in `skill_catalog.gd` |
 | 2 | **Damage multiples for both classes** | Blocks real campaign numbers |
-| 3 | **Is Tide Cave the right length?** It has more packs since D229, aimed at 18 to 21 minutes the first time; an automatic player needed 16.8 and 22.0 | Lior's playtest; the packs are one line per room in `config/tide_cave.cfg` |
+| 3 | **Is Tide Cave the right length?** It has more packs since D229, aimed at 18 to 21 minutes the first time; an automatic player that doesn't read or explore needs 17 on average | Lior's playtest; the packs are one line per room in `config/tide_cave.cfg` |
 
 | Later question | Source |
 | --- | --- |

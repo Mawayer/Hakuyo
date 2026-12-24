@@ -36,7 +36,7 @@ The open world has no difficulty setting.
 
 ## Tide Cave
 
-Seven flooded rooms, aimed at 18 to 21 minutes the first time and 15 to 17 when you know them (**Built**, D229). An automatic player at level 4 in his first gear, which attacks 45% of the time and keeps clear the rest to stand in for a person, cleared it in 16.8 minutes as the Duelist without dying and in 22.0 as the Guardian with two deaths. It doesn't read, explore or open its bag, so the length of a first visit is an estimate. One that never lets up needs 8 to 9 minutes; before D229 it needed under 4.
+Seven flooded rooms, aimed at 18 to 21 minutes the first time and 15 to 17 when you know them (**Built**, D229). An automatic player at level 4 in his first gear, which attacks 45% of the time and keeps clear the rest to stand in for a person, needed 17 minutes on average with either class, over three runs each: 16.8 to 17.4 as the Duelist, who never died, and 14.0 to 22.0 as the Guardian, who died up to twice. It doesn't read, explore or open its bag, so the length of a first visit is an estimate. One that never lets up needs 8 to 9 minutes; before D229 it needed under 4.
 
 ![Five of the rooms in the game: the landing, the causeway and the nave over the shoulder; the shrine in both cameras, and the Sea-Gate behind it.](img/cave-rooms.jpg)
 
@@ -94,8 +94,8 @@ Later clears fight the cave's memory of him: he doesn't kneel and says nothing, 
 
 | Easy, level 4, first gear | Guardian | Duelist |
 | --- | --- | --- |
-| At a person's pace | 22.0 min, 2 deaths | 16.8 min, no deaths |
-| Without a pause | 7.9 min, no deaths | 9.0 min, no deaths |
+| At a person's pace, three runs | 14.0, 15.3 (1 death), 22.0 (2 deaths) min | 16.8, 16.9, 17.4 min, no deaths |
+| Without a pause, one run | 7.9 min, no deaths | 9.0 min, no deaths |
 
 Played by the automatic player of `tools/cave_run.gd` (D229). In the Warden's room the slower one can't die, so his fight is timed without starting over. Medium and Hard haven't been timed.
 
