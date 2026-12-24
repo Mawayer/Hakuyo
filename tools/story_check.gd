@@ -266,7 +266,9 @@ func _talk_turns() -> void:
 			hero.reset_physics_interpolation()
 			for i in 3:
 				await get_tree().physics_frame
+				await get_tree().process_frame  # the townsfolk look for him once a drawn frame
 			w.talk_to(id)
+			_check(person.state == "talk", "%s stops work to talk, on side %d" % [id, side])
 			await get_tree().create_timer(1.3).timeout
 			var looks := person.rotation.y + person._model.rotation.y + person._look
 			_check(absf(angle_difference(looks, person.talk_yaw(hero.global_position))) < 0.12, "%s looks where the camera expects, from side %d (%.2f, %.2f)" % [id, side, looks, person.talk_yaw(hero.global_position)])
