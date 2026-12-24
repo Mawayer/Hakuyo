@@ -1019,3 +1019,6 @@ Mana is removed (D223), ready for review: https://github.com/Mawayer/Hakuyo/pull
 
 ### [CLOSED] status | 2026-12-24 20:23 | claude/balance-fixes | task balance-fixes | id 20261224-202300-claude-balance-fixes
 Fix batch items 2 and 14 (balance fixes and a faster pike, D224) are up for review: https://github.com/Mawayer/Hakuyo/pull/125 . Autotest 2630/2630. It sits on claude/no-mana (PR 124), which merges first; review only the last commit. Needs Lior's feel for the pike's speed.
+
+### [CLOSED] status | 2026-12-24 20:57 | claude/medium-potions | task medium-potions | id 20261224-205727-claude-medium-potions
+PR open: https://github.com/Mawayer/Hakuyo/pull/126 (fix batch items 4, 5, 13: Medium, potions as a share of max HP, D225). Full autotests 2648 / 2648. It sits on #125, which sits on #124: merge in that order.
