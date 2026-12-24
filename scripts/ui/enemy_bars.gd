@@ -84,6 +84,8 @@ func _add_body(cam: Camera3D, who: Node3D) -> void:
 		return
 	var low := cam.unproject_position(feet)
 	var tall := low.y - cam.unproject_position(feet + Vector3.UP * (float(who.get_meta("hud_height", HEAD)) - 0.3)).y
+	if tall <= 0.0:  # right beside the camera its head may be behind the lens
+		return
 	_bodies[who] = Rect2(low.x - tall * 0.25, low.y - tall, tall * 0.5, tall)
 
 

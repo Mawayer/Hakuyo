@@ -126,7 +126,7 @@ func say(speaker: String, text: String, color := HudKit.JADE, seconds := SAY_TIM
 func hush() -> void:
 	_said.clear()
 	_said_t = 0.0
-	_page.queue_redraw()
+	_voice.queue_redraw()
 
 
 func is_saying() -> bool:

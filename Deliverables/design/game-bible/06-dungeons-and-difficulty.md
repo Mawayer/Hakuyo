@@ -29,9 +29,9 @@ The open world has no difficulty setting.
 
 ## Tide Cave
 
-Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. With damage that grows (D193, **Merging**) the calculation gives about 16 and 14, because the packs of rooms 1 to 6 fall faster; their sizes are set again when the rooms are built (revamp PRs 13 and 14). The Warden's own fight keeps its length.
+Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. **As built it is much shorter.** An automatic player at level 4 with Tier 1 gear walked and fought through it in 3.4 minutes as the Guardian and 3.8 as the Duelist, without dying. A person looks around, reads and makes mistakes, so expect two or three times that, still far from the aim. The aim counted 13 minutes of walking, and the path is 160 m. Whether to keep the cave short or add packs waits for Lior ([chapter 13](13-open-questions.md)).
 
-![Five of the rooms in the game: the landing, the causeway, the nave, the shrine and the Sea-Gate behind it.](img/cave-rooms.jpg)
+![Five of the rooms in the game: the landing, the causeway and the nave over the shoulder; the shrine in both cameras, and the Sea-Gate behind it.](img/cave-rooms.jpg)
 
 | Room | Size (m) | Enemies | What it teaches |
 | --- | --- | --- | --- |
@@ -88,7 +88,7 @@ Later clears fight the cave's memory of him: he doesn't kneel and says nothing, 
 | Easy, first / practised | 18.4 / 16.4 min | 18.2 / 16.2 min |
 | Hard, first / practised | 21.6 / 19.6 min | 21.4 / 19.4 min |
 
-These are calculated, not played, and they predate the slower Duelist (D135) and D140. Treat them as rough.
+These are calculated, not played, and they predate the slower Duelist (D135), D140 and growing damage (D193). The cave as built is much shorter; see Tide Cave above.
 
 ## Dungeons 2 and 3
 

@@ -9,6 +9,7 @@ The first group blocks work that is coming soon.
 | 1 | **Is the unlock order right?** Lior asked for skills to open with levels; the order in D172 (levels 2 to 5) is Claude's pick | Each skill's rule is one line in `skill_catalog.gd` |
 | 2 | **When do glyph-style tweaks arrive?** D57 says no runes in Chapter 1 | The window keeps room for two per skill. An "extra hit" also changes balance |
 | 3 | **Damage multiples for both classes** | Blocks real campaign numbers |
+| 4 | **How long should Tide Cave be?** The aim was 18 to 21 minutes; as built an automatic player needs under 4 (D216) | Keep it short, or add packs to its rooms |
 
 | Later question | Source |
 | --- | --- |
@@ -108,7 +109,7 @@ The last column is what this bible uses.
 | `docs/Hakuyo-game-design.md` | Says the camera is fixed, and gives potions a 10 s wait; it is 15 s (D210). Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200). Says every kill pauses nothing; Q's does (D201) |
 | `docs/Hakuyo-project-plan.md` | Its "current state" table and sound checklist |
 | `docs/QA_REPORT.md`, `docs/V2-*.md` | History only |
-| Tide Cave clear times | Calculated before D135, D140, D192 and D193 |
+| Tide Cave clear times | Calculated before D135, D140, D192, D193 and D216. The cave as built is much shorter |
 | Meshy spend | 136 credits in the plan, 301 in the README. Check the account |
 
 ## In the game, but not what its name says
