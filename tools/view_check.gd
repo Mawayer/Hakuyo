@@ -182,7 +182,7 @@ func _paint_tests(hero: Hero) -> void:
 
 
 ## In the shade his skin stays warm and his hair silver (D206), measured on the screen in both cameras, from the
-## front and from his left. Two more pictures of the same pose say which pixels are which: one painted with the
+## front round to his left. Two more pictures of the same pose say which pixels are which: one painted with the
 ## model's marks and the light, one with the bare paint, which tells skin from eyes, brows and mouth.
 func _shade_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var shader := Game.hero_toon_shader
@@ -206,8 +206,9 @@ func _shade_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 		cam.size = 1.75
 		cam.global_transform = Transform3D(view, head + view.z * (1.9 if ots else 14.0))
 		var skin := PackedFloat32Array()
-		var hair := PackedFloat32Array()
-		for turn: float in [0.0, PI / 2]:
+		var hair := PackedFloat32Array()  # red over green: above 0 it leans to violet
+		var tint := PackedFloat32Array()
+		for turn: float in [0.0, PI / 4, PI / 2]:
 			hero.facing_yaw = Hero.yaw_of(Vector3(view.z.x, 0, view.z.z)) + turn
 			hero.rotation.y = hero.facing_yaw
 			hero.reset_physics_interpolation()
@@ -222,8 +223,8 @@ func _shade_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 			get_tree().paused = false
 			var mid := shots[0].get_size() / 2
 			var half := int(shots[0].get_height() * 0.3)
-			for y in range(mid.y - half, mid.y + half, 2):
-				for x in range(mid.x - half, mid.x + half, 2):
+			for y in range(mid.y - half, mid.y + half, 1 if ots else 2):
+				for x in range(mid.x - half, mid.x + half, 1 if ots else 2):
 					var mark := shots[1].get_pixel(x, y)
 					var bare := shots[2].get_pixel(x, y)
 					if mark.b > 0.04:
@@ -231,17 +232,21 @@ func _shade_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 					if mark.r > 0.95 and mark.g < 0.05 and bare.v > 0.8 and bare.h > 0.03 and bare.h < 0.105:
 						skin.append(wrapf(shots[0].get_pixel(x, y).h * 360.0, -180.0, 180.0))
 					elif mark.g > 0.95 and mark.r < 0.05:
-						hair.append(shots[0].get_pixel(x, y).h * 360.0)
+						var c := shots[0].get_pixel(x, y)
+						hair.append(c.r - c.g)
+						tint.append(c.s)
 		cam.size = size
 		skin.sort()
 		hair.sort()
+		tint.sort()
 		var where := "over the shoulder" if ots else "isometric"
 		var ends := func(hues: PackedFloat32Array) -> Vector2:
 			return Vector2(hues[int(hues.size() * 0.05)], hues[int(hues.size() * 0.95)]) if hues.size() > 100 else Vector2.INF
 		var s: Vector2 = ends.call(skin)
 		var h: Vector2 = ends.call(hair)
+		var g: Vector2 = ends.call(tint)
 		_check(s.x >= 5.0 and s.y <= 40.0, "%s: his skin stays warm in the shade, hue 5 to 40 (%s, %d pixels)" % [where, s.snapped(Vector2.ONE), skin.size()])
-		_check(h.x >= 215.0 and h.y <= 242.0, "%s: and his hair silver-blue, not violet (%s, %d pixels)" % [where, h.snapped(Vector2.ONE), hair.size()])
+		_check(h.y <= 0.01 and g.y <= 0.2, "%s: and his hair silver, not violet or blue (red over green at most %.3f, saturation %.2f, %d pixels)" % [where, h.y, g.y, hair.size()])
 	for layer in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		if layer.has_meta(&"shade_test"):
 			layer.visible = true

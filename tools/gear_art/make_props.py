@@ -8,7 +8,9 @@ texture, inside the armor_prop cap of docs/PERF_BUDGET.md. No Meshy credits.
 """
 import io
 import os
+from concurrent.futures import ProcessPoolExecutor
 
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")  # the pieces already run side by side
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -184,6 +186,89 @@ def swatch(d, u, v, size, color):
     d.rectangle([u * TEX - size, v * TEX - size, u * TEX + size, v * TEX + size], fill=rgb(color))
 
 
+def hair():
+    """Points all over the hero's hair, on the model that is in the game now."""
+    doc, blob = glb.load(os.path.join(ROOT, "assets", "characters", "hero", "hero.glb"))
+    prim = doc["meshes"][0]["primitives"][0]
+    at = prim["attributes"]
+    v, marks = (glb.accessor(doc, blob, at[k]).astype(float) for k in ("POSITION", "TEXCOORD_1"))
+    t = glb.accessor(doc, blob, prim["indices"]).reshape(-1, 3)
+    t = t[(marks[t, 1] > 0.5).all(1)]
+    share = np.array([(i, j, 4 - i - j) for i in range(5) for j in range(5 - i)]) / 4.0
+    return np.unique(np.einsum("kc,tcj->tkj", share, v[t]).reshape(-1, 3).round(4), axis=0)
+
+
+def outermost(start, way, v, t):
+    """How far each ray gets before it leaves the mesh for good; 0 where it misses."""
+    a, e1, e2 = v[t[:, 0]], v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]
+    out = np.zeros(len(way))
+    for i in range(0, len(way), 2000):
+        o, d = start[i:i + 2000, None], way[i:i + 2000, None]
+        p = np.cross(d, e2[None])
+        det = (p * e1).sum(2)
+        det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+        s = o - a
+        u = (s * p).sum(2) / det
+        q = np.cross(s, e1[None])
+        w = (d * q).sum(2) / det
+        far = (e2 * q).sum(2) / det
+        out[i:i + 2000] = np.where((u >= -1e-6) & (w >= -1e-6) & (u + w <= 1 + 1e-6) & (far > 0), far, 0).max(1)
+    return out
+
+
+def fit(mesh, ring=0.0, air=0.004, middle=(0.0, 1.0, 0.0)):
+    """Lets a hat out until no hair comes through it, in one smooth swell so that it keeps its shape.
+    A band (ring: how far out its outer face lies) grows level, and only for the hair at that face's own height: what is
+    above it falls over its sloped top. Everything else grows from the middle of the head."""
+    pts, c = hair(), np.array(middle)
+
+    def ways(p):
+        d = p - c
+        if ring:
+            d = d * [1, 0, 1]
+        r = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+        return d / r[:, None], r
+
+    def swell(d):
+        x, y, z = d[:, 0] ** 2, d[:, 1], d[:, 2]  # the same on both sides
+        if ring:
+            turn = np.arccos(np.clip(z, -1, 1))
+            return np.stack([np.cos(k * turn) for k in range(5)], 1)
+        return np.stack([x ** i * y ** j * z ** k for i in range(3) for j in range(5) for k in range(5) if 2 * i + j + k <= 4], 1)
+
+    # only the farthest hair in every direction matters
+    way, r = ways(pts)
+    level = pts[:, 1] / 0.006 if ring else np.degrees(np.arcsin(np.clip(way[:, 1], -1, 1))) / 3
+    cell = np.round(np.degrees(np.arctan2(way[:, 0], way[:, 2])) / 3) * 10000 + np.round(level)
+    order = np.lexsort((-r, cell))
+    pts = pts[order[np.unique(cell[order], return_index=True)[1]]]
+    way, r = ways(pts)
+    start = np.where([bool(ring)] * 3, pts * [0, 1, 0] + c * [1, 0, 1], c)
+    v, t = np.array(mesh.v, float), np.array(mesh.t)
+    grown = np.zeros(len(way))
+    for _ in range(6):
+        reach = outermost(start, way, v, t)
+        need = r + air - reach
+        under = reach - grown > max(ring, 1e-6)
+        if not under.any() or need[under].max() <= 0:
+            break
+        own = ways(v)[0]
+        a, b = swell(way[under]), swell(own)
+        rows, want = np.vstack([a, b]), np.concatenate([np.maximum(need[under], 0), np.zeros(len(b))])
+        k = np.zeros(rows.shape[1])
+        for _ in range(60):  # as little as it takes, but nowhere less than the hair needs
+            short = np.concatenate([a @ k < need[under], b @ k < 0])
+            w = np.where(short, 30.0, 0.3)
+            k = np.linalg.lstsq(np.vstack([rows * w[:, None], np.eye(len(k)) * 1e-3]), np.concatenate([want * w, np.zeros(len(k))]), rcond=None)[0]
+        most = need[under].max()
+        v = v + own * np.clip(b @ k, 0, most)[:, None]
+        grown += np.clip(swell(way) @ k, 0, most)
+    mesh.v = [tuple(p) for p in v]
+    reach = outermost(start, way, v, t)
+    under = reach - grown > max(ring, 1e-6)
+    print("  hair left outside: %d of %d points, most %.1f mm" % ((r > reach)[under].sum(), under.sum(), max(0, (r - reach)[under].max() * 1000)))
+
+
 def finish(name, mesh, im):
     folder = os.path.join(ROOT, "assets", "props", name)
     os.makedirs(folder, exist_ok=True)
@@ -217,6 +302,7 @@ def rain_kasa():
     d.rectangle([0, 0.55 * TEX, TEX, TEX], fill=rgb("7b5233"))
     d.rectangle([0, 0, TEX, 0.055 * TEX], fill=rgb("a13a34"))
     tilt(m, -7)
+    fit(m)
     finish("cos_woven_rain_kasa", m, grain(im, 0.16, 3))
 
 
@@ -243,6 +329,7 @@ def ferry_hat():
     plate(m, DIAMOND, 0.022, 0.32, 0.9)
     m.transform(turn_y(80), np.array([0.262, 1.095, 0.045]), start)
     tilt(m, -6)
+    fit(m)
     finish("cos_ferry_hat", m, im)
 
 
@@ -322,6 +409,7 @@ def driftwood_cap():
         spot(d, (i + 0.5) / 8, 0.485, 4, "c8d2da")
     d.rectangle([0, 0.56 * TEX, TEX, TEX], fill=rgb("3d2a22"))
     tilt(m, -9)
+    fit(m)
     finish("hlm_driftwood_cap", m, im)
 
 
@@ -356,6 +444,7 @@ def cedar_kabuto():
     plate(m, [(x * 1.35, y * 1.35) for x, y in DIAMOND], 0.030, 0.3, 0.9)
     m.transform(turn_x(-10), np.array([0, 1.062, 0.274]), start)
     tilt(m, -9)
+    fit(m)
     finish("hlm_cedar_kabuto", m, im)
 
 
@@ -393,15 +482,19 @@ def headband(name, cloth, trim, gem, crest):
             plate(m, [(-0.017, 0.0), (0.017, 0.0), (0.024, -0.10), (0.010, -0.148), (-0.004, -0.128), (-0.020, -0.142)], 0.014, 0.5, 0.86)
             m.transform(turn_x(12) @ turn_z(side * 15), np.array([side * 0.014, 1.026, -0.246]), start)
     tilt(m, -7)
+    fit(m, ring=0.236)
     finish(name, m, im)
 
 
+ALL = {"rain_kasa": (), "ferry_hat": (), "pine_cape": (), "dockworker_mantle": (), "driftwood_cap": (), "cedar_kabuto": (),
+       "headband": ("hlm_driftwood_band", "3c5f99", "c7894b", "9fb0be", False)}
+
+
+def build(job):
+    globals()[job[0]](*job[1])
+
+
 if __name__ == "__main__":
-    rain_kasa()
-    ferry_hat()
-    pine_cape()
-    dockworker_mantle()
-    driftwood_cap()
-    cedar_kabuto()
-    headband("hlm_driftwood_band", "3c5f99", "c7894b", "9fb0be", False)
-    headband("hlm_cedar_circlet", "586b86", "dfe8ee", "58c7ac", True)
+    jobs = list(ALL.items()) + [("headband", ("hlm_cedar_circlet", "586b86", "dfe8ee", "58c7ac", True))]
+    with ProcessPoolExecutor(len(jobs)) as pool:
+        list(pool.map(build, jobs))
