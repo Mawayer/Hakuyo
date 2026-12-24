@@ -982,3 +982,6 @@ Started PR 16 of the revamp: the minimap at the top right and the painted map on
 ### [CLOSED] status | 2026-12-24 16:18 | claude/revamp-16-map | task revamp-16-map | id 20261224-161810-claude-revamp-16-map
 Re: 20261224-160533-claude-revamp-16-map
 Finished: https://github.com/Mawayer/Hakuyo/pull/119, on top of PR 118. A minimap at the top right and the painted map on M, with travel to a burning lantern by a click (D219). Autotest 2566 of 2566. The minimap costs 3 draws; over the shoulder the biggest fight on the road now draws 147 of 150. Ready for a review by another session. Open: a timed playtest by a person (no quest goal takes over 3 minutes longer than walking there), and Lior has not seen the look yet.
+
+### [CLOSED] status | 2026-12-24 16:27 | docs/ideas-backlog | task ideas-backlog | id 20261224-162745-docs-ideas-backlog
+docs/ideas-backlog ready for review: https://github.com/Mawayer/Hakuyo/pull/120 (one new file, docs/ideas-backlog.md; docs only, autotests not run).
