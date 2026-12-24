@@ -1,6 +1,6 @@
 """The hero's head (D212): pack 45's test model (hair, face shape) on his own body, by the approved drawing and Lior's notes on seven boards.
 
-    git show <commit before D212>:assets/characters/hero/hero.glb > body.glb      # the body and bones come from there
+    git cat-file blob b53556e9e1db5784f304d114c39060c54cada856 > body.glb         # hero.glb of 9b00be3: the body and bones
     HERO=body.glb python tools/hero_rebuild/new_head/build.py <name>              # writes <name>.glb, <name>.png and <name>_look.png
 
 Then copy the two over assets/characters/hero/hero.glb and hero_Material_0_baseColor.png, import in Godot, and run
