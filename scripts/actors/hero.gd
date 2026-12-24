@@ -145,6 +145,9 @@ var _released := false
 var hp := 100.0
 var max_hp := 100.0
 var max_mp := MP_MAX
+## Shieldquake breaks the ground (Astra's pack 20). An upgrade of the skill will turn it on; the base Q has its
+## plain gold shockwave (D209).
+var quake_breaks_ground := false
 var potion_cd := 0.0  ## one wait for every potion
 var meal_cd := 0.0
 var meal := &""  ## the food whose bonus he has now
@@ -1491,7 +1494,8 @@ func _try_aegis_impact() -> bool:
 	var start_s := q_entry_frame / 60.0
 	var blend_s := Q_FAST_ENTRY_BLEND if q_entry_frame > 0.0 else 0.06
 	visual.play(&"knight_aegis", _q_rate, start_s + dt * _q_rate, blend_s)
-	_special.start_raise(q_entry_frame, _q_rate)
+	if quake_breaks_ground:
+		_special.start_raise(q_entry_frame, _q_rate)
 	return true
 
 
@@ -1637,7 +1641,10 @@ func _tick_aegis(delta: float) -> Vector3:
 		Sfx.play(&"skill_shieldquake", global_position, 0.0, 0.04)
 	if not _released and frame >= AEGIS_LAND_FRAME - 0.0001:
 		_released = true
-		_special.land(global_position, flow.slam_radius)
+		if quake_breaks_ground:
+			_special.land(global_position, flow.slam_radius)
+		else:
+			_special.slam(global_position, flow.slam_radius)
 		_radial(true, TAU)
 	if frame >= AEGIS_CHAIN_FRAME and (_try_block() or _try_attack()):
 		return velocity_step
@@ -1695,7 +1702,10 @@ func _radial(slam: bool, angle: float) -> void:
 		if slam:
 			counters_landed += 1
 		record_skill_hit(hit)
-		Fx.impact(hit.contact, out, _spark_color(), hit.strength, hit.is_crit)
+		if slam and not quake_breaks_ground:
+			_special.burst(hit.contact)
+		else:
+			Fx.impact(hit.contact, out, _spark_color(), hit.strength, hit.is_crit)
 		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		if not _felt:
 			_crit_sfx = hit.is_crit

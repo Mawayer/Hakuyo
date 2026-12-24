@@ -2314,7 +2314,9 @@ func _strength_checks() -> void:
 		if row[1] == "shield_bash": h._bash_window = 1.0
 		h._special.mark.clear()
 		h._special.peak_triangles = 0
-		var sparked := [Fx.hits.started]  # sparks thrown by the time each hit is over
+		# sparks thrown by the time each hit is over (the base Shieldquake draws its own)
+		var sparks := func() -> int: return Fx.hits.started + h._special._bursts.size()
+		var sparked := [sparks.call()]
 		var got := []
 		var weak := []  # hits with a strength that stopped or pushed less than it should
 		var log_hit := func(hit: HitInfo) -> void:
@@ -2322,7 +2324,7 @@ func _strength_checks() -> void:
 			TimeManager.clear(&"hitstop")
 			rig._push_time = 0.0
 			(func() -> void:  # once the strike is over
-				sparked.append(Fx.hits.started)
+				sparked.append(sparks.call())
 				if hit.strength != Impact.NONE and (not TimeManager.is_active(&"hitstop") or not is_equal_approx(rig._push.length(), Impact.PUSH[hit.strength]) or rig._push_time <= 0.0):
 					weak.append(got.size())).call_deferred()
 		foes[0].damaged.connect(log_hit)
@@ -2341,8 +2343,8 @@ func _strength_checks() -> void:
 		for i in range(1, sparked.size()):
 			if sparked[i] <= sparked[i - 1]: dark += 1
 		var fx: Node3D = h._special
-		_assert(dark == 0 and fx.peak_triangles > 0 and fx.peak_triangles <= 4000 and fx.mark.visible == (E in want),
-				"%s %s: every hit sparks, at most 4,000 triangles, and only an explosive skill marks the ground (dark %d, triangles %d, mark %s)" % ["Guardian" if row[0] else "Duelist", row[1], dark, fx.peak_triangles, fx.mark.visible])
+		_assert(dark == 0 and fx.peak_triangles > 0 and fx.peak_triangles <= 4000 and fx.mark.visible == (E in want and not row[0]),
+				"%s %s: every hit sparks, at most 4,000 triangles, and only Crystal Flurry marks the ground (dark %d, triangles %d, mark %s)" % ["Guardian" if row[0] else "Duelist", row[1], dark, fx.peak_triangles, fx.mark.visible])
 	h.crit_rate = Game.tuning.crit_chance
 
 ## A Crystal Flurry interrupted before the F56 fan has nothing to draw in its late frames;
@@ -2401,11 +2403,33 @@ func _stroke_builds(cut: StringName) -> Array[int]:
 		out.append(h._special.builds - built)
 	return out
 
-## The ground mark of an explosive skill lasts GroundMark.LIFE seconds of game time; a stronger blow throws more sparks.
+## Shieldquake is a plain gold shockwave that leaves nothing on the ground (D209); its ground version waits for an
+## upgrade. A ground mark lasts GroundMark.LIFE seconds of game time; a stronger blow throws more sparks.
 func _mark_checks() -> void:
+	await _place(true, true, [Vector3(0, 0, -1.0)])
+	h._special.mark.clear()
+	var thrown_before: int = Fx.hits.started
+	_assert(not h.quake_breaks_ground, "Shieldquake's ground version is off until an upgrade turns it on")
+	await _tap("crescent")
+	var wave := 0.0  # seconds the shockwave is on screen
+	var widest := 0.0
+	var marked := false
+	var other := {}  # other effects drawn during the skill
+	for i in roundi(1.6 * Engine.physics_ticks_per_second):
+		await _ticks(1)
+		var fx: EffectBrush = h._special
+		marked = marked or fx.mark.visible
+		if fx.mode == &"slam":
+			wave = maxf(wave, fx.age)
+			for v: Vector3 in fx._points.slice(0, fx._n): widest = maxf(widest, CombatMath.flat(v - fx.origin).length())
+		elif fx.mode != &"": other[fx.mode] = true
+	_assert(absf(wave - 0.37) < 0.03 and absf(widest - float(h.flow.slam_radius)) < 0.05 and other.is_empty(),
+			"Shieldquake: one gold shockwave for 0.37 s, out to its real reach (%.2f s, %.2f m, also %s)" % [wave, widest, other.keys()])
+	_assert(not marked and Fx.hits.started == thrown_before, "and no cracks, dust, flash or glow with it (mark %s, %d sparks)" % [marked, Fx.hits.started - thrown_before])
 	for shield: bool in [true, false]:
 		await _place(true, shield, [])
 		h.reserve.mp = 999.0
+		h.quake_breaks_ground = shield
 		var mark: GroundMark = h._special.mark
 		mark.clear()
 		await _tap("crescent")
@@ -2417,7 +2441,8 @@ func _mark_checks() -> void:
 		while mark.visible and lasted < 3.0:
 			await get_tree().process_frame
 			lasted += get_process_delta_time()
-		_assert(seen and absf(lasted - GroundMark.LIFE) < 0.06, "%s: its mark stays on the ground for %.1f s (%.2f)" % ["Shieldquake" if shield else "Crystal Flurry", GroundMark.LIFE, lasted])
+		_assert(seen and absf(lasted - GroundMark.LIFE) < 0.06, "%s: its mark stays on the ground for %.1f s (%.2f)" % ["The ground Shieldquake" if shield else "Crystal Flurry", GroundMark.LIFE, lasted])
+	h.quake_breaks_ground = false
 	var thrown := []
 	for how: int in [Impact.LIGHT, Impact.HEAVY, Impact.EXPLOSIVE]:
 		var before: int = Fx.hits.started

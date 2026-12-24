@@ -6,7 +6,7 @@ extends SceneTree
 ## triangles all of theirs, build_us the slowest build of the skill mesh. ok: 4 draws and 4,000 triangles at most.
 
 const TESTS := {
-	2: [["thrust_combo", "attack"], ["shieldquake", "crescent"], ["breakthrough", "counter"], ["roar", "skill_r"], ["shield_bash", "shield_bash"], ["guard_break", ""]],
+	2: [["thrust_combo", "attack"], ["shieldquake", "crescent"], ["shieldquake_ground", "crescent"], ["breakthrough", "counter"], ["roar", "skill_r"], ["shield_bash", "shield_bash"], ["guard_break", ""]],
 	3: [["blade_combo", "attack"], ["crystal_flurry", "crescent"], ["passing_cut", "counter"], ["blade_spiral", "skill_r"], ["leaping_slash", "leaping_slash"]],
 }
 const MOST_DRAWS := 4
@@ -108,6 +108,7 @@ func _one(test: Array, ots: bool, out: FileAccess) -> void:
 	if hero.reserve: hero.reserve.mp = 999.0
 	hero.guard_broken = false
 	hero._q_window = 0.0
+	hero.quake_breaks_ground = test[0] == "shieldquake_ground"  # the version kept for an upgrade (D209)
 	for i in 130: await physics_frame
 	hero._bash_window = 1.0 if test[1] == "shield_bash" else 0.0
 	hero._special.peak_triangles = 0
