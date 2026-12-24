@@ -266,6 +266,7 @@ func _ready() -> void:
 	Game.hero_leveled.connect(_on_leveled)
 	Game.tuning_reloaded.connect(load_combat_stats)
 	_rig = get_tree().get_first_node_in_group("camera_rig")
+	visual.twist_keep = 0.25  # his chest goes a little with his legs
 	_arena = get_tree().get_first_node_in_group("arena")
 	_world = _arena as WorldGround
 	if _world:
@@ -728,6 +729,7 @@ func _physics_process(delta: float) -> void:
 			_tick_guard_break(delta)
 		State.DEAD:
 			_move_vel = _move_vel.move_toward(Vector3.ZERO, t.deceleration * delta)
+	_tick_travel_twist(delta)
 	_tick_guard(delta)
 	# a punch is fists only: the shield is put away for it and back as soon as it ends
 	# (a punch chained into a block raises the shield on that same tick)
@@ -1948,8 +1950,8 @@ func _tick_move(delta: float) -> void:
 	if _try_dash() or _try_counter() or _try_block() or _try_attack():
 		return
 	_accelerate(move_input * move_speed(), delta)
-	# over the shoulder: run facing the run (no strafe clips yet), stand facing the camera
-	_turn_toward(aim_dir if _ots() and move_input == Vector3.ZERO else move_input, delta)
+	# over the shoulder he watches the crosshair, standing or in a fight (D197); else he runs facing the run
+	_turn_toward(aim_dir if _ots() and (move_input == Vector3.ZERO or in_combat()) else move_input, delta)
 
 
 func _tick_attack(delta: float) -> Vector3:
@@ -2599,6 +2601,8 @@ func _update_pose() -> void:
 ## (GAIT_FALL), instead of standing up and setting off again. His chest tips with the momentum
 ## each time and settles. Never in an action: attacks are measured with the clips' own poses.
 const STOP_BLEND := 0.2  ## seconds
+const TWIST_SPEED := 540.0  ## degrees per second the legs turn while he walks
+const TWIST_END := 1100.0  ## and back under him when he acts: before the first blow lands
 const GAIT_FALL := 1.5  ## how fast the blend position may fall while a direction is held, per second
 const GAIT_RISE := 20.0  ## and rise to the walk; the run's knees bend far more, so it comes in slower
 const GAIT_RISE_RUN := 9.0
@@ -2608,6 +2612,22 @@ const TIP_STOP := 15.0  ## degrees onward when he stops or turns back
 var _gait_pos := 0.0
 var _tipping := false  # the running lean is this one, not a blow's
 var _turned_back := false
+
+
+## Walking one way while he watches another: hips and legs turn toward the way he goes, and past a quarter
+## turn he steps backward. The clips are the forward ones (`_back`: played from their end).
+func _tick_travel_twist(delta: float) -> void:
+	var twist := 0.0
+	if state == State.MOVE:
+		var back := false
+		if _ots() and in_combat() and move_input != Vector3.ZERO and _move_vel.length_squared() > 0.04:
+			var way := angle_difference(facing_yaw, yaw_of(_move_vel))
+			back = absf(way) > deg_to_rad(85.0 if visual.walks_backward() else 115.0)
+			twist = angle_difference(PI, way) if back else way
+		visual.set_walk_backward(back)
+	if twist != visual.travel_twist:
+		visual.travel_twist = move_toward(visual.travel_twist, twist, deg_to_rad(TWIST_SPEED if state == State.MOVE else TWIST_END) * delta)
+		visual.turns_hips = true
 
 
 func _update_anim() -> void:

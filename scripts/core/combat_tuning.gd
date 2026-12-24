@@ -36,6 +36,13 @@ extends Resource
 ## Height above the hero's feet the camera looks over, and its step to the right.
 @export var ots_pivot_height := 1.15
 @export var ots_shoulder_x := 0.32
+## In a fight the view eases to these (D197, Game.fight_camera), so the hero covers less of his enemy. Seconds in and out.
+## A player who has zoomed out further, or scrolls in a fight, keeps their own distance.
+@export var ots_fight_distance := 5.8
+@export var ots_fight_pivot_height := 1.6
+@export var ots_fight_shoulder_x := 0.8
+@export var ots_fight_ease_in := 0.7
+@export var ots_fight_ease_out := 1.4
 @export var ots_pitch_default_deg := -18.0
 @export var ots_pitch_min_deg := -52.0
 @export var ots_pitch_max_deg := 18.0

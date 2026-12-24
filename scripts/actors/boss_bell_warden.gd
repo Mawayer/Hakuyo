@@ -458,6 +458,7 @@ func _tick_footfalls(delta: float) -> void:
 func _process(delta: float) -> void:
 	_update_telegraph(delta)
 	_update_echo_telegraph(delta)
+	_update_seen_through()
 	_update_pose()
 
 

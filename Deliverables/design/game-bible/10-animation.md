@@ -70,7 +70,7 @@ The skills' freezes are longer since D201 (**Merging**), which answers Astra's p
 ## Movement
 
 - The hero leans into a run, plants to stop and turns back without snapping (Built).
-- No strafing or backpedalling clips exist, which shows most over the shoulder.
+- **Walking eight ways** (**Merging**, D204): over the shoulder in a fight, the hero watches the crosshair while his hips and legs turn toward the way he goes. Past about 115° he steps backward, on his forward gaits played from their end. There are no clips made for strafing. A planted foot slides 0.32 to 0.36 m/s, as in a plain run. A blow brings his legs back under him before the blade is out.
 - Shiori's legs follow where she walks while her body faces the hero.
 
 ## Making a clip

@@ -43,7 +43,8 @@ extends Node
 ## Each arm is solved with two-bone IK; the hand is turned so the real blade / shield
 ## points where the key says; half the wrist roll goes into the forearm.
 ##
-## A [clip_<name>] section re-bakes one of the model's own clips under <name> (replacing it,
+## A [clip_<name>] section with only `reverse_of="<clip>"` is that gait from its end, for stepping backward.
+## Any other [clip_<name>] section re-bakes one of the model's own clips under <name> (replacing it,
 ## see character_visual.gd _merge_extra_anims) with an arm held still against the body,
 ## e.g. the roll, whose left arm swung the buckler and hand through the head:
 ##   source     the model's clip (read from the model file, never from an earlier bake)
@@ -165,6 +166,10 @@ func _run() -> void:
 		if not String(section).begins_with("clip_"):
 			continue
 		var clip_name := String(section).substr(5)
+		if cfg.has_section_key(section, "reverse_of"):
+			lib.add_animation(StringName(clip_name), _reversed_clip(lib, String(cfg.get_value(section, "reverse_of"))))
+			print("[bake] %s: %s from its end" % [clip_name, cfg.get_value(section, "reverse_of")])
+			continue
 		_baking = clip_name
 		if vis.set_weapon(StringName(cfg.get_value(section, "weapon", "prop_sword"))):
 			_measure_blade()
@@ -933,6 +938,15 @@ func _model_anim(anim_name: String) -> Animation:
 			out = p.get_animation(anim_name).duplicate(true)
 	root.free()
 	return out
+
+
+## A gait played from its end, for stepping backward: of an earlier [clip_] here, or of the model's own clip.
+## In place first: what it travels would otherwise start at the far end.
+func _reversed_clip(lib: AnimationLibrary, of: String) -> Animation:
+	var a := lib.get_animation(of).duplicate(true) as Animation if lib.has_animation(of) else _model_anim(of)
+	vis._strip_root_motion(a)
+	a.loop_mode = Animation.LOOP_LINEAR
+	return preload("res://tools/clip_baker.gd")._reversed(a)
 
 
 const ARM_HELD := ["LeftArm", "LeftForeArm", "LeftHand"]

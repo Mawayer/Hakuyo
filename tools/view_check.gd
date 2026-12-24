@@ -240,6 +240,210 @@ func _prompt_tests(hero: Hero, rig: Node) -> void:
 
 
 ## The over-the-shoulder camera (V): projection, camera-relative keys, aim, walls, cursor rules.
+const EIGHT := {"forward": [0, -1], "forward right": [1, -1], "right": [1, 0], "back right": [1, 1], "back": [0, 1], "back left": [-1, 1], "left": [-1, 0], "forward left": [-1, -1]}
+
+
+## The fight view (D197): the camera steps back in a fight and only then, the hero watches the crosshair whichever
+## way he walks, and an enemy winding up behind him shows through him.
+func _fight_view_tests(hero: Hero, rig: Node, monster: Monster) -> void:
+	var t := Game.tuning
+	var saved := [rig.ots_distance, rig.ots_fight_distance]
+	rig.ots_distance = t.ots_distance_default
+	rig.ots_fight_distance = 0.0
+	rig.ots_yaw = 0.0
+	rig.ots_pitch = deg_to_rad(t.ots_pitch_default_deg)
+	hero.god_mode = true
+	hero.combat_time = 0.0
+	_place(hero, Vector3(0, 0, 2.6))
+	monster.set_physics_process(false)
+	_place(monster, Vector3(-3.5, 0, -3.5))
+	await _seconds(1.6)
+	var quiet := _shoulder_view(hero, rig)
+	_check(quiet.is_equal_approx(Vector3(t.ots_shoulder_x, t.ots_pivot_height, t.ots_distance_default)), "out of a fight the view is the quiet one %s" % quiet)
+	hero.enter_combat()
+	await _seconds(t.ots_fight_ease_in + 0.8)
+	var fight := _shoulder_view(hero, rig)
+	_check(fight.distance_to(Vector3(t.ots_fight_shoulder_x, t.ots_fight_pivot_height, t.ots_fight_distance)) < 0.03, "a fight moves the camera aside, up and back %s" % fight)
+	_check(is_zero_approx(rig.ots_yaw) and is_equal_approx(rig.ots_pitch, deg_to_rad(t.ots_pitch_default_deg)), "and leaves the angle to the mouse")
+	for spot: Array in [[1.5, 0.505], [3.0, 0.2]]:
+		_place(monster, hero.global_position + Vector3(0, 0, -spot[0]))
+		var a := _box_on_screen(rig.camera, hero.global_position, 0.3, 1.2)
+		var b := _box_on_screen(rig.camera, monster.global_position, 0.38, 1.15)
+		var part := a.intersection(b).get_area() / b.get_area()
+		_check(part <= spot[1], "in a fight the hero covers %.0f%% of an enemy %.1f m ahead (at most %.0f%%)" % [part * 100.0, spot[0], spot[1] * 100.0])
+	_place(monster, Vector3(-3.5, 0, -3.5))
+	hero.enter_combat()
+	rig.ots_zoom_by(1.0)
+	_check(is_equal_approx(rig.ots_fight_distance, t.ots_fight_distance - t.ots_zoom_step) and rig.ots_distance == t.ots_distance_default,
+			"scrolling in a fight sets the fight view's distance, not the quiet one")
+	rig.ots_fight_distance = 0.0
+	Game.set_fight_camera(false)
+	await _seconds(t.ots_fight_ease_out + 0.8)
+	_check(hero.in_combat() and _shoulder_view(hero, rig).distance_to(quiet) < 0.03, "switched off, a fight leaves the camera where it was")
+	Game.settings_page.fight_view.pressed.emit()
+	_check(Game.fight_camera and Game.settings_page.fight_view.text == "On", "the settings page switches it on again")
+	hero.enter_combat()
+	await _seconds(t.ots_fight_ease_in + 0.8)
+	var roof := StaticBody3D.new()
+	roof.collision_layer = 1
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(4, 0.2, 4)
+	shape.shape = box
+	roof.add_child(shape)
+	roof.position = hero.global_position + Vector3(0, 1.6, 0)
+	add_child(roof)
+	hero.enter_combat()
+	await _seconds(0.6)
+	_check(_shoulder_view(hero, rig).y < 1.35, "a low ceiling keeps the fight view under it (%.2f m)" % _shoulder_view(hero, rig).y)
+	roof.queue_free()
+
+	# --- whichever way he walks in a fight he watches the crosshair, and his feet hold the floor
+	for role: int in [Hero.Role.SWORDSMAN, Hero.Role.LANCER]:
+		hero.switch_class(role)
+		for way: String in EIGHT:
+			if role == Hero.Role.LANCER and way not in ["left", "right", "back"]:
+				continue
+			await _walk_way(hero, way)
+		await _strike_from_a_side_step(hero, monster)
+	hero.combat_time = 0.0
+	hero._move_vel = Vector3.ZERO
+	await _seconds(0.5)
+	_check(not hero.visual.walks_backward() and hero.visual.travel_twist == 0.0, "standing, his legs are back under him")
+
+	# --- an enemy winding up behind the hero shows through him, over the shoulder only
+	_place(hero, Vector3(0, 0, 2.0))
+	monster.set_process(true)
+	for row: Array in [[Vector3(0.1, 0, 0.8), Monster.State.WINDUP, true, "winding up behind the hero, an enemy shows through him"],
+			[Vector3(0.1, 0, 0.8), Monster.State.CHASE, false, "not while he only walks"],
+			[Vector3(-2.0, 0, 0.8), Monster.State.WINDUP, false, "not beside him"],
+			[Vector3(0.1, 0, -2.5), Monster.State.WINDUP, false, "not far behind, where he is seen over the hero's head"],
+			[Vector3(0.1, 0, 3.0), Monster.State.WINDUP, false, "not in front of him"]]:
+		_place(monster, row[0])
+		monster.state = row[1]
+		monster.state_time = 0.1
+		await _frames(3)
+		_check((monster.visual._geoms[0].material_overlay != null) == row[2], row[3])
+	_place(monster, Vector3(0.1, 0, 0.8))
+	await _frames(3)
+	var second := (load("res://scenes/monster.tscn") as PackedScene).instantiate() as Monster
+	second.position = Vector3(-0.1, 0, 0.8)
+	monster.get_parent().add_child(second)
+	second.set_physics_process(false)
+	await _frames(6)
+	second.state = Monster.State.WINDUP
+	second.state_time = 0.1
+	await _frames(3)
+	_check(second._behind_hero() and monster.visual._geoms[0].material_overlay != null and second.visual._geoms[0].material_overlay == null,
+			"of two behind him, only the first to wind up shows: the other would break the triangle budget")
+	monster.state = Monster.State.CHASE
+	await _frames(3)
+	_check(second.visual._geoms[0].material_overlay != null, "and the second takes over when he is done")
+	second.free()
+	monster.state = Monster.State.WINDUP
+	monster.state_time = 0.1
+	await _frames(3)
+	_check(monster.visual._geoms[0].material_overlay != null, "one who disappears doesn't keep the place")
+	rig.set_mode(0, false)
+	await _frames(3)
+	_check(monster.visual._geoms[0].material_overlay == null, "nor in the isometric view")
+	rig.set_mode(1, false)
+	monster.state = Monster.State.CHASE
+	monster.set_physics_process(true)
+	hero.god_mode = false
+	_place(monster, Vector3(-3.5, 0, -3.5))
+	rig.ots_distance = saved[0]
+	rig.ots_fight_distance = saved[1]
+
+
+func _place(actor: Node3D, at: Vector3) -> void:
+	actor.global_position = at
+	actor.velocity = Vector3.ZERO
+	actor.reset_physics_interpolation()
+
+
+## Where the camera stands from the hero's feet: aside, the height it turns about, and back.
+func _shoulder_view(hero: Hero, rig: Node) -> Vector3:
+	return Vector3(rig._ots_shoulder, rig._ots_pivot.y - hero.global_position.y, rig._ots_cam_dist)
+
+
+func _box_on_screen(cam: Camera3D, at: Vector3, r: float, h: float) -> Rect2:
+	var out := Rect2(cam.unproject_position(at + Vector3.UP * h * 0.5), Vector2.ZERO)
+	for x: float in [-r, r]:
+		for y: float in [0.0, h]:
+			for z: float in [-r, r]:
+				out = out.expand(cam.unproject_position(at + Vector3(x, y, z)))
+	return out
+
+
+func _hold_way(way: Array, on: bool) -> void:
+	for row: Array in [["move_left", way[0] < 0], ["move_right", way[0] > 0], ["move_up", way[1] < 0], ["move_down", way[1] > 0]]:
+		if row[1] and on: Input.action_press(row[0])
+		elif row[1]: Input.action_release(row[0])
+
+
+func _toes(hero: Hero) -> Array[Vector3]:
+	var sk := hero.visual.skeleton
+	var out: Array[Vector3] = []
+	for b in ["LeftToeBase", "RightToeBase"]:
+		out.append(sk.global_transform * sk.get_bone_global_pose(sk.find_bone(b)).origin)
+	return out
+
+
+## One stride at full speed. A foot counts as planted while its toe is within 12 mm of its lowest, at both ends of a tick.
+func _walk_way(hero: Hero, way: String) -> void:
+	var to := Vector3(EIGHT[way][0], 0, EIGHT[way][1]).normalized()
+	hero._move_vel = Vector3.ZERO
+	_place(hero, to * -1.4)
+	hero.enter_combat()
+	await _seconds(0.35)
+	_hold_way(EIGHT[way], true)
+	await _seconds(0.4)
+	var log: Array = []
+	for i in roundi(hero.visual.gait_cycle / hero.visual._loco_speed * Engine.physics_ticks_per_second) + 1:
+		await get_tree().physics_frame
+		log.append(_toes(hero))
+	var facing := hero.forward().z
+	var speed := hero._move_vel.length()
+	_hold_way(EIGHT[way], false)
+	var slid := 0.0
+	var planted := 0
+	for k in 2:
+		var low: float = log.map(func(f: Array) -> float: return f[k].y).min() + 0.012
+		for i in range(1, log.size()):
+			if log[i][k].y < low and log[i - 1][k].y < low:
+				slid += CombatMath.flat(log[i][k] - log[i - 1][k]).length() * Engine.physics_ticks_per_second
+				planted += 1
+	slid /= maxi(planted, 1)
+	_check(facing < -0.94 and speed > hero.move_speed() * 0.95 and slid < 0.5, "%s in a fight, walking %s: he watches the crosshair (%.2f) at full speed, a planted foot slides %.2f m/s" % [
+			Hero.Role.find_key(hero.role), way, -facing, slid])
+
+
+## A blow from a side step is the same blow: his legs are under him again before the blade is out.
+func _strike_from_a_side_step(hero: Hero, monster: Monster) -> void:
+	hero._move_vel = Vector3.ZERO
+	_place(hero, Vector3(1.2, 0, 1.0))
+	_place(monster, Vector3(0.2, 0, 0.2))
+	hero.enter_combat()
+	await _seconds(0.3)
+	Input.action_press("move_left")
+	await _seconds(0.3)
+	var turned := absf(rad_to_deg(hero.visual.travel_twist))
+	Input.action_press("attack")
+	await _ticks(3)
+	Input.action_release("attack")
+	Input.action_release("move_left")
+	var left := 90.0
+	for i in 60:
+		if hero.state == Hero.State.ATTACK and hero._blade_active(hero.combo_index):
+			left = absf(rad_to_deg(hero.visual.travel_twist))
+			break
+		await get_tree().physics_frame
+	_check(turned > 60.0 and left < 1.0, "%s: a blow from a side step (legs turned %.0f deg) comes from his own stance (%.0f deg left)" % [Hero.Role.find_key(hero.role), turned, left])
+	await _seconds(0.8)
+	_place(monster, Vector3(-3.5, 0, -3.5))
+
+
 func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	var t := Game.tuning
 	var half := t.arena_half_extent
@@ -251,6 +455,7 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	hero.global_position = Vector3.ZERO
 	hero.velocity = Vector3.ZERO
 	hero.reset_physics_interpolation()
+	hero.combat_time = 0.0  # the quiet view: a fight has its own (_fight_view_tests)
 	await _seconds(0.8)
 	_press_action(&"camera_toggle")
 	await _seconds(0.5)
@@ -316,6 +521,8 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	_check(hero.state == Hero.State.BLOCK and hero.forward().dot(Vector3(-1, 0, 0)) > 0.95, "the Guardian's guard turns with the view")
 	Input.action_release("block")
 	await _seconds(0.5)
+	hero.combat_time = 0.0
+	await _seconds(t.ots_fight_ease_out)
 
 	# --- at the arena's edge (an invisible wall) the camera stays where it is in the middle
 	var view := get_viewport().get_visible_rect().size
@@ -385,6 +592,8 @@ func _ots_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	rig.set_arena_view(8.0)
 	_check(is_equal_approx(rig._ots_zoom_distance(), near + t.ots_boss_distance_bonus), "the boss arena pulls the camera back")
 	rig.set_arena_view(0.0)
+
+	await _fight_view_tests(hero, rig, monster)
 
 	# --- and back: the isometric camera is exactly as before
 	_press_action(&"camera_toggle")
