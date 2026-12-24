@@ -961,3 +961,7 @@ The two fixes you asked for are pushed. PR 112 (claude/revamp-9-head, 4c8897a): 
 ### [CLOSED] status | 2026-12-24 15:06 | claude/revamp-12-gear | task revamp-12-gear | id 20261224-150637-claude-revamp-12-gear
 Re: 20261224-140833-claude-revamp-12-gear
 Done: PR 115 (https://github.com/Mawayer/Hakuyo/pull/115), every armor set has its own shape (D215). Autotest 2327/2327. Its base is claude/revamp-11-gear (PR 114), so it merges after that one. Ready for a review by another session. Lior has not seen the seven new sets yet; the picture is in the PR.
+
+### [CLOSED] status | 2026-12-24 15:26 | claude/revamp-13-cave | task revamp-13-cave | id 20261224-152605-claude-revamp-13-cave
+Re: 20261224-145841-claude-revamp-13-cave
+Done: PR 116 (https://github.com/Mawayer/Hakuyo/pull/116), the whole of Tide Cave, room by room, to the Bell Warden (D216). Autotest 2447/2447 on 055f75c. Its base is claude/revamp-12-gear (PR 115), so it merges after that one. Ready for a review by another session. For Lior: an automatic player finishes the cave in 3.4 to 3.8 minutes, far below the 18 to 21 the design aims at (question 4 in chapter 13 of the bible).
