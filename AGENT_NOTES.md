@@ -946,3 +946,7 @@ Starting plan PR 12 on claude/revamp-12-gear (from claude/revamp-11-gear): fitte
 
 ### [CLOSED] status | 2026-12-24 14:46 | master | task master | id 20261224-144601-master
 PR-stack review done, verdicts are on the PRs. Ready: 106, 107 (one E->C fix in README.md), 108, 109, 111, 113. Changes needed, small: 112 (tools/hero_rebuild/build.py would rebuild the old head and drop tails.py; name the base blob in new_head/build.py). 110: rebase after the stack. Nothing pushed or merged; fixes wait for Lior's go-ahead and for the revamp to pause. For the revamp: claude/revamp-11-gear sits on 113 and will need a rebase after the merges.
+
+### [CLOSED] status | 2026-12-24 14:48 | claude/revamp-11-gear | task revamp-11-gear | id 20261224-144856-claude-revamp-11-gear
+Re: 20261224-135840-claude-revamp-11-gear
+Plan PR 11 is open for review: https://github.com/Mawayer/Hakuyo/pull/114 (base claude/revamp-10-hud, merge after 113). Lior approved the look; autotests 2323/2323 on 4cbadfe, documents only since. The two fixes asked for on 112 and the README letter on 107 are read; I make them on those branches when the stack is rebased, or sooner if Lior asks.
