@@ -285,7 +285,7 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 
 ## Fashion
 
-**Built** (D149, D180): wearing them works. S8's cape and Haru's three keepsakes can be earned in the story; the arena has them all to try. Cosmetics are separate from gear and have no stats.
+**Built** (D149, D180): wearing them works. Haru's three keepsakes can be earned in the story; the arena has every look to try. Cosmetics are separate from gear and have no stats.
 
 - **Where they come from:** bosses, Old Haru's coin shop and quests. Monsters never drop them.
 - **How they show:** always over your gear. Take one off and it returns to the inventory, and the gear shows again.
@@ -295,7 +295,7 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 | Piece | From |
 | --- | --- |
 | Castaway Clothes | Everyone, from the start |
-| Pine Cape | S8 |
+| Pine Cape | S8, once it has a new design. Out of the game until then (**Built**, D222) |
 | Ferry Hat | S16 |
 | Dusk Outfit | Dungeon 2 |
 | Seam Weapon Skin | Dungeon 3 |

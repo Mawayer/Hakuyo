@@ -865,8 +865,9 @@ func _side_quests() -> void:
 		for i in 500:
 			await get_tree().physics_frame
 	_check(str(s.flag("headland")) == "spared", "standing beside him through a toll earns the cord")
+	var scrolls := Game.story_bag.count(&"item_checkpoint_scroll")
 	await _talk("issei")
-	_check(s.is_done("s8") and Game.story_wardrobe.is_unlocked(&"cos_pine_cape"), "and the Pine Cape")
+	_check(s.is_done("s8") and Game.story_bag.count(&"item_checkpoint_scroll") == scrolls + 1 and Game.story_wardrobe.item_in(&"cape") == &"", "and it pays a Checkpoint Scroll, without the Pine Cape for now (D222)")
 	world.camps.paused = true
 
 

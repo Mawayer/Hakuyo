@@ -36,7 +36,7 @@ const LOW_HP := 0.25
 ## A faint picture of what an empty slot takes.
 const GHOST := {&"weapon": &"item_t1_weapon_sword", &"shield": &"item_t1_shield_buckler", &"helmet": &"arm_t1_guardian_helmet", &"armor": &"arm_t1_guardian_armor",
 		&"gloves": &"arm_t1_guardian_gloves", &"boots": &"arm_t1_guardian_boots", &"hat": &"cos_woven_rain_kasa", &"outfit": &"cos_dusk_outfit",
-		&"cape": &"cos_pine_cape", &"weapon_skin": &"cos_seam_weapon_skin"}
+		&"cape": &"cos_dockworker_mantle", &"weapon_skin": &"cos_seam_weapon_skin"}
 
 var window: InventoryWindow
 var tab := InventoryWindow.Tab.BAG

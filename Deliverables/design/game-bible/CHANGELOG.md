@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- The Pine Cape is out of the game and out of S8's reward until it has a new design, as Lior asked, labelled Merging (D222): chapters 2, 5, 12 and 13.
 - Every pull request up to #122 is merged, so what was labelled Merging is now Built, and the Dec 24 changes that were built leave the planned lists: chapters 0 to 13.
 - The Guardian's pike stands upright on his back instead of lying across it, as Lior asked, labelled Merging (D221): chapter 9.
 - Music for the coast, Tide Cave and the Bell Warden, and a slider for it, labelled Merging (D220): chapters 0, 8, 11 and 12.

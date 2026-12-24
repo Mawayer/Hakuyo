@@ -62,7 +62,7 @@
 | 7 | Gathering and light crafting |
 | 8 | The playable Tide Cave. Its last room is Built (D188), rooms 1 to 6 are **Built** (D216), and so is what each of them tells (D217) |
 
-**Needed from Astra:** hats, capes and outfits to replace the placeholders, four portraits of islanders and two of the warriors, then gathering icons and spots, and a boss chest model.
+**Needed from Astra:** hats, capes and outfits to replace the placeholders (the Pine Cape first: it is out of the game until then, D222), four portraits of islanders and two of the warriors, then gathering icons and spots, and a boss chest model.
 
 Also waiting, in no agreed order:
 

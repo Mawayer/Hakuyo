@@ -230,7 +230,7 @@ func _pose_inventory(shot: String) -> void:
 	b.sort()
 	b.pin_potion(&"pot_hp_medium")
 	if shot == "inv_looks":
-		for id: StringName in [&"cos_dusk_outfit", &"cos_ferry_hat", &"cos_pine_cape", &"cos_seam_weapon_skin"]:
+		for id: StringName in [&"cos_dusk_outfit", &"cos_ferry_hat", &"cos_dockworker_mantle", &"cos_seam_weapon_skin"]:
 			Game.arena_wardrobe.wear(id)
 	var w := get_tree().get_first_node_in_group("inventory_window") as InventoryWindow
 	w.open()
