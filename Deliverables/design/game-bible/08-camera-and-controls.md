@@ -19,6 +19,7 @@
 - Over the shoulder, the hero sits slightly to one side and fades when the camera gets within 1.5 m.
 - Scenery pushes the camera in. The arena's invisible walls no longer do.
 - On the Dusk Coast the haze over the shoulder closes at 30 m, so the next thing on the road shows. It was 25.5 m (**Merging**, D218).
+- After a journey by lantern, either camera is there with the hero at once instead of crossing the island to him (**Merging**, D219).
 - In the isometric view, trees, roofs and rocks open in a circle around the hero. He is never hidden for over half a second on the road (**Merging**, D218).
 - Every map and boss must read and play in both views (D174).
 
@@ -114,7 +115,7 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | H | Show all controls | Built |
 | **K** | **Skill window**. It frees the cursor in both cameras; the game runs on behind it | Built (D154) |
 | Shift | Quickening: faster attacks (Guardian, Duelist) | Built (D155) |
-| M | Island map; click a lit lantern to travel | Decided, not built |
+| **M** | The island's map. Click a burning lantern to travel there, or a quest's mark to follow it. Esc or M closes it | Merging (D219) |
 | **F** | Talk and use; hold it for a chest or a way out | Built (D186). Gathering not built |
 | **G** | Drink a potion. Over a potion in the inventory: keep that one on the key | Built (D178) |
 | **I** | **Inventory**, gear and looks. The game runs on behind it, in both cameras | Built (D176) |

@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- A minimap, and the island's painted map on `M` with travel by lantern, labelled Merging (D219): chapters 2, 8, 9 and 12.
 - Something to see every 20 m of the coast road, lamps that come back with the lanterns, and a thinner haze over the shoulder, labelled Merging (D218): chapters 2, 8, 12 and 13.
 - The rooms of Tide Cave tell their story: the flood, the one lamp, the kneeling walkers, the two stirrings and the Bookmark, labelled Merging (D217): chapters 1, 6, 7, 12 and 13.
 - All seven rooms of Tide Cave can be walked and fought through, with chains across each way on and a shrine to come back to, labelled Merging (D216): chapters 0, 6 and 12.
