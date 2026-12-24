@@ -1,10 +1,12 @@
 """How deep the held things and the shoulder pads go into the hero's body in every action of the class film.
 
     .\\tools\\godot.ps1 --headless --fixed-fps 60 --quit-after 9000 '--' --class-film --record=<poses.jsonl> --wear=<items>
-    python tools/gear_art/fit_check.py <poses.jsonl> [step] [--weapon=p1_driftwood,pike/pike] [--offhand=..] [--shield=..]
+    python tools/gear_art/fit_check.py <poses.jsonl> [step] [--weapon=p1_driftwood,pike/pike] [--offhand=..] [--shield=..] [--fit=fit_driftwood_guard]
 
 The body is the hero's own mesh, skinned in every recorded frame; a point of the prop is inside when the mesh
 winds around it. Depth is the way to the nearest body vertex. The fist around a grip doesn't count.
+A fitted piece (--fit, tools/gear_art/fitted.py) bends with the same bones, so it is skinned as well; where it goes
+under the coat in the resting pose already (its hidden edges) is not counted.
 Prints the worst depth in millimetres per action. numpy only, about a minute.
 """
 import json
@@ -65,11 +67,33 @@ class Body:
         self.part = self.joints[np.arange(len(w)), w.argmax(1)]
 
     def pose(self, bones):
-        m = np.stack([xform(bones[n]) @ b for n, b in zip(self.names, self.bind)])
+        m = self.now = np.stack([xform(bones[n]) @ b for n, b in zip(self.names, self.bind)])
         mv = (m[self.joints] * self.weights[..., None, None]).sum(1)
         v = np.einsum("nij,nj->ni", mv, self.pos)[:, :3]
         n = np.einsum("nij,nj->ni", mv[:, :3, :3], self.nor)
         return v, n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+
+
+class Fitted:
+    """Points on a fitted piece's outer side, with the bones of each."""
+
+    def __init__(self, name, body):
+        _, _, get, tri = mesh(os.path.join(ROOT, "assets", "props", name, name + ".glb"))
+        v, j, w = get("POSITION").astype(float), get("JOINTS_0").astype(int), get("WEIGHTS_0").astype(float)
+        full = np.zeros((len(v), len(body.names)))
+        for k in range(4):
+            np.add.at(full, (np.arange(len(v)), j[:, k]), w[:, k])
+        share = np.concatenate([np.eye(3), [[1 / 3] * 3, [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]]])
+        p = np.einsum("kc,tcj->tkj", share, v[tri]).reshape(-1, 3)
+        b = np.einsum("kc,tcj->tkj", share, full[tri]).reshape(-1, len(body.names))
+        _, once = np.unique(p.round(4), axis=0, return_index=True)
+        self.p, self.b = np.c_[p[once], np.ones(len(once))], b[once]
+        rest = body.pos[:, :3].astype(np.float32)
+        out = np.concatenate([winding(self.p[k:k + 64, :3].astype(np.float32), rest[body.tri]) for k in range(0, len(once), 64)]) < 0.5
+        self.p, self.b = self.p[out], self.b[out]
+
+    def pose(self, m):
+        return np.einsum("nb,bij,nj->ni", self.b, m, self.p)[:, :3]
 
 
 def xform(a):
@@ -105,15 +129,19 @@ def work(job):
     tris = v[_body.tri]
     out = []
     name = row["id"] + ("" if row["drawn"] else " (stowed)")
-    for key, at in row["props"].items():
+    fits = [("fit", None)] if row["role"] == 2 else []
+    for key, at in fits + list(row["props"].items()):
         for model in wanted.get(key, []):
             if ROLES.get(model[0], row["role"]) != row["role"]:
                 continue
             if row["drawn"] and key in ("weapon", "offhand") and os.path.exists(os.path.join(ROOT, "assets", "props", model + "_dual")):
                 model += "_dual"
             if model not in _props:
-                _props[model] = prop_points(model)
-            p = (xform(at) @ np.c_[_props[model], np.ones(len(_props[model]))].T).T[:, :3]
+                _props[model] = Fitted(model, _body) if key == "fit" else prop_points(model)
+            if key == "fit":
+                p = _props[model].pose(_body.now)
+            else:
+                p = (xform(at) @ np.c_[_props[model], np.ones(len(_props[model]))].T).T[:, :3]
             p = p[((p > v.min(0)) & (p < v.max(0))).all(1)].astype(np.float32)
             if not len(p):
                 out.append((key, model, name, row["i"], 0.0, "", row["drawn"]))
@@ -123,7 +151,7 @@ def work(job):
             near = d2.argmin(1)
             d = np.sqrt(d2[np.arange(len(p)), near])
             behind = np.einsum("ij,ij->i", p - v[near], n[near]) < 0
-            if row["drawn"] or key == "shield":
+            if key != "fit" and (row["drawn"] or key == "shield"):
                 hold = [_body.names.index(b) for b in HOLDS.get(key, [])]
                 behind &= ~np.isin(_body.part[near], hold)
             pick = np.where(behind & (d > 0.002))[0]

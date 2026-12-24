@@ -259,15 +259,25 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 
 ## Armor on the hero
 
-**Built** (D150, D180). Armor uses the hero's own model, in two layers:
+**Built** (D150, D180). Armor uses the hero's own model, in three layers:
 
 | Layer | Used for | Limit |
 | --- | --- | --- |
 | A: repainted body texture | Cloth, gloves, boots, whole outfits | No extra triangles |
 | B: small rigid pieces fixed to a bone | Helmets, hats, shoulder plates, short capes | Each: 1,200 triangles, one 512 px texture, one material. Worn together: 4 pieces, 4,800 triangles (D195; 3 and 3,500 before) |
-| C: fitted pieces that bend with the body | One helmet and one chest first, then Lior's yes (D195). **Decided**, not built | Inside the same 4 pieces and 4,800 triangles |
+| C: fitted pieces that bend with the body (**Merging**, D214) | Chests with a skirt and shoulder plates | Each: 1,200 triangles, one 512 px texture, his own 24 bones; inside the same 4 pieces and 4,800 triangles |
 
-**In the game:** the Tier 1, Tier 2 and rare armor, boots and shoulder pads of packs 40a and 40b. The helmets, hats, capes, Dusk Outfit, Shrine-Keeper's Coat and weapon skin are placeholders made by script (`tools/gear_art/`). Missing: glove looks and everything of Tier 3, which wears Tier 2's look.
+**The first fitted set** is the Guardian's Tier 1, Driftwood, which Lior approved on stills in both cameras:
+
+![Driftwood Cap and Driftwood Guard from five sides and from the isometric camera: before, after, and after with a cape.](img/fitted-gear.jpg)
+
+- **Helmet:** boat planks under an iron keel that rises to a small prow, an iron brow band with a bronze boss, cheek guards, and a neck guard of two short boards. The face, the fringe and the hair at the back stay in view, from above too.
+- **Chest:** three lapping boards, thick in front and thin behind so that the scarf's tails lie over them; a strap, a belt with a buckle, six skirt plates with gaps to run in, and two broad shoulder plates.
+- **How it is made:** `tools/gear_art/fitted.py` lays each point a chosen way outside the coat and gives it the coat's own bones there. Run it again after any change to the coat or the hair. The front stays stiff; the thin sides and back follow the coat, so no cloth comes through when an arm goes up.
+- **Rules for the next sets:** paint stays under a fitted piece in the same colours; the ink line is thinner where boards lap; a second mesh without shoulder plates is worn under a cape.
+- **Putting gear on never stops the game:** what he carries is read ahead on a thread as it enters the bag, so a set goes on in 1 to 2 ms (about 20 before).
+
+**In the game:** the Tier 1, Tier 2 and rare armor, boots and shoulder pads of packs 40a and 40b. The other helmets, the hats, capes, Dusk Outfit, Shrine-Keeper's Coat and weapon skin are placeholders made by script (`tools/gear_art/`). Missing: glove looks and everything of Tier 3, which wears Tier 2's look.
 
 **Proposal** for the look: Tier 1 is plain leather and iron. Tier 2 is lacquered cedar with class colours, oxblood and bronze for the Guardian, coastal blue and silver for the Duelist. Tier 3 is dark iron with Kintsugi gold.
 
@@ -286,7 +296,7 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 - A look never changes reach: hits are measured on the first pike and sword.
 - Each weapon's trail has its own colour. Tier 1 keeps the class's.
 - **Leaves by rarity:** Blank none, Verdant 3, Amber 6 round the body, and one or two small ones off the weapon and one off the shield. They fade in front of the face, and go away under an outfit or a weapon skin.
-- Crisp-edged models need `tools/gear_art/outline_normals.py`, or their ink outline tears. It also thins the line where prongs are close, and leaves it off a kite's emblem. `tools/gear_art/repaint.py` changes single colours, and `icons.cjs` draws icons in pack 41's style. `tools/gear_art/fit_check.py` measures how far gear goes into the body in every move.
+- Crisp-edged models need `tools/gear_art/outline_normals.py`, or their ink outline tears. It also thins the line where prongs are close, and leaves it off a kite's emblem. `tools/gear_art/repaint.py` changes single colours, and `icons.cjs` draws icons in pack 41's style. `tools/gear_art/fit_check.py` measures how far gear goes into the body in every move, fitted pieces too (`--fit=`).
 
 ## Rendering
 

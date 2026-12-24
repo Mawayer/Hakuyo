@@ -13,6 +13,7 @@ const CLASSES := {
 	"npc": {"tris": 10000, "verts": 12000, "tex": 1024, "materials": 1, "bones": 24, "file_mb": 3.5, "clips": 6},
 	"prop": {"tris": 2500, "verts": 3000, "tex": 512, "materials": 1, "bones": 0, "file_mb": 1.0, "clips": 0},
 	"armor_prop": {"tris": 1200, "verts": 3000, "tex": 512, "materials": 1, "bones": 0, "file_mb": 1.0, "clips": 0},
+	"armor_fit": {"tris": 1200, "verts": 3000, "tex": 512, "materials": 1, "bones": 24, "file_mb": 1.0, "clips": 0},
 }
 ## Models whose class the folder name alone doesn't give. Unlisted characters count as "monster".
 const CLASS_OF := {
@@ -37,7 +38,7 @@ func _init() -> void:
 
 func _report(id: String, dir: String, path: String, is_prop: bool) -> int:
 	var worn := id.begins_with("cos_") or id.begins_with("hlm_") or id.contains("_pad_") or id.begins_with("guard_pad")
-	var cls: String = CLASS_OF.get(id, ("armor_prop" if worn else "prop") if is_prop else "monster")
+	var cls: String = CLASS_OF.get(id, ("armor_fit" if id.begins_with("fit_") else "armor_prop" if worn else "prop") if is_prop else "monster")
 	var caps: Dictionary = CLASSES[cls]
 	var scene := load(path) as PackedScene
 	if scene == null:
@@ -50,6 +51,8 @@ func _report(id: String, dir: String, path: String, is_prop: bool) -> int:
 	var materials := {}
 	var textures := {}
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).ends_with("_under_cape"):
+			continue  # worn instead of the first mesh, never with it
 		for s in mi.mesh.get_surface_count():
 			surfaces += 1
 			var a: Array = mi.mesh.surface_get_arrays(s)

@@ -40,7 +40,8 @@ func _record(id: String, i: int) -> void:
 	for b in v.skeleton.get_bone_count():
 		out.bones[v.skeleton.get_bone_name(b)] = _flat(into * v.skeleton.global_transform * v.skeleton.get_bone_global_pose(b))
 	for key: String in v.gear_look._anchors:
-		var anchor: BoneAttachment3D = v.gear_look._anchors[key]
+		var anchor := v.gear_look._anchors[key] as BoneAttachment3D
+		if anchor == null: continue  # a fitted piece bends with the bones above
 		var bone := v.skeleton.find_bone(anchor.bone_name)
 		out.props[key] = _flat(into * v.skeleton.global_transform * v.skeleton.get_bone_global_pose(bone) * (anchor.get_child(0) as Node3D).transform)
 	# through the bones, not the attachment nodes, which are a frame behind

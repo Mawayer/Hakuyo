@@ -48,7 +48,7 @@ func _table() -> void:
 		var files: Array = [look.get("patch", "")] + (look.get("skin", {}) as Dictionary).values()
 		for f: String in files:
 			ok = ok and (f == "" or ResourceLoader.exists("res://assets/gear/%s.png" % f))
-		for f: String in [look.get("prop", "")] + look.get("pads", []):
+		for f: String in [look.get("prop", ""), look.get("fit", "")] + look.get("pads", []):
 			ok = ok and (f == "" or ResourceLoader.exists("res://assets/props/%s/%s.glb" % [f, f]))
 		if not ok:
 			odd.append(key)
@@ -375,23 +375,30 @@ func _looks(host: Node, hero: Hero) -> void:
 	Game.equip_cell(_find(b, &"arm_t1_guardian_helmet"))
 	Game.equip_cell(_find(b, &"arm_t1_guardian_armor"))
 	await host.get_tree().process_frame
-	_check.call(look.pieces.size() == 3 and look.patches.size() == 1, "a helmet, two shoulder pads and the armor's patch show (%d pieces, %d patches)" % [look.pieces.size(), look.patches.size()])
+	_check.call(look.pieces == {"head": "hlm_driftwood_cap", "chest": "fit_driftwood_guard"} and look.patches.size() == 1,
+			"a helmet, a fitted chest and the armor's patch show (%s, %d patches)" % [look.pieces, look.patches.size()])
+	var chest := (look._anchors["chest"] as Node3D).get_child(0) as MeshInstance3D
+	var bones := hero.visual.skeleton
+	var binds := range(chest.skin.get_bind_count()).map(func(i: int) -> int: return bones.find_bone(chest.skin.get_bind_name(i)))
+	_check.call(chest.get_node(chest.skeleton) == bones and binds.size() == bones.get_bone_count() and not -1 in binds, "the chest bends with his own bones")
+	_check.call(chest in hero.visual._geoms, "and flashes and fades with him")
+	_check.call(["hlm_driftwood_cap", "fit_driftwood_guard"].all(func(p: String) -> bool: return GearLook._scenes.has(p)), "what he wears was read ahead (%s)" % [GearLook._scenes.keys()])
 	w.set_show_helmet(false)
-	_check.call(look.pieces.size() == 2, "the switch hides the helmet only")
+	_check.call(look.pieces.keys() == ["chest"], "the switch hides the helmet only")
 	w.wear(&"cos_ferry_hat")
-	_check.call(look.pieces.size() == 3, "a hat still shows with the helmet hidden")
+	_check.call(look.pieces.size() == 2, "a hat still shows with the helmet hidden")
 	w.set_show_helmet(true)
-	_check.call(look.pieces.size() == 3, "and stands in for the helmet when it is shown")
+	_check.call(look.pieces.size() == 2 and look.pieces.head == "cos_ferry_hat", "and stands in for the helmet when it is shown")
 	w.wear(&"cos_pine_cape")
-	_check.call(look.pieces.size() == 2, "a cape lies over the shoulder pads (%s)" % [look.pieces])
+	_check.call(look.pieces.size() == 3 and look.pieces.chest == "fit_driftwood_guard" + GearLook.UNDER_CAPE, "a cape lies over the shoulder plates (%s)" % [look.pieces])
 	w.take_off(&"cape")
 	w.wear(&"cos_dusk_outfit")
-	_check.call(look.pieces.size() == 1 and look.patches.size() == 1, "an outfit covers the armor and its pads")
+	_check.call(look.pieces.size() == 1 and look.patches.size() == 1, "an outfit covers the armor and its chest")
 	w.wear(&"cos_seam_weapon_skin")
 	_check.call(not look.skin.is_empty(), "the weapon takes the skin")
 	for slot in ItemDB.COSMETIC_SLOTS:
 		w.take_off(slot)
-	_check.call(look.pieces.size() == 3 and look.skin.is_empty(), "with every look off, the gear shows again")
+	_check.call(look.pieces.size() == 2 and look.pieces.chest == "fit_driftwood_guard" and look.skin.is_empty(), "with every look off, the gear shows again")
 	await _packs(host, hero)
 
 
@@ -428,6 +435,8 @@ func _packs(host: Node, hero: Hero) -> void:
 				shown = shown and look.pieces.values().has(want.prop)
 			if want.has("patch"):
 				shown = shown and look.patches.has(want.patch)
+			if want.has("fit"):
+				shown = shown and look.pieces.get("chest", "") == want.fit
 			for pad: String in want.get("pads", []):
 				shown = shown and look.pieces.values().has(pad)
 			if not shown:

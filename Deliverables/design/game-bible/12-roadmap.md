@@ -31,7 +31,7 @@
 | 5 | **Combat:** an outline and a wind-up sound for each enemy, bolts that fly (D196) | Merging (D203) |
 | 6 | **Combat:** a fight view over the shoulder, walking eight ways (D197) | Merging (D204) |
 | 7 | **Combat:** the Warden's framing and sounds | Merging (D205) |
-| 8 to 12 | **Look:** warmer shade, a new head (**Merging**, D212), HUD and talk camera (**Merging**, D213), fitted gear (D195, a pilot of two pieces first) | Not built |
+| 8 to 12 | **Look:** warmer shade, a new head (**Merging**, D212), HUD and talk camera (**Merging**, D213), fitted gear (first helmet and chest **Merging**, D214; the other sets next) | Not built |
 | 13 to 17 | **World:** Tide Cave's six rooms, the coast's dressing, map and minimap, music | Not built |
 
 ### World systems: the build order
