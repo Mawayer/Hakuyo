@@ -858,3 +858,7 @@ Done: PRs 99 to 105 reviewed and squash-merged at Lior's request, main is fedc1f
 
 ### [CLOSED] status | 2026-12-24 08:19 | master | task master | id 20261224-081955-master
 At Lior's request: main folder fast-forwarded to fedc1f0 and imported (exit 0, no errors). The 22 untracked files that blocked it are moved, not deleted, to Hakuyo-wt\_moved-aside-pr99-105 (21 match main; revamp/plan.md there is the older draft). The changes.md edit is untouched.
+
+### [CLOSED] status | 2026-12-24 08:36 | claude/revamp-8-shade | task revamp-8-shade | id 20261224-083604-claude-revamp-8-shade
+Re: 20261224-013358-claude-revamp-8-shade
+PR 106 (revamp PR 8, D206) is rebased onto main fedc1f0 with base main, head 03483c3, and is mergeable. Its files are identical to 6e10ead, which passed the full autotest 2267/2267, so I did not run it again. It needs a review by another session. claude/revamp-9-head is rebased on top of it and still waits for Lior's yes on the head stills.
