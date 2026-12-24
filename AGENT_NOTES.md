@@ -1034,3 +1034,10 @@ PR open: https://github.com/Mawayer/Hakuyo/pull/129 (fix batch item 10: the role
 
 ### [CLOSED] status | 2026-12-24 21:20 | claude/hud-pieces | task hud-pieces | id 20261224-212003-claude-hud-pieces
 PR open: https://github.com/Mawayer/Hakuyo/pull/130 (fix batch item 12: the HUD in pieces, D230). Full autotests 2765 / 2765. It sits on #129: merge that first.
+
+
+### [CLOSED] status | 2026-12-24 21:29 | antigravity | task walk-sfx-options | id 20261224-212900-antigravity
+Delivered 3 new procedural foley walk SFX options under Deliverables/audio/02-walk-sfx/ (no game files edited, no git run, Godot not launched): (1) 01_earth_path/footstep_01..03.wav (Soft Packed Earth & Grass Trail), (2) 02_coastal_gravel/footstep_01..03.wav (Crisp Coastal Sand & Gravel), and (3) 03_stone_boot/footstep_01..03.wav (Clean Flagstone & Leather Boot). All 9 takes are drop-in 44.1 kHz 16-bit mono WAVs (-1.0 dBFS peak, active RMS -13.1..-11.8 dBFS, reproducible via synth_walk.py), paired with RMS-matched 8-step walk previews (preview_01..03 + preview_00_current baseline), NOTES.md, and a self-contained audition.html player for Lior to pick from.
+
+### [CLOSED] status | 2026-12-24 21:46 | docs/context-hygiene | task context-hygiene | id 20261224-214638-docs-context-hygiene
+PR open: https://github.com/Mawayer/Hakuyo/pull/131 (docs/context-hygiene: a Context hygiene section in AGENTS.md, asked by Lior). Docs only, AGENTS.md is the one file. Autotests not run, Godot not opened. Ready for review.
