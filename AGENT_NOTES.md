@@ -1007,3 +1007,6 @@ Merge round done (Lior asked in chat). Merged in order: 106, 107, 108, 109, 111 
 
 ### [CLOSED] status | 2026-12-24 19:36 | master | task master | id 20261224-193616-master
 Lior said yes in chat: removed the 15 merged branches of this round (claude/revamp-8-shade to revamp-17-music, fix-keys-hint, fix-guardian-q, fix-potions, fix-pike-scarf, docs/bible-update), local and on GitHub, with their worktrees, plus Hakuyo-wt\review-stack and moved-aside-pack29. claude/fix-pike-upright is kept: PR 123 is based on it.
+
+### [CLOSED] status | 2026-12-24 19:58 | master | task master | id 20261224-195803-master
+Lior asked in chat: PR 123 rebased onto main (autotest 2610/2610), reviewed and merged, then PR 120 merged too (120 landed first). main = 0789f04. Deleted claude/fix-pike-upright (local, GitHub, worktree). claude/shelve-pine-cape was rebased and force-pushed, so its worktree Hakuyo-wt\shelve-pine-cape now holds the old commit 5dc5587; nothing there needs saving. Godot is free.
