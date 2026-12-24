@@ -662,6 +662,7 @@ func _skill_window_tests() -> void:
 	h.flow.twin_rush_cd = 2.5
 	_assert(SkillCatalog.format_meta(&"passing_cut", h.flow)[0] == "2.5 s", "an edited cooldown shows")
 	h.flow.twin_rush_cd = Hero.FLOW_DEFAULTS.twin_rush_cd
+	await _skill_point_tests(win)
 	# rebinding: the row, the close button, and the key that opens it
 	var was := {&"crescent": InputMap.action_get_events(&"crescent"), &"skill_window": InputMap.action_get_events(&"skill_window")}
 	for pair: Array in [[&"crescent", KEY_F], [&"skill_window", KEY_J]]:
@@ -1998,6 +1999,77 @@ func _qa_dec23_checks() -> void:
 		await _tap("crescent")
 		_assert(h.state == Hero.State.CROSS and h.crescent_cd > 7.5, "%s: Crystal Flurry pays its full cooldown (%.2f)" % [way, h.crescent_cd])
 		await _sec(2.0)
+
+
+## D226: a point per level and per boss, spent here, and only the skill's number grows.
+func _skill_point_tests(win: SkillWindow) -> void:
+	var p := Game.arena_progress
+	var had := p.to_save()
+	p.from_save({})
+	_assert(p.points_left(2) == 0 and not win.point(&"crystal_flurry", true), "level 1 has no skill points")
+	p.set_level(5)
+	p.clear_dungeon("tide_cave")
+	p.clear_dungeon("tide_cave", "hard")
+	_assert(p.points_left(2) == 5 and p.points_left(3) == 5, "level 5 and one boss are 5 points, for either class")
+	# every skill: what one point does to its number, on the hero himself. An open window keeps his keys
+	win.close()
+	for row: Array in [[true, &"thrust", "attack"], [true, &"shieldquake", "crescent"], [true, &"breakthrough", "counter"], [true, &"shield_bash", "shield_bash"],
+			[false, &"blade_combo", "attack"], [false, &"crystal_flurry", "crescent"], [false, &"passing_cut", "counter"], [false, &"blade_spiral", "skill_r"], [false, &"leaping_slash", "leaping_slash"]]:
+		var raw := []
+		var saw := func(hit: HitInfo) -> void: raw.append(hit.raw_damage)
+		var first := []
+		for ranked: bool in [false, true]:
+			await _place(true, row[0], [Vector3(0, 0, -0.85)])
+			p.ranks.clear()
+			if ranked:
+				p.strengthen(row[1], h.role)
+			for cd: String in ["rush_cd", "crescent_cd", "r_cd", "bash_cd", "leap_cd", "counter_cd"]:
+				h.set(cd, 0.0)
+			if row[1] == &"shield_bash": h._bash_window = 1.0
+			raw.clear()
+			foes[0].damaged.connect(saw)
+			await _tap(row[2])
+			await _sec(1.9)
+			foes[0].damaged.disconnect(saw)
+			if not ranked:
+				first = raw.duplicate()
+		var ok := not first.is_empty() and first.size() == raw.size()
+		for i in first.size():
+			ok = ok and is_equal_approx(raw[i], first[i] * 1.04)
+		_assert(ok, "a point in %s: 4%% more damage and the same hits (%s -> %s)" % [row[1], first, raw])
+	p.ranks.clear()
+	await _place(true, false, [])
+	win.open()
+	var roll := h.roll_period()
+	_assert(win.point(&"dash", true) and is_equal_approx(h.roll_period(), roll * 0.96) and _window_row(win, &"dash").grown == "-4% cooldown", "Dash comes back 4% sooner")
+	_assert(win.point(&"quickening", true) and SkillCatalog.format_meta(&"quickening", h.flow)[1] == "Lasts 31.2 s", "Quickening lasts 4% longer")
+	for i in 3:
+		win.point(&"crystal_flurry", true)
+	_assert(p.points_left(3) == 0 and p.rank(&"crystal_flurry") == 3 and not win.point(&"blade_combo", true), "five points are five points")
+	h.combat_time = 5.0
+	_assert(not win.point(&"dash", false), "none comes back out in a fight")
+	h.combat_time = 0.0
+	_assert(win.point(&"dash", false) and p.rank(&"dash") == 0 and p.points_left(3) == 1, "and it does after it")
+	_assert(p.points_left(2) == 4, "the Guardian shares only Quickening's")
+	p.set_level(10)
+	for i in 5:
+		p.strengthen(&"crystal_flurry", 3)
+	_assert(p.rank(&"crystal_flurry") == 5 and p.points_left(3) == 4, "five is the most in one skill")
+	var saved := PlayerProgress.new()
+	saved.from_save(JSON.parse_string(JSON.stringify(p.to_save())))
+	_assert(saved.ranks == p.ranks and saved.points_left(3) == 4, "points are saved")
+	saved.from_save({"hero": {"exp": 0}, "skills": {"points": {"crystal_flurry": 4, "nope": 2, "fist_combo": 1}}})
+	_assert(saved.ranks.is_empty(), "a save with more points than it earned gives them back")
+	await _place(true, true, [])
+	var bar := h.guard_max
+	_assert(win.point(&"guard", true) and is_equal_approx(h.guard_max, bar * 1.04), "Guard's bar is 4% longer")
+	_assert(win.point(&"step_back", true) and is_equal_approx(h.roll_period(), 4.8), "Step Back comes back 4% sooner")
+	var at: Vector2 = (_window_row(win, &"shieldquake").rect as Rect2).get_center()
+	_assert(win.page.skill_at(at) == &"shieldquake" and win.page.skill_at(Vector2.ZERO) == &"", "a click finds its row")
+	p.from_save(had)
+	await _place(true, false, [])
+	h.refresh_guard_max()
+	win.page.refresh(h)
 
 
 ## A third hit into thin air, with nothing else reset.

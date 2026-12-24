@@ -93,7 +93,13 @@ func _input(event: InputEvent) -> void:
 
 func _on_gui_input(event: InputEvent) -> void:
 	var click := event as InputEventMouseButton
-	if click == null or click.button_index != MOUSE_BUTTON_LEFT:
+	if click == null:
+		return
+	if click.pressed and click.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		var id := page.skill_at(click.position)
+		if id != &"":
+			point(id, click.button_index == MOUSE_BUTTON_LEFT)
+	if click.button_index != MOUSE_BUTTON_LEFT:
 		return
 	var on_close := page.close_rect.has_point(click.position)
 	# on release: closing on the press would hand that same press to the hero as an attack
@@ -101,6 +107,19 @@ func _on_gui_input(event: InputEvent) -> void:
 		_closing = on_close
 	elif _closing and on_close:
 		close()
+
+
+## Puts a skill point into a skill, or takes one back out, which has to wait for the end of a fight.
+func point(id: StringName, add: bool) -> bool:
+	if not Game.is_skill_unlocked(id, _hero.role) or (not add and _hero.in_combat()):
+		return false
+	var p := Game.progress()
+	if not (p.strengthen(id, _hero.role) if add else p.weaken(id)):
+		return false
+	_hero.refresh_guard_max()
+	page.refresh(_hero)
+	Game.save_wanted.emit()
+	return true
 
 
 func _process(delta: float) -> void:
@@ -128,13 +147,15 @@ class Page extends Control:
 	const INSET := 52.0
 	const ICON := 70.0
 	const TEXT_X := 115.0  ## from the rows' left edge
+	const PIP := 17.0  ## from one skill point to the next
 	const GLYPH_BAY := 120.0  ## kept free between text and numbers: SkillCatalog.GLYPH_SLOTS go here
 	const META := 200.0
 	const CAP := 84.0
 	const ROLES := ["", "Wanderer", "Guardian", "Duelist"]
 
-	## What is shown, for the tests: {id, key, locked, meta, note, rect}.
+	## What is shown, for the tests: {id, key, locked, meta, note, points, grown, rect}.
 	var rows: Array[Dictionary] = []
+	var points := 0  ## not spent yet
 	var frame := Rect2()
 	var close_rect := Rect2()
 	var _role := 0
@@ -157,6 +178,7 @@ class Page extends Control:
 		_role = hero.role
 		_close_key = HudKit.key_caption(Controls.key_label(&"skill_window"))
 		rows.clear()
+		points = Game.progress().points_left(hero.role)
 		var y := frame.position.y + HEAD
 		for id in ids:
 			var locked := not Game.is_skill_unlocked(id, hero.role)
@@ -165,12 +187,13 @@ class Page extends Control:
 			if locked:
 				meta = ["Locked", SkillCatalog.unlock_text(id)]
 			rows.append({"id": id, "locked": locked, "key": Controls.key_label(SkillCatalog.action(id)), "meta": meta[0], "note": meta[1],
+					"points": Game.progress().rank(id) if SkillCatalog.can_grow(id) else -1, "grown": SkillCatalog.growth_text(id, Game.progress().rank(id)) if SkillCatalog.can_grow(id) else "",
 					"rect": Rect2(frame.position.x + INSET, y, WIDE - INSET * 2.0, FOOT if foot else ROW)})
 			y += ROW
 		# a line is at least one pixel of the real screen, or some would vanish below 1080p
 		var screen := Vector2(get_window().size) / Vector2(1920, 1080)
 		_line = maxf(1.0, 1.0 / maxf(minf(screen.x, screen.y), 0.1))
-		var state := [_role, _close_key, _hot, _line, rows.map(func(r: Dictionary) -> String: return str(r))]
+		var state := [points, _role, _close_key, _hot, _line, rows.map(func(r: Dictionary) -> String: return str(r))]
 		if state != _drawn:
 			_drawn = state
 			queue_redraw()
@@ -180,6 +203,13 @@ class Page extends Control:
 		for i in rows.size():
 			if (rows[i].rect as Rect2).has_point(at):
 				_hot = i
+
+	## The skill whose row is there, if points can go into it.
+	func skill_at(at: Vector2) -> StringName:
+		for row in rows:
+			if row.points >= 0 and not row.locked and (row.rect as Rect2).has_point(at):
+				return row.id
+		return &""
 
 	func _draw() -> void:
 		HudKit.frame(self, &"panel", frame, 42.0)
@@ -193,6 +223,9 @@ class Page extends Control:
 		var shut := rows.filter(func(r: Dictionary) -> bool: return r.locked).size()
 		words.add("All skills unlocked" if shut == 0 else "%d of %d unlocked" % [rows.size() - shut, rows.size()],
 				Vector2(left + TEXT_X, top + 90.0), 19, HudKit.MUTED)
+		if _role != Hero.Role.FISTS:
+			words.add("%d skill point%s" % [points, "" if points == 1 else "s"], Vector2(close_rect.position.x - 26.0, top + 53.0), 24, HudKit.GOLD if points > 0 else HudKit.MUTED, 2, true)
+			words.add("Click a skill to add one, right-click to take it back", Vector2(close_rect.position.x - 26.0, top + 90.0), 19, HudKit.MUTED, 2)
 		# plates under the icons
 		for i in rows.size():
 			var r: Rect2 = rows[i].rect
@@ -228,6 +261,16 @@ class Page extends Control:
 		words.add(skill.name, Vector2(r.position.x + TEXT_X, y - 16.0), 24, HudKit.DIM if row.locked else bright, 0, true)
 		words.add(skill.hint, Vector2(r.position.x + TEXT_X, y + 16.0), 19, HudKit.DIM if row.locked else HudKit.MUTED, 0, false, 0, wide)
 		var right := r.end.x - CAP - 42.0
+		if row.points >= 0 and not row.locked:
+			var x := right - META - GLYPH_BAY * 0.5 - 10.0
+			for i in PlayerProgress.MAX_RANK:
+				var at := Vector2(x + (i - (PlayerProgress.MAX_RANK - 1) * 0.5) * PIP, y - 14.0)
+				var gem := PackedVector2Array([at + Vector2(0, -7), at + Vector2(6, 0), at + Vector2(0, 7), at + Vector2(-6, 0)])
+				if i < row.points:
+					draw_colored_polygon(gem, HudKit.GOLD)
+				gem.append(gem[0])
+				draw_polyline(gem, HudKit.GOLD if i < row.points or (i == row.points and points > 0) else HudKit.STITCH, 1.5, true)
+			words.add(row.grown if row.points > 0 else SkillCatalog.growth_text(row.id, 1) + " each", Vector2(x, y + 15.0), 17, HudKit.GOLD if row.points > 0 else HudKit.DIM, 1, false, 0, GLYPH_BAY + 24.0)
 		var one_line: bool = row.note == ""
 		var ink := HudKit.DIM if row.locked else HudKit.PAPER
 		words.add(row.meta, Vector2(right, y if one_line else y - 14.0), 21, ink, 2, true, 0, META)

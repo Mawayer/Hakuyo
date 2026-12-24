@@ -4,7 +4,7 @@
 
 ## Levels
 
-Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points and no rested EXP. Stats grow by themselves. Skill points that strengthen skills are **Planned** ([chapter 3](03-classes-and-skills.md)).
+Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points and no rested EXP. Stats grow by themselves. Skill points strengthen skills, **Built** (D226) ([chapter 3](03-classes-and-skills.md)).
 
 Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). Which skill opens at which level is **Built** (D172); the table is in [chapter 3](03-classes-and-skills.md).
 

@@ -9,6 +9,8 @@ extends RefCounted
 
 const DIFFICULTIES: Array[String] = ["easy", "medium", "hard"]  ## a dungeon's, as data/dungeons.json has them
 
+const MAX_RANK := 5  ## points one skill can take
+
 signal leveled_up(level: int)
 signal gained(exp_c: int, coins: int)
 
@@ -17,6 +19,7 @@ var level := 1
 var level_before := 1  ## the level the last level-up started from: one kill can be worth several
 var coins := 0
 var quests: Array[String] = []  ## ids of the finished quests
+var ranks := {}  ## skill id -> the points in it (D226)
 var clears := {}  ## dungeon id -> the DIFFICULTIES cleared
 
 
@@ -154,6 +157,56 @@ func lose_on_death() -> int:
 func set_level(to: int) -> void:
 	level = clampi(to, 1, max_level())
 	exp_c = start_c(level)
+	_trim_ranks()
+
+
+# ---------------------------------------------------------------- skill points
+## One for every level after the first and one for every boss's first clear, whatever the difficulty.
+func points_earned() -> int:
+	return level - 1 + clears.size()
+
+
+func rank(id: StringName) -> int:
+	return int(ranks.get(String(id), 0))
+
+
+## Each class spends the same points on its own skills; the story's hero has only one class.
+func points_left(role: int) -> int:
+	return maxi(points_earned() - _spent(role), 0)
+
+
+func _spent(role: int) -> int:
+	var sum := rank(&"quickening")
+	for id in SkillCatalog.skills_for_role(role):
+		sum += rank(id)
+	return sum
+
+
+## Puts a point into a skill. False when there is none, or the skill is full.
+func strengthen(id: StringName, role: int) -> bool:
+	if not SkillCatalog.can_grow(id) or rank(id) >= MAX_RANK or points_left(role) < 1:
+		return false
+	ranks[String(id)] = rank(id) + 1
+	return true
+
+
+## Takes a point back out.
+func weaken(id: StringName) -> bool:
+	if rank(id) < 1:
+		return false
+	ranks[String(id)] = rank(id) - 1
+	if rank(id) == 0:
+		ranks.erase(String(id))
+	return true
+
+
+## A class that has more points in its skills than it earned gets all of them back.
+func _trim_ranks() -> void:
+	for role: int in [Hero.Role.LANCER, Hero.Role.SWORDSMAN]:
+		if _spent(role) > points_earned():
+			for id in SkillCatalog.skills_for_role(role):
+				ranks.erase(String(id))
+			ranks.erase("quickening")
 
 
 # ---------------------------------------------------------------- saving
@@ -163,6 +216,7 @@ func to_save() -> Dictionary:
 		"hero": {"level": level, "exp": exp_c / 100.0, "coins": coins},
 		"quests": {"completed": quests.duplicate()},
 		"dungeons": {"cleared": clears.duplicate(true)},
+		"skills": {"points": ranks.duplicate()},
 	}
 
 
@@ -183,6 +237,13 @@ func from_save(data: Dictionary) -> void:
 	for id: Variant in cleared:
 		if cleared[id] is Array:
 			clears[id] = DIFFICULTIES.filter(func(d: String) -> bool: return d in cleared[id])
+	ranks.clear()
+	var points := _dict(_dict(data.get("skills")).get("points"))
+	for id: Variant in points:
+		var n := clampi(int(_number(points[id])), 0, MAX_RANK)
+		if id is String and n > 0 and SkillCatalog.can_grow(StringName(id)):
+			ranks[id] = n
+	_trim_ranks()
 
 
 static func _dict(value: Variant) -> Dictionary:

@@ -71,6 +71,7 @@ func _set_exp(level: int, points: int, coins: int) -> void:
 
 
 func _reset() -> void:
+	Game.arena_progress.ranks.clear()
 	_set_exp(4, 675, 442)
 	Game.last_death_loss = 0
 	hud._level_banner._t = 0.0
@@ -180,6 +181,9 @@ func _pose(shot: String) -> void:
 			if shot == "skills_locked":
 				Game.arena_skill_locks = true
 				_set_exp(2, 675, 442)
+			elif shot == "skills_duelist":  # two of its three points spent
+				for n in 2:
+					Game.arena_progress.strengthen(&"crystal_flurry", role)
 			get_tree().get_first_node_in_group("skill_window").open()
 		"inv_guardian", "inv_duelist", "inv_wanderer", "inv_tip", "inv_drag", "inv_materials", "inv_quest", "inv_looks", "inv_throw":
 			await _pose_inventory(shot)

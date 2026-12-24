@@ -452,7 +452,7 @@ func _end_meal() -> void:
 ## Applies max HP x guard_mult to the meter's size, keeping how full it is (D43).
 func refresh_guard_max() -> void:
 	var frac := clampf(guard_meter / guard_max, 0.0, 1.0) if guard_max > 0.0 else 1.0
-	guard_max = maxf(max_hp * guard_mult, 0.0)
+	guard_max = maxf(max_hp * guard_mult * SkillCatalog.growth(&"guard"), 0.0)
 	guard_meter = guard_max * frac
 
 
@@ -515,7 +515,7 @@ func quickening_factor() -> float:
 
 ## Share of its time left, for the HUD.
 func quickening_frac() -> float:
-	return clampf(quickening_left / maxf(float(flow.quickening_time), 0.01), 0.0, 1.0)
+	return clampf(quickening_left / maxf(float(flow.quickening_time) * SkillCatalog.growth(&"quickening"), 0.01), 0.0, 1.0)
 
 
 func can_use_quickening() -> bool:
@@ -527,7 +527,7 @@ func can_use_quickening() -> bool:
 func try_quickening() -> bool:
 	if not can_use_quickening():
 		return false
-	quickening_left = float(flow.quickening_time)
+	quickening_left = float(flow.quickening_time) * SkillCatalog.growth(&"quickening")
 	quickening_cd = float(flow.quickening_cd)
 	enter_combat()
 	Fx.ring(global_position, 1.9, QUICK_BLUE, 0.42)
@@ -1197,7 +1197,7 @@ func _fire_roar() -> void:
 	_stopped = false
 	Fx.push(Vector3.DOWN, Impact.HEAVY, global_position)  # felt even with nobody in reach
 	var rad := float(flow.roar_radius)
-	var taunt_dur := float(flow.roar_taunt)
+	var taunt_dur := float(flow.roar_taunt) * SkillCatalog.growth(&"guardians_roar")
 	for e in _enemies():
 		var target := e as Monster
 		if target == null or not target.can_be_hit():
@@ -1313,7 +1313,7 @@ func _leap_strike(landing: bool) -> void:
 		if d.length() > radius + e.hit_radius():
 			continue
 		var out := d.normalized() if d.length() > 0.001 else _cast_direction
-		var hit := _skill_hit(e, float(flow.leap_damage if landing else flow.leap_slash_damage), out, 0.4 if landing else 0.8)
+		var hit := _skill_hit(e, float(flow.leap_damage if landing else flow.leap_slash_damage) * SkillCatalog.growth(&"leaping_slash"), out, 0.4 if landing else 0.8)
 		hit.is_finisher = landing
 		hit.knockback = 3.0 if landing else 0.0
 		hit.stagger = 0.5 if landing else 0.3
@@ -1448,7 +1448,7 @@ func _bash_strike(pike: bool) -> void:
 		if not CombatMath.in_arc(global_position, _cast_direction, e.global_position, e.hit_radius(), reach, arc):
 			continue
 		var out := CombatMath.flat(e.global_position - global_position).normalized()
-		var hit := _skill_hit(e, float(flow.bash_pike_damage if pike else flow.bash_damage), out, 0.5)
+		var hit := _skill_hit(e, float(flow.bash_pike_damage if pike else flow.bash_damage) * SkillCatalog.growth(&"shield_bash"), out, 0.5)
 		if not pike:
 			hit.kind = &"counter"  # a full stun, as Shieldquake's
 		hit.is_finisher = pike
@@ -1683,7 +1683,7 @@ func _radial(slam: bool, angle: float) -> void:
 		hit.attacker = self
 		hit.source_pos = global_position
 		hit.contact = target.global_position + Vector3.UP * (0.24 if slam else 0.51) - out * target.hit_radius()
-		hit.raw_damage = attack_damages()[0] * float(flow.slam_power if slam else flow.spin_power)
+		hit.raw_damage = attack_damages()[0] * float(flow.slam_power if slam else flow.spin_power) * SkillCatalog.growth(&"shieldquake" if slam else &"blade_spiral")
 		hit.is_crit = randf() < crit_rate
 		hit.crit_multiplier = crit_damage
 		hit.knock_dir = out
@@ -1929,7 +1929,7 @@ func max_rolls() -> int:
 ## Seconds to refill one charge (they refill one after another).
 func roll_period() -> float:
 	var key: String = ["", "fists_roll_cd", "backstep_cd", "sword_roll_cd"][role]
-	return maxf(float(flow[key]), 0.05) if key != "" else 1.0
+	return maxf(float(flow[key]) * SkillCatalog.growth(["", "", &"step_back", &"dash"][role]), 0.05) if key != "" else 1.0
 
 
 ## Seconds to the next charge; 0 when full.
@@ -2339,7 +2339,7 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	hit.attacker = self
 	hit.source_pos = global_position
 	hit.kind = &"combo"
-	hit.raw_damage = _arr(&"damage", i) * effective_attack_mult()
+	hit.raw_damage = _arr(&"damage", i) * effective_attack_mult() * SkillCatalog.growth([&"", &"", &"thrust", &"blade_combo"][role])
 	hit.is_crit = randf() < crit_rate
 	hit.crit_multiplier = crit_damage
 	hit.knock_dir = CombatMath.flat(target.global_position - global_position).normalized()
@@ -3190,7 +3190,7 @@ func _rush_thrust(beat: int) -> void:
 	var e := _rush_enemy
 	if not _in_thrust(e): return
 	var last := beat == 2
-	var hit := _skill_hit(e, float(LANCER_RUSH_DAMAGE[beat]), _cast_direction, 0.5)
+	var hit := _skill_hit(e, float(LANCER_RUSH_DAMAGE[beat]) * SkillCatalog.growth(&"breakthrough"), _cast_direction, 0.5)
 	hit.is_finisher = last
 	hit.knockback = 3.6 if last else 0.0
 	hit.stagger = 0.44 if last else 0.0
@@ -3215,7 +3215,7 @@ func _rush_slash(beat: int) -> void:
 		# the former single cut (24 damage, push 1.6 m, stagger 0.27 s) is shared out: the scoop does
 		# 10 and pushes nothing (so the second beat still reaches whoever stood at the edge), the drop does 14
 		# and carries the push and stagger
-		var hit := _skill_hit(e, TWIN_RUSH_DAMAGE[beat], CombatMath.flat(e.global_position-global_position).normalized(), 0.5)
+		var hit := _skill_hit(e, TWIN_RUSH_DAMAGE[beat] * SkillCatalog.growth(&"passing_cut"), CombatMath.flat(e.global_position-global_position).normalized(), 0.5)
 		hit.knockback = 1.6 if second else 0.0
 		hit.stagger = 0.27 if second else 0.0
 		hit.land_as(Impact.HEAVY if second else Impact.LIGHT)
@@ -3277,7 +3277,7 @@ func _flurry_strike(beat: int) -> void:
 		hit.knock_dir = CombatMath.flat(e.global_position - global_position).normalized()
 		if hit.knock_dir == Vector3.ZERO:
 			hit.knock_dir = _cast_direction
-		hit.raw_damage = dmg * effective_attack_mult()
+		hit.raw_damage = dmg * effective_attack_mult() * SkillCatalog.growth(&"crystal_flurry")
 		hit.is_crit = fan or randf() < crit_rate
 		hit.crit_multiplier = crit_damage
 		hit.is_finisher = fan
