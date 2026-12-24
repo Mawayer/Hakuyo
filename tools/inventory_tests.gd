@@ -540,7 +540,7 @@ func _back(hero: Hero) -> void:
 	var low := 9.0
 	var points := 0
 	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
-		if mi.skin == null:
+		if mi.skin == null or mi == v.gear_look._worn:
 			continue
 		var arr := mi.mesh.surface_get_arrays(0)
 		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
