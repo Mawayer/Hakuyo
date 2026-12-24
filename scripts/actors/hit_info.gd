@@ -54,7 +54,7 @@ func land_as(how: int, stop := -1.0) -> void:
 
 ## A hero skill's hit: 1.5x threat, and it staggers elites (D58).
 func is_skill() -> bool:
-	return kind in [&"skill", &"counter", &"spin", &"roar"]
+	return kind in [&"skill", &"counter", &"spin"]
 
 
 ## Called by the target: fills after_defense_damage, damage, guard_damage and was_blocked

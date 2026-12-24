@@ -65,6 +65,7 @@ func _place(sword: bool, shield: bool, spots: Array) -> void:
 		e.global_position = spots[i] if i < spots.size() else Vector3(6+i,0,6)
 		e.hp = 500
 		e._spawn_immune = 0
+		e.mark_left = 0.0
 		e.reset_physics_interpolation()
 	samples.clear()
 	await _ticks(38)
@@ -183,6 +184,7 @@ func _run() -> void:
 	await _binding_checks()
 	await _skill_window_tests()
 	await _quickening_checks()
+	await _duelist_mark_checks()
 	await _hitstop_checks()
 	await _strength_checks()
 	await _empty_arc_checks()
@@ -850,6 +852,47 @@ func _timed_cast(role: int, id: StringName, quick: bool, primed: bool) -> Dictio
 
 
 ## D155: 1.3x for combos, lunges and skills, the same hits and damage; nothing else changes.
+## The Duelist's mark (D228): Passing Cut puts it on one enemy, the nearest; for 8 s every hit on it ignores a tenth of
+## its defense (a twentieth on a boss), however often it is marked.
+func _duelist_mark_checks() -> void:
+	await _place(true, false, [Vector3(-0.1, 0, -1.2), Vector3(0.45, 0, -1.6)])
+	for f: Monster in [foes[0], foes[1]]:
+		f.defense = 10.0
+		f.passive = true
+		f.move_speed_override = 0.0
+		f.set_physics_process(true)  # the mark's time runs in it
+	h.crit_rate = 0.0
+	await _tap("counter")
+	await _sec(0.75)
+	var marked := foes.filter(func(f: Monster) -> bool: return f.mark_left > 0.0)
+	_assert(marked.size() == 1 and marked[0].mark_left > 7.0 and marked[0].mark_left <= 8.0 and marked[0]._mark_sign.visible, "Passing Cut marks one enemy for 8 s (%d)" % marked.size())
+	if marked.is_empty():
+		return
+	var one: Monster = marked[0]
+	var other: Monster = foes[1] if one == foes[0] else foes[0]
+	_assert(is_equal_approx(one.effective_defense(), 9.0) and is_equal_approx(other.effective_defense(), 10.0), "it ignores 10%% of the marked one's defense: %.2f of 10" % one.effective_defense())
+	h.mark(one)
+	_assert(is_equal_approx(one.effective_defense(), 9.0) and one.mark_left == 8.0, "a second mark only starts the time again")
+	var hit := HitInfo.new()  # nobody's: a friend's hit gets it too
+	hit.raw_damage = 40.0
+	one.take_hit(hit)
+	_assert(is_equal_approx(hit.damage, 31.0), "anyone's hit of 40 deals 31 instead of 30 (%.2f)" % hit.damage)
+	h.mark(other)
+	await _ticks(2)
+	_assert(one.mark_left == 0.0 and not one._mark_sign.visible and other._mark_sign.visible, "a new mark takes the old one off")
+	other.mark_left = 0.02
+	await _ticks(6)
+	_assert(is_equal_approx(other.effective_defense(), 10.0) and not other._mark_sign.visible, "and it runs out")
+	var warden := BossBellWarden.new()
+	_assert(is_equal_approx(warden.mark_share(), 0.05), "a boss loses 5%")
+	warden.free()
+	for f: Monster in [foes[0], foes[1]]:
+		f.defense = Game.tuning.monster_base_defense
+		f.passive = false
+		f.move_speed_override = -1.0
+		f.set_physics_process(false)
+
+
 func _quickening_checks() -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	var tick := get_physics_process_delta_time()
@@ -858,7 +901,7 @@ func _quickening_checks() -> void:
 	_assert(not h.quickening_active() and h.quickening_cd == 0.0, "bare fists have no Quickening")
 	var prev_crit := h.crit_rate
 	var prev_max := (foes[0] as Monster).max_hp
-	for row: Array in [[2, &"thrust", 3], [2, &"shieldquake", 1], [2, &"breakthrough", 3], [2, &"guardians_roar", 1], [2, &"shield_bash", 2],
+	for row: Array in [[2, &"thrust", 3], [2, &"shieldquake", 1], [2, &"breakthrough", 3], [2, &"guardians_roar", 0], [2, &"shield_bash", 2],
 			[3, &"blade_combo", 3], [3, &"crystal_flurry", 11], [3, &"passing_cut", 2], [3, &"blade_spiral", 4]]:
 		var primes := [false, true] if row[1] in [&"shieldquake", &"crystal_flurry"] else [false]
 		for primed: bool in primes:
@@ -1351,7 +1394,7 @@ func _lancer_checks() -> void:
 	await _sec(0.5)
 	_assert(samples.is_empty(), "Guardian Roar: nothing before the shout at 0.59 s " + str(samples))
 	await _sec(0.8)
-	_assert(samples == {0:1} and h.state == Hero.State.MOVE, "Guardian Roar: lands once and finishes " + str(samples))
+	_assert(samples.is_empty() and foes[0].taunt_target == h and h.state == Hero.State.MOVE, "Guardian Roar: taunts, hurts nobody and finishes " + str(samples))
 	samples.clear()
 	h.r_cd = 0.0
 	await _tap("crescent")
@@ -2428,7 +2471,7 @@ func _strength_checks() -> void:
 	var rig := get_tree().get_first_node_in_group("camera_rig")
 	for row: Array in [[false, "attack", 0.85, [L, L, H]], [false, "counter", 2.2, [L, H]], [false, "skill_r", 1.0, [L, L, L, L]],
 			[false, "leaping_slash", 1.0, [H, H]], [false, "crescent", 0.9, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, E]],
-			[true, "attack", 0.95, [L, L, H]], [true, "counter", 2.2, [L, L, H]], [true, "skill_r", 1.4, [H]],
+			[true, "attack", 0.95, [L, L, H]], [true, "counter", 2.2, [L, L, H]],
 			[true, "shield_bash", 1.0, [H, H]], [true, "crescent", 1.0, [E]]]:
 		await _place(true, row[0], [Vector3(0, 0, -float(row[2]))])
 		h.crit_rate = 0.0

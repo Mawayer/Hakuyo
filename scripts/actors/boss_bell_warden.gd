@@ -355,6 +355,7 @@ func _physics_process(delta: float) -> void:
 	_transition_invuln = maxf(_transition_invuln - delta, 0.0)
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
 	_ring_gap_t = maxf(_ring_gap_t - delta, 0.0)
+	_tick_mark(delta)
 	if taunt_time > 0.0:
 		taunt_time = maxf(taunt_time - delta, 0.0)
 		if taunt_time <= 0.0:
@@ -947,7 +948,17 @@ func take_hit(hit: HitInfo) -> void:
 		_set_state(State.NOTICE)
 
 
+func mark_share() -> float:
+	return 0.05
+
+
+func _mark_height() -> float:
+	return HEIGHT + 0.25
+
+
 func _kneel() -> void:
+	mark_left = 0.0
+	_tick_mark(0.0)
 	kneeling = true
 	current_move = &""
 	_move_vel = Vector3.ZERO

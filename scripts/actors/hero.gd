@@ -95,8 +95,8 @@ const FLOW_DEFAULTS := {
 	"roar_cd": 8.0,
 	"roar_combo_cd": 4.0,
 	"roar_radius": 6.0,
-	"roar_power": 1.2,
 	"roar_taunt": 6.0,
+	"mark_time": 8.0,
 	"leap_cd": 10.0,
 	"leap_rate": 0.75,
 	"leap_iframes": 0.85,
@@ -1200,6 +1200,7 @@ func _tick_roar(_delta: float) -> void:
 		_enter_move()
 
 
+## Its base tier only draws attention (D228): everyone in reach turns on him and stays on him; nobody is hurt.
 func _fire_roar() -> void:
 	Sfx.play(&"skill_guardians_roar", global_position, 0.0, 0.03, 0.14)  # from its horn blast
 	_felt = false
@@ -1214,32 +1215,11 @@ func _fire_roar() -> void:
 		var d := CombatMath.flat(target.global_position - global_position)
 		if d.length() > rad + target.hit_radius():
 			continue
-		var out := d.normalized() if d.length() > 0.001 else forward()
-		var hit := HitInfo.new()
-		hit.kind = &"roar"
-		hit.attacker = self
-		hit.source_pos = global_position
-		hit.contact = target.global_position + Vector3.UP * 0.55 - out * target.hit_radius()
-		hit.raw_damage = attack_damages()[0] * float(flow.roar_power)
-		hit.is_crit = randf() < crit_rate
-		hit.crit_multiplier = crit_damage
-		hit.knock_dir = out
-		hit.knockback = 0.0
-		hit.land_as(Impact.HEAVY)
-		hit.push_dir = Vector3.DOWN
-		hit.stagger = 0.25
-		target.take_hit(hit)
-		if target.state != Monster.State.DEAD:
-			if target.has_method("taunt"):
-				target.taunt(self, taunt_dur)
-			if target.has_method("add_threat"):
-				target.add_threat(self, 120.0)
-			target.face_actor(self)
-		record_skill_hit(hit)
-		Fx.impact(hit.contact, out, _spark_color(), hit.strength, hit.is_crit)
-		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
-		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
-		_feel_cast(hit)
+		target.taunt(self, taunt_dur)
+		target.add_threat(self, 120.0)
+		target.face_actor(self)
+		target.wake_camp()
+		Fx.text(target.global_position + Vector3.UP * (1.4 + target.hit_radius() * 0.5), "!", Fx.COLOR_ENEMY_CRIT, 1.3)
 
 
 # ---------------------------------------------------------------- Duelist wheel click: Leaping Slash
@@ -3217,7 +3197,9 @@ func _rush_slash(beat: int) -> void:
 	_felt = false  # each cut has its own weight
 	_stopped = false
 	if beat == 0:  # one sound for both cuts
+		_rush_marked = false
 		Sfx.play(&"skill_passing_cut", global_position, 0.0, 0.04)
+	var nearest: Monster = null
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
 		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.05,135.0): continue
@@ -3233,6 +3215,24 @@ func _rush_slash(beat: int) -> void:
 		_class_sparks(hit)
 		Sfx.play(&"hit_crit" if hit.is_crit else &"hit",hit.contact)
 		_feel_cast(hit)
+		if e.state != Monster.State.DEAD and (nearest == null
+				or global_position.distance_squared_to(e.global_position) < global_position.distance_squared_to(nearest.global_position)):
+			nearest = e
+	if nearest and not _rush_marked:
+		_rush_marked = true
+		mark(nearest)
+
+
+## The Duelist's mark (D228): Passing Cut's first cut puts it on the nearest enemy it hits, and takes it off the last one.
+func mark(foe: Monster) -> void:
+	if is_instance_valid(_marked) and _marked != foe:
+		_marked.mark_left = 0.0
+	_marked = foe
+	foe.mark_left = float(flow.mark_time)
+
+
+var _marked: Variant  ## a Monster, or one that is gone
+var _rush_marked := false  ## this Passing Cut has marked someone
 
 
 func _skill_hit(e: Monster, damage: float, knock: Vector3, height: float) -> HitInfo:

@@ -112,6 +112,8 @@ var _lunge_left := 0.0
 var _hit_done := false
 var _tele_flash := 0.0
 var _prev_hand: Array = []
+var mark_left := 0.0  ## seconds of the Duelist's mark; it never adds up, a new one starts it again
+var _mark_sign: MarkSign
 ## A quick turn toward an actor (Guardian's Roar), over whatever the state does with the facing.
 var _face_to: Node3D
 var _face_left := 0.0
@@ -202,7 +204,12 @@ func load_combat_stats() -> void:
 
 
 func effective_defense() -> float:
-	return defense
+	return defense * (1.0 - mark_share() if mark_left > 0.0 else 1.0)
+
+
+## How much of his defense a marked monster loses, to everyone's hits (D228).
+func mark_share() -> float:
+	return 0.10
 
 
 func attack_damage() -> float:
@@ -395,6 +402,7 @@ func _physics_process(delta: float) -> void:
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
 	if archetype == &"summoner" and is_in_combat() and not _summoning and not passive:
 		_summon_cd = maxf(_summon_cd - delta, 0.0)
+	_tick_mark(delta)
 	if taunt_time > 0.0:
 		taunt_time = maxf(taunt_time - delta, 0.0)
 		if taunt_time <= 0.0:
@@ -1103,6 +1111,20 @@ func take_hit(hit: HitInfo) -> void:
 	wake_camp()
 
 
+func _tick_mark(delta: float) -> void:
+	mark_left = maxf(mark_left - delta, 0.0)
+	if _mark_sign == null:
+		if mark_left <= 0.0:
+			return
+		_mark_sign = MarkSign.new()
+		add_child(_mark_sign)
+	_mark_sign.tick(mark_left, _mark_height(), delta)
+
+
+func _mark_height() -> float:
+	return 1.62 * scale.y
+
+
 ## Every blow shows on the body, also one that doesn't stagger. Not during the strike itself: the
 ## hand's path is what hits.
 func _lean_from(hit: HitInfo) -> void:
@@ -1123,6 +1145,8 @@ func _lean_from(hit: HitInfo) -> void:
 
 
 func _die() -> void:
+	mark_left = 0.0
+	_tick_mark(0.0)
 	_summoning = false
 	collision.set_deferred("disabled", true)
 	threat.clear()

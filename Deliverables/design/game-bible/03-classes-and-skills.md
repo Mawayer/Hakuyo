@@ -93,7 +93,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 | **Shield Bash** | X, or Space when suggested | Only as your first attack within 3 s of a blocked hit. The shield stuns for 0.6 s, then the pike pushes | 12, then 28 | 6 s |
 | **Shieldquake** | Q | Leap 0.68 m and slam the rim. Everyone within 1.85 m is stunned for 1.5 s | **61** (D192) | 5 s |
 | **Breakthrough** | C | Charge up to 3.6 m, stop at the first enemy, thrust three times | 9, 10, 13 | 5 s |
-| **Guardian's Roar** | R | Shout that hits and taunts everyone within 6 m for 6 s | 16.8 | 8 s, or 4 s in the window |
+| **Guardian's Roar** | R | Shout that turns every enemy within 6 m on him for 6 s (**Built**, D228: it no longer hurts them) | – | 8 s, or 4 s in the window |
 
 - Shield Bash's chance is used up by a thrust, Q, C or R, or by a broken guard. A Step Back or being hit doesn't use it up.
 - The Roar turns enemies to face you, except one already winding up, so a warning you're watching never moves.
@@ -109,7 +109,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 | **Dash** | Right mouse | Roll 1.9 m in 0.60 s, safe the whole way, through enemies | – | 2 charges, 4.5 s each |
 | **Leaping Slash** | Wheel click | Jump on the spot: a cut all round in the air, then a landing hit within 1.7 m that pushes | 12, then 18 | 10 s |
 | **Crystal Flurry** | Q | Ten rapid cuts, a drawn breath, then a wide crystal fan that **always crits** | 10 × 5, then **28** (D192) | 8 s, or half after a landed third hit |
-| **Passing Cut** | C | Run up to 3.6 m, stop at the first enemy, cut twice | 10, then 14 | 3 s |
+| **Passing Cut** | C | Run up to 3.6 m, stop at the first enemy, cut twice. The first cut **marks** the nearest enemy it hits (**Built**, D228) | 10, then 14 | 3 s |
 | **Blade Spiral** | R | Two full turns, both blades out. Hits everyone within 1.86 m four times | 4 × 12.1 | 8 s, or 4 s in the window |
 
 - Leaping Slash hits at 0.58 s, lands at 0.73 s and ends at 1.20 s. It can't be hit until 0.85 s and doesn't spend a Dash charge.
@@ -200,18 +200,17 @@ Everything above this section is the game on `main`. None of this is in it yet. 
 
 ### Role skills
 
-**Planned.** Numbers not given here are to be tuned.
+**The base tiers are Built** (D228). The others are **Planned**; numbers not given here are to be tuned.
 
-| Guardian's Roar | Effect |
-| --- | --- |
-| Base, until parties exist | Taunts and keeps its damage of today, 16.8 |
-| Middle tier, until parties exist | A wider ring and more damage, both to be tuned |
-| Top tier | Also raises the Guardian's own defence |
-| When parties exist | The defence buff for party members |
+| Guardian's Roar | Effect | State |
+| --- | --- | --- |
+| Base | Every enemy within 6 m turns on the Guardian and stays on him for 6 s. No damage, no stagger. A "!" shows over each | **Built** |
+| Middle tier | Also deals damage | **Planned** |
+| Top tier | Also raises the defence of the party, or of the Guardian alone until parties exist | **Planned** |
 
-The tiers, as first agreed, are: 1 draws attention only, 2 also deals damage, 3 also raises the party's defence. They apply in that form only once parties exist.
+**The Duelist's mark**, **Built**: the first cut of Passing Cut puts it on the nearest enemy it hits, and two small red blades show over him. For 8 s every hit on him, anyone's, ignores 10% of his defence, 5% on a boss. It is flat and never adds up: a second mark starts the 8 s again, and marking another enemy takes it off the first.
 
-**Duelist's mark:** a strike that marks one enemy. While marked, about 8 s, it takes 10% more damage (5% on bosses) from everyone. The bonus is flat and doesn't stack, and its defence is unchanged. Which key it uses is to be tuned.
+Today's monsters and the Warden have a defence of 1, so the mark adds about 0.1 damage a hit, 0.05 on the Warden. It starts to count when later monsters have more defence.
 
 ### Class balance
 

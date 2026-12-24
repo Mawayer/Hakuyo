@@ -96,8 +96,8 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | The evade (right mouse / wheel click) | **It cancels any skill in progress** (`Q`, `C`, `R`, Roar, D113). Nothing cuts it short: an attack or block pressed during it starts as it ends (if pressed in its last 0.25 s) |
 | 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
 | Q | Guardian: Shieldquake. Duelist: **Crystal Flurry** (D109) |
-| C | Guardian: Breakthrough. Duelist: Passing Cut (2 hits `10 + 14`, D114). On `E` until D207; `E` is empty, kept for a skill to come |
-| R | Guardian: Guardian's Roar (`6 m` plain taunt, `8 s / 4 s` CD, D112/D113). Duelist: Blade Spiral (`1.86 m`, 2 turns, `8 s / 4 s` CD, D113) |
+| C | Guardian: Breakthrough. Duelist: Passing Cut (2 hits `10 + 14`, D114; marks an enemy, D228). On `E` until D207; `E` is empty, kept for a skill to come |
+| R | Guardian: Guardian's Roar (`6 m` plain taunt, no damage, D228, `8 s / 4 s` CD, D112/D113). Duelist: Blade Spiral (`1.86 m`, 2 turns, `8 s / 4 s` CD, D113) |
 | N | Toggle Shiori, the untouchable AI healer follower (combat arena; also `--shiori`; works with `B` / `--boss`, D112) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
