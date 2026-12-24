@@ -135,7 +135,8 @@ func simulate_run(role := Hero.Role.LANCER, arena_preset := false) -> Dictionary
 	# Effective pack DPS (45-50% uptime w/ AoE skills) and Boss 1 DPS (45% uptime w/ P2 +15% awakening)
 	# with Q as it is since D192. In the story he comes at level 4 with his first weapon (D193).
 	var scale_dmg := 1.0 if arena_preset else Game.growth_at(4)
-	var pack_dps := (25.1 if role == Hero.Role.SWORDSMAN else 24.3) * scale_dmg
+	# the packs as the bot of tools/cave_run.gd fells them at a player's pace (D229)
+	var pack_dps := (12.6 if role == Hero.Role.SWORDSMAN else 14.7) * scale_dmg
 	var boss_dps := (20.9 if role == Hero.Role.SWORDSMAN else 20.2) * scale_dmg
 	var combat_s := 0.0
 	var traversal_s := 0.0

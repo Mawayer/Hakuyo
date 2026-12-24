@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- Tide Cave is longer, aimed at 18 to 21 minutes: four packs in each of rooms 1 to 5, longer-lived and softer enemies, a breath between packs, Built (D229): chapters 4, 5, 6, 12 and 13.
 - The HUD is made of pieces that can be moved, sized and hidden, Built without a menu (D230): chapters 9 and 12.
 - The Guardian's Roar only draws attention, and Passing Cut marks an enemy, as Lior asked, Built (D228): chapters 3, 4 and 12.
 - Closer zoom, Alt to look around, facing the pointer in fights, and a Controls screen to move any key, as Lior asked, Built (D227): chapters 8 and 12.

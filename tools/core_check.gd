@@ -2350,7 +2350,7 @@ func _curve_tests() -> void:
 				"level %d with %.2f EXP in the bar loses %.2f and stays level %d" % [row[1], (had - PlayerProgress.start_c(row[1])) / 100.0, lost / 100.0, row[1]])
 
 
-## One clear of Region 1, paid from the data: 4,650 EXP and level 5; the story alone never locks (D224).
+## One clear of Region 1, paid from the data: 4,952 EXP and level 5; the story alone never locks (D224, D229).
 func _reward_tests() -> void:
 	for row: Array in [[-1, 100], [2, 100], [3, 50], [4, 50], [5, 10], [8, 10]]:
 		_check(PlayerProgress.gap_percent(row[0]) == row[1], "%d levels above a monster: %d%% of its EXP" % row)
@@ -2371,27 +2371,31 @@ func _reward_tests() -> void:
 		for i in zone[2]:
 			p.reward_kill(zone[3], &"elite", 1.0)
 		_check(p.exp_c == zone[4] * 100 and p.level == zone[5], "after this area: %.2f EXP, level %d (plan: %d, level %d)" % [p.exp_c / 100.0, p.level, zone[4], zone[5]])
-	for i in 30:
-		p.reward_kill(&"A+", &"melee", 1.0)
-	p.reward_kill(&"A+", &"elite", 1.0)
+	var kills := 0
+	for room: Dictionary in TideCaveConfig.new().rooms:  # 75 and 6 elites (D229)
+		for pack: Array in room.get("packs", []):
+			for kind: String in pack:
+				p.reward_kill(&"A+", StringName(kind), 1.0)
+				kills += 1
+	_check(kills == 81, "Tide Cave holds 81 enemies (%d)" % kills)
 	var coins := p.coins
 	p.clear_dungeon("tide_cave")
 	_check(p.coins - coins == 120, "the Bell Warden pays 120 coins on Easy")
 	p.complete_quest("quest_story_a1_05")
-	_check(p.exp_c == 465200 and p.level == 5 and p.bar_c().x == 49200, "Region 1 ends at 4,652 EXP: level 5 with 492 in the bar (%.2f)" % (p.exp_c / 100.0))
-	_check(p.coins == 314 + 120 + 12, "its quests pay 314 coins, the boss 120 and three elites 12 (%d)" % p.coins)
+	_check(p.exp_c == 495200 and p.level == 5 and p.bar_c().x == 79200, "Region 1 ends at 4,952 EXP: level 5 with 792 in the bar (%.2f)" % (p.exp_c / 100.0))
+	_check(p.coins == 314 + 120 + 32, "its quests pay 314 coins, the boss 120 and eight elites 32 (%d)" % p.coins)
 	_check(p.story_quests_done() == 5, "all five story quests are done")
 	var before := p.exp_c
 	_check(not p.complete_quest("quest_story_a1_05") and p.exp_c == before, "a quest pays once")
 	p.clear_dungeon("tide_cave")
-	_check(p.exp_c == before and p.coins == 446 + 120, "a second clear pays its coins and no clear EXP")
+	_check(p.exp_c == before and p.coins == 466 + 120, "a second clear pays its coins and no clear EXP")
 	p.clear_dungeon("tide_cave", "hard")
-	_check(p.exp_c == before and p.coins == 566 + 280, "the first Hard clear pays 180 and 100 more")
+	_check(p.exp_c == before and p.coins == 586 + 280, "the first Hard clear pays 180 and 100 more")
 	p.clear_dungeon("tide_cave", "hard")
-	_check(p.coins == 846 + 180, "and 180 after that")
+	_check(p.coins == 866 + 180, "and 180 after that")
 	p.clear_dungeon("tide_cave", "medium")
 	p.clear_dungeon("tide_cave", "medium")
-	_check(p.exp_c == before and p.coins == 1026 + 200 + 150 and p.clears.tide_cave == ["easy", "hard", "medium"], "Medium pays 150, and 50 more the first time (%d)" % p.coins)
+	_check(p.exp_c == before and p.coins == 1046 + 200 + 150 and p.clears.tide_cave == ["easy", "hard", "medium"], "Medium pays 150, and 50 more the first time (%d)" % p.coins)
 
 	# Tide Cave Hard's monsters are level 4 (D175): a level 5 hero gets the whole Hard kill EXP
 	var run := PlayerProgress.new()
@@ -2408,11 +2412,18 @@ func _reward_tests() -> void:
 	_check(monster.reward_tier == &"A+" and monster.kill_exp_mult == 1.0 and monster.difficulty == "easy", "Easy: tier A+, x1")
 	var room := Node3D.new()
 	add_child(room)
-	for at: Array in [["easy", 95.0, 10.5, 1.0], ["medium", 123.5, 12.285, 1.25], ["hard", 152.0, 14.175, 1.5]]:
+	for at: Array in [["easy", 180.0, 7.5, 1.0], ["medium", 234.0, 8.775, 1.25], ["hard", 288.0, 10.125, 1.5]]:
 		var pack := TideCaveConfig.new().spawn_pack(room, 1, 0, false, Vector3(0, 0, 20), at[0])
 		_check(not pack.is_empty() and pack.all(func(m: Monster) -> bool: return m.difficulty == at[0] and m.reward_tier == &"A+" and m.kill_exp_mult == at[3]),
 				"a spawned pack pays by its difficulty (%s)" % at[0])
 		_check(is_equal_approx(pack[0].max_hp, at[1]) and is_equal_approx(pack[0].attack_damage(), at[2]), "%s: a cultist has %.1f HP and hits for %.2f" % [at[0], pack[0].max_hp, pack[0].attack_damage()])
+		if at[0] == "easy":
+			pack[0]._set_state(Monster.State.DEAD)
+			pack[0].state_time = 2.0
+			pack[0]._tick_dead(0.0)
+			var gone := not pack[0].visible
+			pack[0].respawn()
+			_check(gone and pack[0].visible, "a dissolved enemy is not drawn, and is again when it comes back")
 		for m: Monster in pack:
 			m.free()
 	room.free()
@@ -2428,7 +2439,7 @@ func _reward_tests() -> void:
 		var room4 := pack.spawn_pack(self, 4, 1, false, Vector3(0, 0, 20), difficulty)
 		for m: Monster in room4:
 			for s: Monster in m._shade_pool:
-				_check(is_equal_approx(s.max_hp, 40.0 * float(rules.hp_mult)) and is_equal_approx(s.attack_damage(), 6.0 * float(rules.damage_mult)),
+				_check(is_equal_approx(s.max_hp, 40.0 * float(rules.hp_mult)) and is_equal_approx(s.attack_damage(), 4.5 * float(rules.damage_mult)),
 						"a Bound Shade in the cave, %s: %.0f HP, %.2f damage" % [difficulty, s.max_hp, s.attack_damage()])
 		for m: Monster in room4:
 			m.free_shade_pool()

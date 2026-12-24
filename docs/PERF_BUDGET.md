@@ -286,6 +286,22 @@ Astra's cave (packs 15 and 29) with every room's packs, the Warden and Shiori, a
 - **A weapon from the bag** goes into his hand in 2 to 4 ms, against 44 to 84 ms the first time before: its model is read on another thread as soon as it is in the bag.
 - **One slow frame is not explained.** Room 3's first fight had a single frame of 175 ms in two of three runs, both times as Shiori put out the first burn, and none over 40 ms in the third. Timed alone in two more runs, the text, ring, sound, line and cast of that moment took no frame over 35 ms.
 
+## The longer Tide Cave (D229, Dec 24)
+
+81 enemies instead of 31, in packs that come one after the other, never more than 7 at once. Played by `tools/cave_run.gd --cave-perf` in a window at Low, VSync off, as the Guardian on Lior's PC. The figures are the peak of a whole fight, not of a pack standing still as in the table above.
+
+| Room 5 | Average / 1% low FPS | Worst frame | Most draws / triangles |
+| --- | --- | --- | --- |
+| Over the shoulder, one pack only | 129 / 77 | 39 ms | 145 / 153k |
+| Over the shoulder, four packs, the fallen still drawn | 117 / 65 | 48 ms | 159 / 227k |
+| Over the shoulder, four packs, the fallen hidden | 126 / 72 | 42 ms | 138 / 153k |
+| Isometric, four packs, the fallen hidden | 130 / 77 | 38 ms | 125 / 117k |
+
+- **An enemy that has dissolved is hidden** (`Monster._tick_dead`). It was invisible but still drawn, so every pack that fell added to the next one.
+- **Under 150 draws in both cameras. Triangles are 3,000 over the 150k budget over the shoulder**, as they were with one pack.
+- **The loading card takes no longer**: scene and packs were made in 1.3 to 3.3 s.
+- **Not repeated:** the first of six runs over the shoulder had frames of 215 to 293 ms in room 5 and one of 347 ms in room 2. The five after it logged every frame over 100 ms and had none.
+
 ## What the rooms of Tide Cave tell (D217, Dec 24)
 
 Draws and triangles at Low, one picture each, the packs standing where they wait.

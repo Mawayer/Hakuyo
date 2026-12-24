@@ -36,17 +36,17 @@ The open world has no difficulty setting.
 
 ## Tide Cave
 
-Seven flooded rooms. The aim is 18 to 21 minutes the first time and about 16 when you know it. **As built it is much shorter.** An automatic player at level 4 with Tier 1 gear walked and fought through it in 3.4 minutes as the Guardian and 3.8 as the Duelist, without dying. A person looks around, reads and makes mistakes, so expect two or three times that, still far from the aim. The aim counted 13 minutes of walking, and the path is 160 m. Whether to keep the cave short or add packs waits for Lior ([chapter 13](13-open-questions.md)).
+Seven flooded rooms, aimed at 18 to 21 minutes the first time and 15 to 17 when you know them (**Built**, D229). An automatic player at level 4 in his first gear, which attacks 45% of the time and keeps clear the rest to stand in for a person, cleared it in 16.8 minutes as the Duelist without dying and in 22.0 as the Guardian with two deaths. It doesn't read, explore or open its bag, so the length of a first visit is an estimate. One that never lets up needs 8 to 9 minutes; before D229 it needed under 4.
 
 ![Five of the rooms in the game: the landing, the causeway and the nave over the shoulder; the shrine in both cameras, and the Sea-Gate behind it.](img/cave-rooms.jpg)
 
-| Room | Size (m) | Enemies | What it teaches |
+| Room | Size (m) | Enemies, pack after pack | What it teaches |
 | --- | --- | --- | --- |
-| 1 Sea-Mouth Landing | 18 × 22 | 3M; then 2M 1C | Shiori's healing |
-| 2 Outer Floodgate | 18 × 18 | 2M 2C | Two attackers at once. **First stirring** |
-| 3 Drowned Causeway | 16 × 24 | 3M 1B; then 2M 2B | Burn, Shiori's cleanse, and the water |
-| 4 Lantern Cistern | 20 × 20 | 3M 1B; then 2M 1U 1B | Rush the summoner |
-| 5 Bell-Keeper's Nave | 20 × 20 | 1E 2M 1B 1U | Everything together, up to 7 enemies |
+| 1 Sea-Mouth Landing | 18 × 22 | 3M; 2M 1C; 3M 1C; 2M 2C | Shiori's healing |
+| 2 Outer Floodgate | 18 × 18 | 2M 2C; 3M 1C; 1E 1M 2C; 3M 1C | Two attackers at once. **First stirring** |
+| 3 Drowned Causeway | 16 × 24 | 3M 1B; 2M 2B; 1E 2M 1B; 3M 2B | Burn, Shiori's cleanse, and the water |
+| 4 Lantern Cistern | 20 × 20 | 3M 1B; 2M 1U 1B; 1E 2M 1B; 2M 1U 2B | Rush the summoner |
+| 5 Bell-Keeper's Nave | 20 × 20 | 1E 2M 1B 1U; 3M 1B; 2M 2B; 2E 1M 1B | Everything together, up to 7 enemies |
 | 6 Tide Cave Shrine | 8 × 8 | Safe | Checkpoint. **Second stirring** |
 | 7 Sea-Gate | 16 × 16 | Bell Warden | The boss |
 
@@ -55,7 +55,9 @@ M cultist, C caster, B cinder caster, U summoner, E elite. A summoner adds up to
 **How a room goes** (**Built**, D216):
 
 - **The way on is closed by violet chains** until everyone in the room has fallen. Then they sink, and the next room wakes.
-- **Packs stand where Astra's markers are** and turn when you step into their room. A second pack minds its own business until the first has fallen. In room 4 it isn't there yet: it comes in when the first falls.
+- **Packs stand where Astra's markers are** and turn when you step into their room. A second pack with markers of its own minds its own business until the first has fallen.
+- **The later packs come in** (D229): 6 seconds after the last enemy fell the sea draws back, and the next pack stands where the first ones stood. That is the moment to drink and to let the skills return. In room 4 every pack after the first comes in this way.
+- **The cave's enemies last longer and hit softer** than those outside at their level: 1.9 times the HP, about 0.7 times the damage. So a room is longer without being deadlier. The Warden is as he was.
 - **Shiori comes along** and says a line in each room, once.
 - **The room 6 shrine** fills HP the first time you reach it, and brings you back there from then on.
 - **The Warden stands at his rope** and doesn't look round. When you step onto his floor, chains close the way back and he turns.
@@ -88,14 +90,14 @@ Later clears fight the cave's memory of him: he doesn't kneel and says nothing, 
 
 **If he beats you,** the screen says how far he fell, your best from the second loss on, and one tip for the attack that killed you and your class.
 
-### Expected clear times
+### Clear times
 
-| | Guardian | Duelist |
+| Easy, level 4, first gear | Guardian | Duelist |
 | --- | --- | --- |
-| Easy, first / practised | 18.4 / 16.4 min | 18.2 / 16.2 min |
-| Hard, first / practised | 21.6 / 19.6 min | 21.4 / 19.4 min |
+| At a person's pace | 22.0 min, 2 deaths | 16.8 min, no deaths |
+| Without a pause | 7.9 min, no deaths | 9.0 min, no deaths |
 
-These are calculated, not played, and they predate the slower Duelist (D135), D140 and growing damage (D193). The cave as built is much shorter; see Tide Cave above.
+Played by the automatic player of `tools/cave_run.gd` (D229). In the Warden's room the slower one can't die, so his fight is timed without starting over. Medium and Hard haven't been timed.
 
 ## Dungeons 2 and 3
 

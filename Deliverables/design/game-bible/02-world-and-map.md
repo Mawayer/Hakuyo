@@ -170,7 +170,7 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 | S7 | Spent Censer Shard | The summoner at 4B |
 | S8 | Braided Warden Cord | The elite at 4D only, given or taken |
 
-**Area 1 totals:** one clear of the island pays 4,652 EXP (D224), about 710 coins and takes 142 to 150 minutes. [Chapter 5](05-progression.md) has it step by step.
+**Area 1 totals:** one clear of the island pays 4,952 EXP (D224, D229), about 710 coins and takes 142 to 150 minutes. [Chapter 5](05-progression.md) has it step by step.
 
 **No level gates** (**Built**, D224): a story quest waits only for the one before it, so a player who follows the story alone is never locked out. Shiori still warns a hero below level 4 at Tide Cave.
 
