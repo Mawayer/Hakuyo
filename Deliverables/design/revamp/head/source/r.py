@@ -1,4 +1,5 @@
 from h import *
+HAIR_SHADE,HAIR_SUN=(1.333,1.538,1.0625),(1.,1.083,1.25)  # times shade_color and sun_color, on the hair
 SUN=np.array([-.55,1.3,.7]); SUN/=np.linalg.norm(SUN)
 def draw(parts,yaw,pitch=0.,center=(0,.93,0),size=.62,W=520,ss=2,outline=.016,persp=0.,sun=None,flat=False,bg=(.42,.44,.52)):
     """parts: dicts V,F,N,UV,img,mark(optional nx2). yaw = where the camera stands, 0 = in front (+z)."""
@@ -22,8 +23,8 @@ def draw(parts,yaw,pitch=0.,center=(0,.93,0),size=.62,W=520,ss=2,outline=.016,pe
             if flat: return c
             nn=b@N[f]; nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-9); l=nn@s; ss_=lambda a,b_,v:(lambda q:q*q*(3-2*q))(np.clip((v-a)/(b_-a),0,1)); lit=ss_(.03,.17,l)[:,None]; hi=ss_(.55,.69,l)[:,None]
             D=np.array([.6,.53,.8])*np.ones((len(c),3))
-            if mk is not None: m_=b@mk[f]; D=D*(1+(np.array([1.52,1.48,.98])-1)*m_[:,:1]+(np.array([1.23,1.38,1.09])-1)*m_[:,1:])
-            o=c*(D*(1-lit)+np.array([1,.9,.76])*lit)+c*hi*.07; side=1-np.clip(nn@bw,0,1); return o+np.array([1,.88,.95])*(side**3*.22)[:,None]*(.35+.65*lit)
+            if mk is not None: m_=b@mk[f]; D=D*(1+(np.array([1.52,1.48,.98])-1)*m_[:,:1]+(np.array(HAIR_SHADE)-1)*m_[:,1:])
+            D=D if mk is None else (lambda k_:D*(1-k_)+np.array([.95,.94,.97])*k_)((ss_(.84,.95,c.min(1))*(b@mk[f])[:,0])[:,None]); L_=np.array([1,.9,.76])*(1+((np.array(HAIR_SUN)-1)*(b@mk[f][:,1:]))) if mk is not None else np.array([1,.9,.76]); o=c*(D*(1-lit)+L_*lit)+c*hi*.07; side=1-np.clip(nn@bw,0,1); return o+np.array([1,.88,.95])*(side**3*.22)[:,None]*(.35+.65*lit)
         rast(V,F,'back',sh)
     if outline:
         for p in parts: rast(p['V']+p.get('O',p['N'])*outline,p['F'],'front',lambda t,b:np.array([.17,.11,.16]))

@@ -1,0 +1,29 @@
+diff --git a/shaders/toon.gdshader b/shaders/toon.gdshader
+index bc6567a..17444e2 100644
+--- a/shaders/toon.gdshader
++++ b/shaders/toon.gdshader
+@@ -16,7 +16,8 @@ uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, hint_defa
+ uniform vec4 albedo_color : source_color = vec4(1.0);
+ #ifdef HERO
+ uniform vec3 skin_shade = vec3(1.52, 1.48, 0.98); // times shade_color
+-uniform vec3 hair_shade = vec3(1.23, 1.38, 1.09);
++uniform vec3 hair_shade = vec3(1.333, 1.538, 1.0625);
++uniform vec3 hair_sun = vec3(1.0, 1.083, 1.25); // times sun_color
+ #endif
+ uniform float band_threshold = 0.1;
+ uniform float band_softness = 0.07;
+@@ -72,8 +73,13 @@ void fragment() {
+ 	vec3 shade = shade_color.rgb;
+ #ifdef HERO
+ 	shade *= vec3(1.0) + (skin_shade - 1.0) * UV2.x + (hair_shade - 1.0) * UV2.y;
++	shade = mix(shade, vec3(0.95, 0.94, 0.97), smoothstep(0.84, 0.95, min(base.r, min(base.g, base.b))) * UV2.x); // the whites of his eyes
+ #endif
+-	vec3 col = base * mix(shade, sun_color.rgb, lit);
++	vec3 sun = sun_color.rgb;
++#ifdef HERO
++	sun *= vec3(1.0) + (hair_sun - 1.0) * UV2.y;
++#endif
++	vec3 col = base * mix(shade, sun, lit);
+ 	col += base * hi * highlight_strength;
+ 	float side = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+ 	float rim = pow(side, rim_power) * rim_strength;
