@@ -215,6 +215,17 @@ func take_cloth() -> void:
 
 
 # ---------------------------------------------------------------- S3
+## The walkers who only carry a bell, while he looks for them.
+func ringers() -> Array[Monster]:
+	var out: Array[Monster] = []
+	if story.step_id("s3") == "bells":
+		for id: StringName in [&"S3A", &"S3B"]:
+			var m := _ringer(id)
+			if m and not story.flags.has("bell_" + id):
+				out.append(m)
+	return out
+
+
 func _ringer(id: StringName) -> Monster:
 	for m: Monster in world.world.camps.camps[id].beasts:
 		if m.docile and m.state == Monster.State.IDLE and m.is_in_group("enemy"):

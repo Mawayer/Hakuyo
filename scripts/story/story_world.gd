@@ -15,6 +15,7 @@ const LANTERNS := {
 }
 const TRAIL := {"T1": ["3A", Vector3(166.0, 12.5, -163.0)], "T2": ["3B", Vector3(196.0, 12.5, -154.0)], "T3": ["3D", Vector3(219.0, 12.5, -183.0)]}
 const LANTERN_FLAME := 1.83  ## m, the middle of a big lantern's paper
+const LIGHT_TIME := 1.2  ## s, from the click on the map to the lantern
 const TOLL_EVERY := 240.0
 const TOLL_NEAR := 25.0
 const NEEDS_TOLL := {"s1": Vector3(41, 0.5, -10), "s2": Vector3(24, 4.2, -94), "s6": Vector3(182, 12.5, -131), "s8": Vector3(281, 12.5, -176)}
@@ -37,6 +38,7 @@ const TALK_SIGHT := 6.0
 var cards: StoryCards
 var shop: ShopWindow
 var sea: LowWater
+var map: MapWindow
 var side: SideQuests
 var memory: MemoryScene
 var scripted := true  ## scenes play and the bell keeps its own time; off in automated runs
@@ -70,6 +72,10 @@ func _ready() -> void:
 	tracker.hero = world.hero
 	tracker.rig = world.rig
 	world.add_child.call_deferred(tracker)
+	map = MapWindow.new()
+	map.story_world = self
+	world.add_child.call_deferred(map)
+	(world.get_node("HUD").minimap as MiniMap).world = world
 	talk = TalkBox.new()
 	world.add_child.call_deferred(talk)
 	talk.acted.connect(do)
@@ -440,8 +446,64 @@ func travel(id: String) -> void:
 		return
 	world.camps.sleep_all()
 	put_hero(LANTERNS[id].stand)
+	world.rig.arrive()
 	story.flags["at"] = id
 	Fx.ring(LANTERNS[id].stand, 1.6, Color("ffb45a"), 0.5)
+
+
+## Why he can't follow the light from the map now, in words, or "" when he can.
+func why_no_light(id: String) -> String:
+	if not story.flags.has("lit_" + id):
+		return "Its flame is out"
+	if world.hero.in_combat():
+		return "Not in a fight"
+	if busy or memory.running or Game.hero_held or world.hero.state == Hero.State.DEAD:
+		return "Not now"
+	if CombatMath.flat(LANTERNS[id].at - world.hero.global_position).length() < 5.0:
+		return "You are here"
+	return ""
+
+
+## From the map (M): the screen darkens and he stands at the lantern. A fight that starts on the way keeps him here.
+func follow_light(id: String) -> bool:
+	if why_no_light(id) != "":
+		return false
+	_follow(id)
+	return true
+
+
+func _follow(id: String) -> void:
+	busy = true
+	var layer := CanvasLayer.new()
+	layer.layer = 21
+	var dark := ColorRect.new()
+	dark.color = Color(HudKit.DARK, 0.0)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dark)
+	add_child(layer)
+	var half := 0.0 if cards.instant else LIGHT_TIME * 0.5
+	var t := 0.0
+	while t < half and not world.hero.in_combat():
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		dark.color.a = smoothstep(0.0, 1.0, t / half)
+	busy = false
+	if why_no_light(id) == "":
+		travel(id)
+		Game.save_wanted.emit()
+	else:
+		Game.note_posted.emit("The light lets go of you")
+	while dark.color.a > 0.0:
+		await get_tree().process_frame
+		dark.color.a -= get_process_delta_time() / maxf(half, 0.01)
+	layer.queue_free()
+
+
+## Where someone stands, for the map; INF for one who isn't on the island.
+func stands(who: String) -> Vector3:
+	var n := world.folk.person(who)
+	return n.global_position if n else Vector3.INF
 
 
 # ---------------------------------------------------------------- the bell

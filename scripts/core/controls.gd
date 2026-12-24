@@ -23,6 +23,7 @@ const KEYS := {
 	"inventory": [KEY_I],
 	"interact": [KEY_F],  # talk, light, take, read
 	"quest_log": [KEY_J],
+	"world_map": [KEY_M],
 	"pause": [KEY_ESCAPE],
 	"restart": [KEY_ENTER, KEY_KP_ENTER, KEY_F5],
 	"camera_toggle": [KEY_V],  # isometric / over the shoulder

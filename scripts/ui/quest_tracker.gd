@@ -4,7 +4,7 @@ extends CanvasLayer
 ## window, a talk or a scene is up. The arrow and the metres are for the step's place on the map.
 
 const RIGHT := 1884.0
-const TOP := 250.0
+const TOP := 312.0  ## under the minimap
 const WIDE := 380.0
 
 var hero: Hero  ## and the rig: for the arrow. Without them (in the cave) there is none

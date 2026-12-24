@@ -123,7 +123,7 @@ func _hud_tests(hero: Hero, rig: Node, cam: Camera3D) -> void:
 	rig.set_mode(was, false)
 	var belt: Rect2 = hud._skill_bar._belt
 	var pieces := {"hero panel": hud._hero_frame.get_global_rect(), "Shiori's strap": hud._shiori_frame.get_global_rect(),
-			"boss panel": hud._mon_panel.get_global_rect(), "skill belt": belt, "arena keys": hud._hints.arena_rect(),
+			"boss panel": hud._mon_panel.get_global_rect(), "minimap": MiniMap.rect(), "skill belt": belt, "arena keys": hud._hints.arena_rect(),
 			"EXP bar": ExpBelt.WELL, "coin purse": hud._exp_belt.purse_rect(), "level banner": hud._level_banner.get_rect(),
 			"potion slot": hud._potion_slot.get_rect(), "pickups": hud._pickups.get_rect(), "key hints": hud._hints.left_rect(), "skills key": hud._hints.skills_rect()}
 	for a: String in pieces:

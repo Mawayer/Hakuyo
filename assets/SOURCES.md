@@ -94,3 +94,7 @@ These are approved and kept on purpose; no script or scene uses them until Area 
 ## Skill icons
 
 `assets/ui/skills/*.png`: the 14 icons of Astra pack 37 (`Deliverables/astra/37-skill-icons/`, original vector work, `icons.svg` is the editable master); no credits spent. Imported with mipmaps, as they are drawn well under their 256 px.
+
+## The island's map
+
+`assets/ui/map/dusk_coast.png` and `marks.png`: made by `tools/map/map_paint.py` from Astra's photo of the island from above (`Deliverables/astra/42-region1-map/qa/overhead.png`) and the compass frame of pack 38; the marks are drawn by the script. No credits spent. Imported with mipmaps, as the minimap draws them small.

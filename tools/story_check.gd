@@ -1,7 +1,7 @@
 extends Node
 ## Plays Region 1 headless: `tools/godot.ps1 --headless res://scenes/dusk_coast.tscn '--' --story-check`.
 ## The real hero walks the real land by key presses, camps wake and sleep, and the story runs from the
-## first card to the last. Exits 1 when anything is off. --only=<part> runs one part: road, sights, camps, main,
+## first card to the last. Exits 1 when anything is off. --only=<part> runs one part: road, sights, map, camps, main,
 ## side, shop, memory or views. The Sea-Gate has its own (scenes/sea_gate.tscn with --gate-check).
 
 var failed := 0
@@ -32,7 +32,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	world = get_tree().get_first_node_in_group("story_world")
 	hero = world.hero
-	var parts := {"road": _walk_the_road, "sights": _sights, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories, "views": _talk_views}
+	var parts := {"road": _walk_the_road, "sights": _sights, "map": _map, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories, "views": _talk_views}
 	for id: String in parts:
 		if _only == "" or _only == id:
 			await parts[id].call()
@@ -428,6 +428,142 @@ func _to_the_gate() -> void:
 func _talk_early() -> void:
 	for id: String in ["daikichi", "sachi", "ren", "yuzu", "issei", "shiori", "knight", "swordsman"]:
 		await _talk(id)
+
+
+## The map on M and the minimap (D219): the picture lies where the land does, the marks say what the story says, and a
+## burning lantern takes him there.
+func _map() -> void:
+	var s := Game.story
+	var story := world.story
+	var map := story.map
+	_new_game()
+	var art := Image.load_from_file(ProjectSettings.globalize_path("res://assets/ui/map/dusk_coast.png"))
+	var ink := func(p: Vector3) -> Color: return art.get_pixelv(Vector2i(IslandMap.at(p) * Vector2(art.get_size())))
+	_check(absf(float(art.get_width()) / art.get_height() - IslandMap.METRES.x / IslandMap.METRES.y) < 0.002, "the map is as wide and high as it says")
+	var path: Path3D = world.coast.get_node("Island/MainRoad")
+	var on_road := 0
+	var spots := 0
+	for m in range(0, int(path.curve.get_baked_length()), 4):
+		var c: Color = ink.call(path.to_global(path.curve.sample_baked(m)))
+		spots += 1
+		on_road += int(c.r > 0.75 and c.r - c.b > 0.22 or absf(c.r - c.b) < 0.32 and c.r > c.b + 0.08 and c.r > 0.55)
+	print("[StoryCheck] the painted road lies under %d of %d points of the real one" % [on_road, spots])
+	_check(on_road >= spots * 0.9, "the painted road is where the road is")
+	for sea: Vector3 in [Vector3(180, 0, -60), Vector3(-20, 0, -100), Vector3(150, 0, -215)]:
+		var c: Color = ink.call(sea)
+		_check(c.b > c.r + 0.1, "the map has water at %s" % sea)
+	for row: Array in [["Shipwreck Beach", StoryWorld.BEACH], ["Haru's Landing", StoryWorld.LANTERNS.L1.at], ["Pine Shore Shrine", StoryWorld.LANTERNS.L2.at],
+			["The Sea-Gate", StoryWorld.LANTERNS.L3.at], ["South-West Meadow", Vector3(60, 2, -67)], ["Shrine Forest", Vector3(51, 12.5, -154)],
+			["Standing Stones", Vector3(193, 12.5, -158)], ["Volcanic Terraces", Vector3(255, 8.5, -141)]]:
+		_check(IslandMap.place(row[1]) == row[0], "%s is called so (%s)" % [row[0], IslandMap.place(row[1])])
+
+	# the marks
+	var kinds := func() -> Array: return IslandMap.errands(story.stands).map(func(e: Dictionary) -> int: return e.mark)
+	_check(IslandMap.lanterns().all(func(l: Dictionary) -> bool: return l.mark == IslandMap.Mark.DARK), "the lanterns are dark on a new map")
+	s.start("q1")
+	_check(kinds.call() == [IslandMap.Mark.GOAL], "the first quest is the only errand on it %s" % [kinds.call()])
+	_check(story.why_no_light("L2") != "" and not story.follow_light("L2"), "a dark lantern takes nobody anywhere")
+	for key: String in ["q1", "q2"]:
+		Game.story_progress.quests.append(StoryLog.quest(key).id)
+	s.active.clear()
+	for f: String in ["named", "class", "lit_L1", "lit_L2"]:
+		s.flags[f] = true
+	Game.story_progress.set_level(2)
+	var new := IslandMap.errands(story.stands)
+	_check(new.size() >= 3 and new.all(func(e: Dictionary) -> bool: return e.mark == IslandMap.Mark.NEW), "people with something to ask have a mark each (%d)" % new.size())
+	_check(new.any(func(e: Dictionary) -> bool: return e.rows.size() > 1), "two requests of one person share a mark")
+	for e in new:
+		_check(CombatMath.flat(e.at - world.folk.person(StoryLog.quest(e.rows[0][0]).giver).global_position).length() < 0.1, "and it stands where they do")
+	s.start("s1")
+	s.start("s2")
+	s.track("s1")
+	_check(IslandMap.Mark.OTHER_GOAL in kinds.call() and IslandMap.Mark.GOAL in kinds.call(), "the followed quest looks different from another")
+
+	for row: Array in [[Vector3.FORWARD, 0.0], [Vector3.RIGHT, 90.0], [Vector3.LEFT, -90.0]]:
+		_check(is_equal_approx(rad_to_deg(IslandMap.bearing(row[0])), row[1]), "north is up: %s points %d degrees off it" % row)
+
+	# the window
+	var press := func(action: StringName) -> void:
+		var e := InputEventAction.new()
+		e.action = action
+		e.pressed = true
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	story.put_hero(StoryWorld.BEACH)
+	await press.call(&"world_map")
+	_check(map.visible and Game.is_modal_open(), "M opens the map")
+	await press.call(&"world_map")
+	_check(not map.visible and not Game.is_modal_open(), "and closes it")
+	await press.call(&"quest_log")
+	await press.call(&"world_map")
+	_check(map.visible and get_tree().get_nodes_in_group("modal_window").filter(func(w: Node) -> bool: return w.visible).size() == 1, "one window at a time")
+	await press.call(&"pause")
+	_check(not map.visible and not get_tree().paused, "Esc closes it and doesn't pause")
+	map.open()
+	for i in map.marks.size():
+		_check(MapWindow.MAP.has_point(map.marks[i].at) and map._mark_at(map.marks[i].at) == i, "mark %d is on the map and can be pointed at" % i)
+	var mark := func(id: String) -> int:
+		for i in map.marks.size():
+			if map.marks[i].kind == "lantern" and map.marks[i].id == id or map.marks[i].kind == "errand" and id in map.marks[i].id:
+				return i
+		return -1
+	map.click(mark.call("s2"))
+	_check(s.tracked == "s2", "a click on a quest's mark puts it on the tracker")
+
+	# following a light
+	var from := hero.global_position
+	hero.enter_combat()
+	map.click(mark.call("L2"))
+	_check(map.visible and hero.global_position.distance_to(from) < 1.0 and story.why_no_light("L2") == "Not in a fight", "no lantern takes him out of a fight")
+	hero.combat_time = 0.0
+	map.click(mark.call("L3"))
+	_check(map.visible, "a dark one does nothing")
+	map.click(mark.call("L2"))
+	for i in 6:
+		await get_tree().process_frame
+	_check(not map.visible and CombatMath.flat(hero.global_position - StoryWorld.LANTERNS.L2.stand).length() < 0.5 and s.flags.at == "L2", "a burning one takes him there")
+	_check(CombatMath.flat(world.rig.global_position - hero.global_position).length() < 1.0 and not story.busy, "and the camera is there with him")
+	_check(story.why_no_light("L2") == "You are here", "where he stands already isn't a journey")
+	story.cards.instant = false
+	map.open()
+	map.click(mark.call("L1"))
+	for i in 5:
+		await get_tree().process_frame
+	hero.enter_combat()
+	for i in int(1.6 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+	_check(CombatMath.flat(hero.global_position - StoryWorld.LANTERNS.L2.stand).length() < 3.0 and not story.busy, "a fight on the way keeps him where he was")
+	hero.combat_time = 0.0
+	story.cards.instant = true
+
+	# the minimap
+	var small: MiniMap = world.get_node("HUD").minimap
+	hero.global_position = Vector3(60, 2.4, -88)
+	world.camps.paused = false
+	for i in 150:
+		await get_tree().physics_frame
+	small._look = 0.0
+	small.tick(0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var near := 0
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var foe := n as Monster
+		if foe and foe.visible and foe.state != Monster.State.DEAD and CombatMath.flat(foe.global_position - hero.global_position).length() < MiniMap.REACH - 4.0:
+			near += 1
+	map.open()
+	small.tick(0.0)
+	_check(not small.visible, "the big map takes the small one's place")
+	map.close()
+	small.tick(0.0)
+	_check(small.visible and near >= 3 and small.foes >= near, "the minimap has a dot for each of the %d foes around him (%d)" % [near, small.foes])
+	_check(small.goal_at.is_finite() and small.goal_at.length() <= MiniMap.RIM + 0.1, "and the followed quest, at its rim when it is far")
+	Game.hero_held = true
+	small.tick(0.0)
+	_check(not small.visible, "it is gone while a scene plays")
+	Game.hero_held = false
+	_new_game()
 
 
 func _main_quests() -> void:
