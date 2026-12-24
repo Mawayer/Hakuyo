@@ -1,0 +1,52 @@
+﻿Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] breaker_crab: rigged model, height 0.11 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] tide_elite: rigged model, height 1.33 m (from bones)
+[Visual] cultist_caster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] cultist_caster: rigged model, height 1.10 m (from bones)
+[view] Low iso, three camps: 77 FPS, 31 at the 1% low, worst 41.2 ms, 71 draws
+[view]    frames over 20 ms: 20 of 703: 32 ms at 0.47 s, 25 ms at 0.50 s, 21 ms at 0.81 s, 24 ms at 1.33 s, 22 ms at 1.36 s, 41 ms at 1.52 s, 39 ms at 1.56 s, 26 ms at 1.78 s, 32 ms at 1.81 s, 23 ms at 1.84 s, 21 ms at 2.55 s, 21 ms at 2.78 s, 23 ms at 2.80 s, 22 ms at 0.46 s
+[view] Low iso, three camps: 88 FPS, 38 at the 1% low, worst 30.9 ms, 71 draws
+[view]    frames over 20 ms: 19 of 799: 23 ms at 2.73 s, 23 ms at 2.77 s, 26 ms at 2.79 s, 21 ms at 2.87 s, 31 ms at 0.75 s, 23 ms at 0.78 s, 25 ms at 0.81 s, 26 ms at 0.95 s, 25 ms at 0.99 s, 20 ms at 1.62 s, 23 ms at 1.68 s, 23 ms at 1.88 s, 23 ms at 2.66 s, 23 ms at 2.70 s
+[view] Low ots, three camps: 84 FPS, 40 at the 1% low, worst 26.0 ms, 108 draws
+[view]    frames over 20 ms: 20 of 760: 23 ms at 0.00 s, 23 ms at 0.02 s, 22 ms at 0.16 s, 21 ms at 0.74 s, 21 ms at 0.92 s, 20 ms at 0.96 s, 25 ms at 0.98 s, 26 ms at 1.01 s, 20 ms at 1.03 s, 22 ms at 1.91 s, 23 ms at 1.97 s, 21 ms at 2.01 s, 24 ms at 2.32 s, 23 ms at 2.34 s

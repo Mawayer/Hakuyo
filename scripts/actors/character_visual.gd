@@ -369,6 +369,12 @@ func _glow_weapon() -> void:
 			_lit.append(g)
 
 
+## The weapon's light on his body for a moment, behind the loading card: his weapon may not be out yet.
+func lend_aura(on: bool) -> void:
+	if not _geoms.is_empty():
+		_geoms[0].material_overlay = _aura if on else null
+
+
 ## Dithers the model away (0 solid): the OTS camera does it when pushed into the hero.
 func set_screen_door(v: float) -> void:
 	for g in _geoms:

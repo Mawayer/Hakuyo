@@ -164,8 +164,9 @@ func spawn(kind_idx := -1, n := -1, announce := true) -> int:
 	var base_angle := randf() * TAU
 	for i in mini(want, room):
 		var m := _make(kind)
-		(arena.get_parent() as Node).add_child(m)
 		var spot := _spot(hero, arena, base_angle + TAU * i / maxf(mini(want, room), 1))
+		m.position = spot  # before it joins: a body is felt for a tick where it was added, and would shove him
+		(arena.get_parent() as Node).add_child(m)
 		m.max_hp = Game.tuning.monster_max_hp * float(kind.hp)  # _ready() set it from tuning
 		m.hp = m.max_hp
 		m.global_position = spot

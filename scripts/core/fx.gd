@@ -252,6 +252,28 @@ func _process(delta: float) -> void:
 		l.outline_modulate.a = l.modulate.a
 
 
+## Draws every kind of effect once at `at`, for a loading card: the first of each otherwise compiles its
+## shader, and every letter of the numbers is painted, in the middle of a fight. The caller hides the screen.
+func warm(at: Vector3) -> void:
+	var was := process_mode
+	process_mode = Node.PROCESS_MODE_ALWAYS  # the game stands still behind the card
+	slash(at, Vector3.FORWARD, 1.0, 120.0, 0.4, COLOR_WHITE, 1.0)
+	ring(at, 1.0, COLOR_WHITE, 1.0)
+	sparks(at, Vector3.FORWARD, COLOR_WHITE)
+	sparks(at, Vector3.FORWARD, COLOR_WHITE, 1.0, true)
+	shield_sparks(at, Vector3.FORWARD)
+	leaves(at, 8)
+	text(at, HudKit.LETTERS, COLOR_WHITE)
+	for i in 4:
+		await get_tree().process_frame
+	for pool: Array in [_slashes, _rings, _leaves, _numbers]:
+		for n: Node3D in pool:
+			n.visible = false
+	for p: CPUParticles3D in _sparks + ([_shield_sparks] as Array[CPUParticles3D]):
+		p.emitting = false
+	process_mode = was
+
+
 # ================================================================ slash arcs
 ## Crescent slash centred on `origin`, swinging around `forward`.
 ## mirror = swing the other way. Tilted toward the camera so it reads at 30 degrees.

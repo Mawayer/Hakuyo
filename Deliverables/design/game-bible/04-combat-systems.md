@@ -70,19 +70,19 @@ Applying one again refreshes it; it never stacks. The Burn badge is Built; icons
 
 ## Monsters
 
-**In the arena today you only meet the cultist.** The `T` spawner's caster, summoner and "Dungeon Boss" are stand-ins that swipe like a cultist. The real behaviour below meets you on the Dusk Coast (Merging, D186), all but the cinder caster.
+**In the arena today you only meet the cultist.** The `T` spawner's caster, summoner and "Dungeon Boss" are stand-ins that swipe like a cultist. The real behaviour below meets you on the Dusk Coast (D186), all but the cinder caster.
 
 ![Astra's Region 1 monsters: Breaker Crab, Tide Cultist, Tide Caster, Cinder Caster, Tide Summoner, Bound Shade, Tide Elite and the Bell Warden.](img/monsters.jpg)
 
 | Monster | Height | What it does | In the game |
 | --- | --- | --- | --- |
 | **Tide Cultist** | 1.15 m | Chases, crouches with a glowing raised fist, lunges | Built |
-| **Tide Caster** | 1.15 m | Violet bolt from range | Merging, on the island |
+| **Tide Caster** | 1.15 m | Violet bolt from range | Built, on the island |
 | **Cinder Caster** | 1.15 m | An orange bolt that burns. Tide Cave rooms 3 to 5 | Coded, tests only, on the caster model |
-| **Tide Summoner** | 1.15 m | Calls Bound Shades: 2 at a time, 4 in its life | Merging, on the island |
-| **Bound Shade** | 1.15 m in Astra's model | Fast and weak. No EXP or coins | Merging, on the island |
-| **Tide Elite** | 1.38 m | Only third hits and skills stagger it. Triple EXP | Merging, on the island |
-| **Breaker Crab** | 0.72 m | Wide claw snap. A wild animal, so no white leaf | Merging, on the island |
+| **Tide Summoner** | 1.15 m | Calls Bound Shades: 2 at a time, 4 in its life | Built, on the island |
+| **Bound Shade** | 1.15 m in Astra's model | Fast and weak. No EXP or coins | Built, on the island |
+| **Tide Elite** | 1.38 m | Only third hits and skills stagger it. Triple EXP | Built, on the island |
+| **Breaker Crab** | 0.72 m | Wide claw snap. A wild animal, so no white leaf | Built, on the island |
 
 ### How a cultist fights
 
@@ -143,7 +143,7 @@ He is slow, heavy and fair: every attack is readable, and none can be interrupte
 
 ### In the story
 
-**Merging** (D186, D188). At the Sea-Gate he has the campaign's HP, or on Hard 1.6 times that and 35% more damage. The first time he reaches zero he kneels instead of falling, until you tell him the boat is in ([chapter 6](06-dungeons-and-difficulty.md)). Outdoors his bell makes every walker stop and bow ([chapter 2](02-world-and-map.md)).
+**Built** (D186, D188). At the Sea-Gate he has the campaign's HP, or on Hard 1.6 times that and 35% more damage. The first time he reaches zero he kneels instead of falling, until you tell him the boat is in ([chapter 6](06-dungeons-and-difficulty.md)). Outdoors his bell makes every walker stop and bow ([chapter 2](02-world-and-map.md)).
 
 ### Later bosses
 

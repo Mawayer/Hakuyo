@@ -1,6 +1,6 @@
 # 6. Dungeons and difficulty
 
-Three dungeons, one at the end of each area. Only Tide Cave is designed. **Merging** (D188): its last room, the Sea-Gate, is playable from the story, on Easy and Hard. Rooms 1 to 6 are not built; they exist as Astra's preview.
+Three dungeons, one at the end of each area. Only Tide Cave is designed. **Built** (D188): its last room, the Sea-Gate, is playable from the story, on Easy and Hard. Rooms 1 to 6 are not built; they exist as Astra's preview.
 
 ## Entering
 
@@ -23,7 +23,7 @@ For Tide Cave only. Dungeons 2 and 3 are decided after playtesting it (D131).
 | Boss coins, every clear | 120 | 180 |
 | First clear bonus | 975 EXP + 385 story EXP | 100 coins |
 
-Repeat clears pay kill EXP and a small chest with the boss coins and the rare weapon and armor rolls; the first clear's chest is bigger. The odds are shown on the chest (D143, Merging). See [chapter 5](05-progression.md). Warning times, attack shapes and Shiori's healing are the same on Hard.
+Repeat clears pay kill EXP and a small chest with the boss coins and the rare weapon and armor rolls; the first clear's chest is bigger. The odds are shown on the chest (D143). See [chapter 5](05-progression.md). Warning times, attack shapes and Shiori's healing are the same on Hard.
 
 The open world has no difficulty setting.
 
@@ -49,7 +49,7 @@ M cultist, C caster, B cinder caster, U summoner, E elite. A summoner adds up to
 
 ### The end of the fight
 
-**Merging** (D186).
+**Built** (D186).
 
 1. At 45% HP the weapon awakens, its name burns in, and phase 2 begins.
 2. At zero he doesn't fall. The first time, he kneels and keeps reaching for the rope. He can't be hit, and he waits as long as you do.

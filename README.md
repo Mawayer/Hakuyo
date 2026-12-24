@@ -191,7 +191,7 @@ For the monster's swipe, `tools/run_autotest.ps1` checks the hit and the block i
 - **`config/tuning.tres`**: every feel value (camera, movement, combat, monster AI, feel, quality). Edit it in the Godot Inspector or a text editor, then press **F6** in game to apply it live. Times are in seconds, distances in metres.
 - **`config/assets.cfg`**: model, prop and texture paths, prop offsets, facing offsets, hurtbox sizes, the monster's hand hitbox, the shield disc, gait phases and the clip map. `extra_anims` under `[hero]` adds the hand-made moves (`moves.res`) to the model's clips. Attack entries (`sw_*`, `punch*`) have `start`, `impact`, `chain`, `move_cancel` and `end` times in clip seconds, reviewed by eye. The clip plays at its set's speed times the entry's `speed`, and the attack's timing follows from those times: impact at (impact - start) / speed after the click, and so on. `attack_sets` lists the unarmed combo; `block_clips` gives each block clip's `start` and `hold` frame (the hand-made `shield_block` also has `sway`, the breathing range after `hold`, and `recoil`, the part played once when the shield stops a hit). The sword's back position is `sheath_*` under `[prop_sword]`. The measured `hit_start`, `hit_end`, `reach`, `arc_deg` and so on are written by `--measure-hits`. An empty or missing path uses a built-in placeholder and logs a warning.
 - **`config/hero_moves/*.cfg`**: the hand-made moves as key poses (see below). Edit, then run `--bake-moves` and `--measure-hits`.
-- **`assets/sfx/*.ogg`**: the sound effects, one file per event or numbered takes (`hit_01..03`) picked at random; per-event trims are in `scripts/core/sfx.gd`. Replace any file with a sound of the same name; the code only knows event names. A missing event is silent (one warning). `Deliverables/audio/01-sound-pass/` has the script that synthesizes them.
+- **`assets/sfx/*.wav`**: the sound effects, one file per event or numbered takes (`hit_01..03`) picked at random; per-event trims are in `scripts/core/sfx.gd`. Replace any file with a sound of the same name; the code only knows event names. A missing event is silent (one warning). `Deliverables/audio/01-sound-pass/` has the script that synthesizes them.
 - The lighting is "painted": characters use `shaders/toon.gdshader`, lit by the global `sun_direction`, `sun_color` and `shade_color` (Project Settings > Shader Globals). The `SunLight` node's `light_from` sets the direction.
 
 Current movement and camera values:
@@ -300,7 +300,7 @@ Nothing from the planned clip list is missing. All clips play in place: root mot
 
 ```
 config/       tuning.tres, assets.cfg, config/hero_moves/*.cfg
-assets/       characters (hero.glb, monster.glb), props (sword.glb, buckler.glb), sfx/*.ogg,
+assets/       characters (hero.glb, monster.glb), props (sword.glb, buckler.glb), sfx/*.wav,
               SOURCES.md (every Meshy task id, prompt and credit), */source/ approved raw downloads
 references/   concept images (hero, monster, sword, arena framing)
 scenes/       main.tscn and actor/FX scenes

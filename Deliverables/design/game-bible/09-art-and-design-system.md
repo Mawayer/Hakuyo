@@ -213,7 +213,7 @@ To see the locked look in the arena: **F3 → Skill locks: By level**, and set t
 
 ### Other screens
 
-All in pack 38's look. The quest log, tracker, shop and dialogue box are **Merging** (D186); the map is Decided, not built.
+All in pack 38's look. The quest log, tracker, shop and dialogue box are **Built** (D186); the map is Decided, not built.
 
 | Screen | What it shows |
 | --- | --- |
@@ -234,7 +234,8 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 | Layer | Used for | Limit |
 | --- | --- | --- |
 | A: repainted body texture | Cloth, gloves, boots, whole outfits | No extra triangles |
-| B: small rigid pieces fixed to a bone | Helmets, hats, shoulder plates, short capes | Each: 1,200 triangles, one 512 px texture, one material. Worn together: 3 pieces, 3,500 triangles |
+| B: small rigid pieces fixed to a bone | Helmets, hats, shoulder plates, short capes | Each: 1,200 triangles, one 512 px texture, one material. Worn together: 4 pieces, 4,800 triangles (D195; 3 and 3,500 before) |
+| C: fitted pieces that bend with the body | One helmet and one chest first, then Lior's yes (D195). **Decided**, not built | Inside the same 4 pieces and 4,800 triangles |
 
 **In the game:** the Tier 1, Tier 2 and rare armor, boots and shoulder pads of packs 40a and 40b. The helmets, hats, capes, Dusk Outfit, Shrine-Keeper's Coat and weapon skin are placeholders made by script (`tools/gear_art/`). Missing: glove looks and everything of Tier 3, which wears Tier 2's look.
 
@@ -267,6 +268,8 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 | Measured on Intel UHD | 200 FPS average, 118 at the 1% low | 111, and 40 at the 1% low |
 
 - Two to three light bands, a soft rim light, blob shadows, one warm light from the upper left, violet-tinted shade.
+- Every blob shadow is drawn in one call, however many actors there are: give an actor a `GroundShadow` node, never a mesh of its own. **Merging** (D199).
+- Whatever a fight shows for the first time (a monster kind, an effect, a letter size) is drawn once behind the loading card, or it freezes the frame it first appears in. New effects go into `Fx.warm()` or `Hero.warm_effects()`, new HUD text into `HudKit.FIGHT_TEXT`. **Merging** (D199).
 - Floors stay clean and low-noise so bodies and warnings read.
 
 ## Budgets

@@ -94,7 +94,7 @@ const BARK_PIXEL := 0.0032
 const BARK_TEXT_PX := 21.0  ## on the 1080-high canvas
 
 @onready var visual: CharacterVisual = $Visual
-@onready var blob: MeshInstance3D = $BlobShadow
+@onready var blob: GroundShadow = $BlobShadow
 
 
 func _ready() -> void:

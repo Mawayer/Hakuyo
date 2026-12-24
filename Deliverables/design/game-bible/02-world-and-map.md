@@ -1,6 +1,6 @@
 # 2. World, map and quests
 
-**Region 1 is Merging** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap, the painted map and gathering are not built, and neither are Areas 2 and 3.
+**Region 1 is Built** (D186 to D190): the island, its people, the packs, the shop, the lanterns and all 13 quests are in the game. Start it with `run_story.bat`, or from the pause card. The minimap, the painted map and gathering are not built, and neither are Areas 2 and 3.
 
 ## The island at a glance
 
@@ -37,17 +37,17 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 
 | Rule | Value |
 | --- | --- |
-| Speed outside combat | 3.4 m/s (Merging) |
+| Speed outside combat | 3.4 m/s |
 | Speed in combat | 2.1 m/s (Built) |
 | Jumping | None. Climbing only at marked places |
-| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one (Merging), or later click it on the map. Out of combat only (D165) |
+| Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one, or later click it on the map. Out of combat only (D165) |
 | Map | North-up minimap at the top right, plus a painted map on `M` (D164) |
 | Walkable water edge | The inner cove's south half. The north-east curve is blocked |
 | Sealed for later | North-east headland (Area 2), the village's east pier, the west cliff arch |
 
 ### Packs
 
-**Merging.** 15 packs, 56 monsters. M melee cultist, C caster, U summoner, E elite, K Breaker Crab.
+**Built.** 15 packs, 56 monsters. M melee cultist, C caster, U summoner, E elite, K Breaker Crab.
 
 | Zone | Packs |
 | --- | --- |
@@ -66,7 +66,7 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 
 ### The toll
 
-**Merging** (D188). The Warden's bell is a rule of the island, not only a sound.
+**Built** (D188). The Warden's bell is a rule of the island, not only a sound.
 
 | | |
 | --- | --- |
@@ -92,7 +92,7 @@ Each gives 1 or 2. What they make is in [chapter 5](05-progression.md).
 Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern is a free warp point, not an eighth shrine.
 
 - No enemies inside the safe radius: 12 m at the hub, 10 m in areas, 8 m in dungeons.
-- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165). In the story you wake at the last lantern you lit or rested at (Merging). The save slot itself, and saving at level-ups, quests, dungeon clears, deaths and on quitting, are **Built** (D169); see [chapter 5](05-progression.md).
+- Save point, respawn point, and where the game resumes. The game also saves by itself in one slot after quests, shopping, travel, chests, level-ups, dungeon visits and on quitting (D165). In the story you wake at the last lantern you lit or rested at. All of it is **Built** (D169, D188); see [chapter 5](05-progression.md).
 - Kintsugi mending and Checkpoint Scrolls (15 coins, returns you to a shrine).
 - Restoring one is free.
 
@@ -100,7 +100,7 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 
 ## Story quests, Area 1
 
-**Merging** (D186). Times are design estimates. Quest 1 starts by itself on the beach; Old Haru gives the next three and Shiori the fifth. The EXP, coins and rewards are pack 44's, unchanged.
+**Built** (D186). Times are design estimates. Quest 1 starts by itself on the beach; Old Haru gives the next three and Shiori the fifth. The EXP, coins and rewards are pack 44's, unchanged.
 
 | # | Quest | What happens | EXP | Coins | Unlocks | Min |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -164,6 +164,6 @@ Dungeon 2 gives the Dusk Outfit and Dungeon 3 the Seam Weapon Skin. If content c
 ## Quest rules
 
 - Hand-made and tied to the lore: kill, deliver, explore, puzzle. No filler kill counts.
-- `F` talks and uses things, `J` opens the quest log, and the followed quest shows at the right edge with an arrow (Merging).
+- `F` talks and uses things, `J` opens the quest log, and the followed quest shows at the right edge with an arrow.
 - Paid once. No daily or timed tasks.
 - Lost words may be blank in dialogue, never in a quest goal.

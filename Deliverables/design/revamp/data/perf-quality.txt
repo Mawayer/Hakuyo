@@ -1,0 +1,50 @@
+﻿Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] breaker_crab: rigged model, height 0.11 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] tide_elite: rigged model, height 1.33 m (from bones)
+[Visual] cultist_caster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] cultist_caster: rigged model, height 1.10 m (from bones)
+[view] Low iso, three camps: 82 FPS, 30 at the 1% low, worst 46.4 ms, 71 draws
+[view] Low ots, three camps: 90 FPS, 45 at the 1% low, worst 23.6 ms, 108 draws
+[view] Medium iso, three camps: 65 FPS, 37 at the 1% low, worst 28.4 ms, 75 draws
+[view] Medium ots, three camps: 65 FPS, 37 at the 1% low, worst 27.0 ms, 115 draws

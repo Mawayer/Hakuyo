@@ -93,6 +93,17 @@ func _sound_tests() -> void:
 		else:
 			takes += (s as AudioStreamRandomizer).streams_count if s is AudioStreamRandomizer else 1
 	_check(silent.is_empty() and takes == 62, "every sound event loads, 62 files in all (%d, missing %s)" % [takes, silent])
+	var packed: Array[String] = []
+	for e: String in Sfx.EVENTS:
+		var s: AudioStream = Sfx._streams.get(e)
+		var files: Array[AudioStream] = [s]
+		if s is AudioStreamRandomizer:
+			files.clear()
+			for i in (s as AudioStreamRandomizer).streams_count:
+				files.append((s as AudioStreamRandomizer).get_stream(i))
+		if files.any(func(f: AudioStream) -> bool: return not f is AudioStreamWAV):
+			packed.append(e)
+	_check(packed.is_empty(), "every sound is a WAV: starting an OGG costs half a millisecond, and a hit starts three (%s)" % [packed])
 	var code := ""
 	for folder in ["res://scripts/actors", "res://scripts/ui", "res://scripts/story"]:
 		for f in DirAccess.get_files_at(folder):
@@ -869,8 +880,13 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 	await _send_key(KEY_2)
 	_check(spawner.kind_index == 1, "2 picks the Caster")
 	spawner.set_count(3)
+	var stood := hero.global_position
+	hero.global_position = Vector3(0, stood.y, 0)  # where a new body is before it is put in its place
+	await _ticks(20)
+	var there := hero.global_position
 	var made: int = spawner.spawn()
 	await _ticks(3)
+	_check(hero.global_position.distance_to(there) < 0.001, "what spawns never shoves him (%.3f m)" % hero.global_position.distance_to(there))
 	_check(made == 3 and get_tree().get_nodes_in_group("enemy").size() == enemies0 + 3, "spawns 3 of the picked type")
 	var casters := 0
 	for m in spawner.spawned:
@@ -879,6 +895,7 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 		_check(m.hp == Game.tuning.monster_max_hp * 0.8 and m.global_position.distance_to(hero.global_position) > 3.0
 				and absf(m.global_position.x) <= Game.tuning.arena_half_extent, "spawned caster: 80%% HP, away from the hero, on the floor")
 	_check(casters == 3, "all three spawned are casters with their own model section")
+	hero.global_position = stood
 	await _send_key(KEY_1)
 	spawner.set_count(1)
 	_check(spawner.spawn() == 1 and spawner.spawned[3].visual.config_section == "monster", "a single Hooded Cultist spawns")
@@ -954,6 +971,7 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 		var len := sm.visual.anim_player.get_animation(at.clip).length
 		_check(toe > -0.05 and at.impact < len * 0.6, "%s in a fight: feet on the floor (toe %.2f m), its swing lands at %.2f s of a %.2f s clip" % [
 				sm.get_meta("kind_label"), toe, at.impact, len])
+	await _shadow_tests(spawner.spawned[0])
 	var kinds_seen := {}
 	for m in spawner.spawned:
 		kinds_seen[m.visual.config_section] = kinds_seen.get(m.visual.config_section, 0) + 1
@@ -970,6 +988,39 @@ func _playtest_tool_tests(hero: Hero, cam: Camera3D) -> void:
 		spawner.set_mix(i, 0)
 	await _send_key(KEY_T)
 	_check(not spawner.visible and not Game.is_mouse_locked(), "T closes it and frees the mouse")
+
+
+## One draw call for everyone's shadow: each actor in sight has one in it, and it goes with him.
+func _shadow_tests(one: Monster) -> void:
+	var due := func() -> int:
+		return get_tree().root.find_children("*", "GroundShadow", true, false).filter(
+				func(s: GroundShadow) -> bool: return s.is_visible_in_tree() and s.opacity > 0.0).size()
+	await _frames(2)
+	var all := GroundShadow.drawn()
+	_check(all == due.call() and all >= 10, "every actor in sight has a ground shadow, drawn together (%d of %d)" % [all, due.call()])
+	one.visible = false
+	await _frames(2)
+	_check(GroundShadow.drawn() == all - 1, "who is hidden has none (%d)" % GroundShadow.drawn())
+	one.visible = true
+	one.blob.opacity = 0.0
+	await _frames(2)
+	_check(GroundShadow.drawn() == all - 1, "who has faded away has none (%d)" % GroundShadow.drawn())
+	one.blob.opacity = 1.0
+	var more: Array[GroundShadow] = []
+	for i in 30:
+		more.append(GroundShadow.new())
+		add_child(more[-1])
+	await _frames(2)
+	_check(GroundShadow.drawn() == all + 30, "there is room for a crowd (%d)" % GroundShadow.drawn())
+	for s in more:
+		s.free()
+	await _frames(2)
+	_check(GroundShadow.drawn() == all, "and they leave with their actors (%d)" % GroundShadow.drawn())
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
 
 
 ## Walking with the keys: top speed, the legs' rate, and planted feet that stay put.

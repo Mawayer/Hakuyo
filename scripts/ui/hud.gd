@@ -126,6 +126,7 @@ func _ready() -> void:
 
 	_pickups = PickupFeed.new()
 	root.add_child(_pickups)
+	root.add_child(HudKit.Warm.new())
 	Game.looted.connect(func(id: StringName, n: int) -> void: _pickups.add(id, n))
 	Game.bag_full.connect(func(id: StringName) -> void: _pickups.add(id, 1, true))
 

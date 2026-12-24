@@ -79,6 +79,7 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 		var ang := lerpf(-1.05, 1.05, float(i) / maxf(float(pack.size() - 1), 1.0))
 		var rad := 1.8 if m.archetype in [&"caster", &"summoner"] else 1.15
 		var pos := center + Vector3(sin(ang) * rad, 0.0, -cos(ang) * (rad * 0.6))
+		m.position = Vector3(pos.x, 0.0, pos.z)  # before it joins, or it is felt for a tick at the parent's middle
 		parent.add_child(m)
 		var hp_val := float(ad.get("poc_hp", 140.0)) if arena_preset else float(ad.get("l4_hp", 95.0))
 		var dmin := float(ad.get("poc_dmg_min", 13.0)) if arena_preset else float(ad.get("l4_dmg_min", 9.0))

@@ -1,0 +1,51 @@
+﻿Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[Visual] monster: rigged model, height 1.10 m (from bones)
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.073: 91 finger verts, plate -0.0024 m, axis x -0.0754 y 0.0550 m
+[Visual] hand_curl RightHand r 0.032: 91 finger verts, plate -0.0024 m, axis x -0.0344 y 0.0550 m
+[Visual] hand_curl RightHand r 0.019: 91 finger verts, plate -0.0024 m, axis x -0.0214 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.032: 91 finger verts, plate 0.0004 m, axis x 0.0324 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.073: 91 finger verts, plate 0.0004 m, axis x 0.0734 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hand_curl LeftHand r 0.019: 91 finger verts, plate 0.0004 m, axis x 0.0194 y 0.0550 m
+[Visual] hero: rigged model, height 1.16 m (from bones)
+[Visual] hero weapon blade Attach_prop_sword: 0.40 m long (holder space axis 1)
+[Visual] hero weapon blade Attach_prop_pike: 0.33 m long (holder space axis 1)
+[view] iso: hero 296 px tall of 1080 at the start zoom (size 6.41)
+[view] ots today: enemy at 0.9 m, 75% covered by the hero, hero 331 px tall
+[view] ots today: enemy at 1.5 m, 63% covered by the hero, hero 331 px tall
+[view] ots today: enemy at 3.0 m, 35% covered by the hero, hero 331 px tall
+[view] ots today: enemy at 5.0 m, 0% covered by the hero, hero 331 px tall
+[view] ots shoulder 0.75: enemy at 0.9 m, 70% covered by the hero, hero 331 px tall
+[view] ots shoulder 0.75: enemy at 1.5 m, 56% covered by the hero, hero 331 px tall
+[view] ots shoulder 0.75: enemy at 3.0 m, 25% covered by the hero, hero 331 px tall
+[view] ots shoulder 0.75: enemy at 5.0 m, 0% covered by the hero, hero 331 px tall
+[view] ots shoulder 0.75, pivot 1.5: enemy at 0.9 m, 67% covered by the hero, hero 326 px tall
+[view] ots shoulder 0.75, pivot 1.5: enemy at 1.5 m, 51% covered by the hero, hero 326 px tall
+[view] ots shoulder 0.75, pivot 1.5: enemy at 3.0 m, 16% covered by the hero, hero 326 px tall
+[view] ots shoulder 0.75, pivot 1.5: enemy at 5.0 m, 0% covered by the hero, hero 326 px tall
+[view] ots shoulder 0.55, pivot 1.5, pitch -28, 5.4 m: enemy at 0.9 m, 61% covered by the hero, hero 268 px tall
+[view] ots shoulder 0.55, pivot 1.5, pitch -28, 5.4 m: enemy at 1.5 m, 41% covered by the hero, hero 268 px tall
+[view] ots shoulder 0.55, pivot 1.5, pitch -28, 5.4 m: enemy at 3.0 m, 0% covered by the hero, hero 268 px tall
+[view] ots shoulder 0.55, pivot 1.5, pitch -28, 5.4 m: enemy at 5.0 m, 0% covered by the hero, hero 268 px tall
+[view] ots shoulder 0.75, pivot 1.5, pitch -32, 5.8 m: enemy at 0.9 m, 56% covered by the hero, hero 246 px tall
+[view] ots shoulder 0.75, pivot 1.5, pitch -32, 5.8 m: enemy at 1.5 m, 34% covered by the hero, hero 246 px tall
+[view] ots shoulder 0.75, pivot 1.5, pitch -32, 5.8 m: enemy at 3.0 m, 0% covered by the hero, hero 246 px tall
+[view] ots shoulder 0.75, pivot 1.5, pitch -32, 5.8 m: enemy at 5.0 m, 0% covered by the hero, hero 246 px tall

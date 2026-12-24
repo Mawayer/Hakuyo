@@ -760,6 +760,20 @@ func _physics_process(delta: float) -> void:
 	_left_trail.tick(delta)
 
 
+## His trails, skill effects and Quickening's light, drawn once at `at` with everything Fx draws: for a loading
+## card, which hides it.
+func warm_effects(at: Vector3) -> void:
+	for i in 3:
+		_blade_trail.add(at + Vector3(i * 0.1, 0, 0), at + Vector3(i * 0.1, 0.3, 0))
+	_blade_trail.tick(0.0)
+	_special.show_once(at)
+	visual.lend_aura(true)
+	await Fx.warm(at)
+	_blade_trail.clear()
+	_special.surface.clear_surfaces()
+	visual.lend_aura(false)
+
+
 func _process(delta: float) -> void:
 	if aim_marker.visible:
 		aim_marker.global_position = aim_point + Vector3(0, 0.03, 0)

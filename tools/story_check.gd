@@ -86,6 +86,7 @@ func put(p: Vector3) -> void:
 
 func _camps() -> void:
 	hero.god_mode = true
+	await _camps_made_ahead()
 	var most := 0
 	for id: StringName in world.camps.camps:
 		var c: Camps.Camp = world.camps.camps[id]
@@ -102,6 +103,29 @@ func _camps() -> void:
 			_check(absf(m.global_position.y - world.ground.floor_y(m.global_position)) < 0.12, "%s stands on the ground (%.2f)" % [m.get_meta("spot"), m.global_position.y - world.ground.floor_y(m.global_position)])
 	_check(most <= world.camps.active_limit, "never more than %d awake (%d)" % [world.camps.active_limit, most])
 	hero.god_mode = false
+
+
+## What the loading card does: everyone is made, shown once and asleep at his place, so no camp has to be
+## made while the hero walks up to it.
+func _camps_made_ahead() -> void:
+	world.camps.paused = true
+	world.camps.sleep_all()
+	await world.camps.build_all()
+	await world.camps.show_kinds(get_viewport().get_camera_3d())
+	var missing: Array[StringName] = []
+	var astir: Array[StringName] = []
+	var made := 0
+	for id: StringName in world.camps.camps:
+		var c: Camps.Camp = world.camps.camps[id]
+		made += c.beasts.size()
+		if c.beasts.size() < world.camps._wanted(c).size():
+			missing.append(id)
+		for m in c.beasts:
+			if m.visible or m.telegraph.visible or m.is_in_group("enemy") or m.global_position.distance_to(m.home) > 0.01:
+				astir.append(m.get_meta("spot"))
+	_check(missing.is_empty() and made >= 50, "every camp's monsters are made behind the loading card (%d, missing %s)" % [made, missing])
+	_check(astir.is_empty() and world.camps.active() == 0, "and sleep unseen at their places (%s)" % [astir])
+	world.camps.paused = false
 
 
 # ---------------------------------------------------------------- the quests

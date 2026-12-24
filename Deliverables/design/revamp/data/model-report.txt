@@ -1,0 +1,57 @@
+﻿Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) UHD Graphics
+
+model | class | tris | verts | surfaces | materials | textures (GPU MB) | bones | clips (s) | files MB | verdict
+boss_bell_warden | boss | 7215 | 5793 | 1 | 1 | 512x512 (1.0) | 24 | 10 (18) | 1.4 | ok
+boss_dungeon_1 | boss | 11000 | 11000 | 1 | 1 | 1024x1024 (4.0) | 24 | 8 (20) | 3.1 | ok
+bound_shade | monster | 3909 | 3083 | 1 | 1 | 512x512 (1.0) | 24 | 5 (4) | 0.8 | ok
+breaker_crab | monster | 4012 | 3122 | 1 | 1 | 512x512 (1.0) | 20 | 5 (4) | 0.8 | ok
+cultist_caster | monster | 8000 | 6099 | 1 | 1 | 1024x1024 (4.0) | 24 | 9 (20) | 2.3 | ok
+cultist_summoner | monster | 8000 | 6099 | 1 | 1 | 1024x1024 (4.0) | 24 | 9 (20) | 2.3 | ok
+hero | hero | 10622 | 7112 | 1 | 1 | 1024x1024 (4.0) | 24 | 44 (128) | 5.2 | ok
+monster | monster | 8000 | 6099 | 1 | 1 | 1024x1024 (4.0) | 24 | 6 (11) | 2.2 | ok
+old_haru | npc | 8000 | 10026 | 1 | 1 | 1024x1024 (4.0) | 24 | 4 (24) | 3.1 | ok
+shrine_maiden | npc | 1495 | 1551 | 1 | 1 | 1024x1024 (5.3) | 24 | 4 (17) | 3.1 | ok
+tide_elite | monster | 6140 | 4939 | 1 | 1 | 512x512 (1.0) | 24 | 5 (5) | 0.9 | ok
+buckler | prop | 2024 | 1770 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.9 | ok
+cos_dockworker_mantle | armor_prop | 532 | 380 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.1 | ok
+cos_ferry_hat | armor_prop | 672 | 378 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.1 | ok
+cos_pine_cape | armor_prop | 560 | 390 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.1 | ok
+cos_woven_rain_kasa | armor_prop | 468 | 270 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.1 | ok
+cultist_censer | prop | 1411 | 1217 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+cultist_staff | prop | 1478 | 1173 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+guard_pad_l | armor_prop | 480 | 273 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.2 | ok
+guard_pad_r | armor_prop | 480 | 273 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.2 | ok
+hlm_cedar_circlet | armor_prop | 372 | 228 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.1 | ok
+hlm_cedar_kabuto | armor_prop | 732 | 480 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.1 | ok
+hlm_driftwood_band | armor_prop | 372 | 228 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.1 | ok
+hlm_driftwood_cap | armor_prop | 484 | 276 | 1 | 1 | 256x256 (0.2) | 0 | 0 (0) | 0.0 | ok
+k1_driftwood | prop | 588 | 1376 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+k2_dawnbell | prop | 656 | 1504 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+k3_shrine_iron | prop | 896 | 2056 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+p1_driftwood | prop | 848 | 1888 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+p2_dawnbell | prop | 1112 | 2480 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+p3_tidecrest | prop | 1104 | 2464 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+p4_shrine_iron | prop | 1152 | 2560 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+p5_stormfork | prop | 1152 | 2568 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+pike | prop | 2199 | 1868 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+rare_duelist_pad_l | armor_prop | 432 | 248 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+rare_guard_pad_l | armor_prop | 560 | 317 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+rare_guard_pad_r | armor_prop | 560 | 317 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+s1_driftwood | prop | 700 | 1584 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s1_driftwood_dual | prop | 320 | 712 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+s2_first_light | prop | 920 | 2084 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s2_first_light_dual | prop | 540 | 1212 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s3_frostleaf | prop | 944 | 2100 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s3_frostleaf_dual | prop | 564 | 1228 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s4_shrine_iron | prop | 992 | 2220 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s4_shrine_iron_dual | prop | 612 | 1348 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s5_cinder | prop | 864 | 1940 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s5_cinder_dual | prop | 484 | 1068 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s5_gale | prop | 880 | 1980 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+s5_gale_dual | prop | 500 | 1108 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.7 | ok
+sword | prop | 1985 | 1459 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 1.0 | ok
+t2_duelist_pad_l | armor_prop | 320 | 188 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+t2_guard_pad_l | armor_prop | 480 | 273 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+t2_guard_pad_r | armor_prop | 480 | 273 | 1 | 1 | 512x512 (1.0) | 0 | 0 (0) | 0.6 | ok
+0 model(s) over budget

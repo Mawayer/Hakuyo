@@ -12,7 +12,7 @@ A quiet shrine maiden who walks beside you through Tide Cave and keeps you alive
 | What she knows | Part of the truth about the aunt |
 | Where she appears | Tide Cave only. The rest of Chapter 1 is solo |
 | First met | At the mouth of Tide Cave, at the end of Quest 4. Before that she is an unnamed jade voice, `— — —`, after you fall |
-| Look | White veil, long dark hair, white robe, deep teal skirt, 1.18 m. In fights too since D187 (Merging); she had grey hair and a red skirt there |
+| Look | White veil, long dark hair, white robe, deep teal skirt, 1.18 m. In fights too since D187; she had grey hair and a red skirt there |
 
 She is calm, brief and kind. She never panics and never lectures.
 
@@ -60,7 +60,7 @@ One line at a time, shown for 3.2 s, with 8 s between repeats of the same kind. 
 | Before the boss | "Violet is borrowed shrine craft — block it. Red is older. Step clear." |
 | Boss defeated | "He kept the sea-gate bell until the hunger stretched him… rest now." |
 
-**In the story** (Merging, D186) her boss warning has a version for each class, and she has more to say:
+**In the story** (D186) her boss warning has a version for each class, and she has more to say:
 
 | Moment | Line |
 | --- | --- |
@@ -78,7 +78,7 @@ The arena keeps the older single line.
 | --- | --- |
 | In the arena | Built. Toggle with `N`, or start with `--shiori` |
 | Heal effects | Built: leaves in the three colours above |
-| In Tide Cave | Merging: she fights beside you at the Sea-Gate |
+| In Tide Cave | Built: she fights beside you at the Sea-Gate |
 | What she gives at her shrine | **Proposal:** the Bookmark, a jade leaf that carries her words elsewhere. Waits for room 6 |
 | Later shrines | **Open** (OD-6) |
 

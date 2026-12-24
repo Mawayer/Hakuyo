@@ -8,7 +8,7 @@ Up the stairs at Haru's Landing, an old ferryman fines him for landing without a
 
 ### The opening
 
-**Merging** (D186, a proposal for Lior to confirm). It joins the two older versions: the castaway of D116 and the aunt of D15 to D17.
+**Built** (D186, confirmed by Lior in D198). It joins the two older versions: the castaway of D116 and the aunt of D15 to D17.
 
 1. A few short cards: you turned eighteen, she was dead by supper, and she had left a note and a paid crossing.
 2. The boat breaks up. You wake on Shipwreck Beach at dusk with your fists. A bell rings somewhere, the sea draws back, and someone unnamed says *"Not this page. Get up."*
@@ -90,7 +90,7 @@ The Guardian's raised shield stops both since D113. The Duelist can't block, so 
 
 ## The two fallen warriors
 
-At the ruined Pine Shore Shrine, two warriors died holding their stance on the same night, so that one woman could reach a boat. What stands there now are statues, carved by the village. Touch one and you play a few minutes of that night (Merging, D188). Unlike the cultists, neither gave up their name. Taking up one's weapons means inheriting their path.
+At the ruined Pine Shore Shrine, two warriors died holding their stance on the same night, so that one woman could reach a boat. What stands there now are statues, carved by the village. Touch one and you play a few minutes of that night (D188). Unlike the cultists, neither gave up their name. Taking up one's weapons means inheriting their path.
 
 | | The Fallen Knight | The Fallen Swordsman |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ The chosen warrior's echo returns at a few moments and then fades. The hero stay
 | Pine Shore Shrine | Dormant weapon, its name mostly blank | Decided |
 | Outer Floodgate, Tide Cave | First stirring: a gold seam, the first letters | Decided in outline, lines are drafts |
 | Tide Cave Shrine | Second stirring, half the name | Decided in outline, lines are drafts |
-| Bell Warden at 45% HP | The weapon awakens mid-fight and its name burns in: **Holdfast** (Guardian) or **Ebb & Flood** (Duelist) | Merging (D186) |
+| Bell Warden at 45% HP | The weapon awakens mid-fight and its name burns in: **Holdfast** (Guardian) or **Ebb & Flood** (Duelist) | Built (D186) |
 | Areas 2 and 3, Dungeon 3 | Short returns | Proposal |
 
 ## The bosses
