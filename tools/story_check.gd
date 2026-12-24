@@ -412,7 +412,6 @@ func _to_the_gate() -> void:
 	_fell("2C")
 	await _talk("haru")
 	_check(s.is_done("q2") and Game.story_gear.owns(&"arm_t1_guardian_boots"), "Quest 2 is done, with its boots")
-	Game.story_progress.set_level(maxi(Game.story_progress.level, 2))  # the walkers he fought on the way
 	if not s.is_active("q3"):
 		await _talk("haru")
 	_check(s.is_active("q3"), "Quest 3 begins (level %d)" % Game.story_progress.level)
@@ -707,12 +706,8 @@ func _map() -> void:
 func _main_quests() -> void:
 	var s := Game.story
 	await _to_the_gate()
-	if Game.story_progress.level < 3:
-		await _talk("haru")
-		_check(not s.is_active("q4"), "Quest 4 waits for level 3")
-		Game.story_progress.set_level(3)
 	await _talk("haru")
-	_check(s.is_active("q4"), "Quest 4 begins")
+	_check(s.is_active("q4"), "Quest 4 begins, whatever his level (%d)" % Game.story_progress.level)
 	for id: String in ["4A", "4B", "4C"]:
 		_fell(id)
 	await _use("light_L3")

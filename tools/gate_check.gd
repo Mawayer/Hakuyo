@@ -294,7 +294,7 @@ func _story_fight(role: String) -> void:
 	var hero := gate.hero
 	hero.god_mode = true
 	_check(not Game.in_arena() and hero.role != Hero.Role.FISTS, "%s: the story's hero, not the arena's" % role)
-	_check(gate.boss.max_hp == 2900.0 and gate.boss.kneels, "%s: the story's Warden (%d HP)" % [role, gate.boss.max_hp])
+	_check(gate.boss.max_hp == 4200.0 and gate.boss.kneels, "%s: the story's Warden (%d HP)" % [role, gate.boss.max_hp])
 	_check(get_tree().get_first_node_in_group("shiori") != null, "%s: Shiori is with him" % role)
 	_check(s.step_id("q5") == "warden", "%s: the quest waits for the bell" % role)
 	_check(Music.now == "boss_warden_p1", "%s: his music starts with the fight (%s)" % [role, Music.now])
@@ -355,7 +355,10 @@ func _hard() -> void:
 	await _open_gate()
 	gate.hero.god_mode = true
 	var b := gate.boss
-	_check(is_equal_approx(b.max_hp, 4640.0) and is_equal_approx(b.damage_mult, 1.35) and b.hard_mode and not b.kneels, "Hard: 1.6 x HP, 1.35 x damage, and he doesn't kneel")
+	_check(is_equal_approx(b.max_hp, 6720.0) and is_equal_approx(b.damage_mult, 1.35) and b.hard_mode and not b.kneels, "Hard: 1.6 x HP, 1.35 x damage, and he doesn't kneel")
+	_check(is_equal_approx(b.attack_damage(), 10.0 * 1.35), "the readout of his damage has Hard in it (%.2f)" % b.attack_damage())
+	b.respawn()
+	_check(is_equal_approx(b.max_hp, 6720.0) and b.hp == b.max_hp, "and he would come back with Hard's HP (%.0f)" % b.max_hp)
 	_check(b.boss_display_name().begins_with("THE BELL WARDEN"), "his bar reads in full (%s)" % b.boss_display_name())
 	var coins := Game.story_progress.coins
 	await _down_to(0.3)
@@ -365,6 +368,7 @@ func _hard() -> void:
 		if b.can_be_hit():
 			_hit(500.0)
 		await get_tree().physics_frame
+	_check(not gate.hero.weapon_awakened and b.phase == 2, "on a repeat his phase 2 leaves the woken weapon as it is")
 	_check(gate.fell and Game.story_progress.coins == coins + 280, "the first Hard clear pays 280 coins (%d)" % (Game.story_progress.coins - coins))
 	for i in 10:
 		await get_tree().physics_frame

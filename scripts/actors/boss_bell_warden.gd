@@ -54,6 +54,9 @@ var hp_override := -1.0
 var kneels := false
 var kneeling := false
 var damage_mult := 1.0  ## Hard's
+var hp_mult := 1.0  ## and his HP's
+## His phase 2 wakes the hero's weapon. Only on the first clear: later he carries a better one already (D224).
+var wakes_weapon := true
 var returns := true  ## stands up again after he falls (the arena's), or is gone (the story's)
 
 var cfg := {"boss": {}, "moves": {}}
@@ -142,9 +145,16 @@ func load_boss_config() -> void:
 
 func _configured_max_hp() -> float:
 	if hp_override > 0.0:
-		return hp_override
+		return hp_override * hp_mult
 	var b: Dictionary = cfg.boss
-	return float(b.get("arena_test_hp", 2700.0)) if arena_preset else float(b.get("campaign_hp", 2900.0))
+	return (float(b.get("arena_test_hp", 2700.0)) if arena_preset else float(b.get("campaign_hp", 4200.0))) * hp_mult
+
+
+## Full HP for his preset and difficulty.
+func reset_hp() -> void:
+	max_hp = _configured_max_hp()
+	hp = max_hp
+	hp_changed.emit(hp, max_hp)
 
 
 func load_combat_stats() -> void:
@@ -224,9 +234,12 @@ func apply_slow(fraction: float, duration: float) -> void:
 	_slow_t = maxf(_slow_t, duration)
 
 
+## The average of the current move, as it lands: Hard's share is in it.
 func attack_damage() -> float:
-	if attack_damage_override >= 0.0:
-		return attack_damage_override
+	return (attack_damage_override if attack_damage_override >= 0.0 else _move_damage()) * damage_mult
+
+
+func _move_damage() -> float:
 	var m: Dictionary = cfg.moves.get(current_move, {})
 	if m.is_empty():
 		var m1: Dictionary = cfg.moves.get(&"claw_sweep", {})
@@ -985,7 +998,7 @@ func _enter_phase2() -> void:
 		var dist := CombatMath.flat(h.global_position - global_position).length()
 		if dist < 4.5:
 			h._knock = push * float(cfg.boss.get("transition_knockback", 5.5))
-		if not _awakening_done:
+		if wakes_weapon and not _awakening_done:
 			_awakening_done = true
 			var mult := float(cfg.boss.get("awakening_damage_mult", 1.15))
 			if h.awaken_weapon(mult):

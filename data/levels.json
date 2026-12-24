@@ -20,8 +20,8 @@
 		{"level": 5, "exp_to_next": 1550, "base_hp": 82, "weapon_min": 5, "weapon_max": 11, "death_loss": 78},
 		{"level": 6, "exp_to_next": 1830, "base_hp": 90, "weapon_min": 6, "weapon_max": 12, "death_loss": 92},
 		{"level": 7, "exp_to_next": 2160, "base_hp": 98, "weapon_min": 7, "weapon_max": 13, "death_loss": 108},
-		{"level": 8, "exp_to_next": 2550, "base_hp": 106, "weapon_min": 7, "weapon_max": 13, "death_loss": 128},
-		{"level": 9, "exp_to_next": 3010, "base_hp": 114, "weapon_min": 7, "weapon_max": 14, "death_loss": 151},
-		{"level": 10, "exp_to_next": 0, "base_hp": 122, "weapon_min": 8, "weapon_max": 15, "death_loss": 0}
+		{"level": 8, "exp_to_next": 2550, "base_hp": 106, "weapon_min": 7, "weapon_max": 14, "death_loss": 128},
+		{"level": 9, "exp_to_next": 3010, "base_hp": 114, "weapon_min": 8, "weapon_max": 14, "death_loss": 151},
+		{"level": 10, "exp_to_next": 0, "base_hp": 122, "weapon_min": 8, "weapon_max": 16, "death_loss": 0}
 	]
 }

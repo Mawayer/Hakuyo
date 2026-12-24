@@ -17,11 +17,11 @@ Skills are shown in the skill window (`K`), which greys out what you haven't unl
 | 5 | 1,550 | 82 | 5 to 11 |
 | 6 | 1,830 | 90 | 6 to 12 |
 | 7 | 2,160 | 98 | 7 to 13 |
-| 8 | 2,550 | 106 | 7 to 13 |
-| 9 | 3,010 | 114 | 7 to 14 |
-| 10 | Cap | 122 | 8 to 15 |
+| 8 | 2,550 | 106 | 7 to 14 |
+| 9 | 3,010 | 114 | 8 to 14 |
+| 10 | Cap | 122 | 8 to 16 |
 
-**Known issue:** level 8's weapon hit equals level 7's, so level 8 adds no attack.
+Every level hits harder than the one before (**Built**, D224); level 8 used to add nothing.
 
 ### How damage grows
 
@@ -35,7 +35,7 @@ Skills are shown in the skill window (`K`), which greys out what you haven't unl
 | 4 | 138% | 162% | 169% | – |
 | 5 | 146% | 169% | 177% | – |
 | 7 | 177% | 200% | 208% | 223% |
-| 10 | 200% | 223% | 231% | 246% |
+| 10 | 208% | 231% | 238% | 254% |
 
 - A hit doesn't roll between the two numbers: the middle counts, so the same hit always deals the same (D200, which replaces D48).
 - The arena stays at level 1, so its fights stay comparable. A better weapon does count there.
@@ -45,35 +45,32 @@ Skills are shown in the skill window (`K`), which greys out what you haven't unl
 
 | Source | Total | Share |
 | --- | --- | --- |
-| Story quests | 6,300 | 35% |
+| Story quests | 6,420 | 36% |
 | Side requests | 4,620 | 26% |
-| Dungeon first clears | 3,825 | 22% |
+| Dungeon first clears | 3,825 | 21% |
 | Monster kills | 3,020 | 17% |
-| **All** | **17,765** | Levels need 15,260 |
+| **All** | **17,885** | Levels need 15,260 |
 
-**Area 1, one clear of the island** (the balance audit's calculation of `main`, not a playtest). Level 4 starts at 2,850 and level 5 at 4,160.
+**Area 1, one clear of the island**, **Built** (D224). Level 2 starts at 800, level 3 at 1,740, level 4 at 2,850 and level 5 at 4,160. The first row is checked by an automated test; the others are the balance audit's calculation.
 
 | Path | Before Tide Cave | End of Region 1 |
 | --- | --- | --- |
-| Every quest and every camp once, with the seven-room cave | 2,843, 7 short of level 4 | 4,269, level 5 |
-| The same in today's build, with the one-room cave | 2,843 | 4,203, level 5 |
-| Sparing camps 1C and 4D, and skipping 2A | 2,815 | 4,241, level 5 |
-| Story only | Locked: Quest 3 needs level 2 and Quest 2 ends at 734 of 800 | Not reachable |
+| Every quest and every camp once | 3,127, level 4 | 4,652, level 5 |
+| Sparing camps 1C and 4D, and skipping 2A | About 3,080, level 4 | About 4,590, level 5 |
+| Story only | About 1,800, level 3 | 3,281, level 4 |
 
-The plan's table (D168) reaches 4,539. It assumes 193 island kills, about three clears, and puts S2 before Quest 2, though S2 opens only after it.
-
-**Planned** (agreed Dec 24): no level gates on story quests, and more EXP from quests and monsters, values to be tuned ([chapter 2](02-world-and-map.md)).
+Nobody has to clear a camp twice, and no quest waits for a level.
 
 | Monster tier | EXP | Coins (60% chance) |
 | --- | --- | --- |
-| A / B / C | 2 / 4 / 6 | 2 / 4 / 7 |
+| A / A+ / B / C | 4 / 5 / 4 / 6 | 2 / 2 / 4 / 7 |
 
-The tiers count as level 2, 5 and 8. Tide Cave Hard's monsters are tier **A+**: level 4, the same pay as A (D175), so a level 5 hero gets the run's full `99` kill EXP. **Built** in the data; the playable dungeon is still to come.
+The tiers count as level 2, 4, 5 and 8. **A+** (**Built**, D224) is the island's zones 3 and 4 and all of Tide Cave, so a level 5 hero is paid in full there (D175); a Hard run of the cave pays him 247.5. Tiers B and C keep their old numbers until their monsters exist, and B must then go above A+.
 
 - Full EXP up to 2 levels above a monster, half at 3 to 4 above, a tenth from 5 above.
 - An elite pays three times the EXP and always 4 coins (tier A). A Bound Shade pays nothing.
 - Dying costs 5% of the bar, a half rounded up: 40 at level 1, 66 at level 4, 151 at level 9. It never takes a level.
-- The chapter plan has a player who skips every side request still reach level 9. That is **Planned**: today the story's level gates stop that player in Region 1.
+- The chapter plan has a player who skips every side request still reach level 9. Region 1 no longer stops that player (D224); the later areas are **Planned**.
 
 ### What works today
 

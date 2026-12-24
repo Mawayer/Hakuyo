@@ -67,14 +67,6 @@
 					"to": "q4_wait"
 				},
 				{
-					"if": "done:q3,!done:q4,!level:3",
-					"to": "not_ready"
-				},
-				{
-					"if": "done:q2,!done:q3,!level:2",
-					"to": "not_ready"
-				},
-				{
 					"if": "flag:landed",
 					"to": "after"
 				},
@@ -339,27 +331,6 @@
 						"*He pushes a pair of gloves across the desk without looking up."
 					],
 					"do": "finish:q3"
-				},
-				"not_ready": {
-					"lines": [
-						"You're not ready for the stairs. Go and be useful to somebody.",
-						"Ren, Yuzu, Sachi. They'll all have something. They always do."
-					],
-					"choices": [
-						{
-							"say": "Any errands?",
-							"to": "errands",
-							"if": "done:q2"
-						},
-						{
-							"say": "Show me the shop.",
-							"do": "shop",
-							"if": "done:q1"
-						},
-						{
-							"say": "Later."
-						}
-					]
 				},
 				"q4_offer": {
 					"lines": [

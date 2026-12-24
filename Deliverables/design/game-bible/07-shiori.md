@@ -28,18 +28,11 @@ Built. Range 10 m.
 
 | Spell | When | Effect | Cast | Cooldown | Colour |
 | --- | --- | --- | --- | --- | --- |
-| **Tide Mend** | Below 70% HP | 12% of max HP | 0.65 s | 3 s | Jade `#5EE89C` |
-| **Emergency heal** | At 35% or below | 40% of max HP | 0.45 s | 20 s | Mint `#8DFFBE` |
+| **Tide Mend** | Below 70% HP | 8% of max HP | 0.65 s | 4.5 s | Jade `#5EE89C` |
+| **Emergency heal** | At 35% or below | 30% of max HP | 0.45 s | 25 s | Mint `#8DFFBE` |
 | **Purify** | You're burning | Removes Burn | 0.50 s | 6 s | Seafoam `#A6F5D4` |
 
-She heals at full strength in the boss fight and on Hard. A typical Easy run is expected to take about 36 regular heals, 5 emergency heals and 6 cleanses.
-
-**Planned** (agreed Dec 24): she heals less, so standing still in front of the Warden no longer works.
-
-| Spell | On `main` | Planned |
-| --- | --- | --- |
-| Tide Mend | 12% of max HP every 3 s | 8% every 4.5 s |
-| Emergency heal | 40% every 20 s | 30% every 25 s |
+She heals at full strength in the boss fight and on Hard. **Built** (D224): these are lower than they were (12% every 3 s, and 40% every 20 s), so standing still in front of the Warden no longer works.
 
 ## How she moves
 

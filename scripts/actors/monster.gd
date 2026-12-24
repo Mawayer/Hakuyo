@@ -1149,7 +1149,7 @@ func _exit_tree() -> void:
 ## Pre-allocates a reusable pool of `max_shades_alive` Bound Shades (zero combat instantiations).
 func configure_summoner(parent: Node, shade_cfg: Dictionary, arena_preset := true,
 		alive_cap := 2, total_cap := 4, interval := 8.0, batch := 2,
-		first_delay := 1.5, cast_time := 1.0) -> void:
+		first_delay := 1.5, cast_time := 1.0, hp_mult := 1.0, damage_mult := 1.0) -> void:
 	free_shade_pool()
 	max_shades_alive = maxi(alive_cap, 1)
 	max_shades_total = maxi(total_cap, 1)
@@ -1184,9 +1184,9 @@ func configure_summoner(parent: Node, shade_cfg: Dictionary, arena_preset := tru
 		s.set_meta("kind_label", String(shade_cfg.get("label", "Bound Shade")))
 		(s.get_node("CollisionShape3D") as CollisionShape3D).disabled = true  # it waits unseen and untouched
 		parent.add_child(s)
-		s.max_hp = hp_val
-		s.hp = hp_val
-		s.attack_damage_override = (dmin + dmax) * 0.5
+		s.max_hp = hp_val * hp_mult
+		s.hp = s.max_hp
+		s.attack_damage_override = (dmin + dmax) * 0.5 * damage_mult
 		s.move_speed_override = spd
 		s.visual.scale = Vector3.ONE * sc
 		s._set_pooled_dormant(true)

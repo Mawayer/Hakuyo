@@ -89,7 +89,7 @@ const FLOW_DEFAULTS := {
 	"slam_power": 4.36,
 	"slam_stop": 0.095,
 	"slam_slow": 0.70,
-	"lancer_rate": 0.85,
+	"lancer_rate": 0.93,
 	"rush_rate": 0.85,
 	"roar_rate": 0.85,
 	"roar_cd": 8.0,
@@ -110,7 +110,7 @@ const FLOW_DEFAULTS := {
 	"bash_rate": 0.60,
 	"bash_cd": 6.0,
 	"bash_damage": 12.0,
-	"bash_pike_damage": 20.0,
+	"bash_pike_damage": 28.0,
 	"fist_reach": 0.15,
 	"cross_cut_damage": 5.0,
 	"cross_combo_cd": 0.50,
@@ -159,7 +159,7 @@ var _burn_tick_t := 0.0
 var _roar_clicked := false
 ## Combat stats, loaded from tuning.
 var defense := 1.0
-var shield_defense_bonus := 4.0
+var shield_defense_bonus := 3.0
 var crit_rate := 0.03
 var crit_damage := 1.25
 ## Guard meter size as a multiple of max HP.
@@ -680,6 +680,7 @@ func _physics_process(delta: float) -> void:
 	_tick_quickening(delta)
 	_tick_supplies(delta)
 	crescent_cd = maxf(0.0, crescent_cd - delta)
+	_flurry_cd_halved = _flurry_cd_halved and crescent_cd > 0.0
 	_combo_rest = maxf(_combo_rest - delta, 0.0)
 	move_input = _read_move_input()
 	_update_aim()
@@ -2378,11 +2379,12 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 
 
 ## The Swordsman's finished combo halves Crosscut's cooldown: what is left of a running one,
-## or the whole of one cast inside the combo window.
+## or the whole of one cast inside the combo window. Each cooldown is halved once at most (D224).
 func _reward_combo() -> void:
 	_cd_reward = crescent_cd <= 0.0
-	if crescent_cd > 0.0:
+	if crescent_cd > 0.0 and not _flurry_cd_halved:
 		crescent_cd *= float(flow.cross_combo_cd)
+		_flurry_cd_halved = true
 
 
 ## The swing's sound, the pike's glint and the X that closes the Duelist's combo. Punches draw no trail: a
@@ -2803,6 +2805,7 @@ var _flurry_left_trail := false
 var _flurry_winding := false
 ## The Duelist's combo cooldown reward waiting for the next Crystal Flurry (see _reward_combo).
 var _cd_reward := false
+var _flurry_cd_halved := false  ## this cooldown of Crystal Flurry has had its half
 ## How far the Lancer's pike reaches in its thrusts (m from the hero's centre): --measure-hits
 ## prints 1.04 / 1.05 / 1.06 for knight_jab1-3 (0.87 when the Lancer held the sword).
 const LANCER_REACH := 1.05
@@ -3006,7 +3009,8 @@ func _start_skill(rush: bool) -> bool:
 		_special.start_rush(_cast_direction)
 	else:
 		crescent_cd = flow.cross_cd
-		if _cd_reward and _q_window > 0.0:
+		_flurry_cd_halved = _cd_reward and _q_window > 0.0
+		if _flurry_cd_halved:
 			crescent_cd *= float(flow.cross_combo_cd)
 		_cd_reward = false
 		_travel_left = 0.0

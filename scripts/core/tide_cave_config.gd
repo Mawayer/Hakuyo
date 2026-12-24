@@ -107,7 +107,9 @@ func spawn_pack(parent: Node, room_index: int, pack_index := 0, arena_preset := 
 				float(ad.get("summon_interval", 8.0)),
 				int(ad.get("summon_batch", 2)),
 				float(ad.get("summon_first_delay", 1.5)),
-				float(ad.get("summon_cast_time", 1.0))
+				float(ad.get("summon_cast_time", 1.0)),
+				HARD_HP if hard else 1.0,
+				HARD_DAMAGE if hard else 1.0
 			)
 		out.append(m)
 	return out
@@ -140,7 +142,7 @@ func simulate_run(role := Hero.Role.LANCER, arena_preset := false) -> Dictionary
 	for rd in rooms:
 		var r_combat := 0.0
 		if bool(rd.get("is_boss_room", false)):
-			var bhp := float(rd.get("boss_poc_hp", 2700.0)) if arena_preset else float(rd.get("boss_l4_hp", 2900.0))
+			var bhp := float(rd.get("boss_poc_hp", 2700.0)) if arena_preset else float(rd.get("boss_l4_hp", 4200.0))
 			r_combat = bhp / maxf(boss_dps, 1.0)
 			tide_heals += 8
 			emerg_heals += 2

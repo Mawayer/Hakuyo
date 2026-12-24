@@ -48,18 +48,11 @@ The first group blocks work that is coming soon.
 
 ## Known issues
 
-Confirmed against `main` at `fedc1f0`, from the balance audit (`Deliverables/design/balance-audit/plan.md`). Not fixed yet, and not tested again since the revamp was merged.
+Confirmed against `main` at `fedc1f0`, from the balance audit (`Deliverables/design/balance-audit/plan.md`). The balance bugs in it are fixed (D224); these are left, and weren't tested again since the revamp was merged.
 
 | Issue | Effect |
 | --- | --- |
-| Crystal Flurry's cooldown can be halved twice | Each finished combo halves what is left again, so Flurry returns far sooner than intended |
-| The Warden's phase 2 wakes the weapon again on repeat clears | +15% on top of the weapon's own woken damage |
-| The Warden's respawn drops Hard's 1.6× HP | His HP returns to Easy's |
-| Level 8 gives no attack growth | Levels 7 and 8 have the same weapon hit, 7 to 13 |
-| Story quests have level gates the story's EXP can't meet | A story-only player is locked out of Quest 3 |
-| Camps of level 4 count as level 2 for EXP | They pay half from hero level 5 |
 | Only the weapon's attack counts | `hit_min` and `hit_max` on other gear would do nothing; no other gear has any today |
-| The boss's damage readout leaves out Hard's multiplier | A readout only; the hits are right |
 | Tide Cave's config enlarges the elite by 1.2 | Astra's elite is already 1.38 m |
 | The clear-time calculation uses old pack damage figures | The clear times are estimates anyway |
 | `unarmed_combo_pause` (0.3 s) is unused | The pause is 0.25 s |
@@ -116,10 +109,10 @@ The last column is what this bible uses.
 | Repeat clears | D123 pays only kill EXP and boss coins; Lior's Dec 22 chest rule adds the rare weapon roll. The quest plan also repeats the full boss drops on Hard | The chest rule |
 | Gathering | Older documents, and this bible until now, keep it out of Chapter 1 | In, small and without tools (D160) |
 | Crafting | Older text calls Kintsugi the only crafting | Six light recipes as well (D161) |
-| Area 1's EXP | The quest table said about 4,535; the approved plan and D168 say 4,539. One clear of the island gives about 4,200 to 4,270 | 4,539 is the plan's figure; [chapter 5](05-progression.md) has the real ones |
+| Area 1's EXP | The quest table said about 4,535; the approved plan and D168 say 4,539. One clear of the island gave about 4,200 to 4,270 | 4,652 since D224; [chapter 5](05-progression.md) |
 | Armor stats | An example row in the world systems plan gives Guardian gloves +1 defence; the armor plan gives them none | The armor plan: none (D177) |
 | Gear slots | D5 has a ring and no gloves; D146 swaps them and renames the offhand | D146 |
-| Shield defence | D90 and the game give +4; D147 makes it +3, with +1 on the Tier 1 Armor | D147 in the story; the arena keeps a total of 5 with a shield (D177) |
+| Shield defence | D90 and the game give +4; D147 made it +3, with +1 on the Tier 1 Armor | +2, a total of 4 in the story's Tier 1 and in the arena (D224) |
 | Secondary prices and guard growth | Only in the approved plan, not in the design doc | The plan |
 | Dungeon chests | D66 has ordinary chests with their own drops; the boss chest rule doesn't mention them | Both kinds exist |
 | Skill runes | D57 says none in Chapter 1; a glyph-style layer is now planned for later | See question 2 |

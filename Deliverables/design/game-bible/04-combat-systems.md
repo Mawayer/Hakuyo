@@ -4,15 +4,15 @@ Everything here is **Built** in the arena unless marked.
 
 ## Damage
 
-**Damage = the hit's number × growth × crit − defence**, never below 1. The hero's and monsters' hits are fixed; only the boss rolls. The roll on every hit that D48 planned for the campaign is dropped, **Built** (D200).
+**Damage = the hit's number × growth × crit − defence**, never below 30% of the hit before defence (**Built**, D224), and never below 1. The hero's and monsters' hits are fixed; only the boss rolls. The roll on every hit that D48 planned for the campaign is dropped, **Built** (D200).
 
 | Value | Hero | Monster |
 | --- | --- | --- |
 | Crit chance | 3% | 3% |
 | Crit damage | 1.25× | 1.25× |
-| Defence | 1, or 5 with a shield | 1 |
+| Defence | 1, or 4 with a shield | 1 |
 
-**Built** (D147, D177): in the story the Guardian's shield gives 3 and his Tier 1 Armor 1, so the geared total stays 5. In the arena a shield still brings the total to at least 5 without armor. Worn gear also raises max HP, crit and the guard meter; the numbers are in [chapter 5](05-progression.md).
+**Built** (D147, D177, D224): the Guardian's shield gives 2 and his Tier 1 Armor 1, so his total in the story is 4. In the arena a shield brings the total to at least 4 without armor. The shield used to give 3, and small hits on him fell to 1. Worn gear also raises max HP, crit and the guard meter; the numbers are in [chapter 5](05-progression.md).
 
 A potion heals half its amount at once and the other half over 5 s, and all of them share a 15 s wait, **Built** (D210). A hit doesn't stop the second half; death does. The Seafoam Draught also puts out Burn, at once.
 
@@ -31,8 +31,6 @@ Growth comes from the hero's level and weapon (D193, **Built**, [chapter 5](05-p
 
 | What | On `main` | Planned |
 | --- | --- | --- |
-| Damage after defence | Never below 1, so small hits on the Guardian fall to 1 | Never below 30% of the hit before defence |
-| Guardian shield's defence | 3 | 2 |
 | Potions | Heal a flat amount, half at once and half over 5 s; 15 s wait (D210) | Small 30% of max HP, medium 40%, large 50%, Seafoam Draught 40% |
 
 The two halves and the 15 s wait are **Built** (D210). Healing by percent isn't.
@@ -187,11 +185,9 @@ In the arena the cultist has 160 HP; the spawner's caster has 128, its summoner 
 
 | | Campaign | Arena test | Hard |
 | --- | --- | --- | --- |
-| HP | 2,900 | 2,700 | 4,640 |
+| HP | 4,200 | 2,700 | 6,720 |
 
-The story's HP went up from 1,800 with the hero's damage, so the fight lasts as long as before (D192, **Built**; changes D128). His size, reach and timing are as they were.
-
-**Planned** (agreed Dec 24): 4,200 on Easy, and Hard stays 1.6 times Easy, which makes 6,720. Medium is to be tuned.
+**Built** (D224; changes D128 and D192): the story's HP went from 1,800 to 2,900 with the hero's damage, and to 4,200 so the fight lasts 2 to 3 minutes. Hard is 1.6 times Easy. His size, reach and timing are as they were. Medium is **Planned**.
 
 | Attack | Warning | Damage | Shape | Rest after | Cooldown |
 | --- | --- | --- | --- | --- | --- |
@@ -203,7 +199,7 @@ The story's HP went up from 1,800 with the hero's damage, so the fight lasts as 
 
 | Rule | Value |
 | --- | --- |
-| Phase 2 | At 45% HP. A harmless bell wave pushes you back and your weapon awakens for +15% damage. It takes 2.2 s; he can't be hurt for 2.0 s |
+| Phase 2 | At 45% HP. A harmless bell wave pushes you back and your weapon awakens for +15% damage (in the story only on the first clear, D224). It takes 2.2 s; he can't be hurt for 2.0 s |
 | Speed | 1.8 m/s, then 2.0 |
 | Stagger | Nothing the player does staggers a boss |
 | Ring attacks | At least 2.5 s apart |
@@ -221,7 +217,7 @@ He is slow, heavy and fair: every attack is readable, and none can be interrupte
 
 | Boss | Level | HP | Swipe | Red slam |
 | --- | --- | --- | --- | --- |
-| Lantern Abbot | 7 | 3,000 | 11 to 16 | 30 |
-| Many-Masked | 9 | 4,800 | 13 to 19 | 34 |
+| Lantern Abbot | 7 | 8,000 | 11 to 16 | 30 |
+| Many-Masked | 9 | 11,000 | 13 to 19 | 34 |
 
-First-model numbers. Boss fights should last 2.5 to 4 minutes, and a red slam should cost about 30% of the hero's HP.
+**Planned.** The HP is the balance audit's, for the damage a hero deals at that level (D224); the rest is first-model numbers. Boss fights should last 2.5 to 4 minutes, and a red slam should cost about 30% of the hero's HP.
