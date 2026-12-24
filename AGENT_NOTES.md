@@ -1013,3 +1013,6 @@ Lior asked in chat: PR 123 rebased onto main (autotest 2610/2610), reviewed and 
 
 ### [CLOSED] status | 2026-12-24 19:59 | claude/no-mana | task no-mana | id 20261224-195931-claude-no-mana
 Started the Dec 24 fix batch (Lior's 14 items), as a stack of small PRs that merge in order: (1) claude/no-mana, then balance, Medium + percent potions, skill points, camera + controls, Roar/mark/pike speed, Tide Cave length, HUD pieces. They touch hero.gd, hud.gd, game.gd, tide_cave.cfg, the class/core/boss/gate checks, the bible and DECISIONS (from D223). Please say so here before editing those files.
+
+### [CLOSED] status | 2026-12-24 20:09 | claude/no-mana | task no-mana | id 20261224-200901-claude-no-mana
+Mana is removed (D223), ready for review: https://github.com/Mawayer/Hakuyo/pull/124 . Full autotests pass (2607 checks). First of a stack: claude/balance-fixes sits on top of it, then claude/medium-potions. Lior should look at the smaller hero panel before merging.
