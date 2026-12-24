@@ -246,6 +246,7 @@ func _on_hero_leveled(level: int) -> void:
 		var fresh := SkillCatalog.opens_at(level, hero.role).filter(func(id: StringName) -> bool: return Game.is_skill_unlocked(id, hero.role))
 		if not fresh.is_empty():
 			what.append("New: " + ", ".join(fresh.map(func(id: StringName) -> String: return SkillCatalog.skill_name(id))))
+	what.append("+1 skill point")
 	_level_banner.show_level(level, "   ·   ".join(what))
 
 

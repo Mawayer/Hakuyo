@@ -174,21 +174,29 @@ The glyph-style layer planned here earlier is replaced by skill points and quest
 | What limits a skill | Its cooldown, and nothing else. There is no mana: no bar, no costs, none on gear or levels (**Built**, D223) |
 | Aim | You swing the way you're facing. Skills go to the cursor (or crosshair) |
 
+## How skills grow
+
+**Built** (D226), except the quests. Level-ups and boss kills strengthen a skill's numbers. Only quests change what a skill does.
+
+| Rule | Value |
+| --- | --- |
+| Skill points | 1 for every level after the first, and 1 for the first clear of each boss: 12 in Chapter 1 |
+| Where they are spent | The `K` window: click a skill to add one. Right-click takes it back, outside a fight and for free |
+| Most in one skill | 5, so 20% |
+| A skill that hits | +4% damage a point, on every hit of it. The basic combo counts as one |
+| Guard | +4% guard bar |
+| Step Back, Dash | 4% shorter cooldown |
+| Guardian's Roar | +8% taunt time |
+| Quickening | +4% time |
+| What a point never does | Change a skill, or open one |
+| Real changes and upgrades | From quests only, **Planned** |
+
+The Wanderer's skills take no points; what he earns waits until he has a weapon. In the arena each class has the same points to spend on its own skills. The percents are Claude's picks for playtest.
+
 ## Planned changes (agreed Dec 24)
 
 Everything above this section is the game on `main`. None of this is in it yet. Ideas for later are under [Future (agreed)](12-roadmap.md).
 
-### How skills grow
-
-**Planned.** Level-ups and boss kills strengthen a skill's numbers. Only quests change what a skill does.
-
-| Rule | Value |
-| --- | --- |
-| Skill points | 1 per level, and 1 per first clear of a boss (Neon's plan) |
-| Where they are spent | The `K` window |
-| What a point buys | Stronger numbers. How much is to be tuned |
-| What a point never does | Unlock a changed skill |
-| Real changes and upgrades | From quests only |
 
 ### Role skills
 
