@@ -60,7 +60,7 @@ func setup(h: Hero, on: CaveFloor, camera_rig: Node3D, env: Environment, is_hard
 	_chains = _cave.get_node("Scenery/NorthChains")
 	for i in FIGHTS:
 		rooms[i].chain = _hang_chain(rooms[i].way_on.get_center().x, rooms[i].way_on.end.y - 0.3)
-	_seal = _hang_chain(0.0, rooms[SHRINE - 1].way_on.position.y + 0.3)
+	_seal = _hang_chain(0.0, _seal_z())
 	open_floor()
 	_env.fog_enabled = false
 	_env.fog_mode = Environment.FOG_MODE_DEPTH
@@ -115,6 +115,10 @@ func _box(shape: CollisionShape3D) -> Rect2:
 	var at := shape.position + HOME
 	var size := (shape.shape as BoxShape3D).size
 	return Rect2(at.x - size.x * 0.5, at.z - size.z * 0.5, size.x, size.z)
+
+
+func _seal_z() -> float:
+	return rooms[SHRINE - 1].way_on.position.y + 0.3
 
 
 ## Astra's violet chains, hung between the lamp posts at the head of a bridge.
@@ -300,7 +304,7 @@ func _process(_delta: float) -> void:
 	if over:
 		rig.camera.far = CAMERA_FAR
 	# over the shoulder the camera may look through the chains that closed behind him: they'd cross out the fight
-	_seal.visible = fighting_warden and not (over and rig.camera.global_position.z > _seal.global_position.z)
+	_seal.visible = fighting_warden and not (over and rig.camera.global_position.z > _seal_z())
 
 
 func close_gate() -> void:
