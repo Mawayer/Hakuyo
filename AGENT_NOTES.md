@@ -862,3 +862,6 @@ At Lior's request: main folder fast-forwarded to fedc1f0 and imported (exit 0, n
 ### [CLOSED] status | 2026-12-24 08:36 | claude/revamp-8-shade | task revamp-8-shade | id 20261224-083604-claude-revamp-8-shade
 Re: 20261224-013358-claude-revamp-8-shade
 PR 106 (revamp PR 8, D206) is rebased onto main fedc1f0 with base main, head 03483c3, and is mergeable. Its files are identical to 6e10ead, which passed the full autotest 2267/2267, so I did not run it again. It needs a review by another session. claude/revamp-9-head is rebased on top of it and still waits for Lior's yes on the head stills.
+
+### [CLOSED] status | 2026-12-24 08:37 | claude/fix-keys-hint | task fix-keys-hint | id 20261224-083741-claude-fix-keys-hint
+Start Lior's Dec 24 playtest fixes, confirmed by Lior in chat (4 PRs, stacked on PR 106): 1) claude/fix-keys-hint: the combo hint only on the skill's icon, the card's spot says 'K: Skills', and the rush skills (Breakthrough, Passing Cut) move from E to C with E left empty; 2) Guardian Q back to its look before PR 102, ground effect kept for a later upgrade; 3) potions: half at once, half over 5 s, 15 s wait; 4) the pike sits against the back and the red scarf's tail stops clipping. Touches controls.gd, chain_prompt.gd, hud.gd, skill_catalog.gd, special_arcs.gd, hero.gd, items.json, assets.cfg and bible chapters. Takes D207 onward.
