@@ -90,7 +90,6 @@
 		"cos_shrine_keepers_coat": {"name": "Shrine-Keeper's Coat", "type": "cosmetic", "icon": [548, 956], "slot": "outfit", "look": {"patch": "cos_shrine_keepers_coat"}, "source": "Old Haru's shop", "price": 300, "text": "Pressed and folded for a keeper who never came."},
 		"cos_ferry_hat": {"name": "Ferry Hat", "type": "cosmetic", "icon": [140, 956], "slot": "hat", "look": {"prop": "cos_ferry_hat"}, "source": "The last ferry request", "text": "The ferryman's own."},
 		"cos_woven_rain_kasa": {"name": "Woven Rain Kasa", "type": "cosmetic", "icon": [276, 956], "slot": "hat", "look": {"prop": "cos_woven_rain_kasa"}, "source": "Old Haru's shop", "price": 180, "text": "Rain runs off it like gossip."},
-		"cos_pine_cape": {"name": "Pine Cape", "type": "cosmetic", "icon": [4, 956], "slot": "cape", "look": {"prop": "cos_pine_cape"}, "source": "A pine grove request", "text": "Smells of resin and smoke."},
 		"cos_dockworker_mantle": {"name": "Dockworker Mantle", "type": "cosmetic", "icon": [412, 956], "slot": "cape", "look": {"prop": "cos_dockworker_mantle"}, "source": "Old Haru's shop", "price": 220, "text": "Made for lifting, worn for show."},
 		"cos_seam_weapon_skin": {"name": "Seam Weapon Skin", "type": "cosmetic", "icon": [820, 956], "slot": "weapon_skin", "look": {"skin": {"prop_sword": "seam_sword", "prop_pike": "seam_pike"}}, "source": "The third area's boss", "text": "Broken once. Better now."}
 	}

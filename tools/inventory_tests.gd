@@ -111,11 +111,13 @@ func _bag() -> void:
 
 func _wardrobe() -> void:
 	var w := Wardrobe.new()
-	_check.call(w.is_unlocked(&"cos_castaway") and not w.wear(&"cos_pine_cape") and w.item_in(&"cape") == &"", "a new hero has only his castaway clothes")
-	_check.call(w.unlock(&"cos_pine_cape") and not w.unlock(&"cos_pine_cape") and w.wear(&"cos_pine_cape"), "a look unlocks once, then it can be worn")
+	_check.call(w.is_unlocked(&"cos_castaway") and not w.wear(&"cos_dockworker_mantle") and w.item_in(&"cape") == &"", "a new hero has only his castaway clothes")
+	_check.call(w.unlock(&"cos_dockworker_mantle") and not w.unlock(&"cos_dockworker_mantle") and w.wear(&"cos_dockworker_mantle"), "a look unlocks once, then it can be worn")
 	w.take_off(&"cape")
-	_check.call(w.item_in(&"cape") == &"" and w.is_unlocked(&"cos_pine_cape"), "taking it off keeps it")
-	_check.call(Wardrobe.all().size() == 8, "there are 8 looks")
+	_check.call(w.item_in(&"cape") == &"" and w.is_unlocked(&"cos_dockworker_mantle"), "taking it off keeps it")
+	_check.call(Wardrobe.all().size() == 7 and &"cos_pine_cape" not in Wardrobe.all(), "there are 7 looks, and the Pine Cape waits for its new design (D222)")
+	w.from_save({"unlocked": ["cos_pine_cape", "cos_ferry_hat"], "worn": {"cape": "cos_pine_cape", "hat": "cos_ferry_hat"}})
+	_check.call(w.worn_set() == {&"hat": &"cos_ferry_hat"} and not w.unlock(&"cos_pine_cape"), "a save from before opens without it and keeps the rest (%s)" % [w.worn_set()])
 
 
 func _loot() -> void:
@@ -392,12 +394,12 @@ func _looks(host: Node, hero: Hero) -> void:
 	_check.call(look.pieces.size() == 2, "a hat still shows with the helmet hidden")
 	w.set_show_helmet(true)
 	_check.call(look.pieces.size() == 2 and look.pieces.head == "cos_ferry_hat", "and stands in for the helmet when it is shown")
-	w.wear(&"cos_pine_cape")
+	w.wear(&"cos_dockworker_mantle")
 	_check.call(look.pieces.size() == 3 and look.pieces.chest == "fit_driftwood_guard" + GearLook.UNDER_CAPE, "a cape lies over the shoulder plates (%s)" % [look.pieces])
 	w.take_off(&"cape")
 	w.wear(&"cos_dusk_outfit")
 	_check.call(look.pieces.size() == 1 and look.patches.size() == 1, "an outfit covers the armor and its chest")
-	w.wear(&"cos_pine_cape")
+	w.wear(&"cos_dockworker_mantle")
 	w.take_off(&"cape")
 	await _sewn(host, look)
 	_check.call(_tris(look._worn.mesh) == 672, "changed twice in one frame, he ends in the last look (%d triangles)" % _tris(look._worn.mesh))
@@ -518,7 +520,7 @@ func _packs(host: Node, hero: Hero) -> void:
 		Game.arena_wardrobe.take_off(slot)
 	_check.call(count.call() == [6, 2] and v.twin_prop.has_node("Look"), "and they come back %s" % [count.call()])
 	var back: Vector3 = v.back_pair[0].position
-	Game.arena_wardrobe.wear(&"cos_pine_cape")
+	Game.arena_wardrobe.wear(&"cos_dockworker_mantle")
 	_check.call(v.back_pair[0].position.z < back.z, "what is on his back lies outside a cape")
 	Game.arena_wardrobe.take_off(&"cape")
 	_check.call(v.back_pair[0].position.is_equal_approx(back), "and goes back without one")
@@ -556,7 +558,7 @@ func _back(hero: Hero) -> void:
 		v.dress(on if worn[0] == &"helmet" else {}, on if worn[0] == &"hat" else {})
 		var out: Array = stand.call()
 		_check.call(bare[2].z - out[2].z > 0.025 and absf(out[1].x) < 0.1, "%s: the pike makes room for it %s" % [worn[1], out[2]])
-	v.dress({}, {&"cape": &"cos_pine_cape"})
+	v.dress({}, {&"cape": &"cos_dockworker_mantle"})
 	_check.call(bare[0].z - stand.call()[0].z > 0.07, "and for a cape")
 	v.dress({}, {})
 	_check.call(stand.call()[2].distance_to(bare[2]) < 0.005, "and comes back without them")
@@ -714,8 +716,8 @@ func _window(host: Node, hero: Hero) -> void:
 	_left(win, "tab", InventoryWindow.Tab.LOOKS)
 	_right(win, "card", &"cos_ferry_hat")
 	_check.call(Game.wardrobe().item_in(&"hat") == &"cos_ferry_hat", "a right click wears a look")
-	_drag(win, _middle(win, "card", &"cos_pine_cape"), _middle(win, "stage"))
-	_check.call(Game.wardrobe().item_in(&"cape") == &"cos_pine_cape", "so does dragging it onto the hero")
+	_drag(win, _middle(win, "card", &"cos_dockworker_mantle"), _middle(win, "stage"))
+	_check.call(Game.wardrobe().item_in(&"cape") == &"cos_dockworker_mantle", "so does dragging it onto the hero")
 	_right(win, "look", &"hat")
 	_check.call(Game.wardrobe().item_in(&"hat") == &"", "and a right click on its slot takes it off")
 	_left(win, "eye")
@@ -790,7 +792,7 @@ func _story_gear(hero: Hero) -> void:
 	Game.equip_cell(_find(b, &"wpn_t2_pike"))
 	_check.call(is_equal_approx(hero.effective_attack_mult(), 10.5 / 6.5), "and worn he hits at 162%% (%.3f)" % hero.effective_attack_mult())
 	_check.call(hero.max_hp == 63.0 + up and Game.equip_cell(_find(b, &"arm_t2_guardian_armor")) == "", "two levels at once add both, and Tier 2 opens")
-	_check.call(Game.unlock_cosmetic(&"cos_dusk_outfit") and Game.story_wardrobe.wear(&"cos_dusk_outfit") and not Game.story_wardrobe.wear(&"cos_pine_cape"), "looks open one by one in the story")
+	_check.call(Game.unlock_cosmetic(&"cos_dusk_outfit") and Game.story_wardrobe.wear(&"cos_dusk_outfit") and not Game.story_wardrobe.wear(&"cos_dockworker_mantle"), "looks open one by one in the story")
 
 
 static func _find(b: Inventory, id: StringName) -> int:

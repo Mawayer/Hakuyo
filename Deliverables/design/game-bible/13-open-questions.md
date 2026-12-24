@@ -102,7 +102,7 @@ The last column is what this bible uses.
 | Topic | Disagreement | Used here |
 | --- | --- | --- |
 | Area 1 EXP | The quest plan trims story 5 to 385 and sides to 1,275. The design doc's totals (6,300 / 4,620 / 17,765) weren't updated | Both: quest values in chapter 2, chapter totals in chapter 5 |
-| Pine Cape | The world map gives it to S6, the quest plan to S8 | S8 |
+| Pine Cape | The world map gives it to S6, the quest plan to S8 | S8, when it comes back (D222) |
 | Packs 1B and 3D | Astra's `anchors.csv` and the world map predate the crab and elite of D124 | Quest plan |
 | Death at level 4 | The world map says 65 EXP | 66 (D125) |
 | Elite size | `tide_cave.cfg` enlarges a cultist by 1.2; Astra's model is already 1.38 m | 1.38 m. Don't scale it twice |

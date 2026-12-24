@@ -889,8 +889,7 @@
 			"needs": "done:s7",
 			"about": "I want to know he can be moved.",
 			"items": {
-				"item_checkpoint_scroll": 1,
-				"cos_pine_cape": 1
+				"item_checkpoint_scroll": 1
 			},
 			"class_items": {},
 			"steps": [

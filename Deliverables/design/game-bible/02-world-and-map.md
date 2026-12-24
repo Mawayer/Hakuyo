@@ -153,7 +153,7 @@ Seven: the hub, one per area and one inside each dungeon. The Sea-Gate lantern i
 | S5 | The Bowed Circuit | Haru | Clear 3B, then walk the stones as a half-remembered rhyme says | 160 | 20 | Medium potion |
 | S6 | Cove-Rim Watch | Sachi | Clear 3C, douse the violet brazier, and see what it was lighting: nine boats in a neat row | 165 | 20 | Medium potion |
 | S7 | The Long Watch | Issei | Stop the summoner at 4B, then light one shade's way down to the pier | 170 | 21 | 2 small potions |
-| S8 | Headland Warden | Issei | Bring the cord of the watcher at 4D: beat him, or stand beside him through one toll | 175 | 21 | Pine Cape (fashion), Checkpoint Scroll |
+| S8 | Headland Warden | Issei | Bring the cord of the watcher at 4D: beat him, or stand beside him through one toll | 175 | 21 | Checkpoint Scroll. The Pine Cape is out until it has a new design (**Built**, D222) |
 
 **When they open:** S1 after you sign the book. S2, S3 and S4 after Quest 2, S5 during Quest 3, S6 after S3, S7 after Quest 4, S8 after S7. Pack 1C and 4B's summoner stay away once their quest is done, and so does 4D's elite if you beat him for his cord.
 

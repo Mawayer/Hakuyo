@@ -113,7 +113,7 @@ The code kept older words. Use the left column in anything a player or teammate 
 | What number does the game use? | `config/tuning.tres`, `FLOW_DEFAULTS` in `scripts/actors/hero.gd`, `config/*.cfg` |
 | How do agents work here? | `AGENTS.md`, `docs/WORKFLOW.md` |
 
-**Snapshot:** Dec 24, 2026. `main` at `68297b1` (PR 122, decision D221). What was agreed on Dec 24 is marked **Planned** in the chapter it belongs to; later ideas are under [Future (agreed)](12-roadmap.md), and the bugs the balance audit found are in [chapter 13](13-open-questions.md).
+**Snapshot:** Dec 24, 2026. `main` with PR 123 (decision D222). What was agreed on Dec 24 is marked **Planned** in the chapter it belongs to; later ideas are under [Future (agreed)](12-roadmap.md), and the bugs the balance audit found are in [chapter 13](13-open-questions.md).
 
 To update: edit the chapter, then run `python build.py` in this folder to rebuild `bible.html`. **Every PR updates the chapter it touches.** When a decision changes a number, change it in its one home chapter and remove the old value. When a branch merges, change its **Merging** labels to **Built**.
 

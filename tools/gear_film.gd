@@ -10,7 +10,7 @@ const SHEETS := {
 	"gear": [[{}, {}], [T1G, {}], [T2G, {}], [{&"armor": &"arm_sea_gate_bulwark", &"boots": &"arm_t2_guardian_boots"}, {}],
 			[T1D, {}], [T2D, {}], [{&"armor": &"arm_tidewalker_haori", &"boots": &"arm_t2_duelist_boots"}, {}]],
 	"looks": [[T2G, {&"outfit": &"cos_castaway"}], [{}, {&"outfit": &"cos_dusk_outfit"}], [{}, {&"outfit": &"cos_shrine_keepers_coat"}], [T1D, {&"hat": &"cos_ferry_hat"}],
-			[{}, {&"hat": &"cos_woven_rain_kasa"}], [T1G, {&"cape": &"cos_pine_cape"}], [{}, {&"cape": &"cos_dockworker_mantle", &"weapon_skin": &"cos_seam_weapon_skin"}]],
+			[{}, {&"hat": &"cos_woven_rain_kasa"}], [T1G, {&"cape": &"cos_dockworker_mantle"}], [{}, {&"weapon_skin": &"cos_seam_weapon_skin"}]],
 }
 
 
