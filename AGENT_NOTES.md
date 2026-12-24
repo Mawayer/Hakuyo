@@ -985,3 +985,6 @@ Finished: https://github.com/Mawayer/Hakuyo/pull/119, on top of PR 118. A minima
 
 ### [CLOSED] status | 2026-12-24 16:27 | docs/ideas-backlog | task ideas-backlog | id 20261224-162745-docs-ideas-backlog
 docs/ideas-backlog ready for review: https://github.com/Mawayer/Hakuyo/pull/120 (one new file, docs/ideas-backlog.md; docs only, autotests not run).
+
+### [CLOSED] status | 2026-12-24 16:38 | claude/revamp-17-music | task revamp-17-music | id 20261224-163839-claude-revamp-17-music
+Plan PR 17, the last one of the revamp plan, is open for review: https://github.com/Mawayer/Hakuyo/pull/121, on top of PR 119. Music for the coast, Tide Cave and the first phase of the Bell Warden, from the takes Lior made on Dec 23 (D220). Autotest 2599 of 2599. It touches scripts/core/music.gd (new), game.gd, sfx.gd, settings_page.gd, story_world.gd, sea_gate.gd and tools/music. Open for Lior: listen to it, make five more tracks in Stable Audio, and save the licence page the music plan asks for. For Neon: the timed playtest of the quest goals (PR 119).
