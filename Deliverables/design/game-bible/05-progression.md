@@ -45,19 +45,19 @@ Every level hits harder than the one before (**Built**, D224); level 8 used to a
 
 | Source | Total | Share |
 | --- | --- | --- |
-| Story quests | 6,420 | 36% |
-| Side requests | 4,620 | 26% |
+| Story quests | 6,420 | 35% |
+| Side requests | 4,620 | 25% |
 | Dungeon first clears | 3,825 | 21% |
-| Monster kills | 3,020 | 17% |
-| **All** | **17,885** | Levels need 15,260 |
+| Monster kills | 3,320 | 18% |
+| **All** | **18,185** | Levels need 15,260 |
 
-**Area 1, one clear of the island**, **Built** (D224). Level 2 starts at 800, level 3 at 1,740, level 4 at 2,850 and level 5 at 4,160. The first row is checked by an automated test; the others are the balance audit's calculation.
+**Area 1, one clear of the island**, **Built** (D224, with the longer Tide Cave of D229). Level 2 starts at 800, level 3 at 1,740, level 4 at 2,850 and level 5 at 4,160. The first row is checked by an automated test; the others are the balance audit's calculation.
 
 | Path | Before Tide Cave | End of Region 1 |
 | --- | --- | --- |
-| Every quest and every camp once | 3,127, level 4 | 4,652, level 5 |
-| Sparing camps 1C and 4D, and skipping 2A | About 3,080, level 4 | About 4,590, level 5 |
-| Story only | About 1,800, level 3 | 3,281, level 4 |
+| Every quest and every camp once | 3,127, level 4 | 4,952, level 5 |
+| Sparing camps 1C and 4D, and skipping 2A | About 3,080, level 4 | About 4,890, level 5 |
+| Story only | About 1,800, level 3 | 3,581, level 4 |
 
 Nobody has to clear a camp twice, and no quest waits for a level.
 
@@ -65,7 +65,7 @@ Nobody has to clear a camp twice, and no quest waits for a level.
 | --- | --- | --- |
 | A / A+ / B / C | 4 / 5 / 4 / 6 | 2 / 2 / 4 / 7 |
 
-The tiers count as level 2, 4, 5 and 8. **A+** (**Built**, D224) is the island's zones 3 and 4 and all of Tide Cave, so a level 5 hero is paid in full there (D175); a Hard run of the cave pays him 247.5. Tiers B and C keep their old numbers until their monsters exist, and B must then go above A+.
+The tiers count as level 2, 4, 5 and 8. **A+** (**Built**, D224) is the island's zones 3 and 4 and all of Tide Cave, so a level 5 hero is paid in full there (D175); a run of the cave's 81 monsters pays him 465 on Easy and 697.5 on Hard (D229). Tiers B and C keep their old numbers until their monsters exist, and B must then go above A+.
 
 - Full EXP up to 2 levels above a monster, half at 3 to 4 above, a tenth from 5 above.
 - An elite pays three times the EXP and always 4 coins (tier A). A Bound Shade pays nothing.

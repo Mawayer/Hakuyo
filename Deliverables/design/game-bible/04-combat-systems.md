@@ -161,11 +161,13 @@ The other kinds take a share of the cultist's at the camp's level.
 
 | | Arena test values | Tide Cave (level 4) |
 | --- | --- | --- |
-| Cultist | 160 HP / 14 | 95 / 9 to 12 |
-| Caster | 110 / 11 to 14 | 75 / 8 to 10 |
-| Summoner | 150 / 10 to 13 | 100 / 7 to 9 |
-| Bound Shade | 60 / 7 to 10 | 40 / 5 to 7 |
-| Elite | 280 / 17 to 21 | 190 / 12 to 15 |
+| Cultist | 160 HP / 14 | 180 / 6.5 to 8.5 |
+| Caster | 110 / 11 to 14 | 140 / 5.5 to 7 |
+| Summoner | 150 / 10 to 13 | 185 / 5 to 6.5 |
+| Bound Shade | 60 / 7 to 10 | 40 / 4 to 5 |
+| Elite | 280 / 17 to 21 | 360 / 8.5 to 10.5 |
+
+The cave's numbers are its own since D229 (**Built**); the island's camps keep theirs.
 
 In the arena the cultist has 160 HP; the spawner's caster has 128, its summoner 160 and its boss stand-in 800. The test packs' cultist has 140 HP and hits for 13 to 17.
 

@@ -638,9 +638,7 @@ func _tide_cave_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node, base_
 			int(sim["tide_heals"]), int(sim["emergency_heals"]), int(sim["cleanses"])])
 		for row: Dictionary in sim["per_room"]:
 			print("  R%d %-20s combat=%.1fs" % [int(row["room"]), String(row["name"]), float(row["combat_s"])])
-		# Under the 18 to 21 minutes aimed for since damage grows with level (D193): the packs of rooms 1 to 6
-		# are set again when those rooms are built (revamp PRs 13 and 14), and this goes back to 18.
-		_check(first_min >= 15.0 and first_min <= 21.0 and clean_min >= 13.0 and clean_min <= 18.5,
+		_check(first_min >= 18.0 and first_min <= 21.0 and clean_min >= 13.0 and clean_min <= 18.5,
 				"Tide Cave simulated run (%s): %.1f min the first time, %.1f when he knows it" % [cls, first_min, clean_min])
 		var warden: float = sim["per_room"][6]["combat_s"]
 		_check(warden > 120.0 and warden < 180.0, "the Warden's fight takes 2 to 3 minutes (%.0f s, D224)" % warden)

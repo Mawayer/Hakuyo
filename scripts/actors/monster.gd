@@ -1371,6 +1371,8 @@ func _tick_dead(_delta: float) -> void:
 		_dissolve = minf((state_time - start) / 0.9, 1.0)
 		visual.set_dissolve(_dissolve)
 		blob.opacity = 1.0 - _dissolve
+		if _dissolve >= 1.0:
+			visible = false  # a dissolved body still costs its draws
 	if _is_pooled_shade and _dissolve >= 1.0:
 		_set_pooled_dormant(true)
 		return
@@ -1381,6 +1383,7 @@ func _tick_dead(_delta: float) -> void:
 ## Full reset at a spawn point away from the hero, with brief spawn immunity.
 func respawn() -> void:
 	var t := Game.tuning
+	visible = true
 	hp = max_hp
 	threat.clear()
 	taunt_target = null

@@ -15,6 +15,7 @@ const GATE := 7
 const FALL := 1.6  ## seconds a chain takes to go
 const CAMERA_FAR := 62.0  ## over the shoulder the cave ends in its own dark
 const DARK := Color("16293c")
+const KIND_OF := {"M": "melee", "C": "caster", "B": "caster", "U": "summoner", "E": "elite"}  ## Astra's marker roles
 
 class Room:
 	var floor := Rect2()
@@ -22,6 +23,7 @@ class Room:
 	var packs: Array = []  ## of Array[Monster]
 	var left: Array[int] = []  ## how many of each pack still stand
 	var up: Array[bool] = []  ## whether each pack has been called to its place
+	var sets := 0  ## packs with a place of their own; later ones come in where the others stood
 	var chain: MeshInstance3D
 
 var config := TideCaveConfig.new()
@@ -188,15 +190,11 @@ func build_all() -> void:
 
 
 ## A pack stands on Astra's markers, in the order the config names it. The summoner's shades come by themselves.
+## A room has more packs than markers (D229): the later ones take the same places, each kind on its own kind's.
 func _build(room: int, k: int) -> void:
-	var spots: Array[Vector3] = []
-	var marks: Node = _cave.get_node_or_null("Anchors/R%d/Pack%d" % [room, k + 1])
-	if marks == null:
-		marks = _cave.get_node("Anchors/R%d/Wave%d" % [room, k + 1])
-	for m: Marker3D in marks.get_children():
-		if m.get_meta("role", "") != "s":
-			spots.append(m.position + HOME)
-	var pack := config.spawn_pack(self, room, k, false, Vector3.ZERO, difficulty, spots)
+	var sets := marker_sets(room)
+	rooms[room - 1].sets = sets.size()
+	var pack := config.spawn_pack(self, room, k, false, Vector3.ZERO, difficulty, _spots(room, k, sets))
 	for m in pack:
 		m.camp = StringName("room%d_%d" % [room, k + 1])
 		m.home = m.global_position
@@ -208,13 +206,40 @@ func _build(room: int, k: int) -> void:
 	rooms[room - 1].up.append(false)
 
 
+func marker_sets(room: int) -> Array[Node]:
+	var out: Array[Node] = []
+	for marks in _cave.get_node("Anchors/R%d" % room).get_children():
+		if marks.name.begins_with("Pack") or marks.name.begins_with("Wave"):
+			out.append(marks)
+	return out
+
+
+## Where each of a pack stands. One with markers of its own has them in the config's order.
+func _spots(room: int, k: int, sets: Array[Node]) -> Array[Vector3]:
+	var free: Array[Marker3D] = []
+	for i in sets.size():  # its own first, then the other packs'
+		for m: Marker3D in sets[(k + i) % sets.size()].get_children():
+			if m.get_meta("role", "") != "s":
+				free.append(m)
+	var out: Array[Vector3] = []
+	for kind: String in config.room(room).packs[k]:
+		var fit := free.filter(func(m: Marker3D) -> bool: return KIND_OF.get(m.get_meta("role", "")) == kind)
+		if fit.is_empty():
+			fit = free
+		var at: Marker3D = fit[0]
+		free.erase(at)
+		free = free.filter(func(m: Marker3D) -> bool: return m.position.distance_to(at.position) > 0.8)  # two packs share some
+		out.append(at.position + HOME)
+	return out
+
+
 ## The packs of a room take their places as he sets out for it. The second doesn't mind him until the first has fallen;
 ## in the Lantern Cistern it isn't there yet.
 func wake(room: int) -> void:
 	if room > FIGHTS or room <= down:
 		return
 	for k in rooms[room - 1].packs.size():
-		if k > 0 and waves(room):
+		if k > 0 and comes_in(room, k):
 			break
 		_rouse(room, k, k > 0)
 
@@ -227,13 +252,18 @@ func _rouse(room: int, k: int, docile: bool) -> void:
 	for m: Monster in r.packs[k]:
 		m.wake_at_home()
 		m.docile = docile
-		if kneels(room):
+		if kneels(room) and k == 0:
 			m.pray()
 
 
 ## Its second pack comes in where the first one fell.
 func waves(room: int) -> bool:
 	return bool(config.room(room).get("waves", false))
+
+
+## A pack that isn't there until the one before it has fallen.
+func comes_in(room: int, k: int) -> bool:
+	return waves(room) or k >= rooms[room - 1].sets
 
 
 ## They kneel toward the bell, with their backs to him (CaveTales tolls it).
@@ -266,9 +296,21 @@ func _on_died(room: int, k: int) -> void:
 	for m: Monster in rooms[room - 1].packs[k]:
 		m.free_shades()
 	if k + 1 < rooms[room - 1].packs.size():
-		_call_in.call_deferred(room, k + 1)
+		if comes_in(room, k + 1):
+			_breath(room, k + 1)
+		else:
+			_call_in.call_deferred(room, k + 1)
 	elif down < room:
 		_fall(room)
+
+
+## A moment to drink, step back and let the skills return. Then the sea draws back, and the next pack is there.
+func _breath(room: int, k: int) -> void:
+	var wait := create_tween()  # gone with the cave, should he leave it meanwhile
+	wait.tween_interval(float(config.dungeon.get("wave_breath", 0.0)))
+	wait.tween_callback(func() -> void:
+		Sfx.play(&"sea_draw", Vector3.ZERO, -2.0, 0.05)
+		_call_in(room, k))
 
 
 func _call_in(room: int, k: int) -> void:

@@ -8,7 +8,7 @@ The first group blocks work that is coming soon.
 | --- | --- | --- |
 | 1 | **Is the unlock order right?** Lior asked for skills to open with levels; the order in D172 (levels 2 to 5) is Claude's pick | Each skill's rule is one line in `skill_catalog.gd` |
 | 2 | **Damage multiples for both classes** | Blocks real campaign numbers |
-| 3 | **How long should Tide Cave be?** The aim was 18 to 21 minutes; as built an automatic player needs under 4 (D216) | Keep it short, or add packs to its rooms |
+| 3 | **Is Tide Cave the right length?** It has more packs since D229, aimed at 18 to 21 minutes the first time; an automatic player that doesn't read or explore needs 17 on average | Lior's playtest; the packs are one line per room in `config/tide_cave.cfg` |
 
 | Later question | Source |
 | --- | --- |
@@ -109,7 +109,7 @@ The last column is what this bible uses.
 | Repeat clears | D123 pays only kill EXP and boss coins; Lior's Dec 22 chest rule adds the rare weapon roll. The quest plan also repeats the full boss drops on Hard | The chest rule |
 | Gathering | Older documents, and this bible until now, keep it out of Chapter 1 | In, small and without tools (D160) |
 | Crafting | Older text calls Kintsugi the only crafting | Six light recipes as well (D161) |
-| Area 1's EXP | The quest table said about 4,535; the approved plan and D168 say 4,539. One clear of the island gave about 4,200 to 4,270 | 4,652 since D224; [chapter 5](05-progression.md) |
+| Area 1's EXP | The quest table said about 4,535; the approved plan and D168 say 4,539. One clear of the island gave about 4,200 to 4,270 | 4,952 since D224 and D229; [chapter 5](05-progression.md) |
 | Armor stats | An example row in the world systems plan gives Guardian gloves +1 defence; the armor plan gives them none | The armor plan: none (D177) |
 | Gear slots | D5 has a ring and no gloves; D146 swaps them and renames the offhand | D146 |
 | Shield defence | D90 and the game give +4; D147 made it +3, with +1 on the Tier 1 Armor | +2, a total of 4 in the story's Tier 1 and in the arena (D224) |
@@ -127,7 +127,7 @@ The last column is what this bible uses.
 | `docs/Hakuyo-game-design.md` | Says the camera is fixed, has mana (gone, D223) and gives potions fixed amounts (percent now, D225). Lacks the class attacks and the V camera. Lists casters, the first boss and Shiori as not in the game, and 12 placeholder sounds. Gives the story's Warden 1,800 HP; it is 2,900 (D192). Plans a roll on every hit; there is none (D200). Says every kill pauses nothing; Q's does (D201) |
 | `docs/Hakuyo-project-plan.md` | Its "current state" table and sound checklist |
 | `docs/QA_REPORT.md`, `docs/V2-*.md` | History only |
-| Tide Cave clear times | Calculated before D135, D140, D192, D193 and D216. The cave as built is much shorter |
+| Tide Cave clear times | Timed for D229 on Easy by an automatic player; Medium and Hard are not |
 | Meshy spend | 136 credits in the plan, 301 in the README. Check the account |
 
 ## In the game, but not what its name says
