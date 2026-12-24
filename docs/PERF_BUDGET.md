@@ -258,3 +258,19 @@ Astra's cave (packs 15 and 29) with every room's packs, the Warden and Shiori, a
 - **The camera's reach over the shoulder** is 62 m, and haze closes the view at 58 m. Pulling it in to 42 m saves 6 to 9 draws and 13,000 to 21,000 triangles, with no steady gain in frames per second (-24, +21 and +12 in the three rooms tried).
 - **A weapon from the bag** goes into his hand in 2 to 4 ms, against 44 to 84 ms the first time before: its model is read on another thread as soon as it is in the bag.
 - **One slow frame is not explained.** Room 3's first fight had a single frame of 175 ms in two of three runs, both times as Shiori put out the first burn, and none over 40 ms in the third. Timed alone in two more runs, the text, ring, sound, line and cast of that moment took no frame over 35 ms.
+
+## What the rooms of Tide Cave tell (D217, Dec 24)
+
+Draws and triangles at Low, one picture each, the packs standing where they wait.
+
+| Moment | Isometric | Over the shoulder |
+| --- | --- | --- |
+| Room 3, the flood up | 79, 125k | 81, 75k |
+| Room 4, one lamp lit | 72, 74k | 77, 86k |
+| Room 5, the walkers bowing | 77, 152k | 80, 123k |
+| Room 6, the three hooks | 72, 61k | 78, 64k |
+| Room 6, Shiori's talk | not measured | 32, 73k |
+
+- **The flood** is two flat sheets with one shader, drawn only while the water is up.
+- **The lamps that are out** are the scene's own shader with a few more lines, so they cost no draw. The one that burns adds a glow, one draw.
+- **The kneeling walkers** play one baked clip, and their animation sleeps while they kneel still.
