@@ -1022,3 +1022,6 @@ Fix batch items 2 and 14 (balance fixes and a faster pike, D224) are up for revi
 
 ### [CLOSED] status | 2026-12-24 20:57 | claude/medium-potions | task medium-potions | id 20261224-205727-claude-medium-potions
 PR open: https://github.com/Mawayer/Hakuyo/pull/126 (fix batch items 4, 5, 13: Medium, potions as a share of max HP, D225). Full autotests 2648 / 2648. It sits on #125, which sits on #124: merge in that order.
+
+### [CLOSED] status | 2026-12-24 21:01 | claude/skill-points | task skill-points | id 20261224-210156-claude-skill-points
+PR open: https://github.com/Mawayer/Hakuyo/pull/127 (fix batch item 3: skill points, D226). Full autotests 2671 / 2671. It sits on #126: merge that first.
