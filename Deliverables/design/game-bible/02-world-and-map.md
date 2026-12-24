@@ -90,7 +90,7 @@ The quests' boats, crates and trail lanterns are now the island's own pieces ins
 | Speed in combat | 2.1 m/s (Built) |
 | Jumping | None. Climbing only at marked places |
 | Fast travel | Free warps between 3 lanterns: Haru's Landing, Pine Shore Shrine, Sea-Gate Landing. Press `F` at a lit one, or click it on the map (**Built**, D219). Out of combat only (D165) |
-| Map | North-up minimap at the top right, plus a painted map on `M` (D164; **Built**, D219). See chapter 9 |
+| Map | North-up minimap at the top right, plus a painted map on `M` (D164; **Built**, D219), painted from the island itself (**Built**, D234). See chapter 9 |
 | Walkable water edge | The inner cove's south half. The north-east curve is blocked |
 | Sealed for later | North-east headland (Area 2), the village's east pier, the west cliff arch |
 

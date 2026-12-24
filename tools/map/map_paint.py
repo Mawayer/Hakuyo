@@ -1,9 +1,8 @@
-"""Paints the island's map from Astra's photo of the island from above (pack 42), and the sheet of marks drawn on it.
+"""Paints the sheet of marks drawn on the island's map. The map itself is painted by tools/coast/island/chart.py.
 
     python tools/map/map_paint.py "<main folder>/Deliverables/astra"
 
-Writes assets/ui/map/dusk_coast.png (north up; IslandMap has its scale) and assets/ui/map/marks.png (the compass
-frame of pack 38 on the left, the marks in 128 px cells on the right, in IslandMap.MARKS' order). Needs numpy, Pillow.
+Writes assets/ui/map/marks.png (the compass frame of pack 38 on the left, the marks in 128 px cells on the right, in IslandMap.MARKS' order). Needs numpy, Pillow.
 """
 import sys
 from pathlib import Path
@@ -14,79 +13,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ASTRA = Path(sys.argv[1])
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets/ui/map"
-WIDE = 2048
-DEEP, SHALLOW = np.array([26, 74, 92], np.float32), np.array([98, 172, 162], np.float32)
 DARK, PAPER, GOLD, AMBER, ROSE, MUTED = "#17141d", "#fff2d5", "#edc083", "#ffb03a", "#ff7f66", "#d0bfad"
-
-
-def load():
-    return np.asarray(Image.open(ASTRA / "42-region1-map/qa/overhead.png").convert("RGB")).astype(np.float32)
-
-
-def without_seams(a):
-    """The photo shows a dark hairline where two tiles of ground meet: take it from its neighbours."""
-    for _ in range(2):
-        l = a.mean(2)
-        d = np.zeros(l.shape[1])
-        d[3:-3] = np.median(l[:, 3:-3] - (l[:, :-6] + l[:, 6:]) / 2, axis=0)
-        bad = set(np.where(d < -1.2)[0].tolist())
-        b = a.copy()
-        for c in bad:
-            lo, hi = c - 1, c + 1
-            while lo in bad:
-                lo -= 1
-            while hi in bad:
-                hi += 1
-            if lo >= 1 and hi < a.shape[1] - 1:
-                t = (c - lo) / (hi - lo)
-                b[:, c] = a[:, lo] * (1 - t) + a[:, hi] * t
-        a = b.transpose(1, 0, 2)
-    return a
-
-
-def box(a, r):
-    """Mean over a square of 2r+1, by running sums."""
-    p = np.pad(a, [(r + 1, r), (r + 1, r)] + [(0, 0)] * (a.ndim - 2), mode="edge").cumsum(0, dtype=np.float64).cumsum(1)
-    n = 2 * r + 1
-    return ((p[n:, n:] - p[:-n, n:] - p[n:, :-n] + p[:-n, :-n]) / (n * n)).astype(np.float32)
-
-
-def brushed(a, r):
-    """Kuwahara: each point takes the mean of the calmest of the four squares around it, which reads as brush strokes."""
-    l = a.mean(2)
-    mean, lum, sq = box(a, r), box(l, r), box(l * l, r)
-    var = sq - lum * lum
-    best, out = None, None
-    for dy, dx in ((-r, -r), (-r, r), (r, -r), (r, r)):
-        v, m = np.roll(var, (dy, dx), (0, 1)), np.roll(mean, (dy, dx), (0, 1))
-        if best is None:
-            best, out = v, m
-        else:
-            near = v < best
-            best, out = np.where(near, v, best), np.where(near[..., None], m, out)
-    return out
-
-
-def painted(a):
-    sea = (a[..., 2] > a[..., 0] + 26) & (a[..., 2] > 70)  # all water is bluer than it is red
-    land = Image.fromarray(((~sea) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(9))
-    land = land.filter(ImageFilter.MedianFilter(7))  # without the foam's thin lines
-    sea = np.asarray(land) < 128
-    soft = np.asarray(land.filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32) / 255
-    near = sum(np.asarray(land.filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255 * k for r, k in ((14, 0.5), (44, 0.9)))
-    near = (np.clip(near * 1.5, 0, 1) ** 0.8)[..., None]
-    a = np.where(sea[..., None], DEEP * (1 - near) + SHALLOW * near, a)  # the photo's shallows end in a straight line
-    ink = np.clip(1 - np.abs(soft - 0.5) * 2.6, 0, 1)[..., None]  # a pen line along the shore
-    out = brushed(brushed(a, 3), 2)
-    grey = out.mean(2, keepdims=True)
-    out = grey + (out - grey) * np.where(sea[..., None], 0.9, 1.06)
-    out = out * (1 - 0.72 * ink) + np.array([34, 27, 40]) * 0.72 * ink
-    rng = np.random.default_rng(42)
-    h, w = a.shape[:2]
-    grain = Image.fromarray(rng.normal(128, 40, (h // 2, w // 2)).clip(0, 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)
-    wash = Image.fromarray(rng.normal(128, 60, (h // 90, w // 90)).clip(0, 255).astype(np.uint8)).resize((w, h), Image.BICUBIC)
-    paper = (np.asarray(grain).astype(np.float32) - 128) / 128 * 5 + (np.asarray(wash).astype(np.float32) - 128) / 128 * 7
-    return (out + paper[..., None]).clip(0, 255).astype(np.uint8)
 
 
 # ---------------------------------------------------------------- the marks
@@ -192,8 +119,4 @@ def marks():
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    art = Image.fromarray(painted(without_seams(load())))
-    high = round(art.height * WIDE / art.width)
-    art.resize((WIDE, high), Image.LANCZOS).save(OUT / "dusk_coast.png", optimize=True)
     marks().save(OUT / "marks.png", optimize=True)
-    print(WIDE, high)

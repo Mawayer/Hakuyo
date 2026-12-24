@@ -51,7 +51,8 @@ func _initialize() -> void:
 			arrays[Mesh.ARRAY_TEX_UV] = uv
 		tris[kind] += int(row[2]) / 3
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		# pieces are stored at half the size; the ground isn't, or hairlines could open between its cells
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, 0 if kind == "F" else Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		mesh.surface_set_material(0, ground if kind == "F" else scenery)
 		var cell := MeshInstance3D.new()
 		cell.name = row[0]

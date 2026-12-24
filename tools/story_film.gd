@@ -1,7 +1,7 @@
 extends Node
 ## Pictures of Region 1 as the player sees it, in both cameras:
 ## `tools/godot.ps1 res://scenes/dusk_coast.tscn '--' --story-film [--out=<folder>] [--low] [--only=<name>]`. --only=story takes the scenes and windows instead,
-## and --only=perf takes no pictures but times every spot on Low at 1080p, about a minute (docs/PERF_BUDGET.md).
+## --only=map the minimap and the map, and --only=perf takes no pictures but times every spot on Low at 1080p, about a minute (docs/PERF_BUDGET.md).
 
 const SPOTS := {
 	"wreck": Vector3(43.6, 0.9, -26), "harbor": Vector3(91, 1.5, -31), "camp_1a": Vector3(60, 2.35, -61),
@@ -50,7 +50,21 @@ func _run() -> void:
 		await _story()
 	if only == "gate":
 		await _gate()
+	if only == "map":
+		await _map()
 	get_tree().quit()
+
+
+## The minimap in both cameras, and the map itself.
+func _map() -> void:
+	Game.story.start("q1")
+	_go(Vector3(91, 1.5, -31))
+	for ots in [0, 1]:
+		world.rig.set_mode(ots, false)
+		await _shot("minimap_%d" % ots, 1.6)
+	world.story.map.open()
+	await _shot("map", 0.6)
+	world.story.map.close()
 
 
 ## Frame times with the camps awake and hunting him: a second to settle, then three measured, at each spot.
