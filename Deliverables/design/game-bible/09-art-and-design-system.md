@@ -52,7 +52,7 @@ Sheathed weapons lie outside the tails and beside the hair and helmet; over a ca
 
 ![The hero from behind and from the side, before above and after below: the pike off his back and on it, and the scarf's tails while he runs.](img/pike-scarf.jpg)
 
-**Helmets, headbands and hats** are fitted to the hair of the model in the game: `tools/gear_art/make_props.py` lets each one out until no hair comes through. Run it again after any change to the hair, then `tools/hero_rebuild/new_head/clear_paint.py`, which keeps armor paint off the head. **Merging** (D212).
+**Helmets, headbands and hats** are fitted to the hair of the model in the game, by `tools/gear_art/fitted.py` (helmets, headbands) and `make_props.py` (hats). Run both again after any change to the hair, then `tools/hero_rebuild/new_head/clear_paint.py`, which keeps armor paint off the head. **Merging** (D212).
 
 ![The two helmets, the two headbands and the two hats on the new head, from the front, the side and the back.](img/hats.jpg)
 
@@ -265,7 +265,7 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 | --- | --- | --- |
 | A: repainted body texture | Cloth, gloves, boots, whole outfits | No extra triangles |
 | B: small rigid pieces fixed to a bone | Helmets, hats, shoulder plates, short capes | Each: 1,200 triangles, one 512 px texture, one material. Worn together: 4 pieces, 4,800 triangles (D195; 3 and 3,500 before) |
-| C: fitted pieces that bend with the body (**Merging**, D214) | Chests with a skirt and shoulder plates | Each: 1,200 triangles, one 512 px texture, his own 24 bones; inside the same 4 pieces and 4,800 triangles |
+| C: fitted pieces that bend with the body (**Merging**, D214, D215) | Chests with a skirt and shoulder plates, and gloves (a pair counts as one piece) | Each: 1,200 triangles, one 512 px texture, his own 24 bones; inside the same 4 pieces and 4,800 triangles |
 
 **The first fitted set** is the Guardian's Tier 1, Driftwood, which Lior approved on stills in both cameras:
 
@@ -274,10 +274,28 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 - **Helmet:** boat planks under an iron keel that rises to a small prow, an iron brow band with a bronze boss, cheek guards, and a neck guard of two short boards. The face, the fringe and the hair at the back stay in view, from above too.
 - **Chest:** three lapping boards, thick in front and thin behind so that the scarf's tails lie over them; a strap, a belt with a buckle, six skirt plates with gaps to run in, and two broad shoulder plates.
 - **How it is made:** `tools/gear_art/fitted.py` lays each point a chosen way outside the coat and gives it the coat's own bones there. Run it again after any change to the coat or the hair. The front stays stiff; the thin sides and back follow the coat, so no cloth comes through when an arm goes up.
-- **Rules for the next sets:** paint stays under a fitted piece in the same colours; the ink line is thinner where boards lap; a second mesh without shoulder plates is worn under a cape.
+- **Rules:** paint stays under a fitted piece in the same colours; the ink line is thinner where boards lap; a second mesh without shoulder plates is worn under a cape.
 - **Putting gear on never stops the game:** what he carries is read ahead on a thread as it enters the bag, so a set goes on in 1 to 2 ms (about 20 before).
 
-**In the game:** the Tier 1, Tier 2 and rare armor, boots and shoulder pads of packs 40a and 40b. The other helmets, the hats, capes, Dusk Outfit, Shrine-Keeper's Coat and weapon skin are placeholders made by script (`tools/gear_art/`). Missing: glove looks and everything of Tier 3, which wears Tier 2's look.
+**Every set follows its icons** (D215), built from the same parts, with its own colours:
+
+![All eight sets from five sides and from the isometric camera.](img/gear-sets.jpg)
+
+| Set | Helmet | Chest | Gloves |
+| --- | --- | --- | --- |
+| Guardian Tier 1, Driftwood | Boat planks and iron | Boards, strap, broad plates | Iron-banded bracers |
+| Guardian Tier 2, Cedar | Red lacquer, gold horns round a stone | Red boards with gold rims, a stone, wider plates | Red and gold |
+| Guardian Tier 3, Shrine-Iron | Navy, two pairs of gold horns, a red stone | Navy, mended with gold; a horn on each shoulder | Gold, with a crown of points |
+| Sea-Gate Bulwark (rare) | – | Sea blue and ice, a wave on each skirt plate, leaves and horns on the shoulders | – |
+| Duelist Tier 1, Driftwood | Tied blue headband with a leather patch | Crossed collar, corded sash, cloth flaps | Cloth wraps |
+| Duelist Tier 2, Cedar | Silver wings round a teal stone | The same in blue and silver, one shoulder plate | Wraps with a stone |
+| Duelist Tier 3, Shrine-Iron | Gold wings and two ice leaves | Navy, teal and gold, mended; two horned plates | Navy and gold |
+| Tidewalker Haori (rare) | – | White and ice, one broad and one small shoulder plate | – |
+
+- **The face stays in view:** the icons' face masks are left out, as in the approved helmet.
+- **One mesh:** what he wears is sewn into one mesh with one 1,024 px picture on a thread, so a full set costs one draw. He keeps his old gear for the few frames it takes.
+
+**In the game:** the painted cloth and boots are packs 40a and 40b; Tier 3's are Tier 2's drawing in Shrine-Iron's colours (`tools/gear_art/tier3_paint.py`). The hats, capes, Dusk Outfit, Shrine-Keeper's Coat and weapon skin are placeholders made by script (`tools/gear_art/`).
 
 **Proposal** for the look: Tier 1 is plain leather and iron. Tier 2 is lacquered cedar with class colours, oxblood and bronze for the Guardian, coastal blue and silver for the Duelist. Tier 3 is dark iron with Kintsugi gold.
 

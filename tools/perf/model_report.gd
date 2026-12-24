@@ -38,7 +38,7 @@ func _init() -> void:
 
 func _report(id: String, dir: String, path: String, is_prop: bool) -> int:
 	var worn := id.begins_with("cos_") or id.begins_with("hlm_") or id.contains("_pad_") or id.begins_with("guard_pad")
-	var cls: String = CLASS_OF.get(id, ("armor_fit" if id.begins_with("fit_") else "armor_prop" if worn else "prop") if is_prop else "monster")
+	var cls: String = CLASS_OF.get(id, ("armor_fit" if id.begins_with("fit_") or id.begins_with("glv_") else "armor_prop" if worn else "prop") if is_prop else "monster")
 	var caps: Dictionary = CLASSES[cls]
 	var scene := load(path) as PackedScene
 	if scene == null:
