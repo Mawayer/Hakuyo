@@ -328,11 +328,27 @@ func _potions(hero: Hero) -> void:
 	var b := Game.arena_bag
 	hero.potion_cd = 0.0
 	_check.call(hero.use_potion() == "HP is already full" and b.count(&"pot_hp_small") == 10, "at full HP G wastes nothing")
-	hero.hp = 70.0
-	_check.call(hero.use_potion() == "" and hero.hp == 100.0 and b.count(&"pot_hp_large") == 2, "30 HP short: G drinks the large one (%s)" % hero.hp)
-	hero.hp = 95.0
-	_check.call(hero.use_potion(&"pot_hp_small").begins_with("Next potion") and b.count(&"pot_hp_small") == 10 and hero.potion_cd == 10.0, "10 s between potions, whichever")
-	hero._tick_supplies(10.0)
+	hero.hp = 40.0
+	_check.call(hero.use_potion() == "" and hero.hp == 65.0 and b.count(&"pot_hp_large") == 2, "60 HP short: G drinks the large one, and half of its 50 HP comes at once (%s)" % hero.hp)
+	_check.call(hero.use_potion(&"pot_hp_small").begins_with("Next potion in 15") and b.count(&"pot_hp_small") == 10 and hero.potion_cd == 15.0, "15 s between potions, whichever")
+	hero._tick_supplies(1.0)
+	_check.call(is_equal_approx(hero.hp, 70.0), "then 5 HP a second (%s)" % hero.hp)
+	hero.hp = 30.0  # hit meanwhile
+	hero._tick_supplies(3.0)
+	_check.call(is_equal_approx(hero.hp, 45.0) and is_equal_approx(hero.potion_left, 5.0), "a hit doesn't stop it (%s)" % hero.hp)
+	hero._tick_supplies(3.0)
+	_check.call(is_equal_approx(hero.hp, 50.0) and hero.potion_left == 0.0, "after 5 s it has given its other half and stops (%s)" % hero.hp)
+	hero._tick_supplies(7.99)
+	_check.call(hero.use_potion(&"pot_hp_small").begins_with("Next potion in 1 s"), "still waiting after 14.99 s")
+	hero._tick_supplies(0.02)
+	hero.hp = 98.0
+	_check.call(hero.use_potion(&"pot_hp_small") == "" and hero.hp == hero.max_hp and hero.potion_left == 5.0, "the next one works after 15 s, and never passes full HP")
+	hero.hp = 1.0
+	hero.state = Hero.State.DEAD
+	hero._tick_supplies(1.0)
+	_check.call(hero.hp == 1.0, "nothing comes while he is dead")
+	hero.state = Hero.State.MOVE
+	hero.potion_cd = 0.0
 	hero.hp = hero.max_hp
 	hero.burn_time = 3.0
 	_check.call(hero.use_potion(&"pot_seafoam_draught") == "" and not hero.has_burn(), "a draught puts out Burn, even at full HP")
@@ -545,7 +561,7 @@ func _window(host: Node, hero: Hero) -> void:
 	win._pin()
 	_check.call(b.potion_pin == &"", "and again lets it go")
 	_right(win, "cell", 18)
-	_check.call(b.count(&"pot_hp_small") == 9 and hero.hp == hero.max_hp and hero.potion_cd > 9.0, "a right click drinks one")
+	_check.call(b.count(&"pot_hp_small") == 9 and is_equal_approx(hero.hp, hero.max_hp - 5.0) and hero.potion_cd > 14.0, "a right click drinks one")
 	_drag(win, _middle(win, "cell", 18), Vector2(40, 700))
 	_check.call(win.asking.get("n") == 9 and b.count(&"pot_hp_small") == 9, "dragged out of the window it asks first")
 	_left(win, "no")

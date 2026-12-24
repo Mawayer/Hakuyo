@@ -2414,7 +2414,9 @@ func _progress_tests(hero: Hero) -> void:
 	story.gain(80000)
 	_check(hero.max_hp == 58.0 and hero.hp == 28.0 and hero.max_mp == 33.0 and hero.reserve.mp == 13.0, "story level 2: 58 HP and 33 MP, the added part filled (%s / %s)" % [hero.hp, hero.max_hp])
 	story.gain(10000)
+	hero.potion_left = 9.0
 	hero._die()
+	_check(hero.potion_left == 0.0, "what a potion still had to give is lost with him")
 	_check(story.exp_c == 85300 and Game.last_death_loss == 4700 and story.level == 2, "a death takes 47 EXP at level 2 (%.2f left)" % (story.exp_c / 100.0))
 	_check(Game.complete_quest("quest_story_a1_02") and Game.quests_done == 2 and Game.is_skill_unlocked(&"thrust", 2) and not Game.complete_quest("quest_story_a1_02"),
 			"finishing Quest 2 opens the class's skills, once")
