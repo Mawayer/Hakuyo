@@ -269,8 +269,15 @@ func _talk_turns() -> void:
 				await get_tree().process_frame  # the townsfolk look for him once a drawn frame
 			w.talk_to(id)
 			_check(person.state == "talk", "%s stops work to talk, on side %d" % [id, side])
-			await get_tree().create_timer(1.3).timeout
-			var looks := person.rotation.y + person._model.rotation.y + person._look
+			# the townsfolk turn by the real clock (npcs.gd), and --fixed-fps runs the game faster than that
+			var looks := 0.0
+			var until := Time.get_ticks_msec() + 4000
+			while Time.get_ticks_msec() < until:
+				await get_tree().process_frame
+				looks = person.rotation.y + person._model.rotation.y + person._look
+				if absf(angle_difference(looks, person.talk_yaw(hero.global_position))) < 0.1 \
+						and hero.forward().dot(CombatMath.flat(person.global_position - hero.global_position).normalized()) > 0.995:
+					break
 			_check(absf(angle_difference(looks, person.talk_yaw(hero.global_position))) < 0.12, "%s looks where the camera expects, from side %d (%.2f, %.2f)" % [id, side, looks, person.talk_yaw(hero.global_position)])
 			_check(hero.forward().dot(CombatMath.flat(person.global_position - hero.global_position).normalized()) > 0.99, "and the hero looks at them")
 			w.talk.close()
