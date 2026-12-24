@@ -363,6 +363,8 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 - **One sun.** `region1/air.gdshaderinc` holds the light's direction, the sky's colours and the haze for the sky, the ground, the scenery and the lamps. Characters on the island take the same direction.
 - **Everything touches the ground.** Contact shadows under each piece, soft shadows that blur with height, and warm pools under lamps.
 - **Amber belongs to lamps**, so a lit lantern is always the warmest thing in view.
+- **Shapes** (**Built**, D232): one clear outline first, soft bends and few hard edges. Pines are low clouds of needles with a ragged hem, dark beneath. Stones are cut, not lumpy. Columns and blocks have worn, lighter edges.
+- **Materials** (**Built**, D232): 64 painted tiles on one 2048 px sheet, `tools/coast/island/tiles.py`. Wood and stone tiles have a lighter rim, which paints the edge of every board and block.
 - To change the island, edit `tools/coast/island/` and run `python tools/coast/island/build.py` (20 s), then `tools/godot.ps1 --headless -s tools/coast/island/pack.gd` (5 s). `tools/coast/views.gd` photographs 18 spots in both cameras.
 
 ## Budgets

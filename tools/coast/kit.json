@@ -1,128 +1,107 @@
 {
  "StoneLight": {
-  "sheet": 1,
+  "at": 0,
   "verts": 502,
-  "indices": 732,
-  "at": 0
+  "indices": 732
  },
  "LintelRuin": {
-  "sheet": 3,
+  "at": 21000,
   "verts": 388,
-  "indices": 576,
-  "at": 21000
+  "indices": 576
  },
  "MoonStone": {
-  "sheet": 3,
+  "at": 37272,
   "verts": 1574,
-  "indices": 2349,
-  "at": 37272
+  "indices": 2349
  },
  "OfferingTable": {
-  "sheet": 0,
+  "at": 103332,
   "verts": 488,
-  "indices": 720,
-  "at": 103332
+  "indices": 720
  },
  "PearlDaisies": {
-  "sheet": 3,
-  "verts": 156,
-  "indices": 216,
-  "at": 123780
+  "at": 123780,
+  "verts": 210,
+  "indices": 432
  },
  "SunPoppies": {
-  "sheet": 1,
-  "verts": 156,
-  "indices": 216,
-  "at": 130260
+  "at": 133068,
+  "verts": 176,
+  "indices": 360
  },
  "ReedTuft": {
-  "sheet": 3,
-  "verts": 42,
-  "indices": 42,
-  "at": 136740
+  "at": 140844,
+  "verts": 80,
+  "indices": 144
  },
  "SplitRail": {
-  "sheet": 2,
+  "at": 144300,
   "verts": 450,
-  "indices": 648,
-  "at": 138420
+  "indices": 648
  },
  "TeaCrate": {
-  "sheet": 2,
+  "at": 163092,
   "verts": 432,
-  "indices": 648,
-  "at": 157212
+  "indices": 648
  },
  "SakeCask": {
-  "sheet": 2,
+  "at": 181236,
   "verts": 540,
-  "indices": 792,
-  "at": 175356
+  "indices": 792
  },
  "CatchTray": {
-  "sheet": 2,
+  "at": 203844,
   "verts": 600,
-  "indices": 852,
-  "at": 197964
+  "indices": 852
  },
  "MooringCoil": {
-  "sheet": 2,
+  "at": 228852,
   "verts": 240,
-  "indices": 360,
-  "at": 222972
+  "indices": 360
  },
  "LanternLine": {
-  "sheet": 1,
+  "at": 238932,
   "verts": 1524,
-  "indices": 2220,
-  "at": 233052
+  "indices": 2220
  },
  "Driftwood": {
-  "sheet": 3,
-  "verts": 92,
-  "indices": 132,
-  "at": 296796
+  "at": 302676,
+  "verts": 71,
+  "indices": 246
  },
  "Shingle": {
-  "sheet": 3,
-  "verts": 352,
-  "indices": 480,
-  "at": 300636
+  "at": 306216,
+  "verts": 265,
+  "indices": 522
  },
  "Reef": {
-  "sheet": 3,
-  "verts": 352,
-  "indices": 480,
-  "at": 315228
+  "at": 317844,
+  "verts": 209,
+  "indices": 600
  },
  "DuneGrass": {
-  "sheet": 3,
-  "verts": 60,
-  "indices": 60,
-  "at": 329820
+  "at": 327768,
+  "verts": 115,
+  "indices": 183
  },
  "MendingNet": {
-  "sheet": 2,
+  "at": 332640,
   "verts": 1332,
-  "indices": 1968,
-  "at": 332220
+  "indices": 1968
  },
  "CinderFan": {
-  "sheet": 3,
-  "verts": 259,
-  "indices": 378,
-  "at": 388044
+  "at": 388464,
+  "verts": 378,
+  "indices": 588
  },
  "FishingSkiff": {
-  "sheet": 2,
+  "at": 404424,
   "verts": 1080,
-  "indices": 1620,
-  "at": 398880
+  "indices": 1620
  },
  "VotiveLantern": {
-  "sheet": 1,
+  "at": 449784,
   "verts": 254,
-  "indices": 372,
-  "at": 444240
+  "indices": 372
  }
 }

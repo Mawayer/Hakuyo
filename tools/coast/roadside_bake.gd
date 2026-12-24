@@ -1,6 +1,6 @@
 extends SceneTree
 ## Builds region1/roadside.scn: what stands beside the coast road (D218), one mesh per sight, out of the kit pieces that
-## kit_cut.py took from Astra's pack 14. Every piece is set down on the island's own ground.
+## island/build.py puts into kit.bin. Every piece is set down on the island's own ground.
 ##
 ##     .\tools\godot.ps1 --headless -s tools/coast/roadside_bake.gd
 ##
@@ -62,7 +62,7 @@ func _run() -> void:
 	for id: String in table:
 		var t: Dictionary = table[id]
 		file.seek(int(t.at))
-		_kit[id] = [int(t.sheet), file.get_buffer(int(t.verts) * 36).to_float32_array(), file.get_buffer(int(t.indices) * 4).to_int32_array()]
+		_kit[id] = [0, file.get_buffer(int(t.verts) * 36).to_float32_array(), file.get_buffer(int(t.indices) * 4).to_int32_array()]
 	var coast: Node3D = load("res://region1/overland_region_1.tscn").instantiate()
 	root.add_child(coast)
 	for i in 3:
@@ -145,7 +145,7 @@ func _paper(id: String, size: float) -> ArrayMesh:
 	for t in range(0, ix.size(), 3):
 		var uv := Vector2.ZERO
 		for j in 3:
-			uv += Vector2(v[ix[t + j] * 9 + 6], v[ix[t + j] * 9 + 7]) / 3.0
+			uv += Vector2(fposmod(v[ix[t + j] * 9 + 6], 1.0), v[ix[t + j] * 9 + 7]) / 3.0
 		if uv.x < 0.75 or uv.y < 0.75:  # the orange corner of the festival sheet
 			continue
 		for j in 3:
@@ -193,7 +193,6 @@ func _sight(id: String, metres: float, side: float, pieces: Array) -> MeshInstan
 
 
 func _put(st: Array, piece: String, t: Transform3D) -> void:
-	var sheet: int = _kit[piece][0]
 	var v: PackedFloat32Array = _kit[piece][1]
 	var first: int = st[0].size()
 	var turn := t.basis.orthonormalized()
@@ -201,8 +200,10 @@ func _put(st: Array, piece: String, t: Transform3D) -> void:
 		st[0].append(t * Vector3(v[k], v[k + 1], v[k + 2]))
 		st[1].append(turn * Vector3(v[k + 3], v[k + 4], v[k + 5]))
 		# where the piece's sheet lies on region1/coast/atlas.res, and its light as region1/scenery.gdshader reads it
-		st[2].append(Vector2(sheet % 2 + v[k + 6], sheet / 2 + v[k + 7]) * 0.5)
-		var tile := Vector3i(sheet, int(v[k + 6] * 4.0), int(v[k + 7] * 4.0))
+		var sheet := int(v[k + 6])
+		var u := v[k + 6] - sheet
+		st[2].append(Vector2(sheet % 2 + u, sheet / 2 + v[k + 7]) * 0.5)
+		var tile := Vector3i(sheet, int(u * 4.0), int(v[k + 7] * 4.0))
 		var flame := tile == Vector3i(0, 1, 2) or tile == Vector3i(1, 3, 3)
 		st[3].append(Color(v[k + 8] / 1.25, 1.0, 0.0, 0.5 if flame else 1.0))
 	for i: int in _kit[piece][2]:

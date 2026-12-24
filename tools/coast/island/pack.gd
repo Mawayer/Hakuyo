@@ -19,7 +19,7 @@ func _initialize() -> void:
 	ground.set_shader_parameter("rect", RECT)
 	var scenery := ShaderMaterial.new()
 	scenery.shader = load("res://region1/scenery.gdshader")
-	scenery.set_shader_parameter("atlas", _keep("atlas", Image.FORMAT_RGB8, true))
+	scenery.set_shader_parameter("atlas", _keep("atlas", Image.FORMAT_RGB8, true, true))
 	scenery.set_shader_parameter("bake", bake)
 	scenery.set_shader_parameter("rect", RECT)
 	var land: Node3D = (load(LAND) as PackedScene).instantiate()
@@ -28,6 +28,7 @@ func _initialize() -> void:
 			land.remove_child(n)
 			n.free()
 	(land.get_node("Floor_Deep") as MeshInstance3D).mesh.surface_set_material(0, ground)
+	_walls(land)
 	var table: Array = JSON.parse_string(FileAccess.get_file_as_string(FROM + "cells.json"))
 	var file := FileAccess.open(FROM + "cells.bin", FileAccess.READ)
 	var tris := {"F": 0, "A": 0}
@@ -67,11 +68,34 @@ func _initialize() -> void:
 	quit(err)
 
 
-func _keep(id: String, format: Image.Format, smaller: bool) -> Texture2D:
+## The new stones and low pines that he walks round, each a pillar. The island's own walls are not touched.
+func _walls(land: Node3D) -> void:
+	if land.has_node("Growth"):
+		var old := land.get_node("Growth")
+		land.remove_child(old)
+		old.free()
+	var body := StaticBody3D.new()
+	body.name = "Growth"
+	land.add_child(body)
+	body.owner = land
+	for w: Array in JSON.parse_string(FileAccess.get_file_as_string(FROM + "walls.json")):
+		var shape := CollisionShape3D.new()
+		var pillar := CylinderShape3D.new()
+		pillar.radius = w[3]
+		pillar.height = w[4]
+		shape.shape = pillar
+		shape.position = Vector3(w[0], w[1] + w[4] * 0.5 - 0.2, w[2])
+		body.add_child(shape)
+		shape.owner = land
+
+
+func _keep(id: String, format: Image.Format, smaller: bool, packed := false) -> Texture2D:
 	var image := Image.load_from_file(FROM + id + ".png")
 	image.convert(format)
 	if smaller:
 		image.generate_mipmaps()
+	if packed and image.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_GENERIC) != OK:
+		push_error("[pack] this Godot cannot compress textures")
 	var texture := ImageTexture.create_from_image(image)
 	var path := TO + id + ".res"
 	var err := ResourceSaver.save(texture, path, ResourceSaver.FLAG_COMPRESS)

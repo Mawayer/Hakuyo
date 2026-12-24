@@ -44,6 +44,8 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 | Black slate with moss | Volcanic Terraces, Headland, Sea-Gate |
 | Trodden earth | The road, and the open ground of every camp, so fights stand on calm floor |
 
+**What grows here** (**Built**, D232) stands in groups, with bare ground between them: a mossy stone with grass at its foot, a drift of flowers, a bed of pampas, a low pine. Groups line the road and thin out behind it. Poppies belong to the meadow, daisies and dusk bells to the shrine and forest, dry gold grass to the plateau, basalt stubs to the black coast, driftwood and pebbles to the tide line.
+
 The sea is pale at the shore, teal past it and indigo farther out, with surf lines and wet sand. It reaches to the hills on the horizon. The low sun stands in the north-east, so it's ahead on the climb from the village to the shrine.
 
 ### Along the road

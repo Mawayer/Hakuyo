@@ -7,7 +7,7 @@ The light is all painted in beforehand: nothing on the island is lit while the g
   light.png   sunlight (red), contact shadows (green), lamp light (blue) on the ground, 7 px a metre
   ground.png  road (red), grass (green), ash (blue), metres from the waterline (alpha), 3.5 px a metre
   paint.png   the brush the ground is painted with: wash (red), ragged edges (green), blades (blue), sand (alpha)
-  atlas.png   the four sheets of painted tiles (sheets/) side by side, for everything that stands
+  atlas.png   the four sheets of painted tiles side by side, for everything that stands (tiles.py)
   cells.bin   the ground (F_*, 12 m) and the pieces (A_*, 7.5 m), each vertex with its own shade, sun and lamp light
 """
 from pathlib import Path
@@ -17,6 +17,9 @@ import time
 import numpy as np
 from PIL import Image, ImageDraw
 import terrain as T
+import nature
+import scatter
+import tiles
 
 HERE = Path(__file__).parent
 OUT = HERE / "out"
@@ -25,8 +28,7 @@ FINE, SOFT = 7.0, 3.5  # px a metre
 SUN = np.array([0.50, 0.95, -0.72])  # toward the sun; the same line is in region1/air.gdshaderinc
 SUN /= np.linalg.norm(SUN)
 LEAN = -SUN[[0, 2]] / SUN[1]  # a shadow's step along the ground for each metre of height
-SHEETS = ["Joinery", "Festival", "Salvage", "Shore"]
-GRASSY = {"ReedTuft", "PearlDaisies", "SunPoppies", "DuneGrass"}
+GRASSY = {"ReedTuft", "GoldTuft", "PearlDaisies", "SunPoppies", "DuskBells", "DuneGrass"}
 FLAT = {"QuayTile", "SeaWall", "GraniteStep", "GateSeal"}  # the ground of the paved places: gets shadows, gives none
 BURNING = {"HarbourLight", "LanternLine", "FisherHouse", "NetHouse", "TideShrine", "EmberPit"}  # always lit
 FLAMES = [(0, 9), (1, 15)]  # sheet and tile of what glows
@@ -99,7 +101,7 @@ def turf(x, y):
     def to(rgb, t):
         nonlocal c
         c = c + (np.array(rgb) - c) * t[..., None]
-    to([0.60, 0.61, 0.38], ease((56 - y) / 20))
+    to([0.545, 0.555, 0.40], ease((56 - y) / 20))
     to([0.355, 0.485, 0.365], ease((y - 96) / 26) * ease((160 - x) / 30))
     to([0.655, 0.605, 0.395], ease((x - 140) / 26) * ease((y - 108) / 20))
     to([0.430, 0.455, 0.415], ease((x - 204) / 16))  # moss on the black coast
@@ -119,7 +121,7 @@ def ground_map():
     sandy = np.maximum(ease((12 - D + 5 * big) / 7), beach * ease((30 - D) / 10))
     yard = ease((51 - y) / 9) * ease((x - 53) / 9) * ease((130 - x) / 8)
     wreck = ease((50 - y) / 12) * ease((62 - x) / 10)
-    sandy = np.maximum(sandy, np.maximum(yard * 0.86, wreck * 0.74))
+    sandy = np.maximum(sandy, np.maximum(yard * 0.90, wreck * 0.84))
     grass = 1.02 - sandy + 0.34 * big + 0.16 * mid
     grass = grass * (1 - volc) + volc * (0.16 + 0.42 * big)
     ash = volc + 0.12 * mid
@@ -203,9 +205,13 @@ def turn(t):
 def place_all():
     lib = np.load(HERE / "pieces.npz")
     lib = {k: lib[k] for k in lib.files}
+    lib.update(nature.make(lib))
+    kit(lib)
+    layout, walls = scatter.growth(json.loads((HERE / "layout.json").read_text(encoding="utf-8")))
+    (OUT / "walls.json").write_text(json.dumps(walls))
     P, N, UV, S, I, kind, base = [], [], [], [], [], [], 0
     names = []
-    for name, x, up, z, t, size in json.loads((HERE / "layout.json").read_text(encoding="utf-8")):
+    for name, x, up, z, t, size in layout:
         v, ix = lib[name + ".v"], lib[name + ".i"].astype("i4")
         size = np.broadcast_to(np.array(size, "f4"), 3)
         R = turn(t)
@@ -215,23 +221,28 @@ def place_all():
         UV.append(v[:, 6:8])
         S.append(v[:, 8])
         I.append(ix.reshape(-1, 3) + base)
-        kind.append(np.full(len(ix) // 3, len(names), "i4"))
+        kind.append(np.full(ix.size // 3, len(names), "i4"))
         names.append(name)
         base += len(v)
     return [np.concatenate(a).astype("f4") for a in (P, N, UV, S)] + [np.concatenate(I), np.concatenate(kind), np.array(names)]
-
-
-def atlas():
-    out = Image.new("RGB", (1024, 1024))
-    for k, name in enumerate(SHEETS):
-        out.paste(Image.open(HERE / "sheets" / (name + ".png")).convert("RGB").resize((512, 512)), (k % 2 * 512, k // 2 * 512))
-    return out
 
 
 def on_atlas(uv):
     """A piece's u is its sheet's number and its place on it; here is where that is on the one atlas."""
     k = np.floor(uv[:, 0])
     return np.column_stack([(k % 2 + uv[:, 0] - k) / 2, (k // 2 + uv[:, 1]) / 2])
+
+
+def kit(lib):
+    """The pieces the roadside's sights are made of (tools/coast/roadside_bake.gd), so both are always the same."""
+    names = json.loads((HERE.parent / "kit.json").read_text(encoding="utf-8"))
+    table, data = {}, b""
+    for name in names:
+        v, i = lib[name + ".v"].astype("<f4"), lib[name + ".i"].astype("<i4").reshape(-1)
+        table[name] = {"at": len(data), "verts": len(v), "indices": i.size}
+        data += v.tobytes() + i.tobytes()
+    (HERE.parent / "kit.bin").write_bytes(data)
+    (HERE.parent / "kit.json").write_text(json.dumps(table, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 def px(x, z):
@@ -346,9 +357,10 @@ def cells(tag, step, pos, nrm, uv, col, tris, out):
 def main():
     OUT.mkdir(exist_ok=True)
     (OUT / ".gdignore").write_text("")
-    paint().save(OUT / "paint.png")
-    atlas().save(OUT / "atlas.png")
-    ground_map().save(OUT / "ground.png")
+    for name, make, source in [("paint", paint, "build.py"), ("atlas", tiles.atlas, "tiles.py"), ("ground", ground_map, "build.py")]:
+        f = OUT / (name + ".png")
+        if not f.exists() or f.stat().st_mtime < (HERE / source).stat().st_mtime:  # these take the longest, and rarely change
+            make().save(f)
     say("ground painted")
     P, N, UV, S, I, kind, names = place_all()
     say(len(names), "pieces,", len(I), "triangles")

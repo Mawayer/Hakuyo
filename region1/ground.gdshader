@@ -38,7 +38,7 @@ void fragment(){
  vec3 g=mix(vec3(.770,.625,.535),vec3(.840,.700,.590),clamp(.5+tone,0.,1.));
  g=mix(g,mix(vec3(.400,.375,.460),vec3(.515,.485,.560),clamp(.5+tone,0.,1.)),ash);
  g*=.5+n.a;
- g*=1.-.20*lip*(1.-.5*way);
+ g*=1.-.09*lip*(1.-.5*way);
  vec3 turf=COLOR.rgb*(1.+tone*.30)*(1.+(n.b-.5)*.62);
  g=mix(g,turf,grass*(1.-way));
  vec3 road=mix(vec3(.880,.735,.605),vec3(.655,.565,.555),ash)*(1.+tone*.12)*(.62+.76*n.a);
