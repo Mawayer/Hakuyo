@@ -5,7 +5,7 @@ extends Node
 ## Bigger than the screen works too: the window is borderless.
 
 const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain",
-		"combo_shieldquake", "combo_spiral", "bar_locked",
+		"combo_shieldquake", "combo_spiral", "bar_locked", "settings", "controls", "look_around", "closest",
 		"crowd", "boss", "help", "pause", "death", "stats", "spawner", "quick_guardian", "quick_duelist",
 		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked",
 		"exp_gain", "level_up", "exp_max",
@@ -15,6 +15,7 @@ var hero: Hero
 var arena: Node
 var rig: Node3D
 var hud: Node
+var _near := 0.0  ## the zoom to go back to
 
 
 func _ready() -> void:
@@ -72,6 +73,10 @@ func _set_exp(level: int, points: int, coins: int) -> void:
 
 func _reset() -> void:
 	Game.arena_progress.ranks.clear()
+	Input.action_release(&"free_look")
+	if _near:
+		rig.set(_zoom_name(), _near)
+		_near = 0.0
 	_set_exp(4, 675, 442)
 	Game.last_death_loss = 0
 	hud._level_banner._t = 0.0
@@ -96,6 +101,10 @@ func _reset() -> void:
 	hero.reset_quickening()
 	hero.reset_weapon_awakening()
 	hud._combo.set_count(0)
+
+
+func _zoom_name() -> String:
+	return "ots_distance" if rig.is_ots() else "zoom_target"
 
 
 func _pose(shot: String) -> void:
@@ -199,6 +208,22 @@ func _pose(shot: String) -> void:
 			await _sec(0.4)
 		"pause":
 			Game.set_paused(true)
+		"settings", "controls":
+			Game.set_paused(true)
+			Game._settings_button.pressed.emit()
+			if shot == "controls":
+				Game.settings_page.controls.open()
+				Game.settings_page.controls.wait_for(&"crescent")
+		"look_around":
+			Input.action_press(&"free_look")
+			var rig := get_tree().get_first_node_in_group("camera_rig")
+			for n in 4:
+				rig.look(Vector2(230, -20))
+			await _sec(0.3)
+		"closest":  # as near as the wheel goes
+			_near = rig.get(_zoom_name())
+			rig._zoom_input(30.0)
+			await _sec(0.8)
 		"exp_gain":  # part of the way up
 			Game.arena_progress.gain(34500, 30)
 			await _sec(0.02)

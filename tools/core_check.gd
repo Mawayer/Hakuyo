@@ -56,6 +56,8 @@ func _run() -> void:
 	await _body_tests(hero)
 	await _attack_tests(hero)
 	await _ui_tests(hero)
+	await _own_keys_tests(hero)
+	await _look_and_strafe_tests(hero)
 	await _feel_tests(hero)
 	await _stats_panel_tests(hero, rig.camera)
 	await _playtest_tool_tests(hero, rig.camera)
@@ -1883,6 +1885,134 @@ func _feel_tests(hero: Hero) -> void:
 	_check(is_zero_approx(lit.get_instance_shader_parameter("flash")) and TimeManager.is_active(&"hitstop") and not hero.visual.is_processing(),
 			"and lets go of it within 60 ms, though the game still stands still")
 	TimeManager.clear_all()
+
+
+## The player's own keys (D227): a key moves, two actions of one class change places, two classes may share.
+func _own_keys_tests(hero: Hero) -> void:
+	var first := {}
+	for action in Controls.rebindable():
+		first[action] = Controls.codes(action)
+		_check(InputMap.has_action(action) and Controls.bind_code(action) != "", "%s is on the Controls page with a key" % action)
+	_check(first.size() == 27, "27 actions can be moved (%d)" % first.size())
+	var key := func(code: int) -> InputEvent:
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code as Key
+		return ev
+	var button := func(which: int) -> InputEvent:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = which as MouseButton
+		return ev
+	_check(Controls.rebind(&"crescent", key.call(KEY_E)).is_empty() and Controls.key_label(&"crescent") == "E", "Q's skill moves to E, a free key")
+	_check(Array(Controls.rebind(&"combo", key.call(KEY_E))) == [&"crescent"] and Controls.key_label(&"combo") == "E" and Controls.key_label(&"crescent") == "SPACE",
+			"a taken key: the two change places")
+	Controls.rebind(&"move_up", key.call(KEY_T))
+	_check(Controls.codes(&"move_up") == PackedStringArray(["k%d" % KEY_T, "k%d" % KEY_UP]) and Controls.is_taken(KEY_T), "forward keeps its arrow beside the new key")
+	var moved := Controls.rebind(&"attack", button.call(MOUSE_BUTTON_RIGHT))
+	_check(moved.size() == 3 and [&"block", &"roll", &"dash"].all(func(a: StringName) -> bool: return Controls.key_label(a) == "LMB") and Controls.key_label(&"attack") == "RMB",
+			"attacks on the right button put every class's guard or dodge on the left %s" % [moved])
+	moved = Controls.rebind(&"roll", key.call(KEY_X))
+	_check(moved.is_empty() and Controls.key_label(&"shield_bash") == "X", "a Duelist's key may be a Guardian's too")
+	for ev: InputEvent in [key.call(KEY_ESCAPE), key.call(KEY_F3), key.call(KEY_H), button.call(MOUSE_BUTTON_WHEEL_UP)]:
+		_check(Controls.refusal(ev) != "" and Controls.rebind(&"interact", ev).is_empty() and Controls.key_label(&"interact") == "F", "%s is refused" % ev.as_text())
+	for a in Controls.rebindable():
+		for b in Controls.rebindable():
+			if a != b and Controls._clash(a, b):
+				for code in Controls.codes(a):
+					if code in Controls.codes(b):
+						_check(false, "%s and %s share %s" % [a, b, code])
+	var cfg := ConfigFile.new()
+	cfg.set_value("controls", "crescent", PackedStringArray(["k%d" % KEY_Y]))
+	Controls.load_saved(cfg)
+	_check(Controls.key_label(&"crescent") == "Y" and Controls.key_label(&"attack") == "RMB", "a saved key is back after a restart")
+	Controls.reset_keys()
+	_check(Controls.rebindable().all(func(a: StringName) -> bool: return Controls.codes(a) == first[a]), "Reset all puts every action back")
+
+	# --- the page
+	Game.set_paused(true)
+	Game._settings_button.pressed.emit()
+	var page := Game.settings_page.controls
+	page.open()
+	await get_tree().process_frame
+	_check(page.is_visible_in_tree() and page.rows.size() == 27, "the settings open the Controls page")
+	page.rows[&"skill_r"].pressed.emit()
+	_check(page.waiting == &"skill_r", "a click on an action waits for its key")
+	await _send_key(KEY_F2)
+	_check(page.waiting == &"skill_r" and Controls.key_label(&"skill_r") == "R", "a key that can't be used keeps it waiting")
+	await _send_key(KEY_Q)
+	_check(page.waiting == &"" and Controls.key_label(&"skill_r") == "Q" and Controls.key_label(&"crescent") == "R", "the next key is its own (%s)" % page.line)
+	page.rows[&"skill_r"].pressed.emit()
+	await _send_key(KEY_ESCAPE)
+	_check(page.visible and page.waiting == &"" and Controls.key_label(&"skill_r") == "Q", "Esc lets go of the action and keeps its key")
+	await _send_key(KEY_ESCAPE)
+	_check(not page.visible and Game.settings_page.visible and get_tree().paused, "Esc again goes back to the settings")
+	Controls.reset_keys()
+	Game.set_paused(false)
+
+
+## Alt turns the view round the hero in both cameras and nothing else (D227); in a fight he watches the pointer as he walks.
+func _look_and_strafe_tests(hero: Hero) -> void:
+	var rig := get_tree().get_first_node_in_group("camera_rig")
+	var monster := get_tree().get_first_node_in_group("enemy") as Monster
+	await _place(hero, monster)
+	monster.global_position = Vector3(3.5, 0, 3.5)
+	for mode: int in [0, 1]:
+		rig.set_mode(mode, false)
+		await _ticks(5)
+		var where: String = ["isometric", "over the shoulder"][mode]
+		var before: Basis = rig.camera.global_basis
+		var walk: Vector3 = rig.walk_up()
+		var aim := hero.aim_dir
+		rig.look(Vector2(300, 60))
+		if mode == 0:
+			_check(rig.camera.global_basis.is_equal_approx(before), "isometric: without Alt the mouse doesn't turn the view")
+		else:
+			rig._process(0.0)
+			before = rig.camera.global_basis
+			walk = rig.walk_up()
+			await _ticks(2)
+			aim = hero.aim_dir
+		Input.action_press(&"free_look")
+		_check(Game.free_look_wanted() and Game.mouse_look_wanted(), "%s: Alt takes the mouse" % where)
+		rig.look(Vector2(300, 0))
+		rig._process(0.0)
+		_check(rig.camera.global_basis.z.angle_to(before.z) > 0.4 and rig.walk_up().is_equal_approx(walk), "%s: Alt and the mouse turn the view, not the way he walks" % where)
+		await _ticks(3)
+		_check(hero.aim_dir.is_equal_approx(aim), "%s: nor his aim (%s, %s)" % [where, hero.aim_dir, aim])
+		for push: float in [-9000.0, 9000.0]:
+			for i in 40:
+				rig.look(Vector2(0, push))
+			_check(rig.camera.global_basis.z.y > -0.35 and rig.camera.global_basis.y.y > 0.0, "%s: looked all the way %s, never upside down" % [where, "up" if push < 0.0 else "down"])
+		Input.action_release(&"free_look")
+		var let_go := Time.get_ticks_msec()  # the view moves in real time, which a headless run is ahead of
+		while rig.look_off != Vector2.ZERO and Time.get_ticks_msec() - let_go < 2000:
+			await get_tree().process_frame
+		await _ticks(3)
+		_check(rig.look_off == Vector2.ZERO and rig.camera.global_basis.z.angle_to(before.z) < 0.01, "%s: let go, it swings back" % where)
+	rig.set_mode(0, false)
+
+	hero.aim_override_on = true
+	hero.aim_override = Vector3(0, 0, -30)
+	for row: Array in [[true, true, true], [false, true, false], [true, false, false]]:  # setting, in a fight, watches the pointer
+		Game.strafe_facing = row[0]
+		for way: StringName in [&"move_left", &"move_down"]:
+			await _place(hero, monster)
+			monster.global_position = Vector3(3.5, 0, 3.5)
+			hero.combat_time = 5.0 if row[1] else 0.0
+			Input.action_press(way)
+			await _ticks(30)
+			var went := hero._move_vel.normalized()
+			var to: Vector3 = Vector3.FORWARD if row[2] else went
+			_check(hero.forward().dot(to) > 0.97 and went.length() > 0.9, "strafing with the setting %s, %s: %s faces %s" % ["on" if row[0] else "off", "in a fight" if row[1] else "calm", way, "the pointer" if row[2] else "his way"])
+			if row[2]:
+				Input.action_press(&"attack")
+				await _ticks(3)
+				Input.action_release(&"attack")
+				_check(hero.state == Hero.State.ATTACK and hero._lunge_dir.dot(Vector3.FORWARD) > 0.95, "and strikes that way")
+			Input.action_release(way)
+			await _ticks(40)
+	hero.aim_override_on = false
+	hero.combat_time = 0.0
+	Game.strafe_facing = false
 
 
 ## The H panel, pause, the [ ] speed keys, and the guard bar only with a shield.

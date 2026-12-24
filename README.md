@@ -76,7 +76,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Key | Action |
 |---|---|
 | W A S D (or arrows) | Move, relative to the screen (W = up the screen) |
-| WASD | The hero faces the way you move; basic attacks go that way |
+| WASD | The hero faces the way you move; basic attacks go that way. In a fight he faces the mouse pointer as he walks, and attacks go there (D227; switch on the settings page) |
 | Mouse cursor | Skills turn the hero to the cursor as they are cast and go that way. The Guardian's guard follows it. It aims nothing else |
 | F10 | Cycles the aim: hybrid (default), WASD only, full mouse aim (`--mouse-aim` starts there) |
 | F3, "Voices" box | Hero and monster cries (hurt, death, wind-up growl). On at every start (D139) |
@@ -86,10 +86,10 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | Shift | Quickening (Guardian, Duelist; D155): attacks and skills 30% faster for 30 s, 60 s cooldown. Evades, Leaping Slash and blocks keep their timing (D173) |
 | Left mouse | Basic attack of the class (press again during a swing to chain; presses are buffered). Armed classes draw their weapon with the first one |
 | Right mouse | **Wanderer:** the Roll (one charge, 4.5 s CD). **Duelist:** the Dash (two charges, 4.5 s CD). **Guardian (hold):** raise the Kite Shield. Guarding means **standing still**; the shield follows the mouse. **It covers a 120° arc in front** (60° each side) and stops **every** boss attack including the red Bell Slam (D113): a blocked hit costs no HP, its damage comes off the **guard meter** (the grey bar under HP, as big as max HP). The meter starts refilling 2 s after you lower the shield and is full 4 s later. Emptying it **breaks your guard**: a 0.5 s stagger, and no blocking until it is back to 30%. A hit from outside the arc is a full hit, even while blocking |
-| V | Camera: isometric (default) / over the shoulder, TERA-style (`--tera-cam` starts there; the last one used is remembered). Over the shoulder the mouse turns the view, WASD is relative to it, attacks, guard and skills go to the crosshair, and the wheel changes the distance. Running, the hero faces the run; standing, acting or in a fight, the camera's way. A fight also moves the camera back (switch on the settings page) |
-| Alt (hold) | Over the shoulder: free the cursor (F1, F3, T, K and Esc free it too) |
+| V | Camera: isometric (default) / over the shoulder, TERA-style (`--tera-cam` starts there; the last one used is remembered). Over the shoulder the mouse turns the view, WASD is relative to it, attacks, guard and skills go to the crosshair, and the wheel changes the distance. Running, the hero faces the run; standing, acting or in a fight, the crosshair. A fight also moves the camera back (switch on the settings page) |
+| Alt (hold) | Look around: the mouse turns the camera round the hero, in both views. Walking and aim keep their way, and the view swings back when you let go (D227). The cursor comes free with Esc, or in a window (K, I, J, M, F1, F3, T) |
 | Z (hold), or the mouse's side button | Over the shoulder with F1, F3 or T open: turn the view |
-| Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 2.3x closer). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
+| Mouse wheel, or `=` / `-` | Zoom in / out (12% a step, from the full-arena view down to about 4.7x closer, D227). A game starts one step in from the widest view (the "Balanced" view, `camera_start_size` 8.272). Remembered between runs. The camera follows the hero further when zoomed in |
 | Mouse wheel click | **Guardian:** Step Back (5 s CD). **Duelist:** Leaping Slash (10 s CD) |
 | Space | **Combo button:** casts the skill lit up on the skill bar (D171, D208) |
 | X | **Guardian:** Shield Bash, after a block |
@@ -101,7 +101,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | N | Toggle Shiori, the untouchable AI healer follower (combat arena; also `--shiori`; works with `B` / `--boss`, D112) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
-| Esc | Pause / resume (the game also pauses when the window loses focus). **Save & Quit** and **Settings** (camera shake) are on the pause card |
+| Esc | Pause / resume (the game also pauses when the window loses focus). **Save & Quit** and **Settings** are on the pause card. **Settings, Controls** gives any action another key: click it, then press the key (D227) |
 | F1 | **Movement Lab**: tune movement and combat live (see below) |
 | F2 | Hitbox view: body capsules (white hero, violet monster; cyan = invulnerable), the live blade (yellow), the blade's swept path for the last swing (red), the monster's hand (pink), yellow crosses where hits landed; green arrow = facing, pink ring = aim point |
 | F3 | Stats panel: live combat numbers and editable stats, with FPS, frame time, draw calls and triangles. In the combat arena (elsewhere: the performance lines only) |
@@ -201,7 +201,7 @@ Current movement and camera values:
 | `camera_ortho_size` | 9.4 | View height in metres at the widest zoom (smaller = closer). The hero is about 10.9% of the screen height there (measured at 1080p). |
 | `camera_start_size` | 8.272 | View height a game starts at: "Balanced" from Astra's camera study (brief 02), Lior's pick, one wheel step in from 9.4 (was 9.4). A saved zoom is used only if it was saved against this same start size. |
 | `camera_follow_max_offset` | 1.1 | How far the camera drifts from the arena centre at the widest zoom (the whole floor stays visible). Zoomed in, it grows up to `arena_half_extent`. |
-| `camera_zoom_min_size` / `camera_zoom_step` | 4.0 / 0.12 | Closest zoom (view height in m) and how much one wheel step zooms. |
+| `camera_zoom_min_size` / `camera_zoom_step` | 2.0 / 0.12 | Closest zoom (view height in m) and how much one wheel step zooms. |
 | `combat_stance_time` | 5.0 | Seconds of combat stance after the last attack, block or hit. |
 | `hero_unarmed_idle_clip` | fist_guard | The Wanderer's idle while in the combat stance. |
 | `move_speed` | 2.1 | Top speed (m/s): a jog (3.0 before the Dec 15 playtest). |

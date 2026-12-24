@@ -3,7 +3,6 @@ extends CanvasLayer
 ## closed; the key hints in the bottom corners only have the basics and point here.
 
 var _panel: PanelContainer
-var _live_keys := {}  ## Label -> the rebindable action it names
 
 
 func _ready() -> void:
@@ -17,8 +16,8 @@ func toggle() -> void:
 	visible = not visible
 	if visible:
 		Game.close_modals()
-		for l: Label in _live_keys:
-			l.text = HudKit.key_caption(Controls.key_label(_live_keys[l]))
+		_panel.free()  # the keys may have moved since
+		_build()
 
 
 func _input(event: InputEvent) -> void:
@@ -32,33 +31,34 @@ func _input(event: InputEvent) -> void:
 static func groups() -> Array:
 	var move: Array = [["WASD / Arrows", "Move"], ["WASD", "Faces too: basic attacks go where you face"],
 			["Mouse", "Skills turn you to the cursor as you cast"], ["F10", "Aim: hybrid / WASD only / mouse"],
-			["Evade", "RMB (Wanderer, Duelist) / Wheel click (Guardian)"], ["Wheel", "Scroll: zoom"],
-			["V", "Camera: isometric / over the shoulder"],
+			["Evade", "%s (Wanderer, Duelist) / %s (Guardian)" % [_k(&"roll"), _k(&"step_back")]], ["Wheel", "Scroll: zoom"],
+			["In a fight", "You watch the pointer as you walk (Settings: on / off)"],
+			[&"camera_toggle", "Camera: isometric / over the shoulder"],
 			["Mouse (V)", "Turns the view; WASD and attacks follow it"],
-			["Alt (hold)", "Over the shoulder: free the cursor"],
-			["Z (hold)", "Over the shoulder, F3 open: turn the view (or side button)"]]
+			[&"free_look", "Hold: look around yourself with the mouse"],
+			[&"camera_turn", "Hold, over the shoulder with F3 open: turn the view (or side button)"]]
 	var combat: Array = [["1 / 2 / 3", "Wanderer / Guardian / Duelist · close T first"],
 			["Skill bar", "Grey: cooling down or can't be used now · gold: the combo's next skill, with the time left"],
 			[&"speed_burst", "Quickening (Guardian, Duelist): attacks and skills 30% faster for 30 s (60 s CD); evades and blocks keep their timing"],
 			[&"combo", "Combo: casts the skill lit up on the skill bar (F3: hint on / off)"],
-			["LMB", "Area hit · Fist Combo / Thrust / Blade Combo"],
-			["Wanderer  RMB", "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
+			[&"attack", "Area hit · Fist Combo / Thrust / Blade Combo"],
+			["Wanderer  %s" % _k(&"dash"), "Roll: one charge, %.1f s" % Hero.FLOW_DEFAULTS.fists_roll_cd],
 			["Guardian", "Guardian's Pike and Kite Shield"],
-			["Guardian  RMB", "Guard: hold; planted, the shield follows the mouse"],
-			["Guardian  Wheel", "Step Back: click the wheel (%.0f s CD)" % Hero.FLOW_DEFAULTS.backstep_cd],
-			["Guardian  X", "Shield Bash: shield, then pike; first attack within %.0f s of a block (%.0f s CD)" % [Hero.FLOW_DEFAULTS.bash_window, Hero.FLOW_DEFAULTS.bash_cd]],
-			["Guardian  Q", "Shieldquake: jump slam; fast right after Thrust 3, C or Shield Bash, else slow"],
-			["Guardian  C", "Breakthrough: charge, then 3 thrusts on the enemy"],
-			["Guardian  R", "Guardian's Roar: 6 m AoE + 6 s taunt (8 s CD, 4 s right after C, Shield Bash or a full combo)"],
+			["Guardian  %s" % _k(&"block"), "Guard: hold; planted, the shield follows the mouse"],
+			["Guardian  %s" % _k(&"step_back"), "Step Back (%.0f s CD)" % Hero.FLOW_DEFAULTS.backstep_cd],
+			["Guardian  %s" % _k(&"shield_bash"), "Shield Bash: shield, then pike; first attack within %.0f s of a block (%.0f s CD)" % [Hero.FLOW_DEFAULTS.bash_window, Hero.FLOW_DEFAULTS.bash_cd]],
+			["Guardian  %s" % _k(&"crescent"), "Shieldquake: jump slam; fast right after Thrust 3, Breakthrough or Shield Bash, else slow"],
+			["Guardian  %s" % _k(&"counter"), "Breakthrough: charge, then 3 thrusts on the enemy"],
+			["Guardian  %s" % _k(&"skill_r"), "Guardian's Roar: 6 m AoE + 6 s taunt (8 s CD, 4 s right after Breakthrough, Shield Bash or a full combo)"],
 			["Duelist", "Twin Blades"],
-			["Duelist  RMB", "Dash: untouchable for %.1f s; two charges, one back every %.1f s" % [Hero.FLOW_DEFAULTS.sword_roll_time, Hero.FLOW_DEFAULTS.sword_roll_cd]],
-			["Duelist  Wheel", "Leaping Slash: click the wheel; jump on the spot, slash in the air, hit on landing; untouchable (%.0f s CD)" % Hero.FLOW_DEFAULTS.leap_cd],
-			["Duelist  Q", "Crystal Flurry: last hit always crits; fast right after Hit 3 or C (%.0f s CD, half after a combo)" % Hero.FLOW_DEFAULTS.cross_cd],
-			["Duelist  C", "Passing Cut"],
-			["Duelist  R", "Blade Spiral: 4 hits all round; half the cooldown right after Hit 3 or C"]]
+			["Duelist  %s" % _k(&"roll"), "Dash: untouchable for %.1f s; two charges, one back every %.1f s" % [Hero.FLOW_DEFAULTS.sword_roll_time, Hero.FLOW_DEFAULTS.sword_roll_cd]],
+			["Duelist  %s" % _k(&"leaping_slash"), "Leaping Slash: jump on the spot, slash in the air, hit on landing; untouchable (%.0f s CD)" % Hero.FLOW_DEFAULTS.leap_cd],
+			["Duelist  %s" % _k(&"crescent"), "Crystal Flurry: last hit always crits; fast right after Hit 3 or Passing Cut (%.0f s CD, half after a combo)" % Hero.FLOW_DEFAULTS.cross_cd],
+			["Duelist  %s" % _k(&"counter"), "Passing Cut"],
+			["Duelist  %s" % _k(&"skill_r"), "Blade Spiral: 4 hits all round; half the cooldown right after Hit 3 or Passing Cut"]]
 	var game: Array = [[&"inventory", "Inventory: your bag, gear and looks"], [&"use_potion", "Potion: the smallest that heals you fully, or the one you pinned; half at once, half over %d s (%d s CD)" % [DataDB.table(&"items").potion_slow_seconds, DataDB.table(&"items").potion_cooldown]],
 			[&"skill_window", "Skills: every skill of your class and its key"], [&"quest_log", "Quests"], [&"world_map", "The island's map; click a burning lantern to go there"],
-			["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
+			["Esc", "Pause: settings, your own keys, and the free cursor"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
 			["F12", "Screenshot"], ["Enter / F5", "Restart (after death)"]]
 	var extra: Array = [["F3", "Stats panel: view and edit your stats"], ["H", "This list"], ["T", "Monster spawner"],
 			["B", "Boss 1: The Bell Warden (2,700 HP preset, close T first)"],
@@ -66,6 +66,10 @@ static func groups() -> Array:
 			["F1", "Movement Lab"], ["F2", "Hitboxes"], ["F6", "Reload tuning"], ["F7", "Monsters passive"],
 			["F8", "God mode"], ["F9", "Respawn monsters"], ["[  ]", "Move speed - / +"]]
 	return [["MOVEMENT", move], ["COMBAT", combat], ["GAME", game], ["DEBUG / ARENA", extra]]
+
+
+static func _k(action: StringName) -> String:
+	return HudKit.key_caption(Controls.key_label(action))
 
 
 func _build() -> void:
@@ -101,9 +105,7 @@ func _build() -> void:
 		for row: Array in g[1]:
 			var h := HBoxContainer.new()
 			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var k := _label(row[0], 16, HudKit.PAPER, true)
-			if row[0] is StringName:
-				_live_keys[k] = row[0]
+			var k := _label(_k(row[0]) if row[0] is StringName else row[0], 16, HudKit.PAPER, true)
 			k.custom_minimum_size = Vector2(140, 0)
 			k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			h.add_child(k)

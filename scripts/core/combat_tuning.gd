@@ -21,7 +21,7 @@ extends Resource
 ## (at the widest zoom; zoomed in it follows further, up to the arena edge).
 @export var camera_follow_max_offset := 1.1
 ## Zoom (mouse wheel, = / -): closest view height, and the size of one step (fraction).
-@export var camera_zoom_min_size := 4.0
+@export var camera_zoom_min_size := 2.0
 @export var camera_zoom_step := 0.12
 
 @export_group("Camera - over the shoulder (V)")

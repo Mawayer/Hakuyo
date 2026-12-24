@@ -45,6 +45,7 @@ var combo_hint := true  ## see set_combo_hint
 var camera_shake := 1.0  ## see set_camera_shake
 var music_volume := 1.0  ## see set_music_volume
 var fight_camera := true  ## see set_fight_camera
+var strafe_facing := true  ## see set_strafe_facing
 ## The toon shader that also marks its pixels in the stencil buffer. The hero wears it, so an enemy winding up
 ## behind him can show through him and nothing else (shaders/seen_through.gdshader).
 var hero_toon_shader := _marked(TOON_SHADER)
@@ -165,12 +166,15 @@ func _ready() -> void:
 		elif arg == "--bake-clips":
 			automated = true
 			add_child.call_deferred(load("res://tools/clip_baker.gd").new())
+	strafe_facing = not automated  # a bot walks and strikes with keys alone; its cursor points nowhere
 	if not automated:
 		var cfg := ConfigFile.new()
 		cfg.load(SETTINGS)
 		combo_hint = bool(cfg.get_value("ui", "combo_hint", str(cfg.get_value("ui", "chain_prompt_mode", "")) != "off"))  # the old setting
 		camera_shake = clampf(float(cfg.get_value("camera", "shake", 1.0)), 0.0, 1.0)
 		fight_camera = bool(cfg.get_value("camera", "fight_view", true))
+		strafe_facing = bool(cfg.get_value("controls_mode", "strafe_facing", true))
+		Controls.load_saved(cfg)
 		music_volume = clampf(float(cfg.get_value("audio", "music", 1.0)), 0.0, 1.0)
 	get_tree().root.size_changed.connect(_apply_render_scale)
 	_apply_quality()
@@ -206,6 +210,17 @@ func set_fight_camera(on: bool) -> void:
 		var cfg := ConfigFile.new()
 		cfg.load(SETTINGS)
 		cfg.set_value("camera", "fight_view", on)
+		cfg.save(SETTINGS)
+
+
+## Whether the hero watches the pointer while he walks in the combat stance (D227); off, he faces the way he walks.
+## Saved like the shake.
+func set_strafe_facing(on: bool) -> void:
+	strafe_facing = on
+	if not automated:
+		var cfg := ConfigFile.new()
+		cfg.load(SETTINGS)
+		cfg.set_value("controls_mode", "strafe_facing", on)
 		cfg.save(SETTINGS)
 
 
@@ -713,13 +728,23 @@ func toggle_camera() -> void:
 	if rig == null or get_tree().paused or rig.talking():
 		return
 	rig.toggle_mode()
-	note_posted.emit("Camera: over the shoulder  (V back, Alt frees the cursor)" if rig.is_ots() else "Camera: isometric")
+	note_posted.emit("Camera: over the shoulder  (%s back)" % HudKit.key_caption(Controls.key_label(&"camera_toggle")) if rig.is_ots() else "Camera: isometric")
 
 
-## True while the mouse turns the OTS camera: not paused, free_cursor not held, and no panel open
-## (holding camera_turn turns it with one open).
+## True while free_look is held (D227): in either camera the mouse turns the view round the hero, who goes on as he was.
+func free_look_wanted() -> bool:
+	if not Input.is_action_pressed("free_look") or get_tree().paused or hero_held or is_modal_open():
+		return false
+	var rig := _camera_rig()
+	return rig != null and not rig.talking()
+
+
+## True while the mouse turns the camera, over the shoulder or with free_look held: not paused, and no panel open
+## (holding camera_turn turns it with one open). Nothing frees the cursor but Esc and the windows.
 func mouse_look_wanted() -> bool:
-	if not is_ots() or get_tree().paused or Input.is_action_pressed("free_cursor"):
+	if free_look_wanted():
+		return true
+	if not is_ots() or get_tree().paused:
 		return false
 	if is_modal_open():
 		return false  # it covers the view: nothing to turn
@@ -732,7 +757,7 @@ func mouse_look_wanted() -> bool:
 	return true
 
 
-## Where the cursor was when camera_turn took it (INF = it did not).
+## Where the cursor was when camera_turn or free_look took it (INF = it did not).
 var _cursor_was := Vector2.INF
 
 
@@ -742,7 +767,7 @@ func _sync_mouse_mode() -> void:
 	if capture and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		var rig := _camera_rig()
 		rig.ignore_next_motion()
-		_cursor_was = get_viewport().get_mouse_position() if Input.is_action_pressed("camera_turn") else Vector2.INF
+		_cursor_was = get_viewport().get_mouse_position() if Input.is_action_pressed("camera_turn") or free_look_wanted() else Vector2.INF
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif not capture and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

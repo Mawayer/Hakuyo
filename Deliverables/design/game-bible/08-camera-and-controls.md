@@ -9,10 +9,12 @@
 | Idea | A painted diorama | TERA-style action view |
 | Projection | Orthographic | Perspective, 58° |
 | Angle | Pitch −30°, yaw 45°, fixed | Mouse turns it; pitch −52° to +18°, starts at −18° |
-| Distance | View height 9.4 m at the widest, 8.27 at the start, 4.0 at the closest | 4.6 m, from 2.6 to 6.8, plus 1.2 at the boss |
+| Distance | View height 9.4 m at the widest, 8.27 at the start, 2.0 at the closest (**Built**, D227; 4.0 before) | 4.6 m, from 2.6 to 6.8, plus 1.2 at the boss |
 | Boss arena | The player's own zoom, wider when the fight needs it, up to 14.8 m (**Built**, D205; always 14.8 before) | – |
 | Zoom step | 12% | 0.5 m |
 | Move | Relative to the screen | Relative to the view |
+| Alt, held | Turns the view round the hero (**Built**, D227) | The same |
+| In a fight he faces | The pointer, as he walks (**Built**, D227) | The crosshair |
 | Skills go to | The cursor | The crosshair |
 | Shake and push | At most 42 pixels of a 1080-line screen (**Built**, D201) | The same |
 
@@ -22,6 +24,13 @@
 - After a journey by lantern, either camera is there with the hero at once instead of crossing the island to him (**Built**, D219).
 - In the isometric view, trees, roofs and rocks open in a circle around the hero. He is never hidden for over half a second on the road (**Built**, D218).
 - Every map and boss must read and play in both views (D174).
+
+### Looking around
+
+**Built** (D227). Hold Alt and the mouse turns the camera round the hero, in both views. It is a look and nothing else: he walks, aims and guards the way he did before, and the view swings back in about half a second when the key is let go. The cursor stays taken; the isometric one returns to where it was.
+
+- The isometric view turns all the way round and tips from 15° to 80°. Over the shoulder, up and down stop where they always do.
+- In the Warden's fight the view turns round the hero instead of the middle of the fight, for as long as Alt is held.
 
 ### The Warden's fight, isometric
 
@@ -84,15 +93,17 @@
 
 | Mode | Basic attacks | Skills |
 | --- | --- | --- |
-| **Hybrid** (default) | The way the hero faces | To the cursor |
+| **Hybrid** (default) | The way the hero faces, which is the pointer while he walks in a fight | To the cursor |
 | WASD only | The way the hero faces | The way the hero faces |
 | Full mouse | To the cursor | To the cursor |
 
 The Guardian's shield follows the mouse in every mode.
 
+**Facing in a fight** (**Built**, D227): while he walks in the combat stance, the hero watches the pointer, or over the shoulder the crosshair. He steps sideways and backward with the same leg work in both views, and basic attacks go where he looks. Out of a fight he faces the way he runs. "Face the pointer in fights" on the settings page turns it off; the WASD-only mode never does it.
+
 ## Player keys
 
-Keys are bound by physical position, so they work on any layout, Hebrew included.
+Keys are bound by physical position, so they work on any layout, Hebrew included. These are the first keys; the player can move them (below).
 
 | Key | Action | Status |
 | --- | --- | --- |
@@ -106,10 +117,10 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 | **C** | The rush skills: Breakthrough, Passing Cut | **Built** (D207; they were on E) |
 | E | Empty, kept for a skill to come | **Built** (D207) |
 | V | Change camera | Built |
-| Alt (hold) | Over the shoulder: free the cursor | Built |
+| Alt (hold) | Look around the hero with the mouse, in both views | **Built** (D227); it used to free the cursor |
 | Wheel scroll, `=` / `-` | Zoom | Built |
 | Z or mouse side button (hold) | Over the shoulder: turn the view while a panel is open | Built; the key was C (D207) |
-| Esc | Pause. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
+| Esc | Pause, and the only key that frees the cursor outside a window. **Save & Quit** is a button on the pause card (D169), and so is the way between the arena and the story (D190) | Built |
 | Esc, then **Settings** | The settings page: a **Music** slider (**Built**, D220) and a **Camera shake** slider, each from 0 to 100%. The second is for the push, shake and zoom of every hit. The game remembers it. Esc or Back returns to the pause card | Built (D201) |
 | Enter or F5 | Restart after dying | Built |
 | H | Show all controls | Built |
@@ -123,19 +134,18 @@ Keys are bound by physical position, so they work on any layout, Hebrew included
 
 `G` and `X` are used by the arena's spawner, but only while that panel is open. Opening one of the inventory, quest log, map, shop or shrine screens closes the others, frees the cursor and stops clicks from attacking. Esc closes it before it pauses.
 
-A **Controls** screen in Settings, to rebind any action, is **Planned** (below).
+### The Controls screen
 
-## Planned changes (agreed Dec 24)
+**Built** (D227). Esc, Settings, **Controls** lists 27 actions in three columns, each with its key. Click one, then press a key or a mouse button. The game remembers it.
 
-| What | Change | State |
-| --- | --- | --- |
-| Zoom in, top-down view | The top-down view zooms about twice as close as today's closest: from 4.0 m of view height to about 2.0 m | Planned |
-| Alt (hold) | The camera turns around the hero (free look). It no longer frees the cursor | Planned |
-| Free cursor | Every window you click in (inventory, `K` skills, shop, quest log, map) frees it while open. Otherwise it comes out only with Esc | Planned |
-| Esc | Closes the open window. With nothing open, it opens a game menu with settings and controls | Planned |
-| F | Talks to people | Built (D186) |
-| Controls screen | In Settings: click an action, then press a new key to rebind it | Planned |
-| Facing | A setting: the hero faces the mouse while he strafes. On by default, in the combat stance only | Planned |
+- If something the same class uses is on that key, the two change places, so no action is ever left without a key. The page says what moved.
+- Two classes may use one key for different skills, as the right button already is.
+- Esc, H, the F keys and the wheel's scroll stay as they are. **Reset all** puts everything back.
+- The skill bar, key hints, skill window and H list show the new keys. In the arena, a key the player gave to an action no longer works as an arena shortcut (1 to 3, T, B, N).
+
+## The changes agreed on Dec 24
+
+All **Built**: closer zoom, Alt to look around, the cursor free only in a window or with Esc, F to talk (D186), the Controls screen, and facing the pointer in a fight (D227). Esc closes the open window first; with nothing open it opens the pause card, with Save & Quit, the way between the arena and the story, and Settings.
 
 ## Arena and test keys
 

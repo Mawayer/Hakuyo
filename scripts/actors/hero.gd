@@ -865,8 +865,8 @@ func _read_move_input() -> Vector3:
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if v == Vector2.ZERO or _rig == null or Game.hero_held:
 		return Vector3.ZERO
-	var right: Vector3 = _rig.ground_right()
-	var up: Vector3 = _rig.ground_up()
+	var right: Vector3 = _rig.walk_right()
+	var up: Vector3 = _rig.walk_up()
 	var mag := minf(v.length(), 1.0)
 	var dir := (right * v.x + up * -v.y).normalized() * mag
 	# Optional compensation for the foreshortened screen-vertical axis.
@@ -886,17 +886,26 @@ func _cursor_point() -> Vector3:
 		return aim_override
 	if _ots():
 		return global_position + _rig.aim_direction_from(global_position) * 4.0
+	if _rig.looking_around():  # the mouse turns the view: he goes on facing as he did
+		return global_position + forward() * 2.0
 	return _rig.screen_to_ground(get_viewport().get_mouse_position(), global_position.y)
 
 
-## Where attacks and skills go. By default the way the hero faces, steered by WASD only;
-## with Game.mouse_facing (F10) toward the cursor, as before.
+## Walking in the combat stance he watches the pointer, or over the shoulder the crosshair (D227, D197).
+## Not with the F10 mode that aims by WASD alone.
+func _strafes() -> bool:
+	return Game.strafe_facing and in_combat() and move_input != Vector3.ZERO \
+			and (_ots() or Game.mouse_facing or Game.cast_to_cursor)
+
+
+## Where attacks and skills go. By default the way the hero faces, steered by WASD, or by the pointer while
+## he strafes; with Game.mouse_facing (F10) toward the cursor, as before.
 func _update_aim() -> void:
 	if _ots() and not aim_override_on:
 		aim_point = _cursor_point()
 		aim_dir = CombatMath.flat(aim_point - global_position).normalized()
 		return
-	if not Game.mouse_facing:
+	if not Game.mouse_facing and not (_strafes() and _rig != null):
 		if move_input.length_squared() > 0.01:
 			aim_dir = move_input.normalized()
 		elif absf(angle_difference(facing_yaw, _attack_yaw)) < 0.01:
@@ -1959,8 +1968,8 @@ func _tick_move(delta: float) -> void:
 	if talks_to is Vector3:
 		_turn_toward(CombatMath.flat(talks_to - global_position), delta, 0.6)
 		return
-	# over the shoulder he watches the crosshair, standing or in a fight (D197); else he runs facing the run
-	_turn_toward(aim_dir if _ots() and (move_input == Vector3.ZERO or in_combat()) else move_input, delta)
+	# he watches the pointer in a fight, and over the shoulder also when he stands; else he faces the way he runs
+	_turn_toward(aim_dir if _strafes() or (_ots() and move_input == Vector3.ZERO) else move_input, delta)
 
 
 func _tick_attack(delta: float) -> Vector3:
@@ -2629,7 +2638,7 @@ func _tick_travel_twist(delta: float) -> void:
 	var twist := 0.0
 	if state == State.MOVE:
 		var back := false
-		if _ots() and in_combat() and move_input != Vector3.ZERO and _move_vel.length_squared() > 0.04:
+		if _strafes() and _move_vel.length_squared() > 0.04:
 			var way := angle_difference(facing_yaw, yaw_of(_move_vel))
 			back = absf(way) > deg_to_rad(85.0 if visual.walks_backward() else 115.0)
 			twist = angle_difference(PI, way) if back else way
@@ -2830,7 +2839,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if spawner and spawner.visible: return
 	var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-	if code in [KEY_1,KEY_2,KEY_3] and state != State.DEAD and Game.in_arena():
+	if code in [KEY_1,KEY_2,KEY_3] and not Controls.is_taken(code) and state != State.DEAD and Game.in_arena():
 		switch_class(code - KEY_1 + 1)
 		get_viewport().set_input_as_handled()
 
