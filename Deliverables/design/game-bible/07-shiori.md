@@ -24,7 +24,7 @@ Older documents describe a Spirit bar, attackers and a 12-second recovery. All o
 
 ## Healing
 
-Built. No mana. Range 10 m.
+Built. Range 10 m.
 
 | Spell | When | Effect | Cast | Cooldown | Colour |
 | --- | --- | --- | --- | --- | --- |

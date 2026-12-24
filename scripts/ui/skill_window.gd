@@ -229,7 +229,7 @@ class Page extends Control:
 		words.add(skill.hint, Vector2(r.position.x + TEXT_X, y + 16.0), 19, HudKit.DIM if row.locked else HudKit.MUTED, 0, false, 0, wide)
 		var right := r.end.x - CAP - 42.0
 		var one_line: bool = row.note == ""
-		var ink := HudKit.DIM if row.locked else (HudKit.AQUA if skill.has("cost") else HudKit.PAPER)
+		var ink := HudKit.DIM if row.locked else HudKit.PAPER
 		words.add(row.meta, Vector2(right, y if one_line else y - 14.0), 21, ink, 2, true, 0, META)
 		words.add(row.note, Vector2(right, y + 15.0), 19, HudKit.GOLD if row.locked else HudKit.MUTED, 2, false, 0, META)
 		HudKit.tag(self, Vector2(r.end.x - 20.0 - CAP * 0.5, y), CAP, HudKit.key_caption(row.key),

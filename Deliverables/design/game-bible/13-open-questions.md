@@ -59,7 +59,6 @@ Confirmed against `main` at `fedc1f0`, from the balance audit (`Deliverables/des
 | Story quests have level gates the story's EXP can't meet | A story-only player is locked out of Quest 3 |
 | Camps of level 4 count as level 2 for EXP | They pay half from hero level 5 |
 | Only the weapon's attack counts | `hit_min` and `hit_max` on other gear would do nothing; no other gear has any today |
-| MP never runs out | MP on gear and levels does nothing |
 | The boss's damage readout leaves out Hard's multiplier | A readout only; the hits are right |
 | Tide Cave's config enlarges the elite by 1.2 | Astra's elite is already 1.38 m |
 | The clear-time calculation uses old pack damage figures | The clear times are estimates anyway |

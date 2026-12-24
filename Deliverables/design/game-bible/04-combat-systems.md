@@ -12,7 +12,7 @@ Everything here is **Built** in the arena unless marked.
 | Crit damage | 1.25× | 1.25× |
 | Defence | 1, or 5 with a shield | 1 |
 
-**Built** (D147, D177): in the story the Guardian's shield gives 3 and his Tier 1 Armor 1, so the geared total stays 5. In the arena a shield still brings the total to at least 5 without armor. Worn gear also raises max HP and MP, crit and the guard meter; the numbers are in [chapter 5](05-progression.md).
+**Built** (D147, D177): in the story the Guardian's shield gives 3 and his Tier 1 Armor 1, so the geared total stays 5. In the arena a shield still brings the total to at least 5 without armor. Worn gear also raises max HP, crit and the guard meter; the numbers are in [chapter 5](05-progression.md).
 
 A potion heals half its amount at once and the other half over 5 s, and all of them share a 15 s wait, **Built** (D210). A hit doesn't stop the second half; death does. The Seafoam Draught also puts out Burn, at once.
 

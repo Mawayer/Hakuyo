@@ -19,7 +19,6 @@ const ROSE := Color("ffab91")
 const JADE := Color("acdcc4")
 
 const HP := Color("c7423f")
-const MP := Color("3681b5")
 const GUARD := Color("849ca5")
 const GUARD_BROKEN := Color("d47739")
 const BOSS := Color("ac3540")

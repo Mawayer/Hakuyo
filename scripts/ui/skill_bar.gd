@@ -203,7 +203,6 @@ class Slot extends Control:
 			return ""
 		match id:
 			&"shield_bash": return "Block"
-			&"blade_spiral": return "Low MP"
 			&"guard": return "Broken" if hero.guard_broken else ""
 			&"quickening": return "Broken"
 		return ""
@@ -236,7 +235,7 @@ class Slot extends Control:
 			SkillBar.draw_sweep(on, r.grow(-3.0), _frac)
 			words.add(SkillBar.seconds_text(cd_left), mid, 29, HudKit.PAPER, 1, true, 8)
 		elif note != "":
-			HudKit.tag(on, mid, size.x - 4.0, note, HudKit.AQUA if id == &"blade_spiral" else HudKit.MUTED, 18, words)
+			HudKit.tag(on, mid, size.x - 4.0, note, HudKit.MUTED, 18, words)
 		if opens_at != "":
 			HudKit.tag(on, position + Vector2(size.x * 0.5, 0.0), 52.0, opens_at, HudKit.GOLD, 15, words)
 		if active > 0.0:  # what is left of it, over the tile; the sweep is its cooldown

@@ -5,7 +5,7 @@ extends Node
 ## Bigger than the screen works too: the window is borderless.
 
 const SHOTS := ["wanderer", "guardian", "guardian_broken", "duelist", "duelist_low", "chain",
-		"combo_shieldquake", "combo_spiral", "combo_spiral_mp", "bar_locked",
+		"combo_shieldquake", "combo_spiral", "bar_locked",
 		"crowd", "boss", "help", "pause", "death", "stats", "spawner", "quick_guardian", "quick_duelist",
 		"skills_guardian", "skills_duelist", "skills_wanderer", "skills_locked",
 		"exp_gain", "level_up", "exp_max",
@@ -102,12 +102,11 @@ func _pose(shot: String) -> void:
 	Game.reset_arena_kit()
 	if shot in ["wanderer", "skills_wanderer", "inv_wanderer"]:
 		role = Hero.Role.FISTS
-	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist", "quick_duelist", "combo_spiral", "combo_spiral_mp", "inv_duelist", "inv_looks"]:
+	elif shot in ["duelist", "duelist_low", "boss", "skills_duelist", "quick_duelist", "combo_spiral", "inv_duelist", "inv_looks"]:
 		role = Hero.Role.SWORDSMAN
 	hero.switch_class(role)
 	hero.global_position = Vector3.ZERO
 	hero.hp = hero.max_hp * 0.83
-	hero.reserve.mp = 24.0
 	var spawner := get_tree().get_first_node_in_group("monster_spawner")
 	if shot == "crowd":
 		for kind in 4:
@@ -151,7 +150,6 @@ func _pose(shot: String) -> void:
 			hero.apply_burn()
 		"duelist_low":
 			hero.hp = hero.max_hp * 0.19
-			hero.reserve.mp = 5.0
 		"chain":
 			hero.counter_cd = 2.4
 			hero._q_window = 2.0
@@ -160,10 +158,8 @@ func _pose(shot: String) -> void:
 			_set_exp(2, 675, 442)
 		"combo_shieldquake":
 			hero._q_window = 0.65
-		"combo_spiral", "combo_spiral_mp":
+		"combo_spiral":
 			hero._q_window = 0.65
-			if shot == "combo_spiral_mp":
-				hero.reserve.mp = 2.0
 		"help":
 			get_tree().get_first_node_in_group("controls_panel").toggle()
 		"quick_guardian", "quick_duelist":

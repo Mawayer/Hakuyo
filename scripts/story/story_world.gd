@@ -447,7 +447,6 @@ func light(id: String) -> void:
 func rest() -> void:
 	var h := world.hero
 	h.heal(h.max_hp)
-	h.reserve.mp = h.max_mp
 	var near := "L1"
 	for id: String in LANTERNS:
 		if LANTERNS[id].at.distance_to(h.global_position) < LANTERNS[near].at.distance_to(h.global_position):

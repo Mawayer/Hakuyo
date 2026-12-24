@@ -144,8 +144,7 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | --- | --- |
 | Hero panel, top left | Portrait (his own model's face, D212), class, gold "Awakened" once the weapon is |
 | Level | A tag under the portrait, "Lv. 4" (D169) |
-| HP bar | `#C7423F`, 330 × 24 px, numbers inside; its rim beats at 25% and below |
-| MP bar | `#3681B5`, for every class |
+| HP bar | `#C7423F`, 330 × 28 px, numbers inside; its rim beats at 25% and below |
 | Guard bar, with a shield only | `#849CA5`; broken `#D47739` with a mark where blocking comes back (30%) |
 | What a bar just lost | Amber `#E5B681`, held, then drained |
 | Burn tag | Seconds left, under the hero panel |
@@ -156,7 +155,7 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | Skill belt, bottom centre | 80 px tiles, see below |
 | EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (D169) |
 | Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (D169) |
-| Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP and MP under it, and the skills it opened (D169, D172) |
+| Level banner, upper middle | "Level 5" in gold on a dark band for 2.6 s; in the story, the new HP under it, and the skills it opened (D169, D172) |
 | Potion slot, left of the skill belt | The potion `G` would drink now, how many, and the wait as a sweep with seconds. Its key is gold when the potion is pinned (Built, D178) |
 | Meal | A pill under the hero panel: the food, *Max HP +5*, the time left (Built) |
 | Finds, lower right | Up to five lines with icon and name, gear in its rarity's colour; a full bag says *left behind* in `#FFAB91` (Built, D179) |
@@ -185,10 +184,10 @@ It hides in talks, scenes and windows. Slow and stun icons are Planned.
 | Tile | Means |
 | --- | --- |
 | Grey, sweep and seconds | Cooling down; it flashes when it comes back |
-| Grey with a tag | Can't be used now, and why: *Block*, *Low MP*, *Broken* |
+| Grey with a tag | Can't be used now, and why: *Block*, *Broken* |
 | Grey with a padlock | Not learned yet; a small gold tag says the level, *Lv 4* (Built, D172) |
 | Gold edge, breathing, and a bar above | The combo's next skill, with the time left (**Built**, D208) |
-| Grey with a pale bar above | The combo's next skill, still cooling down or without the MP |
+| Grey with a pale bar above | The combo's next skill, still cooling down |
 | Blue edge `#3B8BFF`, bar above | Quickening is running; the sweep is its cooldown |
 | Two small bars above | The Duelist's roll charges |
 
@@ -218,7 +217,7 @@ Plain steel and leather with no glow, because bright colour is saved for upgrade
 
 - One skill at a time; a block comes before the rest. The Roar and Crystal Flurry are never shown.
 - As the combo opens the tile flashes, then breathes in gold, with a bar above it running down. It flashes again when the skill is cast.
-- Cooling down or without the MP it stays grey with a pale bar, and it lights up if the skill comes back in time.
+- Cooling down, it stays grey with a pale bar, and it lights up if the skill comes back in time.
 - No text appears during a combo. Where the card was, the screen always says **K Skills**, the key of the skill window.
 - **F3 → Combo hint** turns it on or off; the choice is remembered.
 - It is hidden while the hero is hurt, guard-broken or dead.
@@ -245,7 +244,7 @@ To see the locked look in the arena: **F3 → Skill locks: By level**, and set t
 
 | Part | Rule |
 | --- | --- |
-| Left | The hero in what he wears, on a deck at dusk; drag to turn him. Six gear slots around him, four looks under him, and the totals: HP and MP as they are now, ATK, DEF, crit, guard. HP turns `#FFAB91` at a quarter, and a hit lights the frame red |
+| Left | The hero in what he wears, on a deck at dusk; drag to turn him. Six gear slots around him, four looks under him, and the totals: HP as it is now, ATK, DEF, crit, guard. HP turns `#FFAB91` at a quarter, and a hit lights the frame red |
 | Right | Tabs: Bag, Materials, Quest items, Looks. Coins, slots used and Sort below |
 | Empty slot | A faint picture of what goes there. Slots a bag upgrade opens have a padlock |
 | Gear | Its rarity's frame, and its tier in the corner. Blank stays dark so the rare ones stand out. Another class's piece is dimmed |
@@ -362,5 +361,4 @@ Check `docs/PERF_BUDGET.md` before adding a model. Any Meshy or Nano Banana spen
 
 | What | Change | State |
 | --- | --- | --- |
-| MP | The MP bar and the *Low MP* tag go | Planned |
 | Monster book | A page per monster at Old Haru's, filled as you witness its moves ([chapter 2](02-world-and-map.md)) | Planned |

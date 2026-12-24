@@ -32,7 +32,6 @@ const HERO_ROWS := [
 	["spin_radius", "Blade Spiral radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
 	["spin_cd", "Blade Spiral cooldown", 0, 10, 0.25, 1.0, "%.2f s"],
 	["spin_combo_cd", "Blade Spiral CD after combo/C", 0, 10, 0.25, 1.0, "%.2f s"],
-	["spin_cost", "Blade Spiral MP", 0, 30, 1, 1.0, "%.0f"],
 	["spin_power", "Blade Spiral damage, each of 4", 0.1, 3, 0.05, 1.0, "%.2f ×"],
 	["slam_radius", "Shieldquake radius", 0.5, 3, 0.05, 1.0, "%.2f m"],
 	["slam_cd", "Shieldquake cooldown", 0, 12, 0.25, 1.0, "%.2f s"],
@@ -70,7 +69,6 @@ const HERO_ROWS := [
 	["sword_arc", "Blade Combo arc", 20, 180, 5, 1.0, "%.0f °"],
 	["hp", "HP", 0.0, 500.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 500.0, 10.0, 1.0, "%.0f"],
-	["max_mp", "Max MP", 10.0, 100.0, 1.0, 1.0, "%.0f"],
 	["level", "Arena level (saved)", 1.0, 10.0, 1.0, 1.0, "%.0f"],
 	["attack", "Attack scale", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
 	["attack_speed", "Attack speed", 0.25, 3.0, 0.05, 1.0, "%.2fx"],
@@ -83,7 +81,7 @@ const HERO_ROWS := [
 	["move_speed", "Move speed", 1.0, 6.0, 0.1, 1.0, "%.1f"],
 ]
 ## What the gear switch sets.
-const GEAR_STATS: Array[String] = ["max_hp", "max_mp", "defense", "shield_defense", "crit_rate", "crit_damage", "guard_mult"]
+const GEAR_STATS: Array[String] = ["max_hp", "defense", "shield_defense", "crit_rate", "crit_damage", "guard_mult"]
 const ENEMY_ROWS := [
 	["hp", "HP", 0.0, 5000.0, 5.0, 1.0, "%.0f"],
 	["max_hp", "Max HP", 10.0, 5000.0, 10.0, 1.0, "%.0f"],
@@ -211,7 +209,6 @@ func set_gear_tier(tier: int) -> void:
 		kept.erase(stat)
 	hero.load_combat_stats()
 	hero.set_arena_stat("max_hp", hero.full_hp())
-	hero.set_arena_stat("max_mp", hero.full_mp())
 	if tier >= 0:
 		var rows_of: Array = DataDB.table(&"gear_presets")["guardian" if hero.role == Hero.Role.LANCER else "duelist"]
 		var stats: Dictionary = rows_of[0 if hero.role == Hero.Role.FISTS else tier]
@@ -294,7 +291,7 @@ func _hero_text() -> String:
 	lines.append("Swing %s s | crit %.0f%% x%.2f | move %.1f m/s" % [" / ".join(swing), hero.crit_rate * 100.0,
 			hero.crit_damage, hero.move_speed()])
 	if hero.role == Hero.Role.SWORDSMAN:
-		lines.append("Dash %d/%d | Crystal Flurry %.1fs | Passing Cut %.1fs | Blade Spiral %.1fs | Leaping Slash %.1fs | MP %.0f" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.leap_cd, hero.reserve.mp])
+		lines.append("Dash %d/%d | Crystal Flurry %.1fs | Passing Cut %.1fs | Blade Spiral %.1fs | Leaping Slash %.1fs" % [hero.rolls, hero.max_rolls(), hero.crescent_cd, hero.rush_cd, hero.r_cd, hero.leap_cd])
 	elif hero.role == Hero.Role.FISTS:
 		lines.append("Roll %d/%d, next in %.1fs" % [hero.rolls, hero.max_rolls(), hero.roll_wait()])
 	elif hero.role == Hero.Role.LANCER:

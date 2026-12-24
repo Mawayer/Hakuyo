@@ -240,7 +240,7 @@ func _arena_gear(host: Node, hero: Hero) -> void:
 	Game.arena_supplies()
 	_check.call(b.count(&"arm_tidewalker_haori") == 1 and b.count(&"wpn_cinder_gale") == 1 and b.count(&"arm_sea_gate_bulwark") == 0, "Arena supplies are for the class that asks")
 	Game.equip_cell(_find(b, &"sec_t1_driftwood_knot"))
-	_check.call(hero.max_mp == Hero.MP_MAX + 2.0 and hero.max_hp == 101.0 and not hero.has_shield_equipped(), "his charm gives HP and MP and is no shield")
+	_check.call(hero.max_hp == 101.0 and hero.crit_damage > Game.tuning.crit_multiplier and not hero.has_shield_equipped(), "his charm gives HP and crit damage and is no shield")
 	_check.call(Game.take_off(&"shield") == "" and b.count(&"sec_t1_driftwood_knot") == 1 and hero.max_hp == 100.0, "and it comes off")
 	hero.switch_class(Hero.Role.FISTS)
 	_check.call(Game.gear().worn().is_empty() and hero.max_hp == 100.0 and _find(b, &"arm_t2_duelist_boots") >= 0 and Game.equip_cell(_find(b, &"arm_t2_duelist_boots")) != "", "bare fists wear nothing")
@@ -289,14 +289,12 @@ func _swaps(hero: Hero) -> void:
 			Game.take_off(slot)
 	on.call()
 	var most := hero.max_hp
-	_check.call(hero.hp == most and most > 100.0 and hero.reserve.mp == hero.max_mp, "a full hero is still full with a new set on (%s)" % most)
+	_check.call(hero.hp == most and most > 100.0, "a full hero is still full with a new set on (%s)" % most)
 	hero.hp = most - 20.0
-	hero.reserve.mp = 30.0
 	off.call()
 	hero.hp = hero.max_hp  # he drank
 	on.call()
 	_check.call(hero.hp == 100.0 and hero.max_hp == most, "off, a potion, on: only the potion healed (%s/%s)" % [hero.hp, hero.max_hp])
-	_check.call(hero.reserve.mp == 30.0 and hero.max_mp > 30.0, "and MP didn't grow (%s/%s)" % [hero.reserve.mp, hero.max_mp])
 	for hp: float in [most - 2.0, most, 40.0]:
 		hero.hp = hp
 		for i in 3:

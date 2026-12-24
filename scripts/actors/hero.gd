@@ -66,7 +66,6 @@ var aim_override := Vector3.ZERO
 ## Movement Lab open: mouse buttons belong to the panel, not to the hero.
 var mouse_locked := false
 
-const MP_MAX := 30.0  ## at level 1, and in the arena
 const FLOW_DEFAULTS := {
 	"cross_cd": 8.0, "rush_cd": 5.0, "rush_range": 3.6, "twin_rush_cd": 3.0,
 	"backstep_cd": 5.0, "fists_roll_cd": 4.5, "sword_roll_cd": 4.5, "sword_rolls": 2.0,
@@ -83,7 +82,6 @@ const FLOW_DEFAULTS := {
 	"spin_radius": 1.86,
 	"spin_cd": 8.00,
 	"spin_combo_cd": 4.00,
-	"spin_cost": 9.00,
 	"spin_power": 1.10,
 	"slam_radius": 1.85,
 	"slam_cd": 5.00,
@@ -123,7 +121,6 @@ const FLOW_DEFAULTS := {
 	"sword_arc": 150.0
 }
 var flow := FLOW_DEFAULTS.duplicate()
-var _spin_mp := 0.0
 var _spin_quick := false ## cast inside the combo window: the short cooldown
 var _spin_index := 0
 var _struck := {}
@@ -132,10 +129,6 @@ var _felt := false
 var _stopped := false
 ## This swing or cast has already played the crit impact sound (so a crit on a 2nd target still chimes once).
 var _crit_sfx := false
-class TrialReserve:
-	var mp := MP_MAX
-
-var reserve: TrialReserve
 var crescent_cd := 0.0
 var counter_cd := 0.0
 ## Recovery gate after the last hit of a sword or fist combo.
@@ -146,7 +139,6 @@ var _released := false
 
 var hp := 100.0
 var max_hp := 100.0
-var max_mp := MP_MAX
 ## Shieldquake breaks the ground (Astra's pack 20). An upgrade of the skill will turn it on; the base Q has its
 ## plain gold shockwave (D209).
 var quake_breaks_ground := false
@@ -156,11 +148,10 @@ var _potion_rate := 0.0  ## and how much of it a second
 var meal_cd := 0.0
 var meal := &""  ## the food whose bonus he has now
 var meal_left := 0.0
-var _bonus := Vector2.ZERO  ## the part of max HP and MP that comes from gear and a meal
+var _bonus := 0.0  ## the part of max HP that comes from gear and a meal
 var _gear_now := {}  ## the totals load_combat_stats() last put on
 ## What taking gear off took with it, to give back exactly that: x the points he had, y those he was missing.
 var _hp_off := Vector2.ZERO
-var _mp_off := Vector2.ZERO
 ## status_burn (Tide Cave Rooms 3-5 Casters: 3% max HP/s x 4 s; cleansed by Shiori Purify).
 var burn_time := 0.0
 var burn_dps_frac := 0.03
@@ -260,14 +251,11 @@ var _world: WorldGround  ## set on a map, where the ground has heights
 
 
 func _ready() -> void:
-	reserve = TrialReserve.new()
 	add_to_group("hero")
 	facing_yaw = deg_to_rad(spawn_yaw_deg)
 	rotation.y = facing_yaw
 	max_hp = full_hp()
 	hp = max_hp
-	max_mp = full_mp()
-	reserve.mp = max_mp
 	load_combat_stats()
 	Game.gear_changed.connect(refresh_gear)
 	Game.hero_leveled.connect(_on_leveled)
@@ -341,25 +329,18 @@ func _fetch_gear() -> void:
 	CharacterVisual.fetch_models(models)
 
 
-## Max HP and MP with what is worn and eaten; also settles that this is what they now include.
+## Max HP with what is worn and eaten; also settles that this is what they now include.
 func full_hp() -> float:
-	_bonus.x = _bonus_now().x
+	_bonus = _bonus_now()
 	_hp_off = Vector2.ZERO
-	return Game.hero_base_hp() + _bonus.x
+	return Game.hero_base_hp() + _bonus
 
 
-func full_mp() -> float:
-	_bonus.y = _bonus_now().y
-	_mp_off = Vector2.ZERO
-	return Game.hero_base_mp() + _bonus.y
-
-
-func _bonus_now() -> Vector2:
+func _bonus_now() -> float:
 	if Game.in_arena() and Game.arena_gear_tier >= 0:
-		return Vector2.ZERO  # the F3 switch sets whole totals
-	var g := Game.gear_totals()
+		return 0.0  # the F3 switch sets whole totals
 	var food := float(ItemDB.row(meal).buff.hp) if meal != &"" else 0.0
-	return Vector2(g.hp + food, g.mp)
+	return float(Game.gear_totals().hp) + food
 
 
 ## A worn piece or a meal changed: its share goes on or off the stats he has. Never heals: a piece
@@ -370,16 +351,11 @@ func refresh_gear() -> void:
 	var now := _bonus_now()
 	var more := now - _bonus
 	_bonus = now
-	if more.y != 0.0:
-		var mp := _resized(reserve.mp, max_mp, more.y, _mp_off)
-		_mp_off = Vector2(mp.y, mp.z)
-		_set_max_mp(max_mp + more.y)
-		reserve.mp = minf(mp.x, max_mp)
-	if more.x == 0.0:
+	if more == 0.0:
 		return
-	var was := _resized(hp, max_hp, more.x, _hp_off)
+	var was := _resized(hp, max_hp, more, _hp_off)
 	_hp_off = Vector2(was.y, was.z)
-	_set_max_hp(max_hp + more.x)
+	_set_max_hp(max_hp + more)
 	if state == State.DEAD:
 		return
 	hp = minf(was.x, max_hp)
@@ -603,7 +579,6 @@ func get_arena_stat(stat: String) -> float:
 	match stat:
 		"hp": return hp
 		"max_hp": return max_hp
-		"max_mp": return max_mp
 		"level": return Game.progress().level
 		"attack": return attack_mult
 		"attack_speed": return attack_speed_mult
@@ -628,7 +603,6 @@ func set_arena_stat(stat: String, value: float) -> void:
 				hp = clampf(value, 1.0, max_hp)  # the panel never kills
 				hp_changed.emit(hp, max_hp)
 		"max_hp": _set_max_hp(value)
-		"max_mp": _set_max_mp(value)
 		"level": Game.progress().set_level(roundi(value))
 		"attack": attack_mult = maxf(value, 0.0)
 		"attack_speed": attack_speed_mult = clampf(value, 0.25, 4.0)
@@ -654,21 +628,12 @@ func _set_max_hp(value: float) -> void:
 	hp_changed.emit(hp, max_hp)
 
 
-func _set_max_mp(value: float) -> void:
-	var full := reserve.mp >= max_mp
-	max_mp = maxf(value, 1.0)
-	reserve.mp = max_mp if full else minf(reserve.mp, max_mp)
-
-
-## A new level: a flash of gold and, in the story, its HP and MP with the added part filled.
+## A new level: a flash of gold and, in the story, its HP with the added part filled.
 func _on_leveled(_level: int) -> void:
 	# from level to level, never from what he has now: gear is in that
 	var was := PlayerProgress.row(Game.progress().level_before)
 	var more_hp := 0.0 if Game.in_arena() else Game.hero_base_hp() - float(was.base_hp)
-	var more_mp := 0.0 if Game.in_arena() else Game.hero_base_mp() - float(was.base_mp)
 	max_hp += more_hp
-	max_mp += more_mp
-	reserve.mp += more_mp
 	if state != State.DEAD:
 		hp += more_hp
 	refresh_guard_max()
@@ -688,7 +653,6 @@ func reset_arena_stats() -> void:
 	move_speed_override = -1.0
 	load_combat_stats()
 	_set_max_hp(full_hp())
-	_set_max_mp(full_mp())
 	if state != State.DEAD:
 		hp = max_hp
 		guard_meter = guard_max
@@ -715,7 +679,6 @@ func _physics_process(delta: float) -> void:
 	_bash_window = maxf(0.0, _bash_window - delta)
 	_tick_quickening(delta)
 	_tick_supplies(delta)
-	reserve.mp = minf(max_mp, reserve.mp + delta * 2.0)
 	crescent_cd = maxf(0.0, crescent_cd - delta)
 	_combo_rest = maxf(_combo_rest - delta, 0.0)
 	move_input = _read_move_input()
@@ -1188,7 +1151,7 @@ func _resists_interrupt() -> bool:
 
 
 ## Guardian R: Guardian's Roar (clip knight_roar at flow.roar_rate: plant to F17, breathe in, roar on
-## F30 with the damage and taunt; 8 s CD, 4 s right after Breakthrough or the last thrust; 0 MP).
+## F30 with the damage and taunt; 8 s CD, 4 s right after Breakthrough or the last thrust).
 ## Never speeds up or uses fast entry.
 func _try_roar() -> bool:
 	if role != Role.LANCER or r_cd > 0.0 or not has_shield_equipped():
@@ -1566,8 +1529,8 @@ func skill_cd_left(id: StringName) -> float:
 	return 0.0
 
 
-## False when something other than the cooldown stands in the way: no block to answer, too
-## little MP, a broken guard.
+## False when something other than the cooldown stands in the way: no block to answer,
+## a broken guard.
 func skill_usable(id: StringName) -> bool:
 	if not Game.is_skill_unlocked(id, role):
 		return false
@@ -1576,7 +1539,7 @@ func skill_usable(id: StringName) -> bool:
 		&"shield_bash": return _bash_window > 0.0 and has_shield_equipped()
 		&"shieldquake", &"guardians_roar": return has_shield_equipped()
 		&"quickening": return state != State.GUARD_BREAK
-		&"blade_spiral": return reserve != null and reserve.mp >= float(flow.spin_cost) and is_sword()
+		&"blade_spiral": return is_sword()
 	return true
 
 
@@ -1781,7 +1744,7 @@ func _try_spin() -> bool:
 
 
 func _try_sweep() -> bool:
-	if r_cd > 0.0 or not reserve or reserve.mp < float(flow.spin_cost) or not is_sword():
+	if r_cd > 0.0 or not is_sword():
 		return false
 	_finish_pause()
 	_spin_quick = _q_window > 0.0
@@ -1804,7 +1767,6 @@ func _try_sweep() -> bool:
 	_struck.clear()
 	_turn_to_cursor()
 	_cast_direction = forward() if Game.mouse_facing else aim_dir
-	_spin_mp = flow.spin_cost
 	if _blade_trail:
 		_blade_trail.clear()
 	_left_trail.clear()
@@ -1833,7 +1795,6 @@ func _tick_spin(_delta: float) -> void:
 	var st := state_time * _cast_rate  # the clip's own time
 	if not _released and st >= start:
 		_released = true
-		reserve.mp = maxf(0.0, reserve.mp - _spin_mp)
 		r_cd = float(flow.spin_combo_cd if _spin_quick else flow.spin_cd)
 		Sfx.play(&"skill_blade_spiral", global_position, 0.0, 0.04)
 		_special.release(global_position, flow.spin_radius, _cast_rate)
@@ -2411,8 +2372,6 @@ func _land_hit(target: Node3D, i: int, contact: Vector3) -> void:
 	debug_hits.append(contact)
 	if debug_hits.size() > 8:
 		debug_hits.remove_at(0)
-	if reserve and _hit_set.size() == 1:
-		reserve.mp = minf(max_mp, reserve.mp + 1.0) # per swing, not per monster
 	combo_count += 1
 	_combo_timer = 1.6
 	combo_changed.emit(combo_count)
@@ -2918,7 +2877,6 @@ func switch_class(next: int) -> void:
 	guard_broken = false
 	guard_meter = guard_max if role == Role.LANCER else 0.0
 	combat_time = 0.0
-	reserve.mp = max_mp
 	_rush_enemy = null
 	_impact_age = -1.0
 	rush_cd = 0.0

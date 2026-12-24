@@ -100,7 +100,6 @@ Times count from the start of each swing. All damage in this chapter is at level
 - Every skill's effect shows its real reach, **Built** (D202). Shieldquake is one gold shockwave, **Built** (D209); its version that breaks the ground is kept for a later upgrade of the skill. [Chapter 9](09-art-and-design-system.md) shows them all.
 - Timing: the Roar's shout comes at 0.59 s. Shieldquake lands at 0.74 s when slow. Shield Bash strikes at 0.19 and 0.53 s.
 - A hit staggers the Guardian for 40% less time than the Duelist (D173); see [chapter 4](04-combat-systems.md).
-- No Guardian skill costs MP.
 - **Q is the strongest thing a class does**, **Built** (D192). Straight after the third hit or C, Shieldquake deals 2.0 times the combo's damage per second and Crystal Flurry 1.7 times. On one ordinary foe they land 60 and 74 (27 and 50 before). Flurry gets less because a landed third hit halves its cooldown.
 
 ## Duelist
@@ -117,7 +116,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 - Flurry's fan reaches 1.85 m across 120°; the rapid cuts reach 1.42 m across 96°.
 - Flurry's cuts were 2 each until D173: with 1 defence off every hit, each one showed as 1. A cast now takes 74 off an enemy with 1 defence, up from 30.25 (75.4 with the Tier 1 crit damage).
 - Flurry's fan comes after a wind-up of 0.40 s, or 0.24 s when Q is fast.
-- Blade Spiral costs 9 MP and is the only skill that costs any. The push comes with its last hit.
+- Blade Spiral's push comes with its last hit.
 - Crystal Flurry leaves frost on the ground for 1.5 s where the fan burst, **Built** (D202).
 
 ## Quickening
@@ -128,7 +127,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 | --- | --- |
 | Basic combos, their lunges and the pause after hit 3 | Walking and running |
 | Q, C and R of both classes | Step Back, Guard, Dash and Leaping Slash |
-| Shield Bash | Every cooldown, MP, guard refill |
+| Shield Bash | Every cooldown, guard refill |
 | | The 0.8 s chain windows and Shield Bash's 3 s |
 
 - Hits and damage per hit stay the same.
@@ -147,7 +146,7 @@ Times count from the start of each swing. All damage in this chapter is at level
 
 ## Learning skills: the skill window
 
-**Built** (D154). `K` opens a window with every skill of your class: its key, cooldown, cost and one plain sentence. Skills you haven't earned are greyed out under a padlock, say what unlocks them (a level or a quest), and can't be cast. It is a list, not a tree. The arena has everything unlocked (D81), except Quickening on bare fists. Its look is in [chapter 9](09-art-and-design-system.md).
+**Built** (D154). `K` opens a window with every skill of your class: its key, cooldown and one plain sentence. Skills you haven't earned are greyed out under a padlock, say what unlocks them (a level or a quest), and can't be cast. It is a list, not a tree. The arena has everything unlocked (D81), except Quickening on bare fists. Its look is in [chapter 9](09-art-and-design-system.md).
 
 ### Which skill opens when
 
@@ -172,16 +171,12 @@ The glyph-style layer planned here earlier is replaced by skill points and quest
 | Cancel a skill | The class's evade cuts short any skill in progress, if a charge is ready. So does Leaping Slash, but nothing cuts Leaping Slash short in the air |
 | Can't be staggered or pushed during | Any skill, both classes, from start to end. The damage still lands. Basic attacks can still be interrupted (**Built**, D185) |
 | Rushes | Stop at enemies and walls. Evades pass through enemies |
-| MP | 30 in the arena, +2 per second, +1 for each basic swing that hits. In practice it never runs out. Removing it is **Planned** |
+| What limits a skill | Its cooldown, and nothing else. There is no mana: no bar, no costs, none on gear or levels (**Built**, D223) |
 | Aim | You swing the way you're facing. Skills go to the cursor (or crosshair) |
 
 ## Planned changes (agreed Dec 24)
 
 Everything above this section is the game on `main`. None of this is in it yet. Ideas for later are under [Future (agreed)](12-roadmap.md).
-
-### No mana
-
-**Planned.** MP is removed for both classes: no MP bar and no MP on gear or levels. Cooldowns alone limit skills. Every MP value in this bible describes `main` as it is today.
 
 ### How skills grow
 

@@ -166,7 +166,7 @@ func refresh(hero: Hero) -> void:
 	_hero = hero
 	_layout()
 	var crit := roundi(hero.crit_rate * 100.0)
-	totals = [["HP", "%d / %d" % [ceili(hero.hp), roundi(hero.max_hp)]], ["MP", "%d / %d" % [floori(hero.reserve.mp), roundi(hero.max_mp)]], ["ATK", "%d%%" % roundi(hero.effective_attack_mult() * 100.0)],
+	totals = [["HP", "%d / %d" % [ceili(hero.hp), roundi(hero.max_hp)]], ["ATK", "%d%%" % roundi(hero.effective_attack_mult() * 100.0)],
 			["DEF", "%d" % roundi(hero.effective_defense())], ["Crit", "%d%%  ×%s" % [crit, String.num(hero.crit_damage, 2)]],
 			["Guard", "%d" % roundi(hero.guard_max) if hero.has_shield_equipped() else "–"]]
 	var screen := Vector2(get_window().size) / Vector2(1920, 1080)
@@ -448,7 +448,7 @@ func _hero_side(words: HudKit.Words) -> void:
 	draw_rect(strip, Color("140f18b8"))
 	draw_rect(strip, HudKit.STITCH, false, 2.0)
 	var x := strip.position.x
-	var wides := [124.0, 104.0, 88.0, 64.0, 136.0, 96.0]
+	var wides := [150.0, 110.0, 90.0, 150.0, 112.0]
 	for i in totals.size():
 		if i > 0:
 			draw_rect(Rect2(x, strip.position.y + 10.0, _line, strip.size.y - 20.0), Color(HudKit.STITCH, 0.8))

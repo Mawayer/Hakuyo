@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Combat HUD in Astra pack 38's leather and bronze (D153), built in code from HudKit: the hero's
-## frame (HP, MP, guard), Shiori's strap, the boss panel, names and bars over enemies, the skill
+## frame (HP, guard), Shiori's strap, the boss panel, names and bars over enemies, the skill
 ## bar, the combo prompt and count, key hints and the death card. Every piece redraws only when
 ## what it shows changes, and moves in REAL time (ignores hit stop).
 
@@ -21,7 +21,6 @@ var _enemy_bars: EnemyBars
 var minimap: MiniMap  ## StoryWorld gives it the island
 var _hero_frame: HeroFrame
 var _hp_bar: Bar
-var _mp_bar: Bar
 var _guard_bar: Bar
 var _burn_badge: BurnBadge
 var _quick_pill: QuickPill
@@ -88,10 +87,8 @@ func _ready() -> void:
 	# --- top left: the hero's frame, what is on the hero, Shiori
 	_hero_frame = HeroFrame.new()
 	_play.add_child(_hero_frame)
-	_hp_bar = _bar(_hero_frame, Rect2(100, 49, 330, 24), HudKit.HP, "HP")
-	_mp_bar = _bar(_hero_frame, Rect2(100, 82, 330, 21), HudKit.MP, "MP")
-	_mp_bar.lingers = false
-	_guard_bar = _bar(_hero_frame, Rect2(100, 114, 330, 18), HudKit.GUARD, "Guard")
+	_hp_bar = _bar(_hero_frame, Rect2(100, 52, 330, 28), HudKit.HP, "HP")
+	_guard_bar = _bar(_hero_frame, Rect2(100, 90, 330, 18), HudKit.GUARD, "Guard")
 	_guard_bar.lingers = false
 	_burn_badge = BurnBadge.new()
 	_burn_badge.size = Vector2(142, 28)
@@ -239,12 +236,12 @@ func _on_weapon_awakened(awakened: bool) -> void:
 		_awaken_banner.modulate.a = 0.0
 
 
-## What the level brings: HP and MP (not in the arena, where a level changes no stats) and the skills it opens.
+## What the level brings: HP (not in the arena, where a level changes no stats) and the skills it opens.
 func _on_hero_leveled(level: int) -> void:
 	var row := PlayerProgress.row(level)
 	var what: Array[String] = []
 	if not Game.in_arena():
-		what.append("HP %d   ·   MP %d" % [row.base_hp, row.base_mp])
+		what.append("HP %d" % row.base_hp)
 	if hero and (not Game.in_arena() or Game.arena_skill_locks):
 		var fresh := SkillCatalog.opens_at(level, hero.role).filter(func(id: StringName) -> bool: return Game.is_skill_unlocked(id, hero.role))
 		if not fresh.is_empty():
@@ -276,7 +273,7 @@ func _process(delta: float) -> void:
 			set_target(boss)
 	if is_instance_valid(monster):
 		_update_boss()
-	for bar: Bar in [_hp_bar, _mp_bar, _guard_bar, _mon_bar]:
+	for bar: Bar in [_hp_bar, _guard_bar, _mon_bar]:
 		bar.tick(dt)
 	_update_shiori_hud()
 	_combo.tick(dt)
@@ -299,9 +296,6 @@ func _update_hero(dt: float) -> void:
 	_hp_bar.set_value(hero.hp / hero.max_hp)
 	_hp_bar.set_readout("%d / %d" % [ceili(hero.hp), ceili(hero.max_hp)])
 	_hp_bar.urgent = not dead and hero.hp / hero.max_hp <= LOW_HP
-	var mp: float = hero.reserve.mp if hero.reserve else hero.max_mp
-	_mp_bar.set_value(mp / hero.max_mp)
-	_mp_bar.set_readout("%d / %d" % [floori(mp), roundi(hero.max_mp)])
 	var shield := hero.has_shield_equipped()  # no shield, no block (D103)
 	if _guard_bar.visible != shield:
 		_guard_bar.visible = shield
@@ -329,7 +323,7 @@ func _update_hero(dt: float) -> void:
 		_combo.set_count(0)
 	_hints.map = is_instance_valid(minimap.world)
 	_hints.refresh()
-	# the inventory shows his HP and MP itself; what sticks out around it would only be scraps
+	# the inventory shows his HP itself; what sticks out around it would only be scraps
 	var bag := get_tree().get_first_node_in_group("inventory_window") as InventoryWindow
 	var clear := 0.0 if bag and bag.visible else 1.0
 	for piece: Control in [_hero_frame, _burn_badge, _quick_pill, _meal_pill, _shiori_frame, _hints, _combo]:
@@ -517,8 +511,8 @@ class Bar extends Control:
 
 ## The hero's leather panel: portrait, class and an awakened weapon. The bars sit on it.
 class HeroFrame extends Control:
-	const SHORT := 121.0
-	const TALL := 150.0  ## with the guard bar
+	const SHORT := 100.0
+	const TALL := 126.0  ## with the guard bar
 	const TAG_AT := Vector2(22, 121)  ## the level, under the portrait
 	const TAG_BOTTOM := 168.0  ## on screen
 	var _role := "Wanderer"

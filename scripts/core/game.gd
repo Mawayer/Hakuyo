@@ -485,13 +485,9 @@ func progress() -> PlayerProgress:
 	return arena_progress if in_arena() else story_progress
 
 
-## HP and MP before gear: the level's in the story, fixed in the arena so its fights stay comparable.
+## HP before gear: the level's in the story, fixed in the arena so its fights stay comparable.
 func hero_base_hp() -> float:
 	return tuning.hero_max_hp if in_arena() else float(PlayerProgress.row(story_progress.level).base_hp)
-
-
-func hero_base_mp() -> float:
-	return Hero.MP_MAX if in_arena() else float(PlayerProgress.row(story_progress.level).base_mp)
 
 
 ## The hit all of his damage numbers are written for: level 1's 3 to 7 with a first weapon's +1 to +2.

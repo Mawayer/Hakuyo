@@ -460,7 +460,6 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 		m.hp = 500.0
 		m.max_hp = 500.0
 	await _ticks(3)
-	var mp_before := hero.reserve.mp
 	var hit_rec := [-1, 0.0]  # [hit_tick, hit_dmg] boxed so lambda mutates by reference
 	var on_front_hit := func(info: HitInfo) -> void:
 		if int(hit_rec[0]) < 0:
@@ -475,7 +474,6 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 	Input.action_release("skill_r")
 	var entered_roar := hero.state == Hero.State.ROAR and hero.visual.current_clip() == &"knight_roar"
 	var roar_cd_ok := hero.r_cd > 7.5 and hero.r_cd <= 8.05
-	var mp_cost_zero := is_equal_approx(hero.reserve.mp, mp_before)
 	var tick_idx := 2
 	for k in roundi(1.3 / dt): # the cast is over at 1.18 s
 		await _ticks(1)
@@ -490,8 +488,8 @@ func _guardian_roar_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist
 	var hit_time := float(hit_tick) * dt
 	var expect_f30 := 30.0 / 60.0 / float(Hero.FLOW_DEFAULTS.roar_rate)
 	var expect_net := maxf(1.0, hero.attack_damages()[0] * float(Hero.FLOW_DEFAULTS.roar_power) - f_front.defense)
-	_check(entered_roar and roar_cd_ok and mp_cost_zero,
-			"Guardian's Roar starts knight_roar, 8 s CD, 0 MP (state=%d, clip=%s, cd=%.2f)" % [
+	_check(entered_roar and roar_cd_ok,
+			"Guardian's Roar starts knight_roar, 8 s CD (state=%d, clip=%s, cd=%.2f)" % [
 				hero.state, String(hero.visual.current_clip()), hero.r_cd])
 	_check(hit_tick > 0 and absf(hit_time - expect_f30) <= dt * 2.5,
 			"Guardian's Roar damage lands on F30 (%.3f s at its speed; got %.3f s)" % [expect_f30, hit_time])
@@ -1130,7 +1128,7 @@ func _speech_line_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node) -> 
 			"Her line shows in the HUD, and nothing is written over the fighters")
 	var rect := panel.get_global_rect()
 	var view := get_viewport().get_visible_rect()
-	var others: Array[Control] = [hud._hero_frame, hud._shiori_frame, hud._hp_bar, hud._mp_bar, hud._burn_badge, hud._mon_panel]
+	var others: Array[Control] = [hud._hero_frame, hud._shiori_frame, hud._hp_bar, hud._burn_badge, hud._mon_panel]
 	var hits: Array[String] = []
 	for c in others:
 		if c.visible and rect.intersects(c.get_global_rect()):

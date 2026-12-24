@@ -105,7 +105,6 @@ func _one(test: Array, ots: bool, out: FileAccess) -> void:
 	if ots: rig.ots_yaw = 0.0
 	for v in ["rush_cd", "crescent_cd", "r_cd", "bash_cd", "leap_cd", "counter_cd"]:
 		if v in hero: hero.set(v, 0.0)
-	if hero.reserve: hero.reserve.mp = 999.0
 	hero.guard_broken = false
 	hero._q_window = 0.0
 	hero.quake_breaks_ground = test[0] == "shieldquake_ground"  # the version kept for an upgrade (D209)

@@ -53,7 +53,6 @@ func _place(sword: bool, shield: bool, spots: Array) -> void:
 	h.rush_cd = 0
 	h.counter_cd = 0
 	h.crescent_cd = 0
-	h.reserve.mp = 30
 	h.reset_physics_interpolation()
 	var weapon := Game.Equipment.PIKE if shield else Game.Equipment.SWORD  # the Lancer's is the pike
 	for pair in [[sword,weapon,Game.Equipment.WEAPON],[shield,Game.Equipment.BUCKLER,Game.Equipment.SHIELD]]:
@@ -378,20 +377,16 @@ func _basic_checks() -> void:
 	await _tap("counter")
 	await _tap("skill_r")
 	_assert(h.state == Hero.State.MOVE, "fists: no skills, no guard")
-	# a punch or cut that kills one still freezes for the survivor, and MP is per swing
+	# a punch or cut that kills one still freezes for the survivor
 	await _place(true, false, [Vector3(-0.3,0,-0.78), Vector3(0.3,0,-0.78)])
-	h.reserve.mp = 10.0
 	foes[0].hp = 1.0
 	TimeManager.clear_all()
 	h._start_attack(0)
 	var slowest := 1.0
-	var gained := 0.0
 	for i in 40:
-		var before := h.reserve.mp
 		await get_tree().physics_frame
 		slowest = minf(slowest, Engine.time_scale)
-		if h.reserve.mp - before > 0.5: gained += 1.0
-	_assert(samples == {0:1, 1:1} and slowest < 0.5 and gained == 1.0, "area cut: survivor gets hit-stop, one MP %s %.2f %.0f" % [samples, slowest, gained])
+	_assert(samples == {0:1, 1:1} and slowest < 0.5, "area cut: survivor gets hit-stop %s %.2f" % [samples, slowest])
 	foes[0].respawn()
 	foes[0].collision.disabled = false
 	await _place(true, false, [Vector3(0,0,-0.88)])
@@ -543,16 +538,12 @@ func _roll_checks() -> void:
 func _hud_frame_tests(h: Hero, hud: Node) -> void:
 	var frame: Control = hud._hero_frame
 	var hp_was := h.hp
-	var mp_was: float = h.reserve.mp
 	h.hp = h.max_hp * 0.2
-	h.reserve.mp = 12.6
 	hud._process(0.016)
 	_assert(is_equal_approx(hud._hp_bar.value, 0.2) and hud._hp_bar.urgent, "HP bar at a fifth, its rim beating")
 	_assert(hud._hp_bar._readout == "%d / %d" % [ceili(h.hp), ceili(h.max_hp)], "HP in numbers (%s)" % hud._hp_bar._readout)
-	_assert(is_equal_approx(hud._mp_bar.value, 12.6 / Hero.MP_MAX) and hud._mp_bar._readout == "12 / 30",
-			"MP bar and numbers, rounded down so it never promises a cast (%s)" % hud._mp_bar._readout)
+	_assert(frame.find_children("*", "", false, false).size() == 2 and not "max_mp" in h, "no mana: the panel holds HP and guard only (D223)")
 	h.hp = hp_was
-	h.reserve.mp = mp_was
 	hud._process(0.016)
 	_assert(not hud._hp_bar.urgent, "the rim stops above a quarter")
 	_assert(not hud._guard_bar.visible and frame.size.y == frame.SHORT, "no guard bar for the Wanderer, and a shorter panel")
@@ -567,10 +558,6 @@ func _hud_frame_tests(h: Hero, hud: Node) -> void:
 	h.guard_broken = false
 	_assert(hud._skill_bar.slot(&"shield_bash").note == "Block", "Shield Bash says what it waits for")
 	h.switch_class(Hero.Role.SWORDSMAN)
-	h.reserve.mp = 1.0
-	hud._process(0.016)
-	_assert(hud._skill_bar.slot(&"blade_spiral").note == "Low MP", "Blade Spiral says it lacks MP")
-	h.reserve.mp = mp_was
 	_assert(not hud._mon_panel.visible, "the boss panel waits for a boss")
 	hud._combo.set_count(0)
 	for i in 20:
@@ -611,7 +598,7 @@ func _skill_window_tests() -> void:
 		_assert(Rect2(0, 0, 1920, 1080).encloses(win.page.frame), "class %d: the window fits the screen (%s)" % [row[0], win.page.frame])
 	# numbers are the hero's own
 	await _place(true, false, [])
-	_assert(SkillCatalog.format_meta(&"blade_spiral", h.flow) == ["9 MP  ·  8 s", "4 s after a combo"], "Blade Spiral's cost and cooldowns " + str(SkillCatalog.format_meta(&"blade_spiral", h.flow)))
+	_assert(SkillCatalog.format_meta(&"blade_spiral", h.flow) == ["8 s", "4 s after a combo"], "Blade Spiral's cooldowns, and no cost " + str(SkillCatalog.format_meta(&"blade_spiral", h.flow)))
 	_assert(SkillCatalog.format_meta(&"crystal_flurry", h.flow) == ["8 s", "Fast, 4 s after a combo"], "Crystal Flurry's half cooldown " + str(SkillCatalog.format_meta(&"crystal_flurry", h.flow)))
 	h.flow.twin_rush_cd = 2.5
 	_assert(SkillCatalog.format_meta(&"passing_cut", h.flow)[0] == "2.5 s", "an edited cooldown shows")
@@ -637,7 +624,6 @@ func _skill_window_tests() -> void:
 	for row: Array in [[2, &"breakthrough", KEY_C, "Reach level 4"], [2, &"shieldquake", KEY_Q, "Reach level 2"], [3, &"blade_spiral", KEY_R, "Reach level 3"], [3, &"dash", -1, "Complete Quest 2"]]:
 		for locked: bool in [true, false]:
 			await _place(true, row[0] == 2, [])
-			h.reserve.mp = Hero.MP_MAX
 			Game.skill_unlock_overrides[row[1]] = not locked
 			var cast := [false]
 			var watch := func() -> void: cast[0] = cast[0] or h.state != Hero.State.MOVE
@@ -771,7 +757,6 @@ func _assert_opened(level: int, where: String) -> void:
 func _timed_cast(role: int, id: StringName, quick: bool, primed: bool) -> Dictionary:
 	await _place(true, role == 2, [Vector3(0, 0, -0.9)])
 	h.crit_rate = 0.0
-	h.reserve.mp = Hero.MP_MAX
 	h.reset_quickening()
 	for cd in ["counter_cd", "rush_cd", "r_cd", "leap_cd", "bash_cd", "crescent_cd"]: h.set(cd, 0.0)
 	if quick: h.try_quickening()
@@ -877,17 +862,16 @@ func _quickening_checks() -> void:
 		for cd in ["counter_cd", "rush_cd", "r_cd", "bash_cd", "crescent_cd", "leap_cd", "_bash_window"]: h.set(cd, 3.0)
 		h.guard_meter = 40.0
 		h._guard_rest = 99.0
-		h.reserve.mp = 5.0
 		h.rolls = 0
 		h._roll_t = 0.0
 		var from := h.global_position
 		Input.action_press("move_up")
 		await _ticks(30)
 		Input.action_release("move_up")
-		went.append([h.counter_cd, h.rush_cd, h.r_cd, h.bash_cd, h.crescent_cd, h.leap_cd, h._bash_window, h.guard_meter, h.reserve.mp, h.roll_wait(),
+		went.append([h.counter_cd, h.rush_cd, h.r_cd, h.bash_cd, h.crescent_cd, h.leap_cd, h._bash_window, h.guard_meter, h.roll_wait(),
 				h.global_position.distance_to(from)].map(func(v: float) -> float: return snappedf(v, 0.001)))
-	_assert(went[0] == went[1] and went[0][0] < 2.9 and went[0][7] > 40.0 and went[0][10] > 0.3,
-			"cooldowns, Shield Bash's window, guard, MP and the walk run at 1.0x (%s / %s)" % went)
+	_assert(went[0] == went[1] and went[0][0] < 2.9 and went[0][7] > 40.0 and went[0][9] > 0.3,
+			"cooldowns, Shield Bash's window, guard and the walk run at 1.0x (%s / %s)" % went)
 	for role: int in [2, 3]:
 		var times := []
 		for quick: bool in [false, true]:
@@ -1081,10 +1065,8 @@ func _prompt_checks() -> void:
 	_assert(_hinted(bar) == [&"blade_spiral"] and spiral.cd_left > 1.8 and not spiral.ready_now, "marked while cooling, not lit, %.2f s left" % spiral.cd_left)
 	_assert(pieces.call() == before, "an open combo puts nothing else on the screen %s -> %s" % [before, pieces.call()])
 	h.r_cd = 0.0
-	h.reserve.mp = 0.0
 	hud._process(0.016)
-	_assert(_hinted(bar) == [&"blade_spiral"] and spiral.note == "Low MP" and not spiral.ready_now, "without the MP it says so")
-	h.reserve.mp = 30.0
+	_assert(_hinted(bar) == [&"blade_spiral"] and spiral.note == "" and spiral.ready_now, "lit once it is off cooldown: nothing else holds it back")
 	taken.clear()
 	await _tap("skill_r")
 	await _sec(0.25)
@@ -1624,7 +1606,7 @@ func _sword_checks() -> void:
 	samples.clear()
 	await _sec(1.35)
 	_assert(samples == {0:4, 1:4, 2:4}, "Spin Sweep hits all round, four times each (two turns, two blades) " + str(samples))
-	_assert(h.r_cd > 6.0 and h.r_cd < 8.0 and h.reserve.mp < Hero.MP_MAX and h.state == Hero.State.MOVE, "spin cooldown and MP, back to ready")
+	_assert(h.r_cd > 6.0 and h.r_cd < 8.0 and h.state == Hero.State.MOVE, "spin cooldown, back to ready")
 	# the four hits share the old two's damage (2 x 24.2 raw), the last one pushes
 	var prev_crit := h.crit_rate
 	h.crit_rate = 0.0
@@ -1913,7 +1895,6 @@ func _qa_dec23_checks() -> void:
 	# a panel under the mouse takes its buttons only; the skill keys still cast
 	for row: Array in [["crescent", Hero.State.CROSS], ["counter", Hero.State.RUSH], ["skill_r", -1]]:
 		await _place(true, false, [])
-		h.reserve.mp = Hero.MP_MAX
 		Game.register_mouse_blocker(&"qa_panel", true)
 		await _tap(row[0])
 		_assert(h.state != Hero.State.MOVE and (row[1] < 0 or h.state == row[1]), "%s casts with the cursor on a panel (state %d)" % [row[0], h.state])
@@ -2306,7 +2287,6 @@ func _strength_checks() -> void:
 			[true, "shield_bash", 1.0, [H, H]], [true, "crescent", 1.0, [E]]]:
 		await _place(true, row[0], [Vector3(0, 0, -float(row[2]))])
 		h.crit_rate = 0.0
-		h.reserve.mp = 999.0
 		for cd: String in ["rush_cd", "crescent_cd", "r_cd", "bash_cd", "leap_cd", "counter_cd"]:
 			if cd in h: h.set(cd, 0.0)
 		foes[0].max_hp = 5000.0
@@ -2428,7 +2408,6 @@ func _mark_checks() -> void:
 	_assert(not marked and Fx.hits.started == thrown_before, "and no cracks, dust, flash or glow with it (mark %s, %d sparks)" % [marked, Fx.hits.started - thrown_before])
 	for shield: bool in [true, false]:
 		await _place(true, shield, [])
-		h.reserve.mp = 999.0
 		h.quake_breaks_ground = shield
 		var mark: GroundMark = h._special.mark
 		mark.clear()
