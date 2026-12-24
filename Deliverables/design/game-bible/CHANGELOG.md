@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 24, 2026
 
+- Every talk has one framed shot with the speaker's face in it, in both cameras; Shiori's lines stay off the fighters, and an enemy's bar waits until it is hurt or fighting, labelled Merging (D213): chapters 7, 8, 9 and 12.
 - The hero's new head, with helmets, headbands and hats fitted to it and his face in the portrait, approved by Lior on the seventh board, labelled Merging (D212): chapters 9 and 12.
 - The stowed pike rests on the Guardian's back, and the scarf's tails stay out of his body and above his heels, as Lior asked after playing, labelled Merging (D211): chapter 9.
 - A potion heals half at once and half over 5 s, and the next one waits 15 s, as Lior asked after playing, labelled Merging (D210): chapters 4, 5 and 13.

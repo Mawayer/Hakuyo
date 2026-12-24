@@ -699,7 +699,7 @@ func is_ots() -> bool:
 
 func toggle_camera() -> void:
 	var rig := _camera_rig()
-	if rig == null or get_tree().paused:
+	if rig == null or get_tree().paused or rig.talking():
 		return
 	rig.toggle_mode()
 	note_posted.emit("Camera: over the shoulder  (V back, Alt frees the cursor)" if rig.is_ots() else "Camera: isometric")

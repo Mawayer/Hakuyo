@@ -68,6 +68,7 @@ func _prime() -> void:
 	var mode: int = rig.mode
 	await camps.build_all()
 	await folk.warm()
+	story.ready_talks()
 	var here := hero.global_position
 	for m: int in [0, 1]:
 		rig.set_mode(m, false)

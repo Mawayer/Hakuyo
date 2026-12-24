@@ -50,7 +50,7 @@ She gives way when he walks at her and slides along walls.
 
 ## Her lines
 
-One line at a time, shown for 3.2 s, with 8 s between repeats of the same kind. If she's off screen the line appears at the screen edge.
+One line at a time, shown for 3.2 s, with 8 s between repeats of the same kind. It stands under her strap at the left of the screen, not over her head (**Merging**, D213).
 
 | Moment | Line |
 | --- | --- |

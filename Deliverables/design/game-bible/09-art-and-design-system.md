@@ -150,9 +150,9 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | What a bar just lost | Amber `#E5B681`, held, then drained |
 | Burn tag | Seconds left, under the hero panel |
 | Quickening | A pill under the hero panel with icon, name, seconds and a bar in the glow's `#3B8BFF` (the name in the lighter `#7CC2FF`, to read on dark); the seconds turn gold for the last 5 |
-| Shiori's strap | Name in soft jade `#ACDCC4`, how close her emergency mend is, her cast |
+| Shiori's strap | Name in soft jade `#ACDCC4`, how close her emergency mend is, her cast. What she says stands under it, never over the fighters (**Merging**, D213) |
 | Boss panel, top centre | `#AC3540`, 702 px bar, percent, gem and tag at the 45% phase line; lost letters of the name stay blank |
-| Every other enemy | Name and a 130 px bar over its head, `#CD5042`. In a crowd the nearest names win; every bar stays |
+| Every other enemy | Name and a 130 px bar over its head, `#CD5042`, only once it is hurt or fighting (**Merging**, D213). In a crowd the nearest names win, and no name is written over someone else's body; every bar stays |
 | Skill belt, bottom centre | 80 px tiles, see below |
 | EXP bar, under the belt | Bronze `#BF8841` in ten parts, with the numbers beside it. A gain runs up, a death's loss trails in amber, a new level flashes (D169) |
 | Coins, right of the EXP bar | Pack 38's coin stack and a gold number that counts up; what you just got floats above it (D169) |
@@ -161,7 +161,7 @@ A violet fill grows to a bright edge and flashes at the strike. The shape matche
 | Meal | A pill under the hero panel: the food, *Max HP +5*, the time left (Built) |
 | Finds, lower right | Up to five lines with icon and name, gear in its rarity's colour; a full bag says *left behind* in `#FFAB91` (Built, D179) |
 | Combo counter, left | 64 px gold number, "HITS" |
-| Keys worth knowing | Bottom corners, as keycaps |
+| Keys worth knowing | Bottom corners, as keycaps. The test keys at the right are only in the arena |
 | Text | Paper `#FFF2D5`, gold `#EDC083`, muted `#D0BFAD`; nothing under 10 px on a 720p screen |
 
 The minimap isn't on screen because the game doesn't have it yet; the pack has art for it. Slow and stun icons are Decided.

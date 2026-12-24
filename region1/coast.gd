@@ -30,7 +30,7 @@ func _process(_dt):
  var f=walker.global_position
  var dist=cam.global_position.distance_to(f)
  cam.far=reach+minf(9.,dist)+1. if ots else 54.
- cam.near=.1 if ots else maxf(.1,dist-22.)
+ if not ots:cam.near=maxf(.1,dist-22.) # over the shoulder and in a talk it is the camera rig's
  for mat in surfaces:
   mat.set_shader_parameter("focus",f)
   mat.set_shader_parameter("reach",reach)

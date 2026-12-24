@@ -55,6 +55,26 @@
 - **An enemy winding up behind the hero shows his outline through him**, in his warning's colour. Never through a wall, another enemy or in the isometric view. If several are hidden, the first to wind up shows.
 - The switch is "Step back in fights", on the pause card's settings page. It turns off only the camera's move.
 
+### In a talk
+
+**Merging** (D213). Every talk has one framed shot, the same from both cameras: the speaker's face, the hero beside them, and nothing in front.
+
+![Talking to Haru over the shoulder, before and after: his back to an empty square, then both of them. Below, Shiori, Daikichi from behind his stall, and a statue.](img/talk-view.jpg)
+
+| | |
+| --- | --- |
+| Lens | 28°, looking down 9° |
+| Where it stands | About 36° beside the way the speaker looks, so both eyes show |
+| The two of them | In the left 58% of the screen, above the talk box; the answers are to their right |
+| With a statue, a lantern or the eave | Far enough round to see the hero's own face too, where it can |
+| From over the shoulder | It glides there in 0.55 s, and back |
+| From the isometric view, or when it would turn more than 70° | It cuts there and settles in |
+
+- It tries 29 places round the speaker and takes the one where no net, banner, stall or wall hides a face.
+- The hero turns to whoever he talks to, and they turn to him. Someone behind a work table turns only the head.
+- The HP frame, the skill belt, the key hints and the name plates step aside until the talk ends.
+- The player's own camera, zoom and angle come back after it. `V` and the wheel do nothing during a talk.
+
 ## Aim modes
 
 `F10` cycles them in the isometric view. Over the shoulder, skills go to the crosshair and `F10` only says so; D174 asks every aim mode to work in both views, which is **Decided**, not built.

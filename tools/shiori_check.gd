@@ -1115,34 +1115,19 @@ func _leaf_tests(arena: Node, hero: Hero, shiori: Variant, base_cultist: Monster
 	Fx.stop_leaves(b)
 
 
-# ================================================================ Astra 33: off-screen speech line
+# ================================================================ her line in the HUD (D213)
 func _speech_line_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node) -> void:
 	if hud == null:
 		return
 	await _quiet_field(arena, hero, shiori, null, 30.0)
 	var panel: Panel = hud._shiori_line_panel
-	var label: Label3D = shiori._bark_label
 	shiori._bark_cds.clear()
 	shiori.say(&"boss_entry")
 	await _ticks(2)
 	hud._process(0.016)
-	_check(label.visible and not panel.visible, "On screen her line hangs over her head only")
-
-	var cam := get_viewport().get_camera_3d()
-	var away: Vector3 = cam.global_basis.x * 25.0
-	away.y = 0.0
-	# she is frozen off screen so following the hero cannot bring her back mid-test
-	shiori.process_mode = Node.PROCESS_MODE_DISABLED
-	var home: Vector3 = shiori.global_position
-	shiori.global_position = home + away
-	shiori.reset_physics_interpolation()
-	await get_tree().process_frame
-	var left: float = shiori.bark_time_left()
-	hud._process(0.016)
 	var text: Label = hud._shiori_line
-	_check(panel.visible and not label.visible and text.text == String(ShioriScript.BARKS[&"boss_entry"])
-			and is_equal_approx(shiori.bark_time_left(), left),
-			"Off screen the same line moves to the HUD, one slot, no timer restart")
+	_check(panel.visible and text.text == String(ShioriScript.BARKS[&"boss_entry"]) and shiori.find_children("*", "Label3D", true, false).is_empty(),
+			"Her line shows in the HUD, and nothing is written over the fighters")
 	var rect := panel.get_global_rect()
 	var view := get_viewport().get_visible_rect()
 	var others: Array[Control] = [hud._hero_frame, hud._shiori_frame, hud._hp_bar, hud._mp_bar, hud._burn_badge, hud._mon_panel]
@@ -1165,16 +1150,7 @@ func _speech_line_tests(arena: Node, hero: Hero, shiori: Variant, hud: Node) -> 
 		_check(not panel.visible, "The HUD line hides while the F3 panel is open")
 		stats.visible = false
 
-	shiori.global_position = home
-	shiori.reset_physics_interpolation()
-	await get_tree().process_frame
-	hud._process(0.016)
-	_check(not panel.visible and label.visible, "Back on screen the rest of the line returns over her head")
-
-	shiori.global_position = home + away
-	shiori.reset_physics_interpolation()
-	shiori.process_mode = Node.PROCESS_MODE_INHERIT
-	shiori.set_physics_process(false)  # hold her there; the bark timer is ticked by hand
+	shiori.set_physics_process(false)  # the bark timer is ticked by hand
 	shiori._bark_timer = ShioriScript.BARK_FADE * 0.5
 	await get_tree().process_frame
 	hud._process(0.016)

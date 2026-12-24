@@ -58,6 +58,8 @@ var aim_point := Vector3.ZERO
 ## Unit vector on XZ toward the cursor (or current facing inside the dead zone).
 var aim_dir := Vector3.FORWARD
 var move_input := Vector3.ZERO
+## Who he talks to, or null: standing still, he turns to them.
+var talks_to: Variant
 ## Autopilot/benchmark: aim at this point instead of the mouse.
 var aim_override_on := false
 var aim_override := Vector3.ZERO
@@ -1972,6 +1974,9 @@ func _tick_move(delta: float) -> void:
 	if _try_dash() or _try_counter() or _try_block() or _try_attack():
 		return
 	_accelerate(move_input * move_speed(), delta)
+	if talks_to is Vector3:
+		_turn_toward(CombatMath.flat(talks_to - global_position), delta, 0.6)
+		return
 	# over the shoulder he watches the crosshair, standing or in a fight (D197); else he runs facing the run
 	_turn_toward(aim_dir if _ots() and (move_input == Vector3.ZERO or in_combat()) else move_input, delta)
 

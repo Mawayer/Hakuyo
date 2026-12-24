@@ -2,7 +2,7 @@ extends Node
 ## Plays Region 1 headless: `tools/godot.ps1 --headless res://scenes/dusk_coast.tscn '--' --story-check`.
 ## The real hero walks the real land by key presses, camps wake and sleep, and the story runs from the
 ## first card to the last. Exits 1 when anything is off. --only=<part> runs one part: road, camps, main,
-## side, shop or memory. The Sea-Gate has its own (scenes/sea_gate.tscn with --gate-check).
+## side, shop, memory or views. The Sea-Gate has its own (scenes/sea_gate.tscn with --gate-check).
 
 var failed := 0
 var passed := 0
@@ -32,7 +32,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	world = get_tree().get_first_node_in_group("story_world")
 	hero = world.hero
-	var parts := {"road": _walk_the_road, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories}
+	var parts := {"road": _walk_the_road, "camps": _camps, "main": _main_quests, "side": _side_quests, "shop": _shop, "memory": _memories, "views": _talk_views}
 	for id: String in parts:
 		if _only == "" or _only == id:
 			await parts[id].call()
@@ -169,6 +169,134 @@ func _new_game() -> void:
 	world.camps.paused = true
 	world.camps.sleep_all()
 	world.story._on_changed()
+
+
+## Every talk, with the hero on each side of the speaker, in both cameras (D213): the speaker's face looks at the camera
+## and stands clear of the box, the answers, the hero and the scenery; and the view he had comes back.
+func _talk_views() -> void:
+	_new_game()
+	var s := Game.story
+	s.hero_name = "Naomi"
+	for flag: String in ["named", "lit_L1", "lit_L2", "lit_L3"]:
+		s.set_flag(flag)
+	s.start("s3")
+	var w := world.story
+	var rig := world.rig
+	var hud: Node = get_tree().get_first_node_in_group("hud")
+	var cam: Camera3D = rig.camera
+	var screen := get_viewport().get_visible_rect().size
+	var ids: Array = w.NAMES.keys() + ["shiori"]
+	for mode: int in [0, 1]:
+		var how := "over the shoulder" if mode else "isometric"
+		var bad := {"face": [], "place": [], "hero": [], "hidden": [], "back": [], "hud": []}
+		for id: String in ids:
+			var person := world.folk.person(id)
+			var at: Vector3 = person.global_position if person else (w.STATUES[id][0] if w.STATUES.has(id) else w.LANTERNS["L1"].at)
+			for side in 4:
+				if id == "lantern" and side != 1:
+					continue  # a building stands round the rest of it
+				var a := (person.rotation.y if person else 0.0) + side * PI * 0.5 + 0.2 + (PI if id == "lantern" else 0.0)
+				var tag := "%s %d" % [id, side]
+				rig.set_mode(1 - mode, false)
+				rig.set_mode(mode, false)
+				hero.global_position = world.ground.on_floor(at + Vector3(sin(a), 0, cos(a)) * (1.5 if person else 2.3) + Vector3.UP * 0.5)
+				hero.reset_physics_interpolation()
+				for i in 2:
+					await get_tree().process_frame
+				var size := cam.size
+				if id == "lantern":
+					w.rest_at("L1")
+				elif not w.talk_to(id):
+					w.talk.open(id, id)  # nothing to say just now: only its place matters here
+					w._frame_talk(id)
+				rig._talk_k = 1.0  # there at once
+				await get_tree().process_frame
+				await get_tree().process_frame
+				var shot: TalkShot = rig._talk
+				var out := cam.global_basis.z
+				if is_finite(shot.face):
+					var off := absf(angle_difference(shot.face, atan2(out.x, out.z)))
+					if off > deg_to_rad(65.0):
+						bad.face.append("%s %d deg" % [tag, rad_to_deg(off)])
+				var tall := minf(shot.tall, 2.0) if is_finite(shot.face) else TalkShot.HERO_TALL
+				var feet := shot.at if is_finite(shot.face) else shot.hero
+				for up: float in [0.6, 1.0]:
+					var p := cam.unproject_position(feet + Vector3.UP * tall * up)
+					if cam.is_position_behind(feet) or p.x < screen.x * 0.03 or p.x > screen.x * 0.6 or p.y < screen.y * 0.04 or p.y > screen.y * 0.72:
+						bad.place.append("%s %s" % [tag, p])
+				if shot._covered(cam.global_transform, screen.x / screen.y) > 0.12:
+					bad.hero.append(tag)
+				if shot.scenery.is_empty():
+					bad.hidden.append(tag + " saw no scenery at all")
+				if shot._hidden(shot.view) > 0.3:
+					bad.hidden.append("%s %.2f" % [tag, shot._hidden(shot.view)])
+				if hud._play.visible or world.folk.tags.visible or not rig.talking():
+					bad.hud.append(tag)
+				Game.toggle_camera()
+				if rig.mode != mode:
+					bad.back.append(tag + " V")
+				w.talk.close()
+				rig._talk_k = 0.0
+				await get_tree().process_frame
+				await get_tree().process_frame
+				if rig._talk != null or hero.talks_to != null or world.coast.walker != hero or not world.folk.tags.visible \
+						or cam.projection != (Camera3D.PROJECTION_PERSPECTIVE if mode else Camera3D.PROJECTION_ORTHOGONAL) \
+						or (mode == 0 and not is_equal_approx(cam.size, size)) or (mode == 1 and not is_equal_approx(cam.near, 0.1)):
+					bad.back.append(tag)
+		_check(bad.face.is_empty(), "%s: every speaker's face is turned to the camera (%s)" % [how, bad.face])
+		_check(bad.place.is_empty(), "%s: it stands clear of the box and the answers (%s)" % [how, bad.place])
+		_check(bad.hero.is_empty(), "%s: the hero never stands before it (%s)" % [how, bad.hero])
+		_check(bad.hidden.is_empty(), "%s: nor does the scenery (%s)" % [how, bad.hidden])
+		_check(bad.hud.is_empty(), "%s: the play HUD and the name plates step aside (%s)" % [how, bad.hud])
+		_check(bad.back.is_empty(), "%s: the view he had comes back (%s)" % [how, bad.back])
+	rig.set_mode(0, false)
+	await _talk_turns()
+
+
+## They turn to each other, and a scene inside a talk may borrow the camera.
+func _talk_turns() -> void:
+	var w := world.story
+	var rig := world.rig
+	for id: String in ["issei", "sachi"]:
+		var person := world.folk.person(id)
+		for side in 4:
+			var a := person.rotation.y + side * PI * 0.5 + 0.2
+			hero.global_position = world.ground.on_floor(person.global_position + Vector3(sin(a), 0, cos(a)) * 1.5 + Vector3.UP * 0.5)
+			hero.facing_yaw = a
+			hero.reset_physics_interpolation()
+			for i in 3:
+				await get_tree().physics_frame
+				await get_tree().process_frame  # the townsfolk look for him once a drawn frame
+			w.talk_to(id)
+			_check(person.state == "talk", "%s stops work to talk, on side %d" % [id, side])
+			# the townsfolk turn by the real clock (npcs.gd), and --fixed-fps runs the game faster than that
+			var looks := 0.0
+			var until := Time.get_ticks_msec() + 4000
+			while Time.get_ticks_msec() < until:
+				await get_tree().process_frame
+				looks = person.rotation.y + person._model.rotation.y + person._look
+				if absf(angle_difference(looks, person.talk_yaw(hero.global_position))) < 0.1 \
+						and hero.forward().dot(CombatMath.flat(person.global_position - hero.global_position).normalized()) > 0.995:
+					break
+			_check(absf(angle_difference(looks, person.talk_yaw(hero.global_position))) < 0.12, "%s looks where the camera expects, from side %d (%.2f, %.2f)" % [id, side, looks, person.talk_yaw(hero.global_position)])
+			_check(hero.forward().dot(CombatMath.flat(person.global_position - hero.global_position).normalized()) > 0.99, "and the hero looks at them")
+			w.talk.close()
+	w.talk_to("issei")
+	await get_tree().process_frame
+	var place := Node3D.new()
+	world.add_child(place)
+	place.global_position = Vector3(41, 0, -7)
+	rig.look_at_place(place, hero, 7.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(rig.camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "a scene inside a talk shows its own place")
+	rig.look_at_place(null, hero)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(rig.camera.projection == Camera3D.PROJECTION_PERSPECTIVE and rig.talking(), "and the talk's shot comes back after it")
+	place.queue_free()
+	w.talk.close()
+	await get_tree().process_frame
 
 
 func _use(spot: String) -> void:
