@@ -1,5 +1,5 @@
 diff --git a/shaders/toon.gdshader b/shaders/toon.gdshader
-index bc6567a..17444e2 100644
+index bc6567a..843d84f 100644
 --- a/shaders/toon.gdshader
 +++ b/shaders/toon.gdshader
 @@ -16,7 +16,8 @@ uniform sampler2D albedo_texture : source_color, filter_linear_mipmap, hint_defa
@@ -12,7 +12,7 @@ index bc6567a..17444e2 100644
  #endif
  uniform float band_threshold = 0.1;
  uniform float band_softness = 0.07;
-@@ -72,8 +73,13 @@ void fragment() {
+@@ -72,11 +73,19 @@ void fragment() {
  	vec3 shade = shade_color.rgb;
  #ifdef HERO
  	shade *= vec3(1.0) + (skin_shade - 1.0) * UV2.x + (hair_shade - 1.0) * UV2.y;
@@ -27,3 +27,9 @@ index bc6567a..17444e2 100644
  	col += base * hi * highlight_strength;
  	float side = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
  	float rim = pow(side, rim_power) * rim_strength;
++#ifdef HERO
++	rim *= 1.0 - 0.7 * UV2.x; // the rim light must not wash out his nose from the side
++#endif
+ 	col += rim_color.rgb * rim * (0.35 + 0.65 * lit);
+ 	if (quickening_glow > 0.0) {
+ 		// before the flash, so a hit's edge still reads white on top
