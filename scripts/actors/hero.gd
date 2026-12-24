@@ -287,6 +287,7 @@ func _ready() -> void:
 	add_child(_blade_trail)
 	add_child(_special)
 	add_child(_left_trail)
+	_blade_trail.partner = _left_trail
 	# Reserve space for the extended buckler as well as the 30 cm body.
 	_landing_volume.radius = 0.48
 	_landing_volume.height = 1.4
@@ -757,7 +758,6 @@ func _physics_process(delta: float) -> void:
 		_pending_sweep = []
 	if _blade_trail:
 		_blade_trail.tick(delta)
-	_left_trail.tick(delta)
 
 
 ## His trails, skill effects and Quickening's light, drawn once at `at` with everything Fx draws: for a loading
@@ -770,7 +770,7 @@ func warm_effects(at: Vector3) -> void:
 	visual.lend_aura(true)
 	await Fx.warm(at)
 	_blade_trail.clear()
-	_special.surface.clear_surfaces()
+	_special.clear()
 	visual.lend_aura(false)
 
 
@@ -1224,6 +1224,7 @@ func _fire_roar() -> void:
 				target.add_threat(self, 120.0)
 			target.face_actor(self)
 		record_skill_hit(hit)
+		Fx.impact(hit.contact, out, _spark_color(), hit.strength, hit.is_crit)
 		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, -2.0)
 		_feel_cast(hit)
@@ -1319,13 +1320,11 @@ func _leap_strike(landing: bool) -> void:
 		_strike_feel(e, hit)
 
 
-## Lands a skill's area hit: damage, numbers, sparks (0 = none), one hit sound and one hit-stop per strike.
-func _strike_feel(e: Monster, hit: HitInfo, sparks := 0.62) -> void:
+## Lands a skill's area hit: damage, numbers, sparks, one hit sound and one hit-stop per strike.
+func _strike_feel(e: Monster, hit: HitInfo) -> void:
 	e.take_hit(hit)
 	record_skill_hit(hit)
-	_class_sparks(hit, sparks, true)
-	if _special.draw_effects:
-		_special.burst(hit.contact)
+	_class_sparks(hit)
 	if not _felt:
 		_crit_sfx = hit.is_crit or hit.is_finisher
 		Sfx.play(&"hit_crit" if _crit_sfx else &"hit", hit.contact)
@@ -1433,9 +1432,7 @@ func _bash_strike(pike: bool) -> void:
 	_stopped = false
 	_crit_sfx = false
 	if pike:
-		var pike_line := visual.blade_world()
-		if pike_line.size() > 1:  # along the shaft, ahead of the hands
-			Fx.streak(pike_line[1] - _cast_direction * 0.42, _cast_direction, 0.5, 0.092, Fx.COLOR_GOLD, 0.125)
+		_special.start_cut(&"thrust")
 		Sfx.play(&"swing_heavy")
 	else:
 		Sfx.play(&"skill_shield_bash", global_position)
@@ -1455,7 +1452,7 @@ func _bash_strike(pike: bool) -> void:
 		hit.knockback = 3.2 if pike else 4.2  # 4.2 = about 0.3 m
 		hit.stagger = 0.44 if pike else 0.6
 		hit.land_as(Impact.HEAVY)
-		_strike_feel(e, hit, 0.45 if pike else 0.0)  # the shield has its shock ring instead
+		_strike_feel(e, hit)
 
 
 # Keep the landing envelope clear even if an enemy enters it after takeoff.
@@ -1492,6 +1489,7 @@ func _try_aegis_impact() -> bool:
 	var start_s := q_entry_frame / 60.0
 	var blend_s := Q_FAST_ENTRY_BLEND if q_entry_frame > 0.0 else 0.06
 	visual.play(&"knight_aegis", _q_rate, start_s + dt * _q_rate, blend_s)
+	_special.start_raise(q_entry_frame, _q_rate)
 	return true
 
 
@@ -1695,9 +1693,8 @@ func _radial(slam: bool, angle: float) -> void:
 		if slam:
 			counters_landed += 1
 		record_skill_hit(hit)
-		if _special.draw_effects:
-			_special.burst(hit.contact)
-			Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
+		Fx.impact(hit.contact, out, _spark_color(), hit.strength, hit.is_crit)
+		Fx.number(target.global_position + Vector3.UP * 1.4, hit.damage, hit.is_crit)
 		if not _felt:
 			_crit_sfx = hit.is_crit
 			Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact)
@@ -2131,8 +2128,7 @@ func _break_guard(from_dir: Vector3) -> void:
 	visual.play(&"hurt", visual.speed_to_fit(&"hurt", maxf(t.guard_break_stagger, 0.15)), -1.0, 0.04)
 	Fx.guard_break(global_position + Vector3(0, 1.5, 0))
 	var spark_at := global_position + Vector3(0, CHEST_HEIGHT, 0) + from_dir * 0.35
-	Fx.shield_sparks(spark_at, from_dir)
-	Fx.ring(global_position, 1.3, Fx.COLOR_GOLD, 0.35)
+	_special.start_break(spark_at, from_dir)
 	Fx.shake(0.4)
 	Sfx.play(&"guard_break")
 
@@ -2295,7 +2291,7 @@ func _sweep_blade(i: int, active: bool) -> void:
 			_arc_fallback(i)
 		return
 	var blade := PackedVector3Array([shape[0], shape[1]])
-	if active and role == Role.SWORDSMAN:
+	if role == Role.SWORDSMAN and (active or _wake_open(i)):
 		_draw_twin_trails(i != 1, i != 0) # right, left, both
 	elif active and is_sword() and _blade_trail and Game.tuning.blade_trail:
 		_blade_trail.color = KINTSUGI_GOLD if weapon_awakened else visual.trail_color(Fx.COLOR_GOLD if role == Role.LANCER else (Fx.COLOR_FINISHER if i == 2 else Fx.COLOR_RED))
@@ -2305,6 +2301,14 @@ func _sweep_blade(i: int, active: bool) -> void:
 		debug_sweep.append(blade[1])
 	if active:
 		_sweep_area(i)
+
+
+## The Duelist's wakes start with the swing, WAKE_LEAD before the blade can hit: the hit comes at its end.
+const WAKE_LEAD := 0.07
+
+func _wake_open(i: int) -> bool:
+	var hit := attack_times(i)[0]
+	return state == State.ATTACK and state_time >= hit - WAKE_LEAD and state_time <= hit + 0.05
 
 
 ## Placeholder model only (no sword): plain reach/arc check.
@@ -2374,12 +2378,14 @@ func _reward_combo() -> void:
 		crescent_cd *= float(flow.cross_combo_cd)
 
 
-## The swing's sound, and the pike's streak. Punches draw no trail: a fist hit gets its
-## impact burst where it lands (_land_hit); the Duelist's trails follow the blades.
+## The swing's sound, the pike's glint and the X that closes the Duelist's combo. Punches draw no trail: a
+## fist hit gets its impact burst where it lands (_land_hit); the Duelist's trails follow the blades.
 func _spawn_slash(i: int) -> void:
-	if role == Role.LANCER:
-		_pike_streak(forward())
 	var finisher := i == combo_entries().size() - 1
+	if role == Role.LANCER:
+		_special.start_cut(&"thrust")
+	elif role == Role.SWORDSMAN and finisher:
+		_special.start_cut(&"cross")
 	Sfx.play(&"swing_heavy" if finisher and role != Role.FISTS else &"swing")
 
 
@@ -2833,9 +2839,7 @@ func switch_class(next: int) -> void:
 	_pending_sweep.clear()
 	_hit_set.clear()
 	_struck.clear()
-	_special.mode = &""
-	_special.surface.clear_surfaces()
-	_special.tuck = Vector3.ZERO
+	_special.clear()
 	visual.position = Vector3.UP * visual.position.y
 	_blade_trail.clear()
 	_left_trail.clear()
@@ -2974,6 +2978,7 @@ func _start_skill(rush: bool) -> bool:
 		if role == Role.LANCER:
 			_cast_rate = _rate(&"rush_rate") * _pace
 		visual.play(&"knight_rush" if role == Role.LANCER else &"twin_rush", _cast_rate, dt * _cast_rate, 0.048)
+		_special.start_rush(_cast_direction)
 	else:
 		crescent_cd = flow.cross_cd
 		if _cd_reward and _q_window > 0.0:
@@ -3029,13 +3034,6 @@ func _rush_travel(delta: float, heavy: bool) -> Vector3:
 	var velocity_step := _cast_direction * advance / maxf(delta, 0.00001)
 	_travelled += advance
 	_travel_left -= advance
-	if advance > 0.01:
-		var tail := minf(_travelled, 0.83)
-		var offset := _cast_direction.cross(Vector3.UP) * 0.165
-		if tail > 0.035:
-			var rush_col := KINTSUGI_GOLD if weapon_awakened else (Fx.COLOR_GOLD if heavy else ICE)
-			for side in [-1.0, 1.0]:
-				Fx.streak(global_position+Vector3.UP*0.18+offset*side-_cast_direction*tail,_cast_direction,tail,0.046,rush_col,0.085)
 	# the first body that limited travel, including a point-blank start
 	if is_instance_valid(_rush_enemy) and not _covered(_rush_enemy):
 		var end_gap := CombatMath.flat(_rush_enemy.global_position-global_position-_cast_direction*advance)
@@ -3048,6 +3046,16 @@ func _rush_travel(delta: float, heavy: bool) -> Vector3:
 		# max range or a wall: the attack still finishes there
 		_start_rush_impact(heavy)
 	return velocity_step
+
+
+## The Rush is under way and hasn't reached anybody.
+func rushing() -> bool:
+	return state == State.RUSH and _impact_age < 0.0
+
+
+## Passing Cut's blades are cutting (its two cuts, with the moment before and after each).
+func rush_cutting() -> bool:
+	return state == State.RUSH and _impact_age >= 0.0 and _impact_age * 60.0 * _cast_rate < 16.0
 
 
 func _start_rush_impact(heavy: bool) -> void:
@@ -3132,12 +3140,6 @@ func _rush_follow_through(delta: float, heavy: bool) -> void:
 		_enter_move()
 
 
-func _pike_streak(dir: Vector3) -> void:
-	var col := KINTSUGI_GOLD if weapon_awakened else Fx.COLOR_GOLD
-	var width := 0.115 if weapon_awakened else 0.092
-	Fx.streak(global_position+dir*0.25+Vector3.UP*0.48,dir,LANCER_REACH-0.25,width,col,0.125)
-
-
 func _in_thrust(e: Monster) -> bool:
 	return is_instance_valid(e) and e.can_be_hit() and not _covered(e) \
 			and CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),LANCER_REACH,42.0)
@@ -3146,7 +3148,7 @@ func _in_thrust(e: Monster) -> bool:
 ## One beat of the Lancer's Rush, on the enemy the charge stopped at. With none (max range
 ## or a wall), the first one found in the thrust cone takes it and the thrusts after it.
 func _rush_thrust(beat: int) -> void:
-	_pike_streak(_cast_direction)
+	_special.start_cut(&"pierce")
 	Sfx.play(&"swing_heavy" if beat == 2 else &"swing")
 	if _rush_enemy == null:
 		var nearest := INF
@@ -3177,7 +3179,6 @@ func _rush_slash(beat: int) -> void:
 	_stopped = false
 	if beat == 0:  # one sound for both cuts
 		Sfx.play(&"skill_passing_cut", global_position, 0.0, 0.04)
-	Fx.slash(global_position+Vector3.UP*(0.51 if second else 0.34),_cast_direction,1.05,135.0,0.2 if second else 0.14,KINTSUGI_GOLD if weapon_awakened else SILVER,0.16)
 	for e: Monster in _enemies():
 		if not e.can_be_hit() or _covered(e): continue
 		if not CombatMath.in_arc(global_position,_cast_direction,e.global_position,e.hit_radius(),1.05,135.0): continue
@@ -3223,6 +3224,7 @@ func _draw_twin_trails(right: bool,left: bool) -> void:
 func _flurry_strike(beat: int) -> void:
 	var fan := beat == FLURRY_FRAMES.size() - 1
 	if fan:
+		_special.fan_out()
 		Sfx.play(&"skill_crystal_flurry_fan", global_position)
 	else:
 		Sfx.play(&"skill_crystal_flurry_cut", global_position, 0.0, 0.12)
@@ -3258,15 +3260,10 @@ func _flurry_strike(beat: int) -> void:
 		record_skill_hit(hit)
 		if fan:
 			_class_sparks(hit)
-			if _special.draw_effects:
-				_special.burst(hit.contact)
 		else:
 			var num_color := Fx.COLOR_GOLD if hit.is_crit else ICE
 			Fx.number(hit.contact + Vector3.UP * 1.02, hit.damage, hit.is_crit, num_color)
-			if hit.is_crit:
-				Fx.sparks(hit.contact, hit.knock_dir, KINTSUGI_GOLD if weapon_awakened else Fx.COLOR_GOLD, 0.55)
-			if _special.draw_effects:
-				_special.flurry_hit(hit.contact, hit.is_crit)
+			Fx.impact(hit.contact, hit.knock_dir, Fx.COLOR_GOLD if hit.is_crit else _spark_color(), Impact.LIGHT, hit.is_crit)
 		if not _felt:
 			_crit_sfx = hit.is_crit
 			Sfx.play(&"hit_crit" if hit.is_crit else &"hit", hit.contact, 0.0 if fan or hit.is_crit else -4.0)
@@ -3275,9 +3272,13 @@ func _flurry_strike(beat: int) -> void:
 			Sfx.play(&"hit_crit", hit.contact)
 		_feel_cast(hit)
 
-func _class_sparks(hit: HitInfo, strength := 0.62, hidden := false) -> void:
-	var color := KINTSUGI_GOLD if weapon_awakened and role != Role.FISTS else (ICE if role == Role.SWORDSMAN else Fx.COLOR_GOLD)
-	if strength > 0.0:
-		Fx.sparks(hit.contact,hit.knock_dir,color,strength * (1.26 if weapon_awakened else 1.0),hidden)
+## The colour of what his hits throw off: gold for the Guardian and an awakened weapon, ice for the Duelist.
+func _spark_color() -> Color:
+	if weapon_awakened and role != Role.FISTS: return KINTSUGI_GOLD
+	return ICE if role == Role.SWORDSMAN else Fx.COLOR_GOLD
+
+
+func _class_sparks(hit: HitInfo) -> void:
+	Fx.impact(hit.contact, hit.knock_dir, _spark_color(), hit.strength, hit.is_crit)
 	var num_color := Fx.COLOR_GOLD if hit.is_crit else (ICE if role == Role.SWORDSMAN else Fx.COLOR_WHITE)
 	Fx.number(hit.contact+Vector3.UP*1.05,hit.damage,hit.is_crit,num_color)

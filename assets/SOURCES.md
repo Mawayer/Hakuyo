@@ -87,10 +87,6 @@ Running total: 637 credits.
 These are approved and kept on purpose; no script or scene uses them until Area 1 is built (Neon's audit of 2026-12-15 flagged them as orphans):
 `assets/environment/floor_dusk.png`, `assets/environment/backdrop_dusk.png` (the `[environment]` paths in `config/assets.cfg` are empty), `assets/portraits/portrait_maiden.png`, `assets/characters/old_haru/old_haru.glb`, `assets/characters/shrine_maiden/shrine_maiden.glb`.
 
-## Guard spark
-
-`assets/fx/guard_spark.svg`: the four-point star for hits on the raised shield. Hand-written SVG from Astra brief 06 (`Deliverables/astra/06-class-skills/roll-and-guard`, now in Git history); no credits spent.
-
 ## Skill icons
 
 `assets/ui/skills/*.png`: the 14 icons of Astra pack 37 (`Deliverables/astra/37-skill-icons/`, original vector work, `icons.svg` is the editable master); no credits spent. Imported with mipmaps, as they are drawn well under their 256 px.

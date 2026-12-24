@@ -188,6 +188,7 @@ func _run() -> void:
 	await _strength_checks()
 	await _empty_arc_checks()
 	await _late_frame_checks()
+	await _mark_checks()
 	await _cross_feel_checks()
 	await _prompt_checks()
 	await _combo_key_checks()
@@ -2304,6 +2305,9 @@ func _strength_checks() -> void:
 		foes[0].max_hp = 5000.0
 		foes[0].hp = 5000.0
 		if row[1] == "shield_bash": h._bash_window = 1.0
+		h._special.mark.clear()
+		h._special.peak_triangles = 0
+		var sparked := [Fx.hits.started]  # sparks thrown by the time each hit is over
 		var got := []
 		var weak := []  # hits with a strength that stopped or pushed less than it should
 		var log_hit := func(hit: HitInfo) -> void:
@@ -2311,6 +2315,7 @@ func _strength_checks() -> void:
 			TimeManager.clear(&"hitstop")
 			rig._push_time = 0.0
 			(func() -> void:  # once the strike is over
+				sparked.append(Fx.hits.started)
 				if hit.strength != Impact.NONE and (not TimeManager.is_active(&"hitstop") or not is_equal_approx(rig._push.length(), Impact.PUSH[hit.strength]) or rig._push_time <= 0.0):
 					weak.append(got.size())).call_deferred()
 		foes[0].damaged.connect(log_hit)
@@ -2325,6 +2330,12 @@ func _strength_checks() -> void:
 		await _ticks(2)
 		foes[0].damaged.disconnect(log_hit)
 		_assert(got == want and weak.is_empty(), "%s %s: each hit has its strength, freeze and push (got %s, weak %s)" % ["Guardian" if row[0] else "Duelist", row[1], got, weak])
+		var dark := 0  # hits that threw no spark
+		for i in range(1, sparked.size()):
+			if sparked[i] <= sparked[i - 1]: dark += 1
+		var fx: Node3D = h._special
+		_assert(dark == 0 and fx.peak_triangles > 0 and fx.peak_triangles <= 4000 and fx.mark.visible == (E in want),
+				"%s %s: every hit sparks, at most 4,000 triangles, and only an explosive skill marks the ground (dark %d, triangles %d, mark %s)" % ["Guardian" if row[0] else "Duelist", row[1], dark, fx.peak_triangles, fx.mark.visible])
 	h.crit_rate = Game.tuning.crit_chance
 
 ## A Crystal Flurry interrupted before the F56 fan has nothing to draw in its late frames;
@@ -2368,25 +2379,45 @@ func _late_frame_checks() -> void:
 		fx._process(0.0)
 	var fast: int = fx.builds - built
 	_assert(absi(fast - 12) <= 1, "Duelist Blade Spiral: a 120 Hz display builds the swirl 60 times a second (%d in 24 ticks)" % fast)
-	# a hit's burst shows at once, although hit-stop all but stops the ticks' time
-	_assert(_burst_builds(fx.burst) == [1, 1], "Duelist Blade Spiral: a hit's burst shows in its own frame, before the hit-stop ends")
-	await _place(true, false, [])
-	await _tap("crescent")
-	for i in 60:
-		if fx.mode == &"flurry" and fx.age > 0.1: break
-		await _ticks(1)
-	_assert(_burst_builds(fx.flurry_hit) == [1, 1], "Duelist Crystal Flurry: a hit's flecks show in its own frame, before the hit-stop ends")
+	# a stroke shows at once, although hit-stop all but stops the ticks' time
+	for cut: StringName in fx.CUT_LIFE:
+		_assert(_stroke_builds(cut) == [1, 1], "%s: the stroke shows in its own frame, before the hit-stop ends" % cut)
 
-## Meshes built for two hits in a row, each followed by one tick of hit-stop time.
-func _burst_builds(hit: Callable) -> Array[int]:
+## Meshes built for two strokes in a row, each followed by one tick of hit-stop time.
+func _stroke_builds(cut: StringName) -> Array[int]:
 	var out: Array[int] = []
 	for i in 2:
 		var built: int = h._special.builds
-		hit.call(h.global_position + Vector3.UP * 0.5)
+		h._special.start_cut(cut)
 		h._special._physics_process(0.03 / Engine.physics_ticks_per_second)
 		h._special._process(0.0)
 		out.append(h._special.builds - built)
 	return out
+
+## The ground mark of an explosive skill lasts GroundMark.LIFE seconds of game time; a stronger blow throws more sparks.
+func _mark_checks() -> void:
+	for shield: bool in [true, false]:
+		await _place(true, shield, [])
+		h.reserve.mp = 999.0
+		var mark: GroundMark = h._special.mark
+		mark.clear()
+		await _tap("crescent")
+		for i in 240:
+			if mark.visible: break
+			await _ticks(1)
+		var seen := mark.visible
+		var lasted := 0.0
+		while mark.visible and lasted < 3.0:
+			await get_tree().process_frame
+			lasted += get_process_delta_time()
+		_assert(seen and absf(lasted - GroundMark.LIFE) < 0.06, "%s: its mark stays on the ground for %.1f s (%.2f)" % ["Shieldquake" if shield else "Crystal Flurry", GroundMark.LIFE, lasted])
+	var thrown := []
+	for how: int in [Impact.LIGHT, Impact.HEAVY, Impact.EXPLOSIVE]:
+		var before: int = Fx.hits.started
+		Fx.impact(Vector3.UP, Vector3.FORWARD, Color.WHITE, how)
+		thrown.append(Fx.hits.started - before)
+	_assert(thrown[0] > 0 and thrown[0] < thrown[1] and thrown[1] < thrown[2] and thrown[2] <= 40, "a stronger blow throws more sparks, at most 40 (%s)" % [thrown])
+	Fx.hits.clear()
 
 ## Crystal Flurry feel: 11 hits (78 raw: ten of 5 and a last one of 28, D192), zero stop/shake on the 10 rapid hits,
 ## the explosive hit-stop and push on the F56 crystal fan only, which always crits; the rapid ones roll.
