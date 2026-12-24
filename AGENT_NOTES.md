@@ -1031,3 +1031,6 @@ PR open: https://github.com/Mawayer/Hakuyo/pull/128 (fix batch items 6 to 9: cam
 
 ### [CLOSED] status | 2026-12-24 21:19 | claude/role-skills | task role-skills | id 20261224-211951-claude-role-skills
 PR open: https://github.com/Mawayer/Hakuyo/pull/129 (fix batch item 10: the role skills' base tiers, D228). Full autotests 2743 / 2743. It sits on #128: merge that first.
+
+### [CLOSED] status | 2026-12-24 21:20 | claude/hud-pieces | task hud-pieces | id 20261224-212003-claude-hud-pieces
+PR open: https://github.com/Mawayer/Hakuyo/pull/130 (fix batch item 12: the HUD in pieces, D230). Full autotests 2765 / 2765. It sits on #129: merge that first.
