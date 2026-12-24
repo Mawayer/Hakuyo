@@ -1,4 +1,4 @@
-"""Candidate head, fifth board: pack 45's test model (hair, face shape) on today's body, with the changes Lior asked for on the first four
+"""Candidate head, sixth board: pack 45's test model (hair, face shape) on today's body, with the changes Lior asked for on the first five
 boards: see the README next to this folder."""
 from r import *
 from PIL import ImageFilter, ImageDraw
@@ -24,9 +24,9 @@ def nose(V,which):
     x,y,z=V.T.copy(); a=np.abs(x); q=which&(a<.062)&(z>.11)&(y>.755)&(y<.812); k=ss_(.062,.036,a)*ss_(.812,.804,y)*ss_(.11,.13,z)
     V[q,2]=(z*(1-k)+(np.interp(y,[.755,.765,.775,.785,.795,.805,.823],[.128,.147,.1615,.1730,.1808,.1862,.193])-8*x*x)*k)[q]
     x,y,z=V.T.copy(); a=np.radians(TILT); q=which&(np.abs(x)<.085)&(z>.060)&(y>.745)&(y<.800); V[q,1]=np.maximum(y,(EDGE[0]+EDGE[1]*x*x+z*np.sin(a))/np.cos(a))[q]  # its lower edge is the drawing's curve, and nothing under it shows below that
-# the drawing's jaw: half its width at a height above the chin, both as a share of the head's height (its turnaround: full, round cheeks
-# and a small soft chin). It is fitted as the camera over his shoulder sees it, TILT degrees from above, because a chin looks sharper from there
-EDGE=(.7180,4.6); CHIN=.765; HEAD=1.2-CHIN; TILT=12.; JAW=([0,.004,.01,.02,.035,.05,.07,.09,.11,.13,.15,.17,.20],[.015,.040,.064,.095,.134,.167,.203,.233,.253,.268,.280,.290,.300])
+# the drawing's jaw: half its width at a height above the chin, both as a share of the head's height (its turnaround, made up to 7 mm
+# fuller on each side low down: Lior wants the chin chubby). It is fitted as the camera over his shoulder sees it, TILT degrees from above, because a chin looks sharper from there
+EDGE=(.7180,3.5); CHIN=.765; HEAD=1.2-CHIN; TILT=12.; JAW=([0,.004,.01,.02,.035,.05,.07,.09,.11,.13,.15,.17,.20],[.020,.055,.080,.112,.150,.184,.219,.246,.265,.278,.288,.296,.303])
 def split(V,UV,inv,F,sel):
     """each chosen face in four, its neighbours cut to match: enough points for a round cheek. Gives the new arrays and each face's parent"""
     w=inv[F]; key=lambda a,b:(min(a,b),max(a,b)); cut={key(w[t,k],w[t,(k+1)%3]) for t in np.flatnonzero(sel) for k in range(3)}; ids={}; mid={}; V=list(V); UV=list(UV); inv=list(inv); G=[]; par=[]; top=max(inv)+1
@@ -43,6 +43,14 @@ def split(V,UV,inv,F,sel):
         else: k=(c.index(False)+1)%3; a,b,d=f[k],f[(k+1)%3],f[(k+2)%3]; x,y=m(a,b),m(b,d); o=[[a,x,d],[x,y,d],[x,b,y]]
         G+=o; par+=[t]*len(o)
     return np.array(V),np.array(UV),np.array(inv),np.array(G),np.array(par)
+def even(V,which,log):
+    """the test model's eyes are carved in steps, which break the lids and the cheek's line from the side: lay the face on one smooth surface"""
+    x,y,z=V.T.copy(); a=np.arctan2(x,z+.03); r=np.hypot(x,z+.03); B=lambda a,y:np.stack([a**(2*i)*((y-.89)/.1)**j for i in range(4) for j in range(4)],1)
+    q=which&(np.abs(a)<1.12)&(y>.79)&(y<1.0)&(z>.03)&~((np.abs(x)<.030)&(y<.89)); 
+    for _ in range(8): k=np.linalg.lstsq(B(a[q],y[q]),r[q],rcond=None)[0]; d=r-B(a,y)@k; q&=np.abs(d)<max(.0045,2.2*np.std(d[q]))
+    w=which*(z>.03)*ss_(1.12,1.0,np.abs(a))*ss_(.812,.832,y)*ss_(1.0,.985,y)*ss_(.024,.014,np.abs(d))*(1-ss_(.034,.018,np.abs(x))*ss_(.893,.880,y)); 
+    if log: print('steps laid flat, mm: mean %.1f, most %.1f, points %d'%(np.abs(d*w)[w>.5].mean()*1000,np.abs(d*w).max()*1000,(w>.5).sum()))
+    r=r-d*w; V[:,0]=np.where(w>0,r*np.sin(a),x); V[:,2]=np.where(w>0,r*np.cos(a)-.03,z)
 def jaw(V,which,F,inv):
     """the chin rises, the lower face is smoothed round, its cheeks fill out, and its outline is fitted to the drawing's; the neck and the ears stay"""
     x,y,z=V.T.copy(); ear=ss_(.785,.815,y)*ss_(.060,.020,z)*ss_(.125,.150,np.abs(x)); out=ss_(.050,.082,np.hypot(x,z))*(1-ear); V[which,1]=(y+(CHIN-.751)*ss_(.715,.745,y)*(1-ss_(.765,.86,y)))[which]
@@ -52,7 +60,7 @@ def jaw(V,which,F,inv):
         for i in range(2*times):
             s=np.zeros((n,3)); np.add.at(s,E[:,0],W[E[:,1]]); np.add.at(s,E[:,1],W[E[:,0]]); W=W+k*(.55 if i%2==0 else -.57)*np.where(deg[:,None]>0,s/np.maximum(deg,1)[:,None]-W,0)
         return W
-    W=smooth(W,10); X,Y,Z=W.T; b=np.exp(-((np.abs(X)-.088)/.036)**2-((Y-.812)/.026)**2)*(Z>.03)*k[:,0]; W=W+CHEEK/1000*b[:,None]*np.stack([np.sign(X)*.55,-.15*np.ones(n),.80*np.ones(n)],1)
+    W=smooth(W,10); X,Y,Z=W.T; b=np.exp(-((np.abs(X)-.082)/.040)**2-((Y-.806)/.028)**2)*(Z>.03)*k[:,0]; W=W+CHEEK/1000*b[:,None]*np.stack([np.sign(X)*.55,-.15*np.ones(n),.80*np.ones(n)],1)
     f=inv[F[(ear[F]<.02).all(1)&(z[F]>.0).all(1)]]; ca,sa=np.cos(np.radians(TILT)),np.sin(np.radians(TILT)); front=np.unique(f); up=lambda W:W[:,1]*ca-W[:,2]*sa; lo=up(W)[front][np.hypot(W[front,0],W[front,2])>.09].min(); hs=np.arange(.004,.215,.008)*HEAD; goal=np.interp(hs/HEAD,*JAW)*HEAD
     o_=np.zeros(n); o_[inv]=out*which
     def widths(W):
@@ -69,7 +77,7 @@ def jaw(V,which,F,inv):
         a,lo=widths(W); r=np.clip(goal/np.maximum(a,.004),.85,1.18); r=np.convolve(np.pad(r,1,'edge'),[.25,.5,.25],'valid'); r=1+(r-1)*ss_(.225*HEAD,.16*HEAD,hs); q=np.interp(up(W)-lo,hs,r,right=1.); W=W.copy(); W[:,0]*=1+(q-1)*o_
         if i in(4,9): W=smooth(W,1)
     now,_=widths(W); V[which]=W[inv][which]; g=lambda a:(a[::3]*1000).round().astype(int); print('jaw as seen, mm: before',g(first),'goal',g(goal),'now',g(now))
-CHEEK=5.
+CHEEK=6.5
 C0=np.array([0,.93,-.01])
 def shell(P):
     """how far the hair reaches from the middle of the head in every direction: 5 degree steps"""
@@ -127,13 +135,16 @@ def build(out,lift=.52,scale=1.065,log=True):
     skin=skin|lie
     for _ in range(2): m=np.array([np.mean(skin[q]) if q else skin[i] for i,q in enumerate(nb)]); skin=np.where(m>.9,True,np.where(m<.1,False,skin))
     # ---- the fringe rises over the eyes, so they show from above as well
-    c_=V[F].mean(1); lone=~skin&np.isin(w,np.unique(w[skin])).all(1)&(np.abs(c_[:,0])>.095)&(np.abs(c_[:,0])<.150)&(c_[:,1]>.82)&(c_[:,1]<.868)&(c_[:,2]>.085); skin=skin|lone  # slivers of hair colour that lie in the cheek
+    c_=V[F].mean(1); lone=~skin&np.isin(w,np.unique(w[skin])).all(1)&(np.abs(c_[:,0])>.095)&(np.abs(c_[:,0])<.150)&(c_[:,1]>.82)&(c_[:,1]<.862)&(c_[:,2]>.085); skin=skin|lone  # slivers of hair colour that lie in the cheek
     if log: print('slivers on the cheek',lone.sum())
-    V,UV,inv,F,par=split(V,UV,inv,F,skin&(c_[:,1]<.838)&(c_[:,1]>.725)&(c_[:,2]>-.01)&(np.hypot(c_[:,0],c_[:,2])>.055)&~((np.abs(c_[:,0])>.112)&(c_[:,2]<.075)&(c_[:,1]>.806))); w=inv[F]; skin,ce,n,ar,r_,gg,b_=(a[par] for a in(skin,ce,n,ar,r_,gg,b_))
+    V,UV,inv,F,par=split(V,UV,inv,F,skin&((c_[:,1]<.838)|((c_[:,1]<.885)&(np.abs(c_[:,0])>.085)&(c_[:,2]>.055)))&(c_[:,1]>.725)&(c_[:,2]>-.01)&(np.hypot(c_[:,0],c_[:,2])>.055)&~((np.abs(c_[:,0])>.112)&(c_[:,2]<.075)&(c_[:,1]>.806))); w=inv[F]; skin,ce,n,ar,r_,gg,b_=(a[par] for a in(skin,ce,n,ar,r_,gg,b_))
     hv=np.unique(F[~skin]); sv=np.unique(F[skin]); only=np.setdiff1d(np.unique(w[~skin]),np.unique(w[skin])); q=np.isin(inv,only)&np.isin(np.arange(len(V)),hv)
     x,y,z=V.T; col=ss_(.016,.045,np.abs(x))*ss_(.165,.125,np.abs(x))*ss_(.06,.11,z); top=1.01; y2=top-(top-y)*(1-(1-lift)*col*ss_(top,top-.05,y)); mid=(1-ss_(.012,.05,np.abs(x)))*ss_(.06,.11,z); y2=np.where(y<top,y2+mid*(top-y)*.26*ss_(top,top-.05,y),y2); V[q,1]=y2[q]
-    sk_=np.isin(inv,np.unique(w[skin])); jaw(V,sk_,F[skin],inv); skull(V,np.isin(inv,only));
+    q=np.isin(inv,only)&(np.abs(V[:,0])>.095)&(np.abs(V[:,0])<.150)&(V[:,1]<.872)&(V[:,1]>.815)&(V[:,2]>.085); V[q]-=np.stack([-.006*np.sign(V[q,0]),0*V[q,1],.016*ss_(.872,.855,V[q,1])],1)  # the tips of its own side hair stay behind the cheek and under the locks
+    sk_=np.isin(inv,np.unique(w[skin])); even(V,sk_,log); jaw(V,sk_,F[skin],inv); skull(V,np.isin(inv,only));
     nose(V,np.isin(inv,np.setdiff1d(np.unique(w[skin]),np.unique(w[~skin]))))
+    c_=V[F]; lone=~skin&((np.abs(c_[...,0])>.100)&(np.abs(c_[...,0])<.1235)&(c_[...,1]>.826)&(c_[...,1]<.853)&(c_[...,2]>.095)).any(1); skin=skin|lone  # the tips of its side hair that reach onto the cheek
+    if log: print('tips on the cheek',lone.sum())
     P0=V.copy()  # guide millimetres, before the scale: the paint uses these
     # ---- texture pieces
     piece=comps(len(V),F); az=np.degrees(np.arctan2(ce[:,0],ce[:,2]+.03)); face=skin&(np.abs(az)<80)&(ce[:,2]>.0)&(n[:,1]>-.80)&(ce[:,1]>.735)&(n[:,2]>-.15); face|=skin&(np.abs(ce[:,0])<.12)&(ce[:,2]>.05)&(ce[:,1]>.75)&(ce[:,1]<.92)
@@ -203,14 +214,19 @@ def build(out,lift=.52,scale=1.065,log=True):
     q=KD==2; O[q]=N0[q]*.55+d[q]*.45; O/=np.linalg.norm(O,axis=1,keepdims=True)
     ow=1-.75*ss_(.05,.6,conc); inner=ss_(.35,-.1,(N0*d).sum(1)); ow*=1-.85*inner; ow[KD==2]*=LINE["hair"]
     # none on the face itself: its outline comes from the jaw, the ears and, from the side, nose and brow
-    X_,Y_,Z_=Pg.T; q=KD==0; eye=ss_(.155,.135,np.abs(X_))*ss_(.835,.850,Y_); edge=np.maximum(ss_(.085,.145,np.abs(X_)),ss_(.806,.766,Y_)); mouth=ss_(.060,.030,np.abs(X_))*ss_(.782,.797,Y_)*ss_(.840,.822,Y_); ow[q]=((.36+.64*edge)*(1-eye)*(1-.8*mouth))[q]; tip=np.exp(-(X_/.020)**2)*ss_(.819,.834,Y_)*ss_(.872,.850,Y_); under=ss_(.062,.040,np.abs(X_))*ss_(.768,.778,Y_)*ss_(.822,.806,Y_); ow=np.where(q,ow*(1-under),ow); ow[q]=np.maximum(ow,.12*tip)[q]
+    X_,Y_,Z_=Pg.T; q=KD==0; eye=ss_(.155,.135,np.abs(X_))*ss_(.835,.850,Y_); edge=np.maximum(ss_(.085,.145,np.abs(X_)),ss_(.806,.766,Y_)); mouth=ss_(.060,.030,np.abs(X_))*ss_(.782,.797,Y_)*ss_(.840,.822,Y_); ow[q]=((.36+.64*edge)*(1-eye)*(1-.8*mouth))[q]; tip=np.exp(-(X_/.020)**2)*ss_(.819,.834,Y_)*ss_(.872,.850,Y_); under=ss_(.062,.040,np.abs(X_))*ss_(.768,.778,Y_)*ss_(.822,.806,Y_); ow=np.where(q,ow*(1-under),ow); ow[q]=np.maximum(ow*(1-ss_(.060,.040,np.abs(X_))*ss_(.796,.806,Y_)*ss_(.905,.890,Y_)),.0*tip)[q]
     q=(KD==1)&(Y_>.84)&(Z_>.02); ow[q]=0
     q=~lk&(np.abs(X_)>.100)&(Z_>.0)&(Y_<.880)&(Y_>.795); ow[q]*=np.where(KD<2,ss_(.070,.045,Z_),.30)[q]  # between his cheek and the side strands
+    q=~lk&(np.abs(X_)>.095)&(np.abs(X_)<.158)&(Y_>.822)&(Y_<.895)&(Z_>.075); ow[q]=0
+    q=(KD<2)&(Z_>.035); ow[q]*=(1-ss_(.088,.104,np.abs(X_))*ss_(.832,.846,Y_))[q]  # nor at the temple, where the face goes in under the hair
     q=KD<2; ow[q]*=(1-.62*ss_(.850,.815,Y_)*ss_(.0,.03,Z_))[q]  # the drawing's fine line round cheeks and chin
     q=(KD==2)&~lk&(np.abs(X_)<.08)&(Z_>.08)&(Y_>.86)&(Y_<1.03); ow[q]*=.25  # the model's own fringe under the middle locks: no ink of its own showing through
     O[lk]=LN; ow[lk]=LINE["lock"]*np.concatenate(LI)[src[lk]-m0]
     # ---- the paint
     tex=paint(hm['img'].copy(),T,NF,NU,NS,KD,Pg,NV,N0,P_['hair_gain'])
+    g=Pg[NF]; c_=g.mean(1); fn=np.cross(g[:,1]-g[:,0],g[:,2]-g[:,0]); a_=np.abs(c_[:,0]); fold=~lk[NF].any(1)&(a_>.105)&(a_<.150)&(c_[:,1]>.832)&(c_[:,1]<.900)&(c_[:,2]>.095)&(c_[:,2]<.135)&(fn[:,0]*c_[:,0]+fn[:,2]*c_[:,2]<0)
+    NF=NF.copy(); NF[fold]=NF[fold][:,::-1]  # the small fold where cheek meets hair: its faces looked inward, and their backs are drawn as ink
+    if log: print('fold faces turned outward',fold.sum())
     save9(out,hm,NV,N,NU,NF,KD,O,ow,tex,log); return dict(V=NV,F=NF,N=N,UV=NU,img=tex,O=O*ow[:,None])
 def gb(A,s):
     r=int(3*s)+1; k=np.exp(-(np.arange(-r,r+1)/s)**2/2); k/=k.sum(); A=np.pad(A,r,mode='edge'); A=np.apply_along_axis(lambda q:np.convolve(q,k,'valid'),0,A); return np.apply_along_axis(lambda q:np.convolve(q,k,'valid'),1,A)
@@ -245,7 +261,7 @@ def paint(tex,T,F,U,SU,KD,Pg,NV,N0,gain):
     q=kd==0; X,Y,Z=x[q],y[q],z[q]; A=ramp(.80-.12*ss_(802,766,Y)-.12*ss_(112,158,np.abs(X))); 
     def over(A,c_,a): a=np.clip(a,0,1)[:,None]; return A*(1-a)+np.asarray(c_)*a
     A=over(A,s2('eab09a'),.60*shadow(Pg,F,KD,NV,X,Y,Z,nr[q])*ss_(868,900,Y))
-    g2=lambda cx,cy,rx,ry:np.exp(-(((np.abs(X)-cx)/rx)**2+((Y-cy)/ry)**2)); A=over(A,s2('f58f76'),.50*g2(101,843,25,12)); A=over(A,s2('fff3e6'),.55*np.exp(-(((np.abs(X)-112)/5.5)**2+((Y-850)/2.6)**2)))
+    g2=lambda cx,cy,rx,ry:np.exp(-(((np.abs(X)-cx)/rx)**2+((Y-cy)/ry)**2)); A=over(A,s2('f58f76'),.44*g2(92,844,31,16)); A=over(A,s2('fff3e6'),.40*np.exp(-(((np.abs(X)-105)/6.5)**2+((Y-852)/3.2)**2)))
     A=over(A,s2('a5503f'),.85*np.exp(-(((X-3.2-(845-Y)*.25)/1.7)**2+((Y-841)/4.0)**2)**1.3)); A=over(A,s2('fff3e6'),.85*np.exp(-(((X+1.6)/3.0)**2+((Y-852)/6.0)**2)))
     u=np.abs(X+.6)/27.; my=812.3+2.3*u**2.2+.45*np.sign(X)*u  # flatter than on the drawing: seen from the game's height the face's own curve adds the rest
     end=np.clip(u,0,1); dy=np.hypot(Y-my,np.maximum(np.abs(X+.6)-26.5,0)); W=.75+1.15*ss_(.30,.92,u)
