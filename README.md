@@ -63,7 +63,7 @@ The display names (Wanderer, Guardian, Duelist and their skills) differ from the
 
 ## Skill bar and the combo hint
 
-Every class has a **skill bar** at the bottom of the screen (D144, D153): each skill's icon with its key, and a grey icon under a sweep with the seconds while it cools down. A tile that can't be used says why (*Block*, *Low MP*, *Broken*); the combo's next skill has a gold edge. A locked skill has a padlock and the level that opens it (D172; the arena locks nothing unless **F3 → "Skill locks: By level"** is on). While Quickening runs its tile has a blue edge and a bar with what is left; a pill under the hero's panel counts the seconds.
+Every class has a **skill bar** at the bottom of the screen (D144, D153): each skill's icon with its key, and a grey icon under a sweep with the seconds while it cools down. A tile that can't be used says why (*Block*, *Broken*); the combo's next skill has a gold edge. A locked skill has a padlock and the level that opens it (D172; the arena locks nothing unless **F3 → "Skill locks: By level"** is on). While Quickening runs its tile has a blue edge and a bar with what is left; a pill under the hero's panel counts the seconds.
 
 **The combo hint** (D171, D208) is on the skill's own tile and nowhere else: when a combo opens, its next skill flashes, stands on gold and has a bar over it with the time left. **Space casts it**, just as the skill's own key does. Guardian: a blocked hit → Shield Bash; the last combo hit, `C` or Shield Bash → fast Shieldquake. Duelist: the last combo hit or `C` → Blade Spiral at half its cooldown. While the skill cools down or lacks MP the tile stays grey and the bar is pale. **F3 → "Combo hint"** turns it on or off; the choice is remembered.
 
@@ -97,7 +97,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 | 1 / 2 / 3 | Switch to Wanderer / Guardian / Duelist |
 | Q | Guardian: Shieldquake. Duelist: **Crystal Flurry** (D109) |
 | C | Guardian: Breakthrough. Duelist: Passing Cut (2 hits `10 + 14`, D114). On `E` until D207; `E` is empty, kept for a skill to come |
-| R | Guardian: Guardian's Roar (`6 m` plain taunt, `0` MP, `8 s / 4 s` CD, D112/D113). Duelist: Blade Spiral (`1.86 m`, 2 turns, `9` MP, `8 s / 4 s` CD, D113) |
+| R | Guardian: Guardian's Roar (`6 m` plain taunt, `8 s / 4 s` CD, D112/D113). Duelist: Blade Spiral (`1.86 m`, 2 turns, `8 s / 4 s` CD, D113) |
 | N | Toggle Shiori, the untouchable AI healer follower (combat arena; also `--shiori`; works with `B` / `--boss`, D112) |
 | `[` / `]` | Move speed −/+ 0.1 m/s while playing (a note shows the value; F1 → Save keeps it) |
 | Enter / F5 | Restart after the hero dies |
@@ -120,7 +120,7 @@ Keys are bound by **physical position**, so they work the same on any keyboard l
 
 **The monster** (hooded cultist): idles until you come within 7 m, notices you (short pause), chases (monsters push apart and ring the hero, D113), then **winds up for 0.8 s** (D113; was 0.7 s) while a violet sector fills on the floor: he crouches and raises his left fist, and a violet light grows in it (D138). It only starts when its swipe can really reach you, and it turns so the farthest point of its swipe lines up with you. The sector is the real danger zone: the measured hand path including the lunge, plus the hand's and your body's radius (about 1.3 m). Its left mitten hits whatever it actually touches. It then **recovers for 0.75 s** (your punish window), bent over from the swing. In a fight he stands in a low, swaying stance; before one, a standing monster looks left and right about every 7 s, and breathes and sways a little in between. When it dies (with no pause or slow motion): dissolve, and it respawns 3 s later away from you with 1 s of spawn immunity.
 
-**HUD** (Astra pack 38, D153; `scripts/ui/hud.gd`, drawn with `hud_kit.gd`): top left the hero's panel with portrait, class, HP, MP and, with a shield, the guard bar; under it Shiori's strap and the burn tag. A boss gets the panel at the top centre; every other enemy has its name and bar over its head. HP bars keep what was just lost in amber for a moment before it drains. The combo counter is on the left, the skill bar at the bottom, key hints in the bottom corners. When the hero dies: "You fell", `Enter` to rise again. `--hud-film` (below) takes stills of every state.
+**HUD** (Astra pack 38, D153; `scripts/ui/hud.gd`, drawn with `hud_kit.gd`): top left the hero's panel with portrait, class, HP and, with a shield, the guard bar; under it Shiori's strap and the burn tag. A boss gets the panel at the top centre; every other enemy has its name and bar over its head. HP bars keep what was just lost in amber for a moment before it drains. The combo counter is on the left, the skill bar at the bottom, key hints in the bottom corners. When the hero dies: "You fell", `Enter` to rise again. `--hud-film` (below) takes stills of every state.
 
 **Level, EXP and coins** (D169; `scripts/core/player_progress.gd`, `scripts/ui/exp_belt.gd`): the level is a tag under the portrait, the EXP bar runs under the skill bar and the coins sit beside it. A cultist pays 2 EXP and, 60% of the time, 2 coins; the Bell Warden 120 coins every time and 975 EXP the first. EXP is less from 3 levels above a monster. Dying costs 5% of the level's bar. The arena has a level and coins of its own, which change no stats and never reach the story. Every number is in `data/*.json` (`scripts/core/data_db.gd` reads them).
 
@@ -166,7 +166,7 @@ How the jog works: legs blend from idle to walk to run with speed. At top speed 
 Combat arena only. The left column is the hero, the right one the enemy (pick one, or "Apply edits to all"), with the performance lines above it. The game keeps running: clicks on a panel belong to it, clicks elsewhere attack and block.
 
 - **Readouts:** HP, guard meter, state and clip, block, attack / Defense, and the last hit taken and dealt (raw, after Defense, what reached HP or the guard meter, crit, blocked).
-- **Hero:** HP, max HP, attack scale, attack speed (a multiplier on swing and combo speed), Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed, max MP, and the arena level (setting it moves the EXP to that level's start; it is saved).
+- **Hero:** HP, max HP, attack scale, attack speed (a multiplier on swing and combo speed), Defense, shield Defense bonus, Crit Rate, Crit Damage, guard meter multiplier, block angle, move speed, and the arena level (setting it moves the EXP to that level's start; it is saved).
 - **Enemy:** HP, max HP, attack, Defense, Crit Rate, Crit Damage, move speed; respawn and passive buttons.
 - **Session only:** nothing is written to `config/tuning.tres`. Edits survive a restart and F6, and are gone when the game closes. **Reset Defaults** goes back to the tuning values.
 - While the Movement Lab (F1) is open, the enemy column is hidden so the two don't overlap.

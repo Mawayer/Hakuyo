@@ -310,7 +310,6 @@ func _enter(room: int) -> void:
 	if room == SHRINE and not Game.story.flags.has("cave_shrine"):
 		Game.story.flags["cave_shrine"] = true
 		hero.heal(hero.max_hp)
-		hero.reserve.mp = hero.max_mp
 		Fx.ring(anchor("ShrineRespawn"), 2.6, HudKit.JADE, 0.9)
 		Game.note_posted.emit("The shrine will bring you back here")
 		Game.save_wanted.emit()

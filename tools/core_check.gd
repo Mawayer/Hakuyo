@@ -2145,7 +2145,7 @@ func _curve_tests() -> void:
 	for n in range(1, 11):
 		var row := PlayerProgress.row(n)
 		_check(int(row.level) == n and PlayerProgress.start_c(n) == plan[n - 1] * 100 and total == plan[n - 1], "level %d starts at %d EXP" % [n, plan[n - 1]])
-		_check(int(row.base_hp) == 50 + 8 * (n - 1) and int(row.base_mp) == 30 + 3 * (n - 1), "level %d: %d HP, %d MP" % [n, row.base_hp, row.base_mp])
+		_check(int(row.base_hp) == 50 + 8 * (n - 1) and not row.has("base_mp"), "level %d: %d HP and no MP" % [n, row.base_hp])
 		var need := int(row.exp_to_next)
 		if n < 10:
 			_check(need == roundi(80.0 * pow(1.18, n - 1)) * 10, "level %d needs %d: 800 x 1.18^%d" % [n, need, n - 1])
@@ -2402,7 +2402,7 @@ func _progress_tests(hero: Hero) -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	mine.gain(80000)
 	await _ticks(4)
-	_check(mine.level == 2 and hero.max_hp == hp and hero.max_mp == Hero.MP_MAX, "a level in the arena changes no stats")
+	_check(mine.level == 2 and hero.max_hp == hp, "a level in the arena changes no stats")
 	_check(hud._level_banner.visible and hud._level_banner.line == "Level 2", "and the banner says it")
 
 	# outside the arena
@@ -2410,9 +2410,8 @@ func _progress_tests(hero: Hero) -> void:
 	hero._set_max_hp(Game.hero_base_hp())
 	_check(hero.max_hp == 50.0, "a new story hero has 50 HP")
 	hero.hp = 20.0
-	hero.reserve.mp = 10.0
 	story.gain(80000)
-	_check(hero.max_hp == 58.0 and hero.hp == 28.0 and hero.max_mp == 33.0 and hero.reserve.mp == 13.0, "story level 2: 58 HP and 33 MP, the added part filled (%s / %s)" % [hero.hp, hero.max_hp])
+	_check(hero.max_hp == 58.0 and hero.hp == 28.0, "story level 2: 58 HP, the added part filled (%s / %s)" % [hero.hp, hero.max_hp])
 	story.gain(10000)
 	hero.potion_left = 9.0
 	hero._die()

@@ -10,7 +10,7 @@ const GLYPH_SLOTS := 2  ## small per-skill changes, planned for later (skill win
 
 ## In the order the window lists them. `cd` is the skill's key in Hero.flow, `combo_cd` the
 ## cooldown right after a full combo (`combo_share`: as a share of `cd`, and the cast is fast
-## too), `cost` the MP cost's key.
+## too).
 const SKILLS := {
 	&"fist_combo": {"role": 1, "name": "Fist Combo", "action": &"attack", "hint": "Right, left, then a rising right."},
 	&"wanderer_roll": {"role": 1, "name": "Roll", "action": &"dash", "hint": "Roll clear of a blow.",
@@ -40,7 +40,7 @@ const SKILLS := {
 	&"passing_cut": {"role": 3, "name": "Passing Cut", "action": &"counter", "hint": "Run in and cut twice.",
 			"cd": "twin_rush_cd", "note": "Speeds up Flurry", "quest": 2, "level": 4},
 	&"blade_spiral": {"role": 3, "name": "Blade Spiral", "action": &"skill_r", "hint": "Two full turns with both blades out.",
-			"cd": "spin_cd", "combo_cd": "spin_combo_cd", "cost": "spin_cost", "quest": 2, "level": 3},
+			"cd": "spin_cd", "combo_cd": "spin_combo_cd", "quest": 2, "level": 3},
 	&"leaping_slash": {"role": 3, "name": "Leaping Slash", "action": &"leaping_slash", "hint": "Cut all round in the air, then strike on landing.",
 			"cd": "leap_cd", "quest": 2, "level": 5},
 
@@ -112,8 +112,6 @@ static func format_meta(id: StringName, flow: Dictionary) -> Array[String]:
 	if not s.has("cd"):
 		return ["Basic", note]
 	var main := seconds(float(flow[s.cd]))
-	if s.has("cost"):
-		main = "%d MP  ·  %s" % [roundi(float(flow[s.cost])), main]
 	if s.has("combo_cd"):
 		note = "%s after a combo" % seconds(float(flow[s.combo_cd]))
 	if s.has("combo_share"):

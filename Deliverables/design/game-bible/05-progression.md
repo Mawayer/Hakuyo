@@ -8,20 +8,20 @@ Cap 10 in Chapter 1; 50 is the long-term target. No skill tree, no stat points a
 
 Skills are shown in the skill window (`K`), which greys out what you haven't unlocked yet. The window is Built (D154). Which skill opens at which level is **Built** (D172); the table is in [chapter 3](03-classes-and-skills.md).
 
-| Level | EXP to next | HP | MP | Weapon hit |
-| --- | --- | --- | --- | --- |
-| 1 | 800 | 50 | 30 | 3 to 7 |
-| 2 | 940 | 58 | 33 | 4 to 8 |
-| 3 | 1,110 | 66 | 36 | 4 to 9 |
-| 4 | 1,310 | 74 | 39 | 5 to 10 |
-| 5 | 1,550 | 82 | 42 | 5 to 11 |
-| 6 | 1,830 | 90 | 45 | 6 to 12 |
-| 7 | 2,160 | 98 | 48 | 7 to 13 |
-| 8 | 2,550 | 106 | 51 | 7 to 13 |
-| 9 | 3,010 | 114 | 54 | 7 to 14 |
-| 10 | Cap | 122 | 57 | 8 to 15 |
+| Level | EXP to next | HP | Weapon hit |
+| --- | --- | --- | --- |
+| 1 | 800 | 50 | 3 to 7 |
+| 2 | 940 | 58 | 4 to 8 |
+| 3 | 1,110 | 66 | 4 to 9 |
+| 4 | 1,310 | 74 | 5 to 10 |
+| 5 | 1,550 | 82 | 5 to 11 |
+| 6 | 1,830 | 90 | 6 to 12 |
+| 7 | 2,160 | 98 | 7 to 13 |
+| 8 | 2,550 | 106 | 7 to 13 |
+| 9 | 3,010 | 114 | 7 to 14 |
+| 10 | Cap | 122 | 8 to 15 |
 
-**Known issue:** level 8's weapon hit equals level 7's, so level 8 adds no attack. The MP column goes when MP is removed (**Planned**).
+**Known issue:** level 8's weapon hit equals level 7's, so level 8 adds no attack.
 
 ### How damage grows
 
@@ -79,8 +79,8 @@ The tiers count as level 2, 5 and 8. Tide Cave Hard's monsters are tier **A+**: 
 
 **Built** (D169).
 
-- **The arena has its own level and coins** (Lior, D169). You level up there, but nothing you earn reaches the story (D81). Its stats stay at 100 HP and 30 MP at every level, so fights stay comparable (*pick*).
-- **In the story** a level raises HP and MP. Mid-fight too, you get only the new HP and MP: **no full heal** (Lior, D169).
+- **The arena has its own level and coins** (Lior, D169). You level up there, but nothing you earn reaches the story (D81). Its stats stay at 100 HP at every level, so fights stay comparable (*pick*).
+- **In the story** a level raises HP. Mid-fight too, you get only the new HP: **no full heal** (Lior, D169).
 - The weapon hit column feeds the damage growth above (D193).
 - For now a kill puts its coins straight into your purse (Lior, D169), and its drops straight into your bag (Built, D179).
 - All numbers are in `data/*.json`: `levels`, `monsters`, `quests`, `dungeons`.
@@ -185,7 +185,7 @@ Helmet, Armor, Gloves and Boots show on the hero. Every helmet, armor and pair o
 | Whole set of Helmet, Armor, Gloves and Boots | Tier 1 | Tier 2 | Tier 3 |
 | --- | --- | --- | --- |
 | Guardian | +11 HP, +1 defence, +1% crit | +24 HP, +2 defence, +2% crit | +40 HP, +3 defence, +4% crit, +5% crit damage |
-| Duelist | +6 HP, +3 MP, +1 defence, +2% crit | +15 HP, +6 MP, +2 defence, +6% crit, +5% crit damage | +25 HP, +10 MP, +3 defence, +10% crit, +10% crit damage |
+| Duelist | +6 HP, +1 defence, +2% crit | +15 HP, +2 defence, +6% crit, +5% crit damage | +25 HP, +3 defence, +10% crit, +10% crit damage |
 
 - Each class keeps its own six slots. The weapon and the Guardian's shield can be swapped, not taken off.
 - A piece you swap out goes to the bag slot the new one came from. Putting gear on never heals.
@@ -197,7 +197,7 @@ Helmet, Armor, Gloves and Boots show on the hero. Every helmet, armor and pair o
 | Guard meter | 1.0× max HP | 1.10× | 1.20× |
 | Kite's bonus | +1 max HP | +3 | +5 |
 | Duelist charm | Driftwood Knot, 40 | Cedar Seal, free in the Warden's first chest (priced 130) | Shrine-Iron Talisman, 400 |
-| Charm's bonus | +1 max HP, +2 MP, +5% crit damage | +3, +4, +10% | +5, +6, +15% |
+| Charm's bonus | +1 max HP, +5% crit damage | +3, +10% | +5, +15% |
 
 | Tier | Name | Level | Price of a helmet, armor, gloves or boots |
 | --- | --- | --- | --- |
@@ -276,12 +276,12 @@ About 4,600 coins are earned in the chapter; the story gives the first two weapo
 | Bags: Ferry Satchel / Cedar Pack / Keeper's Trunk (+3 slots each) | 75 / 150 / 300 |
 | Selling back | 25% of the price; junk and ingots at full value |
 
-- **Built** (D159, D178): potions stack to 100 and are drunk with `G`. How they heal and the wait between them are in [chapter 4](04-combat-systems.md) (D210). It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. No MP potions. The skewer's bonus doesn't stack and ends on death.
+- **Built** (D159, D178): potions stack to 100 and are drunk with `G`. How they heal and the wait between them are in [chapter 4](04-combat-systems.md) (D210). It uses the potion you pinned, or the smallest one that covers what you lost, and not at full HP. The skewer's bonus doesn't stack and ends on death.
 - **Built** (D166, D176): the bag holds 20 slots, 29 with all three bags. Materials share it; quest items and cosmetics take no slots.
 - **Old Haru's shop** opens after Quest 1 and is the only one in Area 1 (D162). **Built:** tabs Buy, Sell and Reforge. Tier 1 armor from Quest 2, Tier 2 and keepsakes after Boss 1, bags one after another. He sells no weapons.
 - Coins are picked up by walking over them, items with `F`.
 
-**Planned** (agreed Dec 24): potions heal a share of max HP, half at once and half over 5 s, with a 15 s wait ([chapter 4](04-combat-systems.md)), and MP leaves all gear ([chapter 3](03-classes-and-skills.md)).
+**Planned** (agreed Dec 24): potions heal a share of max HP, half at once and half over 5 s, with a 15 s wait ([chapter 4](04-combat-systems.md)).
 
 ## Fashion
 

@@ -118,7 +118,6 @@ func _one(test: Array, ots: bool, out: FileAccess) -> void:
 	if ots: rig.ots_yaw = 0.0
 	for v in ["rush_cd", "crescent_cd", "r_cd", "bash_cd", "leap_cd", "roar_cd", "counter_cd", "aegis_cd", "slam_cd"]:
 		if v in hero: hero.set(v, 0.0)
-	if hero.reserve: hero.reserve.mp = 999.0
 	hero._q_window = 0.0
 	hero._bash_window = 1.0 if test[1] == "shield_bash" else 0.0
 	for i in 90: await physics_frame

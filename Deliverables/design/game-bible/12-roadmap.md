@@ -20,11 +20,11 @@
 
 ### Agreed on Dec 24
 
-**Planned.** Each is described in its own chapter. The keys, combo hint, Shieldquake and split potions agreed the same day are Built (D207 to D210).
+**Planned.** Each is described in its own chapter. The keys, combo hint, Shieldquake and split potions agreed the same day are Built (D207 to D210), and so is a game without mana (D223).
 
 | What | Chapter |
 | --- | --- |
-| No MP, skill points, role skills, class balance | [3](03-classes-and-skills.md) |
+| Skill points, role skills, class balance | [3](03-classes-and-skills.md) |
 | Percent potions, 30% damage floor, shield defence 2, Warden at 4,200 HP | [4](04-combat-systems.md) |
 | Medium difficulty | [6](06-dungeons-and-difficulty.md) |
 | Shiori heals less | [7](07-shiori.md) |

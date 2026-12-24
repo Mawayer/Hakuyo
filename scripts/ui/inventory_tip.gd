@@ -5,7 +5,7 @@ extends Control
 
 const WIDE := 348.0
 const PAD := 20.0
-const LABELS := {"attack": "ATK", "hp": "HP", "mp": "MP", "def": "DEF", "crit_rate": "Crit", "crit_damage": "Crit damage", "guard_mult": "Guard"}
+const LABELS := {"attack": "ATK", "hp": "HP", "def": "DEF", "crit_rate": "Crit", "crit_damage": "Crit damage", "guard_mult": "Guard"}
 
 var window: InventoryWindow
 var lines: Array[Dictionary] = []  ## what is written, for the tests: {text, value, diff, ...}

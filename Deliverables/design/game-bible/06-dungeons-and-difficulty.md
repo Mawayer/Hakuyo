@@ -60,7 +60,7 @@ M cultist, C caster, B cinder caster, U summoner, E elite. A summoner adds up to
 - **The way on is closed by violet chains** until everyone in the room has fallen. Then they sink, and the next room wakes.
 - **Packs stand where Astra's markers are** and turn when you step into their room. A second pack minds its own business until the first has fallen. In room 4 it isn't there yet: it comes in when the first falls.
 - **Shiori comes along** and says a line in each room, once.
-- **The room 6 shrine** fills HP and MP the first time you reach it, and brings you back there from then on.
+- **The room 6 shrine** fills HP the first time you reach it, and brings you back there from then on.
 - **The Warden stands at his rope** and doesn't look round. When you step onto his floor, chains close the way back and he turns.
 - **Leave** at the landing whenever nothing holds you: `F` **Go back out**.
 

@@ -55,7 +55,7 @@ static func groups() -> Array:
 			["Duelist  Wheel", "Leaping Slash: click the wheel; jump on the spot, slash in the air, hit on landing; untouchable (%.0f s CD)" % Hero.FLOW_DEFAULTS.leap_cd],
 			["Duelist  Q", "Crystal Flurry: last hit always crits; fast right after Hit 3 or C (%.0f s CD, half after a combo)" % Hero.FLOW_DEFAULTS.cross_cd],
 			["Duelist  C", "Passing Cut"],
-			["Duelist  R", "Blade Spiral: 4 hits all round (MP); half the cooldown right after Hit 3 or C"]]
+			["Duelist  R", "Blade Spiral: 4 hits all round; half the cooldown right after Hit 3 or C"]]
 	var game: Array = [[&"inventory", "Inventory: your bag, gear and looks"], [&"use_potion", "Potion: the smallest that heals you fully, or the one you pinned; half at once, half over %d s (%d s CD)" % [DataDB.table(&"items").potion_slow_seconds, DataDB.table(&"items").potion_cooldown]],
 			[&"skill_window", "Skills: every skill of your class and its key"], [&"quest_log", "Quests"], [&"world_map", "The island's map; click a burning lantern to go there"],
 			["Esc", "Pause / resume"], ["F4", "Quality Low / Medium"], ["F11", "Fullscreen"],
