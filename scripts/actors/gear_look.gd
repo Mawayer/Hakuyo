@@ -12,7 +12,7 @@ const PAINTED_MOST := 6
 const UNDER_CAPE := "_under_cape"  ## a fitted chest's second mesh, without its shoulder plates
 const BONE := {"head": "Head", "cape": "Spine"}  ## the rigid pieces' bones
 const SPOT := {"head": Vector2(0, 0), "chest": Vector2(0.5, 0), "gloves": Vector2(0, 0.5), "cape": Vector2(0.5, 0.5)}  ## each one's quarter of the picture
-const BEHIND_HAIR := {"hlm_driftwood_cap": 0.07, "hlm_cedar_kabuto": 0.07, "hlm_shrine_kabuto": 0.07,
+const BEHIND_HAIR := {"hlm_driftwood_cap": 0.08, "hlm_cedar_kabuto": 0.08, "hlm_shrine_kabuto": 0.08,
 	"cos_ferry_hat": 0.06, "cos_woven_rain_kasa": 0.03}  ## metres more than his hair, for the pike on his back (D221)
 const SHEET := 1024
 const SEWN_MOST := 6
