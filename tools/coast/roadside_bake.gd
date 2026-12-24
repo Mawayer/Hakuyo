@@ -200,8 +200,11 @@ func _put(st: Array, piece: String, t: Transform3D) -> void:
 	for k in range(0, v.size(), 9):
 		st[0].append(t * Vector3(v[k], v[k + 1], v[k + 2]))
 		st[1].append(turn * Vector3(v[k + 3], v[k + 4], v[k + 5]))
-		st[2].append(Vector2(v[k + 6] + sheet, v[k + 7]))
-		st[3].append(Color(v[k + 8], v[k + 8], v[k + 8]))
+		# where the piece's sheet lies on region1/coast/atlas.res, and its light as region1/scenery.gdshader reads it
+		st[2].append(Vector2(sheet % 2 + v[k + 6], sheet / 2 + v[k + 7]) * 0.5)
+		var tile := Vector3i(sheet, int(v[k + 6] * 4.0), int(v[k + 7] * 4.0))
+		var flame := tile == Vector3i(0, 1, 2) or tile == Vector3i(1, 3, 3)
+		st[3].append(Color(v[k + 8] / 1.25, 1.0, 0.0, 0.5 if flame else 1.0))
 	for i: int in _kit[piece][2]:
 		st[4].append(first + i)
 

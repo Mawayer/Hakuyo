@@ -2,6 +2,10 @@
 
 Newest first. One line per change, with the decision or approval behind it.
 
+## Dec 25, 2026
+
+- The Dusk Coast's ground, sea, sky and light are painted anew, Built, waiting for Lior's look (D231): chapters 2 and 9.
+
 ## Dec 24, 2026
 
 - Tide Cave is longer, aimed at 18 to 21 minutes: four packs in each of rooms 1 to 5, longer-lived and softer enemies, a breath between packs, Built (D229): chapters 4, 5, 6, 12 and 13.

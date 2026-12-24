@@ -33,6 +33,19 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 | Volcanic Terraces (A4) | Packs 4A to 4D |
 | Tide Cave Sea-Gate | Stone landing with Issei, and Shiori at the cave mouth |
 
+### How the coast looks
+
+**Built** (D231), and waiting for Lior's look in game.
+
+| Ground | Where |
+| --- | --- |
+| Rosy matte sand | Shipwreck Beach, Haru's Landing, the coves |
+| Sage grass, deep green under the pines, dry gold on the plateau | Meadow, Shrine Hill and forest, Standing Stones |
+| Black slate with moss | Volcanic Terraces, Headland, Sea-Gate |
+| Trodden earth | The road, and the open ground of every camp, so fights stand on calm floor |
+
+The sea is pale at the shore, teal past it and indigo farther out, with surf lines and wet sand. It reaches to the hills on the horizon. The low sun stands in the north-east, so it's ahead on the climb from the village to the shrine.
+
 ### Along the road
 
 **Built** (D218). No stretch of the road is longer than 20 m without something to see or do. Twelve small sights fill what the people, packs, lanterns and Astra's own scenery left empty. They are made of pack 14's pieces, have no text, and are a **Proposal** for Lior to look over.

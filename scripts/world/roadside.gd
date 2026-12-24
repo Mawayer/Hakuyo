@@ -40,7 +40,7 @@ func build(coast: Node3D) -> void:
 			break
 	_made = SCENE.instantiate()
 	add_child(_made)
-	StoryProps.paint = _for_loose_things(paint, coast)
+	StoryProps.paint = paint
 	for m: MeshInstance3D in _made.get_children():
 		m.material_override = paint
 		for l: Array in m.get_meta(&"lamps", []):
@@ -59,22 +59,6 @@ func build(coast: Node3D) -> void:
 	_draw_all(lamps.filter(func(l: Dictionary) -> bool: return l.big), piece("lantern_paper"), paper, coast, 0.0)
 	_draw_all(stone, quad, preload("res://region1/road_lamp.gdshader"), coast, FLAME)
 	set_process(false)
-
-
-## The island's paint takes a point's place in its mesh for its place on the map, true only of what was built where it
-## stands. What the quests put down or move needs one that asks where the thing itself is.
-func _for_loose_things(paint: ShaderMaterial, coast: Node3D) -> ShaderMaterial:
-	const PLACE := "pos=VERTEX;"
-	const FACING := "norm=normalize(NORMAL);"
-	var code := paint.shader.code
-	if not (code.contains(PLACE) and code.contains(FACING)):
-		push_error("[Roadside] the island's shader has changed: the quests' boats and lanterns take its haze wrongly")
-		return paint
-	var out: ShaderMaterial = paint.duplicate()
-	out.shader = Shader.new()
-	out.shader.code = code.replace(PLACE, "pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;").replace(FACING, "norm=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);")
-	coast.surfaces.append(out)
-	return out
 
 
 static func piece(id: String) -> Mesh:
