@@ -116,7 +116,7 @@ Chapter 1 is one Japan-inspired island: a hub shrine, three linked combat areas 
 | --- | --- | --- | --- | --- |
 | Haru's Landing (hub shrine) | Enemy-free | None | 1 | Old Haru, his shop, the first quests, Kintsugi mending |
 | Area 1: Pine Shore *(Region 1: The Dusk Coast)* | Combat area | Tier A (plus Breaker Crab `1B`, Tide Elite `3D`/`4D`) | 1 to 4 | Seamless `~300 × 220 m` crescent island with Haru's Landing (D121): 5 story steps, 8 side requests (Sachi, Ren, Yuzu, Issei & Haru); bare fists and roll, then free trial bout + permanent class lock (**Guardian or Duelist**, D116, D129) + **Quickening (`Shift`)** in story quest 2 at Pine Shore Shrine (D122) |
-| Dungeon 1: Tide Cave | Long first dungeon | Tier A+ (7 rooms, Cinder Casters R3–R5 apply Burn), boss 1 (`2.40 m`) | 4 to 5 *(soft min 3)* | Shiori AI healer (**untouchable**, no Spirit bar, calm `2–3 m` follow, D112, D120); Easy & Hard modes for Tide Cave only for now (repeat clears pay kill EXP + boss coins `120 / 180` only, D123, D126, D131); weapon awakens mid-fight to Tier 2 at `45% HP` (D117, D130); first clear gives the first readable Leaf |
+| Dungeon 1: Tide Cave | Long first dungeon | Tier A+ (7 rooms, Cinder Casters R3–R5 apply Burn), boss 1 (`2.40 m`) | 4 to 5 *(soft min 3)* | Shiori AI healer (**untouchable**, no Spirit bar, calm `2–3 m` follow, D112, D120); Easy, Medium and Hard modes for Tide Cave only for now (repeat clears pay kill EXP + boss coins `120 / 150 / 180` only, D123, D126, D131, D225); weapon awakens mid-fight to Tier 2 at `45% HP` (D117, D130); first clear gives the first readable Leaf |
 | Area 2: Mist Terraces | Combat area | Tier B | 5 to 7 | 5 story steps, 8 side requests *(1 new NPC planned later; Haru & Shiori bridge until then, D127)* |
 | Dungeon 2: Sunken Temple | Dungeon | Tier B, boss 2 | 7 to 8 | Boss 2; no companion *(Easy/Hard decided after play-testing Tide Cave, D131)* |
 | Area 3: Torii Heights | Combat area | Tier C | 8 to 10 | 5 story steps, 8 side requests *(1 new NPC planned later; Haru & Shiori bridge until then, D127)* |
@@ -143,7 +143,7 @@ Display names are decided (D28); the data IDs do not change. The areas link on f
 ### Movement through the world
 
 - **Decided:** no jump. **Out-of-combat overland travel speed is `3.4 m/s`**, stepping down automatically to **`2.1 m/s` in combat stance** and in the combat arena (D121; the overland speed is not built, the build moves at 2.1 m/s). Climbing happens only at marked locations (planned).
-- **Decided:** the camera is fixed (angle and zoom, 9.4 m view), so levels are authored for one view: a ground mesh with a painted texture per elevation tier, low-poly props, collision and stairs. The POC's zoom is a development and review tool only.
+- **Decided:** the camera keeps one angle and a 9.4 m view, so levels are authored for one view: a ground mesh with a painted texture per elevation tier, low-poly props, collision and stairs. The player can zoom in to a 2.0 m view and turn the camera while holding Alt; it swings back when Alt is let go (D227).
 - **Proposal:** a small top-down map render of each area feeds the minimap (see Quests, UI and settings).
 
 ## Hero and combat
@@ -166,7 +166,8 @@ Combat is the core of the game. The Ward starts unclassed on bare fists (the Fis
 | F | Interact: talk, pick up loot, climb at marked spots | Decided |
 | G | Drink an HP potion; remappable | Decided |
 | I | Equipment screen: weapon and shield slots; pauses the game | Decided, not built |
-| Esc | Pause; the game also pauses when the window loses focus | Built |
+| Alt (hold) | Turns the camera round the hero with the mouse; doesn't free the cursor (D227) | Built |
+| Esc | Pause; frees the cursor (D227); the game also pauses when the window loses focus | Built |
 | Enter or F5 | Restart after the hero dies | Built, replaced by shrine respawn |
 | F2 to F12 | Debug tools: F2 hitboxes, F3 arena stats panel (session-only stat edits), F4 quality, F6 reload tuning, F7 passive monster, F8 god mode, F9 respawn monster, F10 cycle the aim (hybrid, WASD only, full mouse), F11 fullscreen, F12 screenshot | Built |
 
@@ -228,11 +229,10 @@ Critical hits happen 3% of the time for 1.25× damage, for the hero and for mons
 | Resource | Level 1 value | Rule |
 | --- | --- | --- |
 | HP | 50 | Grows 8 per level to 122 at level 10; shields and armour add more |
-| MP | 30 | Grows 3 per level to 57 at level 10; regenerates 2 per second and gains 1 per basic attack swing that lands (once per swing, not per monster; skills give none) |
 | Guard meter | 1× max HP | Refills fully in 4 s, starting 2 s after the block is lowered |
-| Potions | HP only, 15 s shared cooldown | Small, medium and large heal 10, 25 and 50 HP; bought or dropped; shrines do not refill them; a stack holds 100 |
+| Potions | HP only, 15 s shared cooldown | Small, medium and large heal 30%, 40% and 50% of max HP, half at once and half over 5 s (D225); bought or dropped; shrines do not refill them; a stack holds 100 |
 
-The POC uses 100 HP and 30 MP, and its HP must change to the value above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (3%), Crit Damage (1.25×), Defense (starts at 1), Magic Defense and Regeneration Rate. Movement speed stays fixed.
+There is no mana: cooldowns are the only cost of a skill (D223). The POC uses 100 HP, which must change to the value above. Core stats planned for later formulas: Attack Power, Magic Power, Crit Rate (3%), Crit Damage (1.25×), Defense (starts at 1), Magic Defense and Regeneration Rate. Movement speed stays fixed.
 
 ### Targeting
 
@@ -254,21 +254,21 @@ Hits freeze the game for 50 to 90 ms, shake the camera, flash the target white a
 
 ## Class skills
 
-Skills belong to the two classes (Guardian and Duelist); there is no skill tree and no skill points, and the bare-fisted start (*Wanderer*) has none. A skill on cooldown or without MP does nothing. **Built (D109, D113):** the Guardian's Q **always plays at `1.0×` speed**; the Duelist's does so only with the fast entry below, and at **`0.6×`** (`cross_slow`) otherwise (D135). Pressing Q **only** within **`0.8 s`** (`q_fast_entry_window`, D113; was `0.35 s`) after the **last combo hit** (Guardian Thrust 3 / Duelist Blade Combo Hit 3) or right after **C** (Breakthrough / Passing Cut) skips preparation and starts at clip frame **`F5`**. Raising Guard or blocking a hit does **not** arm fast Q. **Built (D113):** casting **`R`** (Guardian's Roar or Blade Spiral) within that same **`0.8 s`** window after `C` or the last combo hit cuts its cooldown in half (**`4 s`** instead of **`8 s`**; R never speeds up or skips frames). **Built (D113):** pressing **Space cancels any skill in progress** (`Q`, `C`, `R`, Guardian's Roar) into the class dodge if a charge is ready. **Built (D109):** Duelist's Hit 3 landing halves Crystal Flurry's cooldown (running or next cast). **Quickening** (`Shift`, `+30%` attack speed, `30 s` active / `60 s` CD, Guardian & Duelist only) **unlocks at Quest 2** and **resets cooldown & active timer on dungeon entry and shrine respawn** (D122; not built). Values are the POC's and are tuning values.
+Skills belong to the two classes (Guardian and Duelist); there is no skill tree. Skill points, one per level after the first and one per first clear of a boss, only raise the numbers of a skill (D226). The bare-fisted start (*Wanderer*) has none. A skill on cooldown does nothing. **Built (D109, D113):** the Guardian's Q **always plays at `1.0×` speed**; the Duelist's does so only with the fast entry below, and at **`0.6×`** (`cross_slow`) otherwise (D135). Pressing Q **only** within **`0.8 s`** (`q_fast_entry_window`, D113; was `0.35 s`) after the **last combo hit** (Guardian Thrust 3 / Duelist Blade Combo Hit 3) or right after **C** (Breakthrough / Passing Cut) skips preparation and starts at clip frame **`F5`**. Raising Guard or blocking a hit does **not** arm fast Q. **Built (D113):** casting **`R`** (Guardian's Roar or Blade Spiral) within that same **`0.8 s`** window after `C` or the last combo hit cuts its cooldown in half (**`4 s`** instead of **`8 s`**; R never speeds up or skips frames). **Built (D113):** pressing **Space cancels any skill in progress** (`Q`, `C`, `R`, Guardian's Roar) into the class dodge if a charge is ready. **Built (D109):** Duelist's Hit 3 landing halves Crystal Flurry's cooldown (running or next cast). **Quickening** (`Shift`, `+30%` attack speed, `30 s` active / `60 s` CD, Guardian & Duelist only) **unlocks at Quest 2** and **resets cooldown & active timer on dungeon entry and shrine respawn** (D122; not built). Values are the POC's and are tuning values.
 
-| Class | Key | Skill | Damage in the POC | MP | Cooldown | What it does |
-| --- | --- | --- | --- | --- | --- | --- |
-| Guardian | Q | Shieldquake | 28 | 0 | 5 s | Short leap that slams the Kite Shield rim down: hits everything within 1.85 m and stuns non-bosses for 1.5 s. No block needed; fast `F5` entry within `0.8 s` after Thrust 3 or C only (D109, D113) |
-| Guardian | C | Breakthrough | 9, 10, 13 | 0 | 5 s | Runs up to 3.6 m until he reaches an enemy, then makes three quick thrusts. With none, thrusts at the end point; arms the `0.8 s` fast-Q / short-R window |
-| Guardian | R | Guardian's Roar | `1.2×` Thrust 1 (`16.8` raw) | 0 | **`8 s`** *(`4 s` in `0.8 s` combo window, D113)* | Plain taunt (D112): `1.0 s` cast (plant `F17`, shout at **`0.5 s` / `F30`**), larger shockwave, `6.0 m` `360°` AoE, `0.25 s` micro-flinch, `6.0 s` forced taunt + `+120` threat, turns every enemy in range to face the hero (D113), except one already winding up or attacking (D114). Unlocks at Quest 2 (D120) |
-| Duelist | Q | **Crystal Flurry** (`twin_cross`) | `10 × 2.5` raw + `12.0` fan (`26.0` net vs DEF 1) | 0 | 4 s | Planted 10 rapid alternating cuts (`1.42 m` / `96°`, no stagger/push) + F56 crystal fan (`1.85 m` / `120°`, brief hit-stop/shake/push). Fast `F5` entry (`1.0 s` cast) within `0.8 s` after Hit 3 or C only (D109, D113), otherwise a slow `1.8 s` cast (D135); Hit 3 halves CD |
-| Duelist | C | Passing Cut | **`10 + 14`** (two strikes, D114) | 0 | 3 s | Runs up to 3.6 m, then cuts through everyone in front and arms the `0.8 s` fast-Q / short-R window (two strikes on `twin_impact` frames `5` and `13` after the stop, push and stagger on the second hit, fast Q armed after it; D114, Astra pack 34) |
-| Duelist | R | Blade Spiral | `24.2` × 2 turns (`2.20×` Hit 1 per turn) | 9 | **`8 s`** *(`4 s` in `0.8 s` combo window, D113)* | **`1.86 m`** radius (+20%), **two full turns**, hitting each enemy in range **twice** (D113); the push comes with the second turn (D114, Astra pack 34) |
-| Both | Shift | **Quickening** | — | 0 | 60 s | `+30%` attack speed for `30 s` (cooldown from activation; resets on dungeon entry & shrine respawn); unlocks at Quest 2 (D122; not built) |
+| Class | Key | Skill | Damage in the POC | Cooldown | What it does |
+| --- | --- | --- | --- | --- | --- |
+| Guardian | Q | Shieldquake | 28 | 5 s | Short leap that slams the Kite Shield rim down: hits everything within 1.85 m and stuns non-bosses for 1.5 s. No block needed; fast `F5` entry within `0.8 s` after Thrust 3 or C only (D109, D113) |
+| Guardian | C | Breakthrough | 9, 10, 13 | 5 s | Runs up to 3.6 m until he reaches an enemy, then makes three quick thrusts. With none, thrusts at the end point; arms the `0.8 s` fast-Q / short-R window |
+| Guardian | R | Guardian's Roar | None (D228) | **`8 s`** *(`4 s` in `0.8 s` combo window, D113)* | Plain taunt (D112): `1.0 s` cast (plant `F17`, shout at **`0.5 s` / `F30`**), larger shockwave, `6.0 m` `360°` AoE, no damage and no flinch (D228), `6.0 s` forced taunt + `+120` threat, turns every enemy in range to face the hero (D113), except one already winding up or attacking (D114). Unlocks at Quest 2 (D120) |
+| Duelist | Q | **Crystal Flurry** (`twin_cross`) | `10 × 2.5` raw + `12.0` fan (`26.0` net vs DEF 1) | 4 s | Planted 10 rapid alternating cuts (`1.42 m` / `96°`, no stagger/push) + F56 crystal fan (`1.85 m` / `120°`, brief hit-stop/shake/push). Fast `F5` entry (`1.0 s` cast) within `0.8 s` after Hit 3 or C only (D109, D113), otherwise a slow `1.8 s` cast (D135); Hit 3 halves CD |
+| Duelist | C | Passing Cut | **`10 + 14`** (two strikes, D114) | 3 s | Runs up to 3.6 m, then cuts through everyone in front and arms the `0.8 s` fast-Q / short-R window (two strikes on `twin_impact` frames `5` and `13` after the stop, push and stagger on the second hit, fast Q armed after it; D114, Astra pack 34). The first strike marks the nearest enemy it hits for 8 s: everyone's hits on it ignore 10% of its defense, 5% on a boss (D228) |
+| Duelist | R | Blade Spiral | `24.2` × 2 turns (`2.20×` Hit 1 per turn) | **`8 s`** *(`4 s` in `0.8 s` combo window, D113)* | **`1.86 m`** radius (+20%), **two full turns**, hitting each enemy in range **twice** (D113); the push comes with the second turn (D114, Astra pack 34) |
+| Both | Shift | **Quickening** | — | 60 s | `+30%` attack speed for `30 s` (cooldown from activation; resets on dungeon entry & shrine respawn); unlocks at Quest 2 (D122; not built) |
 
 Shieldquake, Breakthrough, Guardian's Roar and Passing Cut cannot be interrupted or staggered by enemy hits (though the hero still takes damage); **any** skill (`Q`, `C`, `R`, Roar) can be cancelled by the player pressing **Space** when a dodge charge is ready (D113).
 
-**Decided (Dec 21, OQ-1 / D120, D122):** Guardian's Roar (`R`) and Quickening (`Shift`) unlock at **Quest 2** with the full kit; later levels add small passive bonuses besides HP/MP/weapon hit *(exact per-level passive values still open)*. The old list of seven skills (Crescent, Dash, Whirlwind spin, Shield Counter, Ground slam, Aggro Call, Burst; D57, D83) no longer applies. Level 7 unlocks tier 3 gear and level 10 is the cap.
+**Decided (Dec 21, OQ-1 / D120, D122):** Guardian's Roar (`R`) and Quickening (`Shift`) unlock at **Quest 2** with the full kit; later levels add small passive bonuses besides HP and weapon hit *(exact per-level passive values still open)*. The old list of seven skills (Crescent, Dash, Whirlwind spin, Shield Counter, Ground slam, Aggro Call, Burst; D57, D83) no longer applies. Level 7 unlocks tier 3 gear and level 10 is the cap.
 
 - **Decided:** no runes in chapter 1; their rules are designed later (D57).
 
@@ -295,17 +295,17 @@ Monsters come in packs of 3 to 6. Monsters push apart (`0.3 m` gap) and ring the
 | B | 2 | 5 | 50 to 70 | 6 to 9 | 4 | 4 |
 | C | 3 | 8 | 100 to 140 | 10 to 14 | 6 | 7 |
 
-The POC cultist has 160 HP and hits for 14, and must be retuned to tier A. A tier A monster falls to one or two combos at level 1; a tier C monster takes about 6 hits at level 10. Each monster's EXP sits in a per-monster table in the data; open-world monsters have no difficulty setting, while Tide Cave offers **Easy / Hard** (D123, D131; not built).
+The POC cultist has 160 HP and hits for 14, and must be retuned to tier A. A tier A monster falls to one or two combos at level 1; a tier C monster takes about 6 hits at level 10. Each monster's EXP sits in a per-monster table in the data; open-world monsters have no difficulty setting, while Tide Cave offers **Easy / Medium / Hard** (D123, D131, D225; built).
 
 ### Bosses
 
 Each dungeon ends in a tall masked cult figure: the Bell Warden (Tide Cave), the Lantern Abbot (Sunken Temple) and the Many-Masked (Blank Sanctum), the last two recolours of the Warden with new masks and props (D13, D27, D29). Telegraph colours carry the rules: violet sectors/corridors/rings are blockable, and the red ground-slam shockwave (dashed high-contrast red) ignores post-hit invulnerability. **Built (D113):** the **Guardian's raised Kite Shield stops every boss attack, the red Crimson Bell Slam included** (draining the guard meter; replaces the unblockable slam of Boss 1), while non-blockers (or an unguarded Guardian) must evade with **Space** (Roll, Dash, and Step Back i-frames evade it; post-hit i-frames do not, D119). **Nothing the player does staggers a boss** (`D55` half-strength slow stands, D113). For **Boss 1 (Bell Warden, `2.40 m`, capsule `0.58 × 2.40 m`, hurtbox `0.46 m`, `16 × 16 m` square arena [PR #63; was `15.16 m` in PR #61], D119, D128)**: the red **Crimson Bell Slam** ring is **`4.42 m`** radius (no Burn; escaping on foot from melee is impossible), winding up **`1.30 s`** (`10 s` P1 / `8 s` P2 CD); all five boss moves wind up **`+0.1 s` longer** since D113 (Claw Sweep **`0.90 s`**, Twin Toll Reap **`0.95 s`**, Sea-Gate Lunge **`1.00 s`**, Crimson Bell Slam **`1.30 s`**, Echoing Toll **`1.05 s`**; Claw Sweep recovers `0.90 s`). *(Bosses 2–3 keep D53–D54 `3.5 m` baseline until designed.)* **Clear bonus EXP pays on the first clear only; repeat clears (Easy and Hard) pay monster kill EXP and boss coins only (`120` Easy / `180` Hard every clear, D123, D126).** *(Easy / Hard, coins and clear EXP are not built.)*
 
-| Boss | Recommended level | HP | Swipe damage | Red slam | First-clear EXP | Coins (Easy / Hard) |
+| Boss | Recommended level | HP | Swipe damage | Red slam | First-clear EXP | Coins (Easy / Medium / Hard) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Bell Warden (`2.40 m`, `16 × 16 m` arena, PR #63) | 4 | `1,800` *(POC `2,700`; Hard `1.6×`)* | 8 to 12 | 22 (`4.42 m`, no Burn, blockable D113) | 975 *(repeat: kill EXP only)* | 120 / 180 every clear *(+100 first Hard)* |
-| Lantern Abbot | 7 | 3,000 | 11 to 16 | 30 | 1,300 | 220 |
-| Many-Masked, final | 9 | 4,800 | 13 to 19 | 34 | 1,550 | 400 |
+| Bell Warden (`2.40 m`, `16 × 16 m` arena, PR #63) | 4 | `4,200` *(Medium `1.3×`, Hard `1.6×`; D224, D225)* | 8 to 12 | 22 (`4.42 m`, no Burn, blockable D113) | 975 *(repeat: kill EXP only)* | 120 / 150 / 180 every clear *(+50 first Medium, +100 first Hard)* |
+| Lantern Abbot | 7 | 8,000 | 11 to 16 | 30 | 1,300 | 220 |
+| Many-Masked, final | 9 | 11,000 | 13 to 19 | 34 | 1,550 | 400 |
 
 Boss HP is sized for a fight of about 2.5 to 4 minutes, assuming the hero attacks 45% of the time and uses skills. Gear and the healer shorten it, so play-testing sets the final values, and D86 asks for boss HP to be re-checked. The red slam takes about 30% of the hero's HP at the recommended level. Dungeon monsters give their normal kill EXP; the clear EXP is paid on the boss's death.
 
@@ -318,14 +318,14 @@ Boss HP is sized for a fight of about 2.5 to 4 minutes, assuming the hero attack
 | Identity | Shiori, a shrine maiden spirit bound to the Tide Cave shrine. She is already dead, which is why she cannot die (D23) |
 | Where | Only in dungeon 1; she appears when the hero enters. The hub, the areas and dungeons 2 and 3 are solo |
 | Behaviour | **Built (D112):** **untouchable** — enemies never target or hit her; no Spirit bar, no 0-Spirit fade or Reform, no attacker cap, no flinch/evade, no hit barks, no Spirit Knit self-heal (replaces targetable/Spirit part of D110). Follows calmly `2.0–3.0 m` behind the hero (`2.2–3.4 m` in combat), never backs away from him, slides along walls and never sticks at the arena edge (`follow-fix.md`). Uses Astra pack 33 heal leaves and off-screen speech line |
-| Healing | 12% of the hero's max HP every 3 s while he is below 70% HP, plus a 40% heal at `≤ 35%` HP on a 20 s cooldown; she also cleanses Burn (`6 s` CD, D120) |
-| Design role | Potions heal only 8 to 20% of max HP and have a 15 s cooldown, so the healer stays needed |
+| Healing | 8% of the hero's max HP every 4.5 s while he is below 70% HP, plus a 30% heal at `≤ 35%` HP on a 25 s cooldown (D224); she also cleanses Burn (`6 s` CD, D120) |
+| Design role | Potions heal 30 to 50% of max HP, but only every 15 s and half of it over 5 s (D225), so the healer stays needed |
 
 No other companion ships in chapter 1. Chapter 2 adds a shrine-guardian tank in a dungeon first, then a damage dealer (D68). Companion roles are data, not code, and a real player replaces an AI companion by becoming the command source for the same role (D69).
 
 ## Progression
 
-The first island has a level cap of 10 and takes 8 to 9 hours. Levels come from quests and dungeons; kills give little, so grinding is the slowest way to level. Numbers are small on purpose and every level takes a little longer than the last. All figures are a first model checked by running the arithmetic; they are tuning values, not final. Levelling is automatic: a level raises HP, MP and the weapon hit, teaches skills and unlocks gear, with no stat points.
+The first island has a level cap of 10 and takes 8 to 9 hours. Levels come from quests and dungeons; kills give little, so grinding is the slowest way to level. Numbers are small on purpose and every level takes a little longer than the last. All figures are a first model checked by running the arithmetic; they are tuning values, not final. Levelling is automatic: a level raises HP and the weapon hit, unlocks gear and gives a skill point (D226), with no stat points.
 
 ### Where EXP comes from
 
@@ -341,20 +341,20 @@ A dungeon is the densest content: about 22 minutes pay 975 to 1,550 EXP, about 1
 
 ### Level table
 
-| Level | EXP to next | Total EXP | HP | MP | Weapon hit | Reached after (min) |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | 800 | 0 | 50 | 30 | 3 to 7 | 0 |
-| 2 | 940 | 800 | 58 | 33 | 4 to 8 | 30 |
-| 3 | 1,110 | 1,740 | 66 | 36 | 4 to 9 | 66 |
-| 4 | 1,310 | 2,850 | 74 | 39 | 5 to 10 | 108 |
-| 5 | 1,550 | 4,160 | 82 | 42 | 5 to 11 | 157 |
-| 6 | 1,830 | 5,710 | 90 | 45 | 6 to 12 | 204 |
-| 7 | 2,160 | 7,540 | 98 | 48 | 7 to 13 | 261 |
-| 8 | 2,550 | 9,700 | 106 | 51 | 7 to 13 | 324 |
-| 9 | 3,010 | 12,250 | 114 | 54 | 7 to 14 | 388 |
-| 10 | cap | 15,260 | 122 | 57 | 8 to 15 | 463 |
+| Level | EXP to next | Total EXP | HP | Weapon hit | Reached after (min) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 800 | 0 | 50 | 3 to 7 | 0 |
+| 2 | 940 | 800 | 58 | 4 to 8 | 30 |
+| 3 | 1,110 | 1,740 | 66 | 4 to 9 | 66 |
+| 4 | 1,310 | 2,850 | 74 | 5 to 10 | 108 |
+| 5 | 1,550 | 4,160 | 82 | 5 to 11 | 157 |
+| 6 | 1,830 | 5,710 | 90 | 6 to 12 | 204 |
+| 7 | 2,160 | 7,540 | 98 | 7 to 13 | 261 |
+| 8 | 2,550 | 9,700 | 106 | 7 to 14 | 324 |
+| 9 | 3,010 | 12,250 | 114 | 8 to 14 | 388 |
+| 10 | cap | 15,260 | 122 | 8 to 16 | 463 |
 
-Formulas for the data file: EXP to next = 800 × 1.18^(level − 1), rounded to the nearest 10; HP = 50 + 8 × (level − 1); MP = 30 + 3 × (level − 1); weapon hit low = 3 + 0.55 × (level − 1) and high = 7 + 0.9 × (level − 1), both rounded for display, except level 7, which is 7 to 13 (D86). Quest EXP rises evenly from the first to the last quest of its kind, rounded to 5. The time column is minutes of play for a player who does all the content in order without dying (worked out before the latest quest values, so it can be a few minutes off). A level takes about 30 minutes at the start and about 75 at the end.
+Formulas for the data file: EXP to next = 800 × 1.18^(level − 1), rounded to the nearest 10; HP = 50 + 8 × (level − 1); weapon hit low = 3 + 0.55 × (level − 1) and high = 7 + 0.9 × (level − 1), both rounded for display, except level 7, which is 7 to 13 (D86), and levels 8, 9 and 10, which are 7 to 14, 8 to 14 and 8 to 16 (D224). Quest EXP rises evenly from the first to the last quest of its kind, rounded to 5. The time column is minutes of play for a player who does all the content in order without dying (worked out before the latest quest values, so it can be a few minutes off). A level takes about 30 minutes at the start and about 75 at the end.
 
 ### Content plan
 
@@ -370,7 +370,7 @@ The plan counts 11 minutes per story step, 8 per side request, 22 per dungeon an
 
 - A monster gives full EXP while the hero is at most 2 levels above its level, half at 3 to 4 levels above, and a tenth from 5 levels above. Monster levels are 2, 5 and 8 in areas 1, 2 and 3.
 - Respawn takes about 60 seconds, so one spot cannot be farmed continuously.
-- Quests and **dungeon first-clear bonus EXP** (plus story EXP) pay **once**, and their EXP does not depend on the hero's level. **Repeat dungeon clears (Easy and Hard) pay monster kill EXP (× difficulty EXP mult) and boss coins only (`120` Easy / `180` Hard every clear, D123, D126).**
+- Quests and **dungeon first-clear bonus EXP** (plus story EXP) pay **once**, and their EXP does not depend on the hero's level. **Repeat dungeon clears pay monster kill EXP (× difficulty EXP mult) and boss coins only (`120` Easy / `150` Medium / `180` Hard every clear, D123, D126, D225).**
 - There is no rested EXP and no EXP booster in chapter 1.
 - Death costs 5% of the current level's bar, **rounded half-up** (40 EXP at level 1, **66** at level 4, 151 at level 9) and never de-levels (D86, D125).
 
@@ -391,7 +391,7 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 
 | Item | Price in coins | Unlocks at level | Bonus |
 | --- | --- | --- | --- |
-| Small, medium, large HP potion | 4, 10, 20 | 1 | Heals 10, 25, 50 HP |
+| Small, medium, large HP potion | 4, 10, 20 | 1 | Heals 30%, 40%, 50% of max HP |
 | Tier 1 weapon, shield, other slot | 60, 40, 25 | 1 | Weapon hit +1 to +2; shield and armour +1 max HP |
 | Tier 2 weapon, shield, other slot | 200, 130, 80 | 4 | Weapon hit +2 to +4; shield and armour +3 max HP |
 | Tier 3 weapon, shield, other slot | 600, 400, 250 | 7 | Weapon hit +3 to +6; shield and armour +5 max HP |
@@ -409,7 +409,7 @@ Nothing in this section is built yet. All prices and bonuses are first-model tun
 
 ### Potions
 
-HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). They are bought or dropped and shrines do not refill them. A 15 s cooldown is shared by all tiers, and G is the default key. A small potion drops 8% of the time from any kill, a medium one 4% from tier B and C monsters, and a large one only from dungeon chests and bosses. MP potions are left out for now.
+HP potions only. They stack to 100 and heal a share of max HP: small 30%, medium 40%, large 50%, half at once and half over 5 s (D225). They are bought or dropped and shrines do not refill them. A 15 s cooldown is shared by all tiers, and G is the default key. A small potion drops 8% of the time from any kill, a medium one 4% from tier B and C monsters, and a large one only from dungeon chests and bosses. There are no MP potions, as there is no mana (D223).
 
 ### Inventory
 
@@ -435,7 +435,7 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 | Element | Status | Notes |
 | --- | --- | --- |
 | HP bar, portrait, dodge pip, combo counter | Built | Drawn from code |
-| MP and skill cooldowns (Q, C, R) | Partly built | The arena shows them as text; the bar and icons are not built |
+| Skill cooldowns (Q, C, R) | Built | Icons in the skill bar; there is no MP bar (D223) |
 | Guard meter bar | Built | A thin bar under the HP bar; amber with a 30% mark while broken |
 | Potion cooldown timer and status icons (slow, stun, burn) | Decided, not built | One timer, three icons |
 | Minimap / compass & `M` map | Decided, not built (D121) | Top-right corner compass plus a **painted island map toggled on `M`** (replaces D71) showing landmarks, warp lanterns, dungeon NPCs and player position |
@@ -448,9 +448,10 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 
 ### Settings and accessibility
 
-- **Decided:** key remapping (including the potion key G), text size (100, 125, 150%) and high-contrast telegraphs (solid violet and dashed red outlines) (D73).
+- **Built (D227):** key remapping on the Controls page, including the potion key G.
+- **Decided:** text size (100, 125, 150%) and high-contrast telegraphs (solid violet and dashed red outlines) (D73).
 - Screen shake and flash sliders are not promised, although the tuning values exist.
-- Open-world monsters have no difficulty setting. **Tide Cave offers Easy (`1.0×`) and Hard (`1.6×` HP, `1.35×` dmg, `1.5×` EXP, `1.5×` boss coins `180` every clear; unlocks after clearing Easy once; unlimited re-entry; repeat clears pay kill EXP + boss coins only; Dungeons 2 and 3 decided after play-testing) (D123, D126, D131).** Monster EXP and tuning live in the data.
+- Open-world monsters have no difficulty setting. **Tide Cave offers Easy (`1.0×`), Medium (`1.3×` HP, `1.17×` dmg, `1.25×` EXP, boss coins `150`; D225) and Hard (`1.6×` HP, `1.35×` dmg, `1.5×` EXP, `1.5×` boss coins `180` every clear; Medium and Hard unlock after clearing Easy once; unlimited re-entry; repeat clears pay kill EXP + boss coins only; Dungeons 2 and 3 decided after play-testing) (D123, D126, D131).** Monster EXP and tuning live in the data.
 - Quality has two levels: Low (no outline, no MSAA, 0.75 render scale) and Medium. Low is the default on integrated graphics and Medium when a known dedicated GPU is found, chosen once and saved (D73, D74).
 - Audio buses: master 0 dB, effects -4, music -6 (D75).
 - Saving is automatic and continuous; the game resumes at the last shrine.
@@ -469,7 +470,7 @@ HP potions only. They stack to 100 and heal a fixed amount (10, 25 or 50 HP). Th
 
 | Item | Value |
 | --- | --- |
-| Camera | One orthographic camera, pitch -30°, yaw 45°, view height 9.4 m; fixed angle and zoom. The floor reads as a 2:1 diamond (diamond isometric) |
+| Camera | One orthographic camera, pitch -30°, yaw 45°, view height 9.4 m, zooming in to 2.0 m; holding Alt turns it, and it swings back (D227). The floor reads as a 2:1 diamond (diamond isometric) |
 | Resolution | 1920×1080 base, canvas\_items stretch, aspect keep, default window 1600×900; the 3D image never renders taller than 1080 |
 | Scale | Hero 1.2 m (about 10.9% of screen height, about 118 px at 1080p), monster 1.15 m, 1 m tile grid |
 | Readability | Walkable floors stay clean and low-noise so silhouettes and telegraphs read clearly |
