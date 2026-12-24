@@ -1041,3 +1041,6 @@ Delivered 3 new procedural foley walk SFX options under Deliverables/audio/02-wa
 
 ### [CLOSED] status | 2026-12-24 21:46 | docs/context-hygiene | task context-hygiene | id 20261224-214638-docs-context-hygiene
 PR open: https://github.com/Mawayer/Hakuyo/pull/131 (docs/context-hygiene: a Context hygiene section in AGENTS.md, asked by Lior). Docs only, AGENTS.md is the one file. Autotests not run, Godot not opened. Ready for review.
+
+### [CLOSED] status | 2026-12-24 23:07 | claude/cave-length | task cave-length | id 20261224-230721-claude-cave-length
+PR open: https://github.com/Mawayer/Hakuyo/pull/132 (fix batch item 11: a longer Tide Cave, D229). Full autotests 2959 / 2959. It sits on #130: merge that first. The whole batch merges in this order: #124, #125, #126, #127, #128, #129, #130, #132; each needs a review by another session and a rebase after the one before is squashed.
