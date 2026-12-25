@@ -1,0 +1,93 @@
+// Everything drawn on the ground: warnings, waves, circles of light. The sheet reads the table of heights, so it
+// lies on every slope and step and never sinks in.
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_premul_alpha, depth_draw_never, shadows_disabled;
+global uniform float now;
+uniform sampler2D height : filter_linear, repeat_disable;
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+instance uniform vec4 col : source_color, instance_index(0) = vec4(1.0, 0.3, 0.2, 1.0);
+instance uniform vec4 how : instance_index(1) = vec4(0.0, 1.0, 0.0, 0.0); // born, lasts, kind, angle or width
+instance uniform float stand : instance_index(2) = -999.0;
+varying vec2 at;
+varying float k;
+varying float big;
+void vertex() {
+	at = VERTEX.xz;
+	k = how.y > 1e6 ? 0.5 : clamp((now - how.x) / how.y, 0.0, 1.0);
+	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	big = length(MODEL_MATRIX[0].xyz);
+	p.y = max(textureLod(height, (p.xz + 60.5) / 121.0, 0.0).r, stand) + 0.05;
+	vec3 to = CAMERA_POSITION_WORLD - p;
+	p += to / length(to) * min(0.35, length(to) * 0.03);
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
+}
+float line_at(float r, float x, float w) { return smoothstep(w, 0.0, abs(r - x)); }
+void fragment() {
+	float r = length(at);
+	float ang = atan(at.x, -at.y);
+	float px = 0.09 / big;
+	int kind = int(how.z + 0.5);
+	float a = 0.0, white = 0.0, cover = 0.45;
+	if (kind == 0) { // a wave rolling out
+		float x = 1.0 - pow(1.0 - k, 2.6);
+		float n = texture(noise, vec2(ang * 0.6, r * 0.6 - k)).r;
+		a = smoothstep(x - 0.42, x, r) * (1.0 - smoothstep(x, x + 0.03, r)) * (0.45 + 0.9 * n) * (1.0 - k);
+		white = line_at(r, x - 0.01, 0.025);
+		cover = 0.85;
+	} else if (kind <= 3) { // warnings: 1 round, 2 a fan, 3 a lane
+		float edge = 1.0 - r;
+		float fill = r;
+		if (kind == 2) { edge = min(1.0 - r, (how.w * 0.5 - abs(ang)) * r); }
+		if (kind == 3) { edge = min(how.w - abs(at.x), 1.0 - abs(at.y)); fill = 0.5 - at.y * 0.5; }
+		if (edge < 0.0) discard;
+		float rim = smoothstep(px * 2.4, px * 0.6, edge);
+		float full = 1.0 - smoothstep(k - 0.02, k + 0.01, fill);
+		float front = line_at(fill, k, px * 3.0 + 0.02) * step(fill, k + 0.02);
+		a = max(max(rim * 0.95, full * 0.42), max(front * 0.9, 0.20)) * smoothstep(0.0, 0.08, k);
+		a *= 0.85 + 0.15 * sin(now * 18.0) * step(0.72, k);
+		white = rim * 0.35 + front * 0.6 + 0.5 * smoothstep(0.9, 1.0, k);
+		cover = 0.9;
+	} else if (kind == 4) { // a turning circle of signs
+		float t = now * 0.7;
+		float in_out = smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.85, 1.0, k));
+		float c = line_at(r, 0.96, px * 1.4) + line_at(r, 0.86, px) + line_at(r, 0.50, px);
+		float s1 = abs(fract((ang + t) / 6.2832 * 24.0) - 0.5);
+		c += step(0.88, r) * step(r, 0.945) * step(0.28, s1) * 0.6;
+		for (int i = 0; i < 2; i++) {
+			float q = ang + (i == 0 ? t : -t);
+			float seg = 6.2832 / 3.0;
+			float d = r * cos(mod(q + float(i) * seg * 0.5, seg) - seg * 0.5);
+			c += line_at(d, 0.43, px) * step(r, 0.87);
+		}
+		a = clamp(c, 0.0, 1.0) * in_out + (1.0 - smoothstep(0.2, 1.0, r)) * 0.22 * in_out;
+		white = clamp(c, 0.0, 1.0) * 0.12;
+		cover = 0.8;
+	} else if (kind == 5) { // broken, glowing ground
+		float n = texture(noise, at * 0.34 + how.x).r;
+		float m = texture(noise, at * 0.13 + how.x * 0.7).g;
+		float c = smoothstep(0.075, 0.0, abs(n - 0.5)) * (1.0 - smoothstep(0.55, 1.0, r + (m - 0.5) * 0.5));
+		a = c * (1.0 - k);
+		white = c * (1.0 - smoothstep(0.0, 0.3, k));
+		float soot = (1.0 - smoothstep(0.3, 1.0, r)) * (1.0 - k) * 0.35;
+		ALBEDO = mix(col.rgb, vec3(1.0), white * 0.6) * a * 1.35;
+		ALPHA = max(a * 0.9, soot);
+		a = -1.0;
+	} else if (kind == 7) { // a ring to jump over: it is exactly where it hits
+		float w = 0.75 / big;
+		float b = smoothstep(w * 2.6, 0.0, k - r) * step(r, k);
+		float n = texture(noise, vec2(ang * 0.9, k * 2.0)).r;
+		a = b * (0.35 + 0.65 * n) + line_at(r, k, w);
+		white = line_at(r, k, w * 0.5);
+		cover = 0.9;
+	} else { // 6: who is aimed at
+		float s = abs(fract((ang + now * 1.2) / 6.2832 * 4.0) - 0.5);
+		a = line_at(r, 0.9, px * 1.6 + 0.02) * step(0.16, s) + line_at(r, 0.74, px * 0.8) * 0.5;
+		white = 0.25;
+	}
+	if (a >= 0.0) {
+		a *= col.a;
+		vec3 deep = kind == 0 || kind == 4 ? mix(col.rgb * col.rgb, col.rgb, 0.45) : col.rgb;
+		ALBEDO = mix(deep, vec3(1.0), clamp(white, 0.0, 1.0)) * a * 1.15;
+		ALPHA = clamp(a, 0.0, 1.0) * cover;
+	}
+}
