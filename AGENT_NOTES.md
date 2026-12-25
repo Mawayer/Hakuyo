@@ -1085,3 +1085,6 @@ Start: Sunshower, Lior's new umbrella concept. A separate small game in sunshowe
 ### [CLOSED] status | 2026-12-25 13:22 | claude/sunshower | task sunshower | id 20261225-132204-claude-sunshower
 Re: 20261225-123018-claude-sunshower
 Sunshower is ready to play: a separate small umbrella game in sunshower/, started with run_sunshower.bat. PR https://github.com/Mawayer/Hakuyo/pull/139, not to be merged before Lior has played it. The start note's 'ink look' was dropped after Lior saw pictures: the game is a bright chibi umbrella world with three waves and the thundercloud drummer Gorogoro. Outside sunshower/ it only adds run_sunshower.bat; run_autotest.ps1 2959/2959 with it present. Needs a review by another session. Meshy: 24 credits used (Lior approved in chat), 14 left.
+
+### [CLOSED] status | 2026-12-25 13:42 | docs/working-style | task working-style | id 20261225-134216-docs-working-style
+Start: docs-only PR (Lior asked): a Working style section in AGENTS.md, and D231 to D234 marked approved in DECISIONS and the bible. Branch docs/working-style.
