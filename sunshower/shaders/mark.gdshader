@@ -79,6 +79,31 @@ void fragment() {
 		a = b * (0.35 + 0.65 * n) + line_at(r, k, w);
 		white = line_at(r, k, w * 0.5);
 		cover = 0.9;
+	} else if (kind == 8) { // paper opening on the ground: a great canopy seen from above, ribs, bands and a scalloped rim
+		float x = 1.0 - pow(1.0 - min(k * 1.7, 1.0), 3.2);
+		float g = ang / 6.2832 * 12.0 + how.x;
+		float b = abs(fract(g) * 2.0 - 1.0);
+		float rim = 1.0 - 0.13 * (1.0 - b * b);
+		float w = r / max(x * rim, 0.001);
+		if (w > 1.0) discard;
+		float n = texture(noise, at * 0.42 + how.x).r;
+		float left = n + 0.25 - 1.20 * smoothstep(0.28, 0.95, k) + 0.25 * w;
+		float torn = smoothstep(0.0, 0.03, left);
+		float burn = smoothstep(0.13, 0.02, left) * smoothstep(0.28, 0.40, k);  // it goes off in light, not in rags
+		float ribs = smoothstep(0.93 - 0.05 / max(r, 0.08), 0.985, b) * step(0.06, w);
+		float band = smoothstep(0.03, 0.015, abs(w - 0.80)) + 0.7 * smoothstep(0.02, 0.01, abs(w - 0.70));
+		float line = smoothstep(0.945, 0.955, w);
+		a = (0.50 + 0.38 * smoothstep(0.1, 1.0, w)) * torn;
+		a = max(a, max(max(line, band * 0.9), ribs * 0.8) * torn) * (1.0 - smoothstep(0.85, 1.0, k));
+		vec3 c = mix(col.rgb * col.rgb, col.rgb * 1.05, 0.40 + 0.6 * w);
+		c = mix(c, vec3(1.0, 0.82, 0.42), clamp(band, 0.0, 1.0));
+		c = mix(c, col.rgb * col.rgb * 0.45, ribs * 0.7);
+		c = mix(c, vec3(1.15, 1.0, 0.62), burn * 0.9);
+		a = max(a, burn * torn);
+		c = mix(c, vec3(1.25), max(line, exp(-k * 14.0)));
+		ALBEDO = c * a * col.a;
+		ALPHA = a * 0.9 * col.a;
+		a = -1.0;
 	} else { // 6: who is aimed at
 		float s = abs(fract((ang + now * 1.2) / 6.2832 * 4.0) - 0.5);
 		a = line_at(r, 0.9, px * 1.6 + 0.02) * step(0.16, s) + line_at(r, 0.74, px * 0.8) * 0.5;

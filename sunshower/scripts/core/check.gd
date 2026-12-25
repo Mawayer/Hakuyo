@@ -157,6 +157,86 @@ func _shot_hero() -> void:
 	G.hero.show_off = false
 
 
+## Every move, moment by moment, on one sheet each: --moves=cut1,cut2 --eye=play|side|front|high --every=0.033 --foe
+func _shot_moves() -> void:
+	var every: float = float(G.args.get("every", "0.033"))
+	G.hud.visible = false
+	for how: String in String(G.args.get("eye", "play")).split(","):
+		for id: String in String(G.args.get("moves", "cut1,cut2,cut3,cut4,cut5")).split(","):
+			var h := fresh(16.0)
+			h.global_position = G.world.on_land(0.0, 12.0)
+			h.face(Vector3(0, 0, -1), true)
+			h.auto.aim = Vector3(0, 0, -1)
+			h.fight_until = h.age + 90.0
+			if G.args.has("foe"):
+				var f := Foe.call_down("hopper", h.global_position + Vector3(0, 0, -2.0), 1.0)
+				if not G.game.foes.has(f):
+					G.game.foes.append(f)
+				f.global_position = h.global_position + Vector3(0, 0, -2.0)
+				f.go("roam")
+				f.tame = 9
+			var at := h.global_position
+			var eyes := {"play": [Vector3(0.62, 3.1, 5.9), Vector3(0.62, 1.55, -4.0), 55.0], "near": [Vector3(0.5, 2.3, 3.6), Vector3(0.1, 0.9, -0.6), 50.0], "side": [Vector3(4.2, 1.2, 0), Vector3(0, 0.85, -0.2), 44.0], "front": [Vector3(0.6, 1.3, -4.2), Vector3(0, 0.85, 0), 44.0], "high": [Vector3(0, 5.5, 0.1), Vector3(0, 0, -0.3), 44.0]}
+			look(at + eyes[how][0], at + eyes[how][1], eyes[how][2])
+			await wait(0.6)
+			var n := int(id.trim_prefix("cut")) if id.begins_with("cut") else 0
+			var tiles: Array[Image] = []
+			var lasts: float = Moves.R[id].len + 0.25 if Moves.R.has(id) and Moves.R[id].has("len") else 0.6
+			if n > 0:
+				h.chain = n - 1
+				h.chain_until = h.age + 9.0
+				h.target = null
+				h.strike()
+			elif id in ["throw", "spin", "shower"]:
+				h.shine = 100.0
+				h.press({"throw": "e", "spin": "q", "shower": "r"}[id])
+			elif id == "blade":
+				h.water = 3.0
+				h.auto.guard = true
+				await wait(0.4)
+				h.auto.guard = false
+			elif id == "dash":
+				h.press("dash")
+			elif id == "combo":
+				h.auto.both = true
+				lasts = 2.5
+			elif id == "run":
+				h.auto.want = Vector3(0, 0, -1)
+				lasts = 0.9
+			elif id == "guard":
+				h.auto.guard = true
+			elif id == "plunge":
+				h.press("jump")
+				await wait(0.35)
+				h.press("jump")
+				await wait(0.30)
+				h.press("strike")
+				lasts = 1.0
+			var t := 0.0
+			var next := 0.0
+			while t < lasts:
+				await get_tree().process_frame
+				t += get_process_delta_time()
+				if how != "far":
+					look(h.global_position + eyes[how][0], h.global_position + eyes[how][1], eyes[how][2])
+				if t >= next:
+					next += every
+					await RenderingServer.frame_post_draw
+					var img := get_viewport().get_texture().get_image()
+					var w := img.get_height()
+					tiles.append(img.get_region(Rect2i((img.get_width() - w) / 2, 0, w, w)))
+			var side := tiles[0].get_width()
+			var cols := int(G.args.get("cols", "6"))
+			var sheet := Image.create(side * cols, side * ceili(float(tiles.size()) / cols), false, tiles[0].get_format())
+			for i in tiles.size():
+				sheet.blit_rect(tiles[i], Rect2i(0, 0, side, side), Vector2i(i % cols, i / cols) * side)
+			sheet.save_png("%s/move_%s_%s.png" % [out, id, how])
+			print("sheet ", id, " ", how, " ", tiles.size())
+			h.auto = {"want": Vector3.ZERO}
+			h.guard(false, true)
+			await wait(4.0 if id == "throw" else 0.2)
+
+
 func _shot_world() -> void:
 	fresh(30.0)
 	look(Vector3(2, 4.2, 27), Vector3(-3, 4.5, -10), 62)

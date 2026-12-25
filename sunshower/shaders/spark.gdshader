@@ -35,6 +35,13 @@ void vertex() {
 		q = mat2(vec2(cos(s), sin(s)), vec2(-sin(s), cos(s))) * q;
 		p += vec3(sin(age * 3.0 + INSTANCE_CUSTOM.g * 9.0), 0.0, cos(age * 2.3 + INSTANCE_CUSTOM.g * 7.0)) * 0.22 * min(age, 1.0);
 		p += (right * q.x + up * q.y) * size * (1.0 - smoothstep(0.75, 1.0, k));
+	} else if (kind > 4.5) {
+		// a line that shoots out along v and thins to nothing
+		float long = length(v);
+		vec3 a = v / max(long, 0.001);
+		vec3 b = normalize(cross(a, normalize(o - CAMERA_POSITION_WORLD)) + 0.0001);
+		float out_ = 1.0 - pow(1.0 - clamp(k * 2.2, 0.0, 1.0), 3.0);
+		p = o + a * (VERTEX.y * long * mix(0.35, 1.0, out_) + long * 0.25 * k) + b * VERTEX.x * size * (1.0 - k * k);
 	} else {
 		float grow = kind < 2.5 ? 1.0 + 1.6 * sqrt(clamp(k, 0.0, 1.0)) : (kind < 3.5 ? 1.0 - k * k : 1.0 + k * spin);
 		p += (right * VERTEX.x + up * VERTEX.y) * size * grow;
@@ -66,6 +73,11 @@ void fragment() {
 		a = clamp(a * (1.0 - k), 0.0, 1.5);
 		ALBEDO = mix(col.rgb, vec3(1.0), clamp(a - 0.45, 0.0, 1.0)) * a * 1.2;
 		ALPHA = clamp(a * 0.9, 0.0, 1.0);
+	} else if (kind > 4.5) {
+		float side = abs(p.x) / max(1.0 - p.y * p.y, 0.02);
+		float a = 1.0 - smoothstep(0.55, 1.0, side);
+		ALBEDO = mix(col.rgb * 1.1, vec3(1.35), 1.0 - smoothstep(0.15, 0.55, side)) * a;
+		ALPHA = a * 0.95;
 	} else {
 		// a thin ring opening in the air
 		float w = 0.16 * (1.0 - k) + 0.02;

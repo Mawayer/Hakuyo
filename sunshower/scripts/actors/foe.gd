@@ -14,6 +14,9 @@ var kind := "hopper"
 var about := {}
 var u: Umbrella
 var pivot: Node3D
+var rock: Node3D            ## tips over the way he was cut, and springs back
+var _tip := Vector2.ZERO
+var _tip_v := Vector2.ZERO
 var face_: Node3D
 var eye: Node3D
 var gaze: Node3D
@@ -60,8 +63,10 @@ func _build() -> void:
 	tall = 1.32 * size
 	radius = 0.42 * size
 	heavy = kind == "whirler"
+	rock = Node3D.new()
+	add_child(rock)
 	pivot = Node3D.new()
-	add_child(pivot)
+	rock.add_child(pivot)
 	u = Umbrella.make(about.look)
 	pivot.add_child(u)
 	u.rotation.y = PI
@@ -390,6 +395,9 @@ func hurt(blow: Dictionary) -> float:
 	var by := super(blow)
 	_flash = 0.8
 	squash = 0.55
+	if blow.get("way", Vector3.ZERO) != Vector3.ZERO:
+		var way: Vector3 = global_basis.orthonormalized().inverse() * (blow.way as Vector3)
+		_tip_v += Vector2(way.x, way.z) * (15.0 if blow.get("heavy", false) else 9.0) * (0.5 if heavy else 1.0)
 	if not alive:
 		return by
 	var big: bool = blow.get("heavy", false)
@@ -461,6 +469,17 @@ func _look(delta: float) -> void:
 	if state != "gone":
 		_thin()
 	squash = lerpf(squash, 0.0, 1.0 - exp(-9.0 * delta))
+	if _tip != Vector2.ZERO or _tip_v != Vector2.ZERO:
+		var left := delta
+		while left > 0.0:
+			var d := minf(left, 0.012)
+			left -= d
+			_tip_v += (-_tip * 330.0 - _tip_v * 15.0) * d
+			_tip += _tip_v * d
+		if _tip.length() + _tip_v.length() * 0.05 < 0.004:
+			_tip = Vector2.ZERO
+			_tip_v = Vector2.ZERO
+		rock.rotation = Vector3(_tip.y, 0, -_tip.x)
 	var s := squash * sin(minf(squash * 9.0, PI * 0.5))
 	pivot.scale = Vector3(1.0 + s * 0.45, 1.0 - s * 0.45, 1.0 + s * 0.45)
 	if kind == "spitter":

@@ -14,6 +14,8 @@ var _now := 5.3
 var _fov := 60.0
 var _t := 0.0
 var speed_lines := 0.0
+var _give := Vector3.ZERO    ## a cut drags the view along a little (x, y in the picture, z its roll), and it comes back
+var _give_v := Vector3.ZERO
 var _lift := 0.0
 var _look_at: Node3D         ## something worth a look: the view turns there by itself for a moment
 var _look_for := 0.0
@@ -56,6 +58,11 @@ func turn(by: Vector2) -> void:
 	var s: float = 0.0026 * G.settings.mouse
 	yaw = wrapf(yaw - by.x * s, -PI, PI)
 	pitch = clampf(pitch - by.y * s * (-1.0 if G.settings.flip_y else 1.0), -1.25, 0.75)
+
+
+## `way`: how far it gives at most, metres right and up in the picture; `roll` in radians.
+func give(way: Vector2, roll := 0.0) -> void:
+	_give_v = Vector3(way.x, way.y, roll) * 18.0 * 2.718 * float(G.settings.shake)
 
 
 func behind(h: Actor) -> void:
@@ -116,8 +123,12 @@ func frame(delta: float) -> void:
 	speed_lines = lerpf(speed_lines, fast if h.speed_now > 11.0 else 0.0, 1.0 - exp(-6.0 * delta))
 	_fov = lerpf(_fov, G.settings.fov + fast * 9.0 + kick * 12.0, 1.0 - exp(-7.0 * delta))
 	var s: float = G.fx.shake * G.fx.shake * G.settings.shake
-	eye.global_position = p + (b.x * sin(_t * 71.0) + b.y * sin(_t * 83.0 + 1.0)) * s * 0.30
-	eye.global_basis = b * Basis(Vector3.BACK, sin(_t * 63.0) * s * 0.035)
+	var j := _give_v + _give * 18.0
+	var e := exp(-18.0 * delta)
+	_give = (_give + j * delta) * e
+	_give_v = (_give_v - j * 18.0 * delta) * e
+	eye.global_position = p + (b.x * sin(_t * 71.0) + b.y * sin(_t * 83.0 + 1.0)) * s * 0.30 + b.x * _give.x + b.y * _give.y
+	eye.global_basis = b * Basis(Vector3.BACK, sin(_t * 63.0) * s * 0.035 + _give.z)
 	eye.fov = _fov
 	# too near: he thins out instead of filling the view
 	h.rig.every("veil", clampf(1.0 - (_now - 1.2) / 1.0, 0.0, 0.85))

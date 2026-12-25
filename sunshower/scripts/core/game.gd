@@ -440,11 +440,18 @@ func warm_up() -> void:
 	things.append(G.world.show_mesh(Clay.kept("heart", _heart), Transform3D(Basis.IDENTITY, at + Vector3(1, 1, 1)), self))
 	G.cam.fixed = {"eye": at + Vector3(0, 2.5, 9), "at": at, "fov": 70.0}
 	G.cam.frame(0.0)
+	var sheets := []
+	for id: String in Moves.R:
+		for sheet: Array in Moves.paint(id, G.hero.puppet):
+			sheets.append(G.fx.trail(sheet[0], Transform3D(Basis.IDENTITY, at), Hero.RAIN))
+			G.fx.stroke(sheets[-1], 0.1, 0.2, 0.3, 0.0)
 	for turn in 3:
 		for k: int in [Fx.ROUND, Fx.FAN, Fx.LANE, Fx.RIPPLE]:
 			G.fx.mark(k, at, 3.0, Fx.DANGER, 0.4, 1.0, 0.0, -999.0, 5.0)
 		G.fx.wave(at, 3.0, Color.WHITE)
 		G.fx.crack(at, 2.0, YELLOW, 0.4)
+		G.fx.canopy(at, 3.0, Hero.PAPER, 0.5)
+		G.fx.gash(at, Vector3(2, 1, 0), Color.WHITE, 0.3, 0.3)
 		G.fx.ring(at, YELLOW)
 		G.fx.star(at, YELLOW)
 		G.fx.slash(at, 0.0, 2.0, Hero.RAIN)
@@ -462,6 +469,8 @@ func warm_up() -> void:
 		G.hero.rain.set_open(turn * 0.5)
 		await get_tree().process_frame
 		await get_tree().process_frame
+	for n: MeshInstance3D in sheets:
+		G.fx.drop(n)
 	for x: Node in things:
 		x.queue_free()
 	G.hero.sun.set_open(0.0)
@@ -493,7 +502,7 @@ func _process(real: float) -> void:
 	RenderingServer.global_shader_parameter_set("now", G.fx.clock)
 	if state == "title":
 		G.hero.pose(delta)
-		G.hero._umbrellas(delta)
+		G.hero._body(delta)
 	else:
 		clock += delta if state in ["wave", "boss"] else 0.0
 		clock_all += delta

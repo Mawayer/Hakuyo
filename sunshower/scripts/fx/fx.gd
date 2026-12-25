@@ -4,8 +4,8 @@ extends Node3D
 ## meshes whose shaders read the clock. Nothing here decides who is hit.
 
 const SPARKS := 1400
-enum { STREAK, PETAL, PUFF, STAR, RING }
-enum { WAVE, ROUND, FAN, LANE, SIGN, CRACK, AIM, RIPPLE }
+enum { STREAK, PETAL, PUFF, STAR, RING, GASH }
+enum { WAVE, ROUND, FAN, LANE, SIGN, CRACK, AIM, RIPPLE, CANOPY }
 
 const PACE := 1.5             ## effects play this much faster than the game; warnings never do
 const DANGER := Color("ff2f9a")  ## the one colour that hurts: nothing of his own wears it
@@ -17,6 +17,7 @@ var _mesh := {}
 var _pool := {}
 var _live: Array = []   ## [node, end, pool name]
 var drift_mat: ShaderMaterial
+var _trail_mat: ShaderMaterial
 var shake := 0.0
 
 
@@ -46,6 +47,8 @@ func build() -> void:
 	_mesh.slash.surface_set_material(0, _mat("slash", 20))
 	_mesh.mark.surface_set_material(0, _mat("mark", -3))
 	_mesh.beam.surface_set_material(0, _mat("beam", 15))
+	_mesh["trail"] = null
+	_trail_mat = _mat("trail", 22)
 	_drift()
 
 
@@ -53,7 +56,7 @@ func _mat(id: String, order := 0) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % id)
 	m.render_priority = order
-	if id in ["slash", "mark", "beam"]:
+	if id in ["slash", "mark", "beam", "trail"]:
 		m.set_shader_parameter("noise", G.world.tex.noise)
 	if id == "mark":
 		m.set_shader_parameter("height", G.world.height_tex)
@@ -212,16 +215,25 @@ func ring(at: Vector3, col: Color, size := 0.6, life := 0.3, grow := 1.8) -> voi
 	spark(at, Vector3.ZERO, life, size, col, RING, 0.0, 1.0, grow)
 
 
-## A blow landing: a star, sparks away from the striker, a ring for the heavy ones.
-func hit(at: Vector3, from: Vector3, col: Color, heavy := false, crit := false) -> void:
+## A thin line of light along `long`, for a blink: where an edge went through something.
+func gash(at: Vector3, long: Vector3, col: Color, wide := 0.12, life := 0.16) -> void:
+	spark(at, long, life, wide, col, GASH)
+
+
+## A blow landing: a star, a line where the edge went through, sparks that fly the way it went (or away from him).
+func hit(at: Vector3, from: Vector3, col: Color, heavy := false, crit := false, way := Vector3.ZERO) -> void:
 	var away := (at - from)
 	away.y = 0.1
 	away = away.normalized()
-	star(at, col, 1.5 if heavy or crit else 0.85, 0.16 if heavy or crit else 0.11)
-	for i in (14 if heavy or crit else 6):
-		var d := (away + Vector3(randfn(0, 0.55), randfn(0.15, 0.45), randfn(0, 0.55))).normalized()
+	var big := heavy or crit
+	star(at, col, 1.5 if big else 0.85, 0.16 if big else 0.11)
+	if way != Vector3.ZERO:
+		gash(at, way * (2.3 if big else 1.55), col, 0.15 if big else 0.095, 0.20 if big else 0.15)
+		away = (away * 0.55 + way).normalized()
+	for i in (14 if big else 7):
+		var d := (away + Vector3(randfn(0, 0.45), randfn(0.12, 0.40), randfn(0, 0.45))).normalized()
 		spark(at, d * randf_range(7, 17), randf_range(0.16, 0.34), randf_range(0.10, 0.2), col, STREAK, 14.0, 4.0)
-	if heavy or crit:
+	if big:
 		ring(at, col, 0.8, 0.25, 1.6)
 
 
@@ -234,6 +246,21 @@ func slash(at: Vector3, yaw: float, radius: float, col: Color, arc := 2.6, tilt 
 	n.set_instance_shader_parameter("col", col)
 	n.set_instance_shader_parameter("how", Vector4(clock, life, arc, thick))
 	_live.append([n, clock + life, "slash"])
+
+
+## What an edge painted (Moves.paint). Whoever swings it moves it on with stroke() and gives it back with drop().
+func trail(sheet: Mesh, at: Transform3D, col: Color) -> MeshInstance3D:
+	var n := _take("trail")
+	n.mesh = sheet
+	n.material_override = _trail_mat
+	n.global_transform = at
+	n.set_instance_shader_parameter("col", col)
+	_live.append([n, INF, "trail"])
+	return n
+
+
+func stroke(n: MeshInstance3D, t: float, long: float, stays: float, seed_: float) -> void:
+	n.set_instance_shader_parameter("how", Vector4(t, long, stays, seed_))
 
 
 func mark(kind: int, at: Vector3, radius: float, col: Color, life := 0.5, angle := 0.0, yaw := 0.0, stand := -999.0, long := 0.0) -> MeshInstance3D:
@@ -250,6 +277,11 @@ func mark(kind: int, at: Vector3, radius: float, col: Color, life := 0.5, angle 
 
 func wave(at: Vector3, radius: float, col: Color, life := 0.45) -> void:
 	mark(WAVE, at, radius, col, life, 0.0, 0.0, _stand(at))
+
+
+## His own great blows open a canopy of paper on the ground.
+func canopy(at: Vector3, radius: float, col: Color, life := 0.75) -> void:
+	mark(CANOPY, at, radius, col, life, 0.0, randf() * TAU, _stand(at))
 
 
 func crack(at: Vector3, radius: float, col: Color, life := 1.4) -> void:
