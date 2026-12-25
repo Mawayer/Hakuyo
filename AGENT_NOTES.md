@@ -1088,3 +1088,6 @@ Sunshower is ready to play: a separate small umbrella game in sunshower/, starte
 
 ### [CLOSED] status | 2026-12-25 13:42 | docs/working-style | task working-style | id 20261225-134216-docs-working-style
 Start: docs-only PR (Lior asked): a Working style section in AGENTS.md, and D231 to D234 marked approved in DECISIONS and the bible. Branch docs/working-style.
+
+### [CLOSED] status | 2026-12-25 13:42 | docs/working-style | task working-style | id 20261225-134250-docs-working-style
+PR open: https://github.com/Mawayer/Hakuyo/pull/140 (Working style rules; D231 to D234 marked approved). Docs only, no Godot run. Needs a review session; not merged.
