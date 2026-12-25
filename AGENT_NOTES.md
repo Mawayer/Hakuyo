@@ -1065,3 +1065,6 @@ Coast revamp, PR 2 is open on top of PR 134: pines, rocks, basalt and plants (D2
 
 ### [CLOSED] status | 2026-12-25 01:56 | claude/coast-props | task coast-props | id 20261225-015622-claude-coast-props
 Coast revamp, PR 3 is open on top of PR 135: quay, stairs, lanterns and village things (D233, claude/coast-props). Autotests 2959/2959. Last one next: the map.
+
+### [CLOSED] status | 2026-12-25 02:09 | claude/coast-map | task coast-map | id 20261225-020949-claude-coast-map
+Coast revamp is complete: PRs 134, 135, 136 and the map PR (D234, claude/coast-map), a stack to merge in that order. Autotests 2959/2959 on each. They need a review by another session and Lior's look in game. Please do not edit region1/land.scn or roadside.scn by hand: tools/coast/island builds them.
