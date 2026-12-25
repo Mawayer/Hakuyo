@@ -932,8 +932,9 @@ func _film() -> void:
 	g.t = 1.5
 	G.world.storm_want = 0.6
 	t = 0.0
-	while t < 11.0 and g.state != "clear":
+	while t < 20.0 and g.state != "clear":
 		await get_tree().process_frame
+		g._more = []  # only its first group, so it fits
 		t += get_process_delta_time()
 		pilot(get_process_delta_time())
 	g._more = []
@@ -1093,6 +1094,7 @@ func person(kind: String, delta: float) -> void:
 func _people() -> void:
 	var g: Game = G.game
 	var h: Hero = G.hero
+	G.settings.storm = G.args.get("ease", "usual")  # not saved: automated
 	for kind: String in G.args.get("who", "masher,both,turtle,new,good").split(","):
 		seed(int(G.args.get("seed", "7")))
 		h.auto = {"want": Vector3.ZERO}

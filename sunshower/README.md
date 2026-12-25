@@ -66,7 +66,7 @@ Options go after `--`, for example `run_sunshower.bat -- --check`.
 |---|---|
 | `--check=rules` | Each move against what it promises |
 | `--check=keys` | The same through real key presses and mouse clicks, from the title and the lesson on |
-| `--check=people` | Four kinds of player play a storm: `--who=masher,both,new,good`. Shows what hit them |
+| `--check=people` | Four kinds of player play a storm: `--who=masher,both,new,good`, `--ease=gentle`. Shows what hit them |
 | `--check` | A simple pilot plays a whole storm (`--storm=3` for a later one). `--check=idle` stands still and must lose |
 | `--bench` | Frame rate in the meadow, in a wave and against the drummer |
 | `--shots=title,play,boss --out=<folder>` | Pictures of set scenes |
