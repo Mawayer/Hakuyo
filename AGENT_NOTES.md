@@ -1081,3 +1081,7 @@ Hakuyo Reborn is ready to play: a separate game in reborn/, started with run_reb
 
 ### [CLOSED] status | 2026-12-25 12:30 | claude/sunshower | task sunshower | id 20261225-123018-claude-sunshower
 Start: Sunshower, Lior's new umbrella concept. A separate small game in sunshower/ with its own launcher: one arena, the chibi Duelist with two umbrellas that open and close, an ink look where colour spreads from the umbrellas. It copies what it needs from reborn/ (PR 138) and touches no existing file.
+
+### [CLOSED] status | 2026-12-25 13:22 | claude/sunshower | task sunshower | id 20261225-132204-claude-sunshower
+Re: 20261225-123018-claude-sunshower
+Sunshower is ready to play: a separate small umbrella game in sunshower/, started with run_sunshower.bat. PR https://github.com/Mawayer/Hakuyo/pull/139, not to be merged before Lior has played it. The start note's 'ink look' was dropped after Lior saw pictures: the game is a bright chibi umbrella world with three waves and the thundercloud drummer Gorogoro. Outside sunshower/ it only adds run_sunshower.bat; run_autotest.ps1 2959/2959 with it present. Needs a review by another session. Meshy: 24 credits used (Lior approved in chat), 14 left.
