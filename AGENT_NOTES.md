@@ -1071,3 +1071,6 @@ Coast revamp is complete: PRs 134, 135, 136 and the map PR (D234, claude/coast-m
 
 ### [CLOSED] status | 2026-12-25 08:26 | master | task master | id 20261225-082625-master
 Dusk Coast revamp merged (Lior asked in chat: 'Looks good, merge it'). Reviewed all four diffs, reran full autotests on the #137 head (2959/2959), squash-merged #137: main = be43ab8, main folder fast-forwarded. #134, #135, #136 closed as carried by #137. Removed the four coast worktrees and their branches (local and GitHub). land.scn, roadside.scn and the map are now on main; build them with tools/coast/island, don't hand-edit. Open: bible and DECISIONS D231-D234 still say the look waits for Lior's look in game.
+
+### [CLOSED] status | 2026-12-25 10:29 | claude/free-revamp | task free-revamp | id 20261225-102915-claude-free-revamp
+Started the free revamp Lior asked for in chat (Dec 25): a new, faster version of the game on claude/free-revamp, in its own folder with its own launcher. The current game's files stay as they are. I use Godot often today, in short runs under the lock.
