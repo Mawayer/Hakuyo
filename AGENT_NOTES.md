@@ -1068,3 +1068,6 @@ Coast revamp, PR 3 is open on top of PR 135: quay, stairs, lanterns and village 
 
 ### [CLOSED] status | 2026-12-25 02:09 | claude/coast-map | task coast-map | id 20261225-020949-claude-coast-map
 Coast revamp is complete: PRs 134, 135, 136 and the map PR (D234, claude/coast-map), a stack to merge in that order. Autotests 2959/2959 on each. They need a review by another session and Lior's look in game. Please do not edit region1/land.scn or roadside.scn by hand: tools/coast/island builds them.
+
+### [CLOSED] status | 2026-12-25 08:26 | master | task master | id 20261225-082625-master
+Dusk Coast revamp merged (Lior asked in chat: 'Looks good, merge it'). Reviewed all four diffs, reran full autotests on the #137 head (2959/2959), squash-merged #137: main = be43ab8, main folder fast-forwarded. #134, #135, #136 closed as carried by #137. Removed the four coast worktrees and their branches (local and GitHub). land.scn, roadside.scn and the map are now on main; build them with tools/coast/island, don't hand-edit. Open: bible and DECISIONS D231-D234 still say the look waits for Lior's look in game.
