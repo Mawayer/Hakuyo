@@ -646,6 +646,17 @@ func _rules() -> void:
 
 func _body_rules() -> void:
 	var g: Game = G.game
+	# a save from the days of the lonely Duelist, and one that is half broken
+	var now: Dictionary = G.saved  # the hero holds on to this very one
+	G.saved = now.duplicate(true)
+	G.saved.awake = ["dome", "pike"]
+	G.mend_save({"storm": 3.0, "taught": true, "best": {"1": 4.0}, "awake": ["dome", "pike"]})
+	var d: Dictionary = G.saved.jobs.duelist
+	ok("an old save goes to the Duelist", d.storm == 3 and d.taught and d.best.get("1") == 4.0 and G.saved.jobs.healer.storm == 1 and G.saved.awake == ["fork", "pike"], str(G.saved.awake))
+	G.saved.jobs = {"healer": {"levels": {"q": 9.0, "e": 2.0}, "best": 3}, "wizard": 1}
+	G.mend_save({"jobs": {}})
+	ok("a broken one is mended", G.saved.jobs.size() == 3 and G.saved.jobs.healer.levels == {"q": 4, "e": 2, "r": 1, "c": 1} and G.saved.jobs.healer.best == {}, str(G.saved.jobs.healer))
+	G.saved = now
 	var h := fresh(0.0, "duelist", 1)
 	var south := Vector3(0, 0, 1)
 	# a hopper's leap, met by an umbrella that opens in time

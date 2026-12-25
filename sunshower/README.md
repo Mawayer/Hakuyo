@@ -1,66 +1,84 @@
 # Sunshower
 
-A first playable sketch of a new game: a bright chibi world made of umbrellas, and a Duelist who fights with two
-living ones. It is a Godot 4.8 project of its own. It shares no files with the current game or with Hakuyō Reborn, and
-both still start as before.
+A first playable sketch of a new game: a bright chibi world made of umbrellas, and three heroes who fight with living
+ones. It is a Godot 4.8 project of its own. It shares no files with the current game or with Hakuyō Reborn, and both
+still start as before.
 
 **Play:** `run_sunshower.bat` in the folder above. The first start prepares the pictures and models, about a minute.
 
 ## The idea
 
-**Folded, an umbrella is a blade. Open, it is a roof.** Every move opens or folds one.
+**Folded, an umbrella is a blade. Open, it is a roof.** Every move opens or folds one. Wherever an umbrella opens, the
+meadow comes into flower.
 
-- **Sun** (red, left hand) keeps things off and brings the light.
-- **Rain** (blue, right hand) cuts with water and leaves foes soaked.
-- Sunlight on a soaked foe bursts into a **rainbow** that hits everyone near.
-- Wherever an umbrella opens, the meadow comes into flower.
+One storm is three waves of umbrella spirits, then Gorogoro, the thundercloud with the drum. There are three storms,
+then they come round again darker, quicker and stronger.
 
-One storm is three waves of umbrella spirits, then Gorogoro, the thundercloud with the drum. Between two waves three
-paper charms float down. Walking into one keeps it for this storm and calls the next wave, so the player sets the pace.
-There are three storms, then they come round again darker, quicker and stronger. How far he has come is kept in
-`user://sunshower.json`.
+## The three classes
 
-**Colours mean one thing each.** Blue soaks, red bursts what is soaked, pale is a plain cut, and pink on the ground is
-where it is about to hurt.
+Each has a left-button row, a guard and **exactly four skills**. Q is the strongest hit and its ring fills by fighting;
+E and R come back after some seconds; C is a dash.
 
-The first start begins with a lesson of six steps. Enter skips it; "Practice" on the title brings it back.
+| | Duelist | Guardian | Healer |
+|---|---|---|---|
+| Holds | Red Sun and blue Rain | One great silver dome | A lantern staff |
+| His rule | RED on BLUE bursts into a RAINBOW | Blows he blocks become THUNDER; the third blow lets it out | FRIENDS fight beside her while their light burns |
+| Hearts | 5 | 7 | 5 |
+| **Q** | **Sunshower**: the sun falls on everyone round him | **Thunderhead**: leaps, catches the lightning, brings it down | **Sunrise**: a great flower burns them and gives two hearts |
+| **E** | **Flying Rain**: Rain hangs in the air and cuts. E again calls it back | **Low Pressure**: breathes in and pulls everyone to him | **Warm Rain**: a cloud that mends her and hurts them |
+| **R** | **Pinwheel**: a whirl that ends in a red burst | **Shelter**: a great umbrella no blow lands under | **Come Along**: a tired spirit changes sides |
+| **C** | **Puddle Step**: two quick dashes; through a blow, time slows | **Ram**: pushes them along behind the dome | **Drift**: floats out of everyone's reach |
+
+**Every skill starts basic and has four levels.** After each wave, and after the drummer, four paper dolls come down,
+one per skill. Walking into one makes that skill better for good, for that class. A storm gives four of them at most,
+so after three storms all four skills can be at their best. "Skills" on the title and in the pause menu shows all
+levels of all twelve.
+
+What each level does is written in `scripts/jobs/skills.gd`. **Practice** on the title is a place to try them: every
+skill is ready quickly, nothing can be lost, and the keys 1 to 4 set the level.
+
+**Colours mean one thing each.** Blue soaks, red bursts what is soaked, yellow is thunder, green is a friend, pale is a
+plain hit, and pink on the ground is where it is about to hurt.
+
+The first start with each class begins with a short lesson. Enter skips it. Progress is kept in `user://sunshower.json`.
 
 ## Keys
 
 | Key | What it does |
 |---|---|
 | W A S D, mouse | Move and look. Tab or the wheel button holds the view on one foe |
-| Left button | Cut, five in a row (hold it). The fifth opens Sun: a red finish. In the air: dive, also red |
-| Right button, held | Sun opens and keeps blows off. Opened at the last moment: POP, the blow goes back |
-| Right button, let go | The rain Sun caught flies as a blade of water (up to 3 drops). F or Ctrl do the same as the right button |
-| E | Throw Rain: it hangs in the air and spins. Jump on it. E again calls it back |
-| Q | Spin with both open: soaks everyone round you and ends in sunlight |
+| Left button | The row of blows (hold it). In the air: dive |
+| Right button, held | The umbrella opens and keeps blows off. Opened at the last moment: POP, the blow goes back. F or Ctrl do the same |
+| Q, E, R | The three skills |
+| C or Shift | The dash |
 | Space | Jump, jump again, hold to glide. Every umbrella roof throws you up |
-| Shift | Dash. Through a blow at the last moment, time slows |
-| R | Sunshower, when its ring is full |
-| Esc | Pause, keys, settings |
+| Esc | Pause, skills, keys, settings |
 
-Three isles float beyond the edge. On each an umbrella is asleep: the silver dome, the pike and the lantern staff.
-Waking one gives a heart for good. They are the weapons that come next; in this sketch they cannot be fought with yet.
+Three isles float beyond the edge. On each an umbrella is asleep: the fork, the pike and the wand. Waking one gives a
+heart for good. They are ideas for later classes and cannot be fought with yet.
 
 ## Where things are
 
 | File | What it is |
 |---|---|
 | `scripts/actors/umbrella.gd`, `shaders/canopy.gdshaderinc` | Every umbrella: one shape that folds by a number. A new weapon starts as a line in `KINDS` |
-| `scripts/actors/hero.gd` | The Duelist: what each key does, guard, throw, glide, what hits whom |
-| `scripts/actors/moves.gd` | His moves as key poses, and the paint his edges leave (below) |
+| `scripts/jobs/skills.gd` | The three classes as one table: names, words, colours, hearts and the four levels of every skill |
+| `scripts/jobs/duelist.gd`, `guardian.gd`, `healer.gd` | What each skill does at each level. `job.gd` is what they share |
+| `scripts/actors/hero.gd` | What all three do alike: walk, jump, glide, guard, hit and be hit |
+| `scripts/actors/moves.gd`, `scripts/jobs/*_moves.gd` | The moves as key poses, and the paint the edges leave (below) |
+| `scripts/actors/clothes.gd`, `rig.gd` | One body, three heroes: dyed clothes, a hat, plates, buns and a bow |
+| `scripts/actors/friend.gd` | A spirit that changed sides |
 | `scripts/actors/puppet.gd` | Puts a pose on the skeleton: hips, back, arms that reach the grip, feet that stay planted |
 | `shaders/trail.gdshader` | The paint: a ribbed, scalloped slice of umbrella paper |
 | `scripts/actors/foe.gd`, `boss.gd` | The spirits and the drummer |
 | `scripts/world/world.gd` | The island, the isles, flowers and weather, made in code when the game starts |
-| `scripts/core/game.gd` | The storm: lesson, waves (`STORMS`), charms (`CHARMS`), boss, winning and losing |
+| `scripts/core/game.gd` | The storm: lessons (`LESSONS`), waves (`STORMS`), dolls, boss, practice, winning and losing |
 | `scripts/ui/hud.gd` | Everything on the glass and the menus |
 | `scripts/core/check.gd` | The game checks itself (below) |
 
 ## How a move is made
 
-No attack is a recorded clip. A move in `Moves.R` is a few key poses, each with its time: how the body turns, tilts and
+No attack is a recorded clip. A move is a few key poses, each with its time: how the body turns, tilts and
 crouches, and for each hand where the fist is, where the umbrella points and how far it is open. Curves join them.
 `Puppet` turns that into bones: the hips lead, the back follows, the arms bend to reach, the feet step and then stay
 where they stand. Going from one move to the next never jumps, because the difference dies away.
@@ -69,10 +87,10 @@ The paint in the air is made from the same poses: it is the path the steel reall
 Past the tip it curls over like the roof of an umbrella.
 
 To change a move, change its rows and look: `--shots=moves --moves=cut1,cut5 --eye=play --every=0.033 --foe` puts every
-frame on one sheet (`--eye` also takes `near`, `side`, `front` and `high`, `--round=60` walks round him). `--film=moves`
-plays them all, slowly first.
+frame on one sheet (`--eye` also takes `near`, `side`, `front` and `high`, `--round=60` walks round him). `--shots=skills --who=healer
+--skills=q,e --level=4` does the same for a skill in play.
 
-The umbrellas' own sounds are made by `tools/make_sounds.py`.
+The sounds of umbrellas, thunder and light are made by `tools/make_sounds.py`; `tools/dye_clothes.py` dyes the clothes.
 
 ## Where the rest comes from
 
@@ -85,10 +103,11 @@ Options go after `--`, for example `run_sunshower.bat -- --check`.
 
 | Option | What it does |
 |---|---|
-| `--check=rules` | Each move against what it promises |
-| `--check=keys` | The same through real key presses and mouse clicks, from the title and the lesson on |
-| `--check=people` | Four kinds of player play a storm: `--who=masher,both,new,good`, `--ease=gentle`. Shows what hit them |
-| `--check` | A simple pilot plays a whole storm (`--storm=3` for a later one). `--check=idle` stands still and must lose |
+| `--check=rules` | Each move and every level of every skill against what it promises. `--part=body`, `duelist`, `guardian` or `healer` runs one part |
+| `--check=keys` | The same through real key presses and mouse clicks; needs a window. `--part=lesson`, `menu` or a class |
+| `--check=people` | Five kinds of player play a storm: `--who=masher,both,turtle,new,good`, `--ease=gentle`. Shows what hit them |
+| `--check` | A simple pilot plays a whole storm (`--storm=3` for a later one). `--check=idle` stands still and must lose. `--job=healer --level=4` choose the class and its levels, here and above |
 | `--check=stalls` | The drummer on a machine that chokes: pauses of up to two seconds thrown in |
 | `--bench` | Frame rate in the meadow, in a wave and against the drummer |
-| `--shots=title,play,boss --out=<folder>` | Pictures of set scenes; `--shots=moves` puts his moves on sheets (above) |
+| `--shots=title,trio,skills --out=<folder>` | Pictures of set scenes; `--shots=moves` puts the moves on sheets (above) |
+| `--film` | All three classes, their skills and a fight each (`--only=guardian`) |

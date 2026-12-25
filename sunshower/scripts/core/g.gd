@@ -33,7 +33,8 @@ func _init() -> void:
 				for k: String in s:
 					if pair[1].has(k) and (typeof(s[k]) == typeof(pair[1][k]) or s[k] is float):
 						pair[1][k] = s[k]
-		_mend_save()
+		var old: Variant = read(SAVE)
+		mend_save(old if old is Dictionary else {})
 	else:
 		for id: String in saved.jobs:
 			saved.jobs[id].taught = true
@@ -58,8 +59,10 @@ func _init() -> void:
 
 
 ## What was read may be from an older day, or half there: every class has all of its lines, and numbers are whole.
-func _mend_save() -> void:
+func mend_save(old_save: Dictionary) -> void:
 	var was: Dictionary = saved.jobs
+	if old_save.has("storm") and not old_save.has("jobs"):  # from before there were classes: it was all the Duelist's
+		was = {"duelist": old_save}
 	saved.jobs = {}
 	for id: String in Skills.ORDER:
 		var b := Skills.fresh()
