@@ -79,7 +79,7 @@ func step(delta: float) -> void:
 	if light <= 0.0:
 		_off()
 		return
-	if prey is Hero and state == "roam":
+	if is_instance_valid(prey) and prey is Hero and state == "roam":
 		wait = 0.4
 	super(delta)
 	_size = lerpf(_size, 1.75 if giant > 0.0 else 1.0, 1.0 - exp(-6.0 * delta))

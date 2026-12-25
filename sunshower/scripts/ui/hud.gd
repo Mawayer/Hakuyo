@@ -445,7 +445,10 @@ func _behind() -> void:
 
 ## What each doll makes better, over it: the skill, the level it goes to, and what that adds.
 func _doll_names() -> void:
-	for c: Array in G.game.dolls:
+	var last := -INF  # where the label before this one ends: they never lie on each other
+	var row: Array = G.game.dolls.duplicate()
+	row.sort_custom(func(a: Array, b: Array) -> bool: return _on_glass(a[1]).x < _on_glass(b[1]).x)
+	for c: Array in row:
 		if c[3] < 0.7:
 			continue
 		var p := _on_glass(c[1] + Vector3(0, 2.25, 0))
@@ -456,6 +459,8 @@ func _doll_names() -> void:
 		var to: int = G.hero.lv(c[2]) + 1
 		var lines := _wrap(k.levels[to - 1], 18, 210.0)
 		p.y -= (54 + 23 * lines.size()) * _s
+		p.x = maxf(p.x, last + 134 * _s)
+		last = p.x + 122 * _s
 		var box := Rect2(p + Vector2(-122, 6) * _s, Vector2(244, 50 + 23 * lines.size()) * _s)
 		_slab(box, Color(INK, 0.82 * a))
 		key_sign(p + Vector2(-94, 32) * _s, String(c[2]).to_upper(), 17)
@@ -565,7 +570,8 @@ func _hints() -> void:
 		_note("Esc: call the next storm", size.y - 196 * _s, 21)
 	if _line_t < 3.6:
 		var a := smoothstep(0.0, 0.3, _line_t) * (1.0 - smoothstep(3.0, 3.6, _line_t)) * _show
-		text(Vector2(size.x * 0.5, size.y * 0.26), _line, 30, Color(PAPER, a), 1, 8)
+		# below the big words while those are up
+		text(Vector2(size.x * 0.5, size.y * 0.26 + (64 * _s if not _banner.is_empty() else 0.0)), _line, 30, Color(PAPER, a), 1, 8)
 	if h.combo >= 5:
 		var k := clampf(h.combo_until - h.age, 0.0, 1.0)
 		text(Vector2(size.x - 46 * _s, size.y * 0.36), str(h.combo), 58, Color(1, 0.96, 0.86, k * _show), 2, 9)

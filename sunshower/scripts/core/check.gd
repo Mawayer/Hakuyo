@@ -9,8 +9,19 @@ var bad := 0
 var reached := false          ## a check that broke off half way must not look like one that passed
 
 
+## Hears every script that goes wrong, so that no check can call that "no problem".
+class Ears extends Logger:
+	var errors := 0
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _why: String, _notify: bool, kind: int, _traces: Array[ScriptBacktrace]) -> void:
+		if kind == Logger.ERROR_TYPE_SCRIPT:
+			errors += 1
+
+var _ears := Ears.new()
+
+
 func run(m: Node) -> void:
 	main = m
+	OS.add_logger(_ears)
 	process_priority = -10
 	out = G.args.get("out", OS.get_user_data_dir())
 	seed(int(G.args.get("seed", "5")))
@@ -35,6 +46,9 @@ func run(m: Node) -> void:
 		ok("the check ran to its end", false)
 	if G.args.has("bench"):
 		await _bench()
+	if _ears.errors > 0:
+		ok("no script went wrong", false, "%d times" % _ears.errors)
+	OS.remove_logger(_ears)
 	print("CHECK DONE, %d problem(s)" % bad)
 	get_tree().quit(1 if bad > 0 else 0)
 
@@ -1549,6 +1563,9 @@ func _people() -> void:
 			var d := minf(get_process_delta_time(), 0.05)
 			t += d
 			person(kind, d)
+			if G.args.has("tell") and Engine.get_process_frames() % 90 == 0:
+				var f: Actor = g.foes[0] if not g.foes.is_empty() else null
+				print("%.0f %s guard %s act %s chain %d best %s at %s foe %s %s hp %s" % [t, g.state, h.guarding, h.act.get("name", "-"), h.chain, h.tally, h.global_position, f.global_position if f else "", f.state if f else "", f.hp if f else 0.0])
 			if not at.has(g.state + str(g.wave)):
 				at[g.state + str(g.wave)] = snappedf(t, 0.1)
 			if g.state == "lost" and g.t > 1.0:
@@ -1624,6 +1641,7 @@ func _bench() -> void:
 			came = maxf(came, (Time.get_ticks_usec() - before) / 1000.0)
 			before = Time.get_ticks_usec()
 		var c := 0
+		var draws := 0.0
 		var from := Time.get_ticks_usec()
 		var worst := 0.0
 		var prev := from
@@ -1631,7 +1649,7 @@ func _bench() -> void:
 			if id != "meadow":
 				pilot(get_process_delta_time())
 			else:
-				G.cam.yaw += 0.01
+				G.cam.yaw += 0.8 * get_process_delta_time()
 			h.hp = h.max_hp
 			await get_tree().process_frame
 			var now := Time.get_ticks_usec()
@@ -1640,4 +1658,5 @@ func _bench() -> void:
 				print("  %.0f ms at %.1f s while %s, chain %d, foes %s" % [(now - prev) / 1000.0, (now - from) / 1000000.0, h.act.get("name", "nothing"), h.chain, G.game.foes.map(func(f: Actor) -> String: return f.state)])
 			prev = now
 			c += 1
-		print("%-8s %.0f fps, slowest frame %.0f ms (as they appear: %.0f ms), glass %.1f ms, his body %.1f ms, draws %d" % [id, c / 8.0, worst, came, G.hud.cost / 1000.0, h.cost / 1000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+			draws += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		print("%-8s %.0f fps, slowest frame %.0f ms (as they appear: %.0f ms), glass %.1f ms, his body %.1f ms, draws %d" % [id, c / 8.0, worst, came, G.hud.cost / 1000.0, h.cost / 1000.0, draws / c])

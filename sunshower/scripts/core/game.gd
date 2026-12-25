@@ -690,7 +690,7 @@ func _offer() -> void:
 	ahead = ahead.normalized() if ahead.length() > 1.0 else G.cam.ahead()
 	for i in bag.size():
 		var off := i - (bag.size() - 1) * 0.5
-		var at := middle + ahead.cross(Vector3.UP) * off * 3.3 - ahead * absf(off) * 0.8
+		var at := middle + ahead.cross(Vector3.UP) * off * 3.7 - ahead * absf(off) * 0.8
 		at.y = G.world.ground(at.x, at.z)
 		at = G.world.push_out(at, 1.2)  # not inside a house or a tree
 		at.y = G.world.ground(at.x, at.z)
