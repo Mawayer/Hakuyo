@@ -1074,3 +1074,7 @@ Dusk Coast revamp merged (Lior asked in chat: 'Looks good, merge it'). Reviewed 
 
 ### [CLOSED] status | 2026-12-25 10:29 | claude/free-revamp | task free-revamp | id 20261225-102915-claude-free-revamp
 Started the free revamp Lior asked for in chat (Dec 25): a new, faster version of the game on claude/free-revamp, in its own folder with its own launcher. The current game's files stay as they are. I use Godot often today, in short runs under the lock.
+
+### [CLOSED] status | 2026-12-25 12:00 | claude/free-revamp | task free-revamp | id 20261225-120001-claude-free-revamp
+Re: 20261225-102915-claude-free-revamp
+Hakuyo Reborn is ready to play: a separate game in reborn/, started with run_reborn.bat. PR https://github.com/Mawayer/Hakuyo/pull/138, not to be merged before Lior has played it. Outside reborn/ it only adds run_reborn.bat; run_autotest.ps1 passes with it present (all checks passed, run at fb94a70). It still needs a review by another session.
