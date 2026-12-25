@@ -228,8 +228,8 @@ func sight(from: Vector3, to: Vector3) -> float:
 	for k in range(1, steps + 1):
 		var t := float(k) / steps
 		var p := from.lerp(to, t)
-		if ground(p.x, p.z) > p.y - 0.35:
-			return maxf(t - 1.0 / steps, 0.12)
+		if ground(p.x, p.z) > p.y + 2.6:  # a cliff; a mere slope only lifts the eye
+			return maxf(t - 1.0 / steps, 0.3)
 		var cellmates: Variant = _near.get(floori(p.x / HASH) * 4096 + floori(p.z / HASH))
 		if cellmates != null:
 			for i: int in cellmates[1]:
@@ -238,7 +238,7 @@ func sight(from: Vector3, to: Vector3) -> float:
 					var dx: float = p.x - b[0]
 					var dz: float = p.z - b[1]
 					if absf(dx * b[9] - dz * b[8]) < b[2] + 0.4 and absf(dx * b[8] + dz * b[9]) < b[3] + 0.4:
-						return maxf(t - 1.0 / steps, 0.12)
+						return maxf(t - 1.0 / steps, 0.3)
 	return 1.0
 
 

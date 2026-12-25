@@ -34,3 +34,10 @@ renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=1
 textures/vram_compression/import_etc2_astc=false
 environment/defaults/default_clear_color=Color(0.72, 0.8, 0.95, 1)
+
+[shader_globals]
+
+now={
+"type": "float",
+"value": 0.0
+}

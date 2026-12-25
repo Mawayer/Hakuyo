@@ -21,7 +21,7 @@ void vertex() {
 	float d = distance(at, eye.xz);
 	float grow = smoothstep(span * 0.5, span * 0.34, d) * smoothstep(0.30, 0.75, m.r);
 	float seed = fract(sin(dot(at, vec2(12.98, 78.2))) * 43758.5);
-	grow *= 0.55 + 0.75 * seed;
+	grow *= 0.42 + 0.62 * seed;
 	float up = VERTEX.y;
 	vec3 p = mat3(MODEL_MATRIX) * VERTEX * vec3(1.0, grow, 1.0);
 	p += vec3(at.x, h - 0.04, at.y);

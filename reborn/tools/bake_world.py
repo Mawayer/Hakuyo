@@ -865,7 +865,8 @@ grass *= ss(-1, 1.5, Y)
 grass *= np.clip(0.80 + 0.6 * n8, 0, 1)
 col = np.clip(col * (1 + 0.05 * n1[..., None]), 0, 1)
 Image.fromarray((col * 255).astype("u1")).save(OUT / "tex" / "ground.png")
-bw = np.clip(np.stack([grass, road, np.clip(1 - ss(38, 58, d_maple), 0, 1), np.clip(1 - ss(38, 58, d_west), 0, 1)], -1), 0, 1)
+# three channels, no alpha: resizing and importing would both wipe colour wherever alpha is 0
+bw = np.clip(np.stack([grass, road, np.clip(1 - ss(38, 58, d_maple), 0, 1)], -1), 0, 1)
 Image.fromarray((bw * 255).astype("u1")).resize((1024, 1024), Image.BOX).save(OUT / "tex" / "mask.png")
 say("ground colours")
 
