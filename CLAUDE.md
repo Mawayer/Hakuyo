@@ -10,6 +10,7 @@
 - A review is done by a different session (for example `/code-review`) than the one that wrote the change.
 - When you review Antigravity work, read `Deliverables/`, write feedback to `AntigravityInbox/`, and commit the accepted files on `antigravity/<wave>`.
 - The team: Claude (you) runs it and owns mechanics and functionality; Neon (Antigravity) is the critic, tester and QA; Astra (ChatGPT) is the animator and asset creator. Astra's briefs are in `AstraInbox/`, its answers in `Deliverables/astra/`. You write briefs and apply accepted answers on your own branch; see `AGENTS.md` and `AstraInbox/README.md`.
+- How to work (testing, scope, visual passes): "Working style" in `AGENTS.md`.
 - Daily commands: `docs/WORKFLOW.md`.
 
 ## Tips

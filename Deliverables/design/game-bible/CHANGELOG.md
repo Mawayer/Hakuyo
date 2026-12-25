@@ -4,6 +4,7 @@ Newest first. One line per change, with the decision or approval behind it.
 
 ## Dec 25, 2026
 
+- Lior approved the new Dusk Coast look, merged as PR 137 (D231 to D234): chapter 2. The lines below that say it waits for his look are from before that.
 - The island map and minimap are repainted from the new island, Built, waiting for Lior's look (D234): chapters 2 and 9.
 - The Dusk Coast's quay, stairs and stone lanterns are made anew, and wells, racks, signposts, field walls and stone watchers join them, Built, waiting for Lior's look (D233): chapters 2 and 9.
 - The Dusk Coast's pines, rocks, basalt and plants are made anew and laid out in groups, and every material is repainted, Built, waiting for Lior's look (D232): chapters 2 and 9.

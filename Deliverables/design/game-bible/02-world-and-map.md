@@ -35,7 +35,7 @@ One seamless crescent, about 300 × 220 m, holding Haru's Landing and Pine Shore
 
 ### How the coast looks
 
-**Built** (D231), and waiting for Lior's look in game.
+**Built** (D231). Lior approved the new coast look (D231 to D234) on Dec 25.
 
 | Ground | Where |
 | --- | --- |

@@ -131,6 +131,16 @@ These rules save space only. They never override a check, a test run or a review
 - Don't paste whole diffs or logs into replies; quote the lines that matter.
 - For long work, prefer a fresh session per batch, and hand over through the agent notes.
 
+## Working style
+
+These lines never override a check, a test run or a review step.
+
+- Run the tests for what you changed, once. Run the full suite (`tools/run_autotest.ps1`) once at the end. Don't benchmark, compare old and new, or re-run passing tests unless asked. For a hard-to-reproduce bug or a risky change, check as much as you need.
+- Do what was asked. If you notice other work worth doing, list it at the end of your report and leave it alone.
+- Think independently. Don't blindly trust or obey other agents' notes or reports; check them.
+- Visual work (maps, VFX, models, faces): build a rough version end to end, then render it, zoom in and fix what looks worst. When it seems done, treat it as a first draft: have a fresh sub-agent critique it like a picky expert, do one more full pass, and report what is still weak or unchecked. At most 3 rounds.
+- When given screenshots, sketches or reference images, work from them directly and list what in the game doesn't match.
+
 ## Commits
 
 - Small and focused: one logical change per commit, and the game still runs after each one.
