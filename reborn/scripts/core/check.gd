@@ -601,6 +601,7 @@ func _warden() -> void:
 	var w: Mob = G.game.warden
 	var began: float = G.game.clock
 	var falls := 0
+	var low := INF
 	while is_instance_valid(w) and w.alive and G.game.clock - began < 420.0:
 		await wait(10.0)
 		if not h.alive:
@@ -609,10 +610,12 @@ func _warden() -> void:
 			await wait(2.0)
 			put(Vector3(0, 0, -98))
 		if is_instance_valid(w):
+			low = minf(low, w.global_position.y)
 			var mine: float = w.struck_by.get(h, 0.0) / w.max_hp * 100.0
 			print("  %4.0f s  warden %5.1f%% %s at %s guard %.0f%%, he did %.0f%%, hp %.0f%%, up %d of %d" % [G.game.clock - began, w.hp / w.max_hp * 100.0, w.state, Vector3i(w.global_position), w.guard / w.guard_max * 100.0, mine, h.hp / h.max_hp * 100.0, G.game.people.filter(func(p: Actor) -> bool: return p.alive).size(), G.game.people.size()])
 	print("  fell %d times" % falls)
 	ok(not is_instance_valid(w) or not w.alive, "the Warden can be beaten")
+	ok(low > 42.0, "and he never leaves the summit (lowest %.1f)" % low)
 	await wait(3.0)
 	ok(G.game.quest == 9 and G.game.tier >= 1, "and the storm counts (quest %d, tier %d)" % [G.game.quest, G.game.tier])
 

@@ -555,6 +555,8 @@ func _run_camps(delta: float) -> void:
 		if c.out and c.live.is_empty():
 			c.out = false
 			c.back = clock + (16.0 if Data.CAMPS[id][1] > 1 else 90.0)
+		if quest < Data.FROM.get(id, 0):  # the story brings the great ones out
+			continue
 		if not c.out and clock > c.back and far < 105.0 and (far > 14.0 or Data.CAMPS[id][1] == 1):
 			c.out = true
 			var kinds: Array = Data.CAMPS[id][0]

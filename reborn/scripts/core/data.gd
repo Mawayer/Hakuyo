@@ -138,7 +138,7 @@ const MOBS := {
 		{"clip": "swipe_attack", "at": 0.75, "shape": "rain", "r": 3.4, "near": 30.0, "wind": 1.0, "dmg": 1.3, "cd": 7.0, "count": 3},
 		{"clip": "red_slam", "at": 1.25, "shape": "round", "r": 6.0, "near": 24.0, "far": 9.0, "wind": 1.0, "dmg": 1.8, "cd": 5.0, "leap": true, "crack": true},
 		{"clip": "swipe_attack", "at": 0.75, "shape": "call", "of": "shade", "count": 3, "near": 40.0, "wind": 0.9, "dmg": 0.0, "cd": 24.0, "below": 0.7}]},
-	"warden": {"name": "The Bell Warden", "model": "boss_bell_warden", "tall": 9.0, "tint": Color(1.75, 1.45, 1.7), "radius": 2.6, "hp": 200.0, "speed": 7.0, "size": "world", "line": "The one who rings the storm", "attacks": [
+	"warden": {"name": "The Bell Warden", "model": "boss_bell_warden", "tall": 9.0, "tint": Color(1.75, 1.45, 1.7), "radius": 2.6, "hp": 300.0, "speed": 7.0, "size": "world", "line": "The one who rings the storm", "attacks": [
 		{"clip": "claw_sweep", "at": 0.80, "shape": "fan", "r": 14.0, "deg": 170.0, "near": 12.0, "wind": 0.95, "dmg": 1.8, "cd": 1.0},
 		{"clip": "twin_reap", "at": 0.85, "shape": "fan", "r": 14.0, "deg": 120.0, "near": 12.0, "wind": 0.95, "dmg": 1.6, "cd": 5.0, "again": 0.62},
 		{"clip": "bell_slam", "at": 1.20, "shape": "round", "r": 9.5, "ahead": 6.0, "near": 14.0, "wind": 1.15, "dmg": 2.3, "cd": 5.0, "crack": true, "ripple": 26.0},
@@ -152,6 +152,10 @@ static func mob_hp(level: int) -> float:
 	return 1180.0 * pow(1.262, level - 1)
 
 
+## How much harder each size hits. The great ones must be worth dodging: about three clean blows and he is down.
+const BITE := {"small": 1.2, "large": 1.4, "boss": 2.1, "world": 2.3}
+
+
 static func mob_hit(level: int) -> float:
 	return 128.0 * pow(1.225, level - 1)
 
@@ -162,6 +166,8 @@ const CAMPS := {
 	"pools_a": [["tide", "crab", "shade", "crab"], 8, 3, 6], "pools_b": [["tide", "shade", "shade", "crab"], 8, 3, 6], "pools_c": [["tide", "crab", "shade", "tide"], 8, 4, 7], "pools_king": [["kingcrab"], 1, 5, 8],
 	"maple_a": [["blade", "ashcaller", "blade", "blade"], 8, 5, 9], "maple_b": [["blade", "ashcaller", "blade", "ringer"], 8, 5, 9], "maple_c": [["blade", "blade", "ringer", "ashcaller"], 8, 6, 10], "maple_d": [["blade", "ashcaller", "blade"], 8, 6, 10], "ritual": [["priest"], 1, 7, 10],
 }
+
+const FROM := {"pools_king": 3, "ritual": 6}  ## which quest first brings a great one out
 
 # ---------------------------------------------------------------- the way through it
 const QUESTS := [

@@ -47,7 +47,7 @@ func spawn(what: String, at: Vector3, lvl: int, in_camp := "") -> void:
 	speed = data.speed
 	max_hp = Data.mob_hp(lvl) * data.hp
 	hp = max_hp
-	strength = Data.mob_hit(lvl)
+	strength = Data.mob_hit(lvl) * Data.BITE[data.size]
 	attack = strength
 	crit = 0.05
 	crit_damage = 1.4
@@ -145,6 +145,12 @@ func step(delta: float) -> void:
 		var was := global_position
 		var stood := grounded
 		carry(delta)
+		if big():
+			var on := _own_ground(global_position, was)
+			if on != global_position:
+				global_position = on
+				shove = Vector3.ZERO
+				_rush_t = 0.0
 		if stood and vel.y <= 0.0:  # it never walks, charges or is pushed over an edge
 			var under: float = G.world.floor_at(global_position.x, was.y, global_position.z, 1.0).x
 			if under < was.y - 2.2 - radius * 0.3:
@@ -314,6 +320,8 @@ func _begin(i: int) -> void:
 		"round":
 			if now.get("leap", false) or now.get("on_him", false):
 				at = G.game.on_ground(spot, global_position.y)
+				if big() and now.get("leap", false):
+					at = _own_ground(at, global_position)  # the warning lies where he will land
 			else:
 				at += ahead * float(now.get("ahead", 0.0))
 			now["spot"] = at
@@ -424,6 +432,17 @@ func _rain(waves: int, r: float, wind: float) -> void:
 				var a := randf() * TAU
 				var at: Vector3 = G.game.on_ground(home + Vector3(cos(a), 0, sin(a)) * randf_range(3, 22), home.y)
 				G.game.zone(Fx.ROUND, at, r, {"by": self, "dmg": now.get("dmg", 1.4), "wind": wind, "beam": true, "push": 4.0, "lift": 0.0}))
+
+
+## A great one keeps to its own ground: never far from home, never down a slope where nobody can reach it.
+func _own_ground(to: Vector3, was: Vector3) -> Vector3:
+	var off := Vector2(to.x - home.x, to.z - home.z)
+	var most: float = 15.5 if data.size == "world" else 24.0  # the open plaza, clear of the bell's posts
+	if off.length() > most:
+		off = off.normalized() * most
+		to = Vector3(home.x + off.x, to.y, home.z + off.y)
+		to.y = G.world.floor_at(to.x, to.y, to.z, 3.0).x
+	return to if G.world.ground(to.x, to.z) > home.y - 3.0 else was
 
 
 func _hopping(delta: float) -> void:
