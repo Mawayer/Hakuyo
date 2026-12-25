@@ -69,7 +69,8 @@ The paint in the air is made from the same poses: it is the path the steel reall
 Past the tip it curls over like the roof of an umbrella.
 
 To change a move, change its rows and look: `--shots=moves --moves=cut1,cut5 --eye=play --every=0.033 --foe` puts every
-frame on one sheet (`--eye` also takes `near`, `side`, `front` and `high`).
+frame on one sheet (`--eye` also takes `near`, `side`, `front` and `high`, `--round=60` walks round him). `--film=moves`
+plays them all, slowly first.
 
 The umbrellas' own sounds are made by `tools/make_sounds.py`.
 
@@ -88,5 +89,6 @@ Options go after `--`, for example `run_sunshower.bat -- --check`.
 | `--check=keys` | The same through real key presses and mouse clicks, from the title and the lesson on |
 | `--check=people` | Four kinds of player play a storm: `--who=masher,both,new,good`, `--ease=gentle`. Shows what hit them |
 | `--check` | A simple pilot plays a whole storm (`--storm=3` for a later one). `--check=idle` stands still and must lose |
+| `--check=stalls` | The drummer on a machine that chokes: pauses of up to two seconds thrown in |
 | `--bench` | Frame rate in the meadow, in a wave and against the drummer |
 | `--shots=title,play,boss --out=<folder>` | Pictures of set scenes; `--shots=moves` puts his moves on sheets (above) |

@@ -1085,16 +1085,17 @@ func _film_moves() -> void:
 	page.layer = 90
 	add_child(page)
 	var line := Label.new()
-	line.position = Vector2(40, 636)
-	line.add_theme_font_size_override("font_size", 34)
+	line.position = Vector2(48, 812)
+	line.add_theme_font_size_override("font_size", 40)
 	line.add_theme_color_override("font_color", Color.WHITE)
 	line.add_theme_color_override("font_outline_color", Color("2a2350"))
 	line.add_theme_constant_override("outline_size", 12)
 	page.add_child(line)
 	Snd.music("dusk_coast")
-	var list := [["cut1", "1  Rain, rising", 0.22, Vector3(1.9, 1.9, 3.0)], ["cut2", "2  Sun, falling", 0.22, Vector3(-2.2, 1.7, 2.7)], ["cut3", "3  The whirl", 0.25, Vector3(0.6, 3.0, 3.5)], ["cut4", "4  Stab, and both burst open", 0.25, Vector3(2.9, 1.5, 1.6)], ["cut5", "5  The cross", 0.22, Vector3(1.8, 2.3, 3.4)],
-		["combo", "All five, as you play them", 1.0, Vector3(0.62, 3.1, 5.9)], ["combo", "All five, as you play them", 1.0, Vector3(3.6, 2.0, 3.0)],
-		["throw", "E  Throw", 0.4, Vector3(1.5, 2.2, 4.4)], ["blade", "Let go of the guard: water blade", 0.4, Vector3(1.9, 1.9, 3.6)], ["spin", "Q  Spin", 0.5, Vector3(0.4, 3.2, 4.4)], ["plunge", "In the air: dive", 0.4, Vector3(2.4, 2.4, 4.6)], ["shower", "R  Sunshower", 0.5, Vector3(0.8, 2.6, 5.4)]]
+	var all := "All five, as you play them"
+	var list := [["combo", all, 1.0, Vector3(3.4, 2.1, 3.0)], ["combo", all, 1.0, Vector3(0.62, 3.1, 5.9)],
+		["cut1", "1  Rain, rising", 0.22, Vector3(3.3, 1.7, 2.0)], ["cut2", "2  Sun, falling", 0.22, Vector3(3.3, 2.0, 2.2)], ["cut3", "3  The whirl", 0.25, Vector3(2.2, 2.9, 3.0)], ["cut4", "4  Stab, and both burst open", 0.25, Vector3(3.2, 1.5, 0.6)], ["cut5", "5  The cross", 0.22, Vector3(1.8, 2.3, 3.4)],
+		["throw", "E  Throw", 0.4, Vector3(3.0, 2.2, 3.6)], ["blade", "Let go of the guard: water blade", 0.4, Vector3(3.2, 1.9, 2.4)], ["spin", "Q  Spin", 0.5, Vector3(1.6, 3.0, 4.2)], ["plunge", "In the air: dive", 0.4, Vector3(3.6, 2.6, 4.6)], ["shower", "R  Sunshower", 0.5, Vector3(1.8, 2.6, 5.2)]]
 	for m: Array in list:
 		G.hud.visible = false
 		var h := fresh(16.0)
