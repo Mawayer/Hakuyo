@@ -17,7 +17,6 @@ var _mat: ShaderMaterial
 var _floor: CollisionShape3D
 var _shores: Array[ShaderMaterial] = []
 
-const TIDE_LINE := "float h=pos.y+wave;"  ## where the island's ground shader paints the surf by height
 
 
 func _ready() -> void:
@@ -58,22 +57,17 @@ void fragment(){
 	visible = false
 
 
-## The first metres of sea are painted on the beach itself, so the ground's own shader has to let its
-## waterline down with the tide. `coast` is the island.
+## The first metres of sea are painted on the beach itself, so the ground's own shader (region1/ground.gdshader)
+## lets its waterline down with the tide. `coast` is the island.
 func join_shore(coast: Node) -> void:
 	for m: MeshInstance3D in coast.find_children("*", "MeshInstance3D", true, false):
 		for i in m.get_surface_override_material_count() if m.mesh else 0:
 			var mat := m.get_active_material(i) as ShaderMaterial
 			if mat == null or mat in _shores or mat.shader == null:
 				continue
-			var code := mat.shader.code
-			if code.contains(TIDE_LINE):
-				mat.shader.code = code.replace(TIDE_LINE, TIDE_LINE + """
-   float low=ebb*step(-.27,pos.y)*(1.-smoothstep(%.1f,%.1f,abs(p.x-%.1f)))*smoothstep(-24.,-20.,p.y);
-   g=mix(g,vec3(.60,.46,.40),.75*low*(1.-smoothstep(.0,.32,pos.y)));
-   h+=low*.55;""" % [WIDE * 0.5 - 3.0, WIDE * 0.5 + 1.0, FROM.x]).replace("void vertex()", "uniform float ebb=0.;\nvoid vertex()")
-			elif not code.contains("uniform float ebb"):
+			if not mat.shader.code.contains("uniform float ebb"):
 				continue
+			mat.set_shader_parameter("strand", Vector3(FROM.x, WIDE * 0.5 - 3.0, WIDE * 0.5 + 1.0))
 			_shores.append(mat)
 			mat.set_shader_parameter("ebb", 0.0)
 	if _shores.is_empty():

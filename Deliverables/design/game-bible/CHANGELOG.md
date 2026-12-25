@@ -2,6 +2,13 @@
 
 Newest first. One line per change, with the decision or approval behind it.
 
+## Dec 25, 2026
+
+- The island map and minimap are repainted from the new island, Built, waiting for Lior's look (D234): chapters 2 and 9.
+- The Dusk Coast's quay, stairs and stone lanterns are made anew, and wells, racks, signposts, field walls and stone watchers join them, Built, waiting for Lior's look (D233): chapters 2 and 9.
+- The Dusk Coast's pines, rocks, basalt and plants are made anew and laid out in groups, and every material is repainted, Built, waiting for Lior's look (D232): chapters 2 and 9.
+- The Dusk Coast's ground, sea, sky and light are painted anew, Built, waiting for Lior's look (D231): chapters 2 and 9.
+
 ## Dec 24, 2026
 
 - Tide Cave is longer, aimed at 18 to 21 minutes: four packs in each of rooms 1 to 5, longer-lived and softer enemies, a breath between packs, Built (D229): chapters 4, 5, 6, 12 and 13.

@@ -347,6 +347,28 @@ Still to come: portraits, and settings with remapping, text at 100 / 125 / 150% 
 - Whatever a fight shows for the first time (a monster kind, an effect, a letter size) is drawn once behind the loading card, or it freezes the frame it first appears in. New effects go into `Fx.warm()` or `Hero.warm_effects()`, new HUD text into `HudKit.FIGHT_TEXT`. **Built** (D199).
 - Floors stay clean and low-noise so bodies and warnings read.
 
+### The Dusk Coast's light and paint
+
+**Built** (D231). Nothing on the island is lit while the game runs: light is painted in beforehand, so it costs nothing per lamp or shadow.
+
+| Part | Colours |
+| --- | --- |
+| Horizon to zenith | `#FBA68B`, `#C985A3`, `#655C9E`, `#262F6B` |
+| Sand, road | `#D6B296`, `#E0BB9A` |
+| Meadow, forest, plateau grass | `#8B9960`, `#5B7C5D`, `#A79A65` |
+| Slate, moss | `#837C8F`, `#6E746A` |
+| Sea, shore to deep | `#66B8B0`, `#307A96`, `#26497C` |
+| Shade over any of these | `#8582B5` |
+
+- **One sun.** `region1/air.gdshaderinc` holds the light's direction, the sky's colours and the haze for the sky, the ground, the scenery and the lamps. Characters on the island take the same direction.
+- **Everything touches the ground.** Contact shadows under each piece, soft shadows that blur with height, and warm pools under lamps.
+- **Amber belongs to lamps**, so a lit lantern is always the warmest thing in view.
+- **Shapes** (**Built**, D232): one clear outline first, soft bends and few hard edges. Pines are low clouds of needles with a ragged hem, dark beneath. Stones are cut, not lumpy. Columns and blocks have worn, lighter edges.
+- **Materials** (**Built**, D232): 64 painted tiles on one 2048 px sheet, `tools/coast/island/tiles.py`. Wood and stone tiles have a lighter rim, which paints the edge of every board and block.
+- **Stonework** (**Built**, D233): paving in big stones of a few sizes with worn, lighter edges, mostly one warm grey so fights stay readable; treads paler where people walk; sea walls in courses that darken toward the water.
+- **The map** (**Built**, D234) follows the island: after a change to the island, run `python tools/coast/island/chart.py`.
+- To change the island, edit `tools/coast/island/` and run `python tools/coast/island/build.py` (20 s), then `tools/godot.ps1 --headless -s tools/coast/island/pack.gd` (5 s). `tools/coast/views.gd` photographs 18 spots in both cameras.
+
 ## Budgets
 
 | Limit | Value |

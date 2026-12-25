@@ -5,6 +5,15 @@ var surfaces=[]
 var reach=25.50
 var map_pass=false
 
+## Toward the light, as region1/air.gdshaderinc has it: his own shading and everyone's agrees with the island's.
+const SUN=Vector3(.387,.735,-.557)
+
+func _enter_tree():
+ RenderingServer.global_shader_parameter_set("sun_direction",SUN)
+
+func _exit_tree():
+ RenderingServer.global_shader_parameter_set("sun_direction",ProjectSettings.get_setting("shader_globals/sun_direction").value)
+
 func _ready():
  process_priority=10
  var world=WorldEnvironment.new()
