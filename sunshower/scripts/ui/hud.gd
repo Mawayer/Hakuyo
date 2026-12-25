@@ -655,7 +655,7 @@ func _title() -> void:
 	var o := Vector2(96, 0) * _s + Vector2(0, size.y * 0.25)
 	sheet.draw_polygon([Vector2.ZERO, Vector2(size.x * 0.46, 0), Vector2(size.x * 0.46, size.y), Vector2(0, size.y)], [Color(0.05, 0.12, 0.24, 0.50), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.60)])
 	text(o, "Sunshower", 96, PAPER, 0, 18)
-	text(o + Vector2(6, 40) * _s, "Three umbrellas, one bad-tempered thunderstorm", 23, Color("ffe9b8"), 0, 7)
+	text(o + Vector2(6, 40) * _s, "Three heroes, one bad-tempered thunderstorm", 23, Color("ffe9b8"), 0, 7)
 	var n := int(G.game.book().storm)
 	var list := [["play", "Into the rain" if n <= 1 else "Into storm %d" % n], ["yard", "Practice ground"], ["skills", "Skills"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave"]]
 	if n > 1:
