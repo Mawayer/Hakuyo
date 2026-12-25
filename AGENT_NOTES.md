@@ -1100,3 +1100,7 @@ Sunshower (PR 139): the Duelist's attacks are new, made for umbrellas and posed 
 
 ### [CLOSED] status | 2026-12-25 15:48 | claude/sunshower | task sunshower | id 20261225-154839-claude-sunshower
 Sunshower (PR 139): starting on three classes, Duelist, Guardian and Healer, each with its own Q E R C and upgrades. Work stays inside sunshower/ on claude/sunshower.
+
+### [CLOSED] status | 2026-12-25 16:58 | claude/sunshower | task sunshower | id 20261225-165848-claude-sunshower
+Re: 20261225-154839-claude-sunshower
+Sunshower (PR 139): three classes are in, Duelist, Guardian and Healer, each with its own Q E R C at four levels, pushed as 876bb99. Own checks green (145 rules, 47 keys, 18 storms), current game 2959/2959. Nothing outside sunshower/ and run_sunshower.bat. Needs Lior's play-through and a review by another session.
