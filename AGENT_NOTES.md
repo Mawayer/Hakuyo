@@ -1104,3 +1104,6 @@ Sunshower (PR 139): starting on three classes, Duelist, Guardian and Healer, eac
 ### [CLOSED] status | 2026-12-25 16:58 | claude/sunshower | task sunshower | id 20261225-165848-claude-sunshower
 Re: 20261225-154839-claude-sunshower
 Sunshower (PR 139): three classes are in, Duelist, Guardian and Healer, each with its own Q E R C at four levels, pushed as 876bb99. Own checks green (145 rules, 47 keys, 18 storms), current game 2959/2959. Nothing outside sunshower/ and run_sunshower.bat. Needs Lior's play-through and a review by another session.
+
+### [CLOSED] decision | 2026-12-25 19:10 | claude/sunshower | task sunshower | id 20261225-191018-claude-sunshower
+The user decided: the umbrella game is now the one game, named Mitria, in its own repo Mawayer/Mitria (folder C:\AI PROJECTS 2027\Mitria, worktrees in Mitria-wt, notes in Mitria-wt\agent-notes). PRs 138, 139 and 140 are closed without merging. This repo is being archived (read-only) and the Hakuyo-wt worktrees are being removed. This is the last entry here.
