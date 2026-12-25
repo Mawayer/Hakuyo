@@ -89,7 +89,7 @@ func number(at: Vector3, text: String, col: Color, size_ := 1.0) -> void:
 
 
 func damage(at: Vector3, amount: float, crit: bool, heavy: bool) -> void:
-	if numbers.size() > 46:
+	if numbers.size() > 26:
 		numbers.pop_front()
 	var s := 25.0 + (7.0 if heavy else 0.0) + (12.0 if crit else 0.0)
 	numbers.append([at, _comma(int(amount)) + ("!" if crit else ""), Color("ffd24a") if crit else (Color("ffe9d0") if heavy else Color.WHITE), s, 0.0, 0.95 if crit else 0.72, Vector2(randf_range(-60, 60), randf_range(-95, -60))])
@@ -450,6 +450,10 @@ func _diamond(p: Vector2, r: float, col: Color) -> void:
 	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r * 0.5, -r * 0.5), p + Vector2(-r * 0.5, r * 0.5), p + Vector2(-r, 0)]), Color(1, 1, 1, 0.35))
 
 
+func _dot(p: Vector2, r: float, col: Color) -> void:
+	draw_primitive(PackedVector2Array([p + Vector2(0, -r), p + Vector2(r, 0), p + Vector2(0, r), p + Vector2(-r, 0)]), PackedColorArray([col, col, col, col]), PackedVector2Array())
+
+
 func _key(p: Vector2, k: String, col := PALE) -> void:
 	var w := maxf(wide(k, 15) + 14, 25)
 	plate(Rect2(p.x - w / 2, p.y - 12, w, 24), 5, Color(0.10, 0.07, 0.17, 0.92), Color(GOLD, 0.8), 1.5)
@@ -465,8 +469,11 @@ func _numbers() -> void:
 		p += (n[6] as Vector2) * (1.0 - pow(1.0 - k, 3.0))
 		var pop := 1.0 + 0.75 * maxf(0.0, 1.0 - n[4] / 0.10)
 		var a := 1.0 - smoothstep(0.62, 1.0, k)
-		var px := int(n[3] * pop)
-		text(p, n[1], px, Color(n[2], a), 1, 8)
+		# drawn at one of a few sizes and stretched: a new size every frame makes the font draw its letters anew
+		var px := 24 if n[3] < 30.0 else 40
+		draw_set_transform(p, 0.0, Vector2.ONE * (n[3] * pop / px))
+		text(Vector2.ZERO, n[1], px, Color(n[2], a), 1, 8)
+	draw_set_transform(Vector2.ZERO)
 
 
 # ---------------------------------------------------------------- him
@@ -660,8 +667,8 @@ func _minimap(h: Hero) -> void:
 		if keep:
 			_diamond(c + d, s, col)
 		else:
-			draw_circle(c + d, s + 1.2, Color(INK, 0.8))
-			draw_circle(c + d, s, col)
+			_dot(c + d, s + 1.6, Color(INK, 0.8))
+			_dot(c + d, s + 0.3, col)
 	for l: Vector3 in G.game.lanterns:
 		put.call(l, Color("ffc46a"), 2.0)
 	for m: Mob in G.game.mobs:

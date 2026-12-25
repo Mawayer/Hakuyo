@@ -33,6 +33,7 @@ var fight_until := -9.0       ## in a fight until then: weapons out
 var hurry := 0.0              ## a burst of speed, seconds
 var jumps := 0
 var gliding := false
+var charms: MeshInstance3D
 var _safe := Vector3(3, 6, 118)
 var _safe_in := 0.0
 var hold_jump := false
@@ -89,8 +90,53 @@ func dress(looks := {}) -> void:
 		rig.hold("r", "res://gear/%s.glb" % a, "RightHand", HAND[0], HAND[1], 1.15)
 		rig.hold("l", "res://gear/%s.glb" % l.get("shield", "k1_driftwood"), "LeftHand", Vector3(-0.05, 0.02, 0), Vector3(0, -90, 0), 0.46)
 		rig.hold("bl", "res://gear/%s.glb" % l.get("shield", "k1_driftwood"), "Spine", Vector3(0.0, 0.06, -0.17), Vector3(0, 180, 0), 0.50)
+	elif calling == "caller":
+		_talismans()
 	armed = not armed
 	arm(not armed)
+
+
+## What the Spirit Caller wears shows as talismans in the air: one more for each better weapon, in its colour.
+func _talismans() -> void:
+	if charms:
+		charms.queue_free()
+		charms = null
+	if not worn.has("weapon"):
+		return
+	var it: Dictionary = worn.weapon
+	var many: int = 2 + int(it.tier)
+	var col: Color = Data.RARITY_COLOUR[it.rarity]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in many:
+		var a := TAU * i / many
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-sin(a), 0, cos(a))
+		var c := out * 0.78 + Vector3(0, 0.12 * sin(a * 2.0), 0)
+		for part: Array in [[0.105, -0.21, 0.21, Color("fff6e0"), 0.0], [0.105, 0.12, 0.21, col, 0.004], [0.03, -0.15, 0.07, Color("d8382f"), 0.006], [0.07, -0.03, 0.01, Color("d8382f"), 0.006]]:
+			for face_: float in [1.0, -1.0]:
+				var o := c + out * float(part[4]) * face_
+				var v := [o - side * part[0] + Vector3(0, part[1], 0), o + side * part[0] + Vector3(0, part[1], 0), o - side * part[0] + Vector3(0, part[2], 0), o + side * part[0] + Vector3(0, part[2], 0)]
+				for k: int in [0, 1, 2, 1, 3, 2]:
+					st.set_color(part[3])
+					st.set_normal(Vector3(out.x * face_, 0.5, out.z * face_).normalized())
+					st.add_vertex(v[k])
+	charms = MeshInstance3D.new()
+	charms.mesh = st.commit()
+	charms.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	charms.visibility_range_end = 45.0
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/paper.gdshader")
+	charms.mesh.surface_set_material(0, m)
+	add_child(charms)
+
+
+func pose(delta: float) -> void:
+	super(delta)
+	if charms:
+		charms.rotation.y = age * (1.1 if not fighting() else 2.6) - yaw
+		charms.position.y = tall * 0.62 + sin(age * 1.7) * 0.06
+		charms.visible = alive
 
 
 func arm(on: bool) -> void:

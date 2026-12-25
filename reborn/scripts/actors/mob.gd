@@ -68,6 +68,11 @@ func spawn(what: String, at: Vector3, lvl: int, in_camp := "") -> void:
 	pose(0.0)
 
 
+var _settled := false
+var _apart := Vector3.ZERO
+var _apart_in := 0.0
+
+
 func big() -> bool:
 	return data.size in ["boss", "world"]
 
@@ -128,7 +133,10 @@ func step(delta: float) -> void:
 					state = "chase"
 					rig.current = ""
 			"home": _go_home(delta)
-	if _hop.is_empty():
+	# one that stands still has nothing to walk, fall or bump into
+	var still := _settled and grounded and state == "rest" and _rush_t <= 0.0 and absf(vel.x) + absf(vel.z) < 0.02 and shove.length_squared() < 0.001
+	if _hop.is_empty() and not still:
+		_settled = true
 		if _rush_t > 0.0:
 			_rush_t -= delta
 			vel.x = _rush.x
@@ -248,13 +256,18 @@ func _chase(delta: float) -> void:
 			side = -side
 	# not all in one spot
 	if not big():
-		for m: Mob in G.game.mobs:
-			if m != self and m.alive and m.camp == camp:
-				var o := global_position - m.global_position
-				o.y = 0
-				var l := o.length()
-				if l < radius + m.radius + 0.5 and l > 0.01:
-					goal += o / l * 0.8
+		_apart_in -= delta
+		if _apart_in <= 0.0:
+			_apart_in = 0.09
+			_apart = Vector3.ZERO
+			for m: Mob in G.game.mobs:
+				if m != self and m.alive and m.camp == camp:
+					var o := global_position - m.global_position
+					o.y = 0
+					var l := o.length()
+					if l < radius + m.radius + 0.5 and l > 0.01:
+						_apart += o / l * 0.8
+		goal += _apart
 	_head(goal.limit_length(1.0), speed * rage, delta)
 	if goal.length() < 0.6:
 		face(d)

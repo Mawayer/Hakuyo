@@ -126,9 +126,9 @@ func begin(calling: String, save := {}) -> void:
 	Snd.music("dusk_coast")
 	G.hud.quest_changed()
 	if save.is_empty():
-		_fly([[Vector3(34, 78, -170), Vector3(0, 48, -112)], [Vector3(58, 58, -78), Vector3(0, 30, -40)], [Vector3(38, 30, 30), Vector3(0, 22, -2)], [Vector3(14, 13, 88), Vector3(0, 6, 116)]], 7.5)
+		_fly([[Vector3(34, 78, -170), Vector3(0, 48, -112)], [Vector3(58, 58, -78), Vector3(0, 30, -40)], [Vector3(40, 32, 34), Vector3(0, 20, 6)], [Vector3(44, 22, 92), Vector3(3, 8, 104)], [Vector3(13, 12, 134), Vector3(3, 7, 112)]], 8.5)
 		after(0.6, func() -> void: G.banner.emit("Hakuyo Reborn", "The sky isles", Color("ffd9e6")))
-		after(8.2, func() -> void: quest_says())
+		after(9.0, func() -> void: quest_says())
 	else:
 		after(1.0, func() -> void: G.banner.emit(shrine, "Welcome back", Color("ffd9e6")))
 
@@ -293,7 +293,8 @@ func _process(delta: float) -> void:
 		if clock >= later[i][0]:
 			var l: Array = later[i]
 			later.remove_at(i)
-			(l[1] as Callable).call()
+			if (l[1] as Callable).is_valid():  # whoever asked for it may be gone
+				(l[1] as Callable).call()
 		else:
 			i += 1
 	var t0 := Time.get_ticks_usec()
@@ -332,7 +333,7 @@ func _beat(delta: float, real: float) -> void:
 			var far := p.global_position.distance_to(at)
 			p.visible = far < 150.0
 			if far < 60.0 or party.has(p) or storm_on:
-				p.rig.skip = 1 if far < 25.0 else 2
+				p.rig.skip = 1 if far < 10.0 else (2 if far < 28.0 else 3)
 				p.step(delta)
 				if far < 14.0:
 					_clear(p, 0.4)
@@ -346,8 +347,12 @@ func _beat(delta: float, real: float) -> void:
 			continue
 		var far := m.global_position.distance_to(at)
 		m.visible = far < 130.0 or m.big()
-		if far < 45.0 or m.big():
-			m.rig.skip = 1 if far < 22.0 or m.big() else 2
+		if far > 16.0 and far < 45.0 and m.state == "rest" and m.alive and not m.big():
+			if (_frame + k) % 3 == 0:  # nobody looks closely at one that only stands there
+				m.rig.skip = 1
+				m.step(minf(delta * 3.0, 0.12))
+		elif far < 45.0 or m.big():
+			m.rig.skip = 1 if far < 8.0 or m.big() else (2 if far < 24.0 else 3)
 			m.step(delta)
 			if far < 20.0:
 				_clear(m, m.radius)
@@ -1130,8 +1135,8 @@ func travel(where: String) -> void:
 
 
 # ---------------------------------------------------------------- talk
-func say(who: Fighter, topic: String) -> void:
-	if not is_instance_valid(who) or who == null:
+func say(who: Variant, topic: String) -> void:
+	if not is_instance_valid(who):
 		return
 	G.chat.emit(who.title, Data.CHAT[topic].pick_random(), Data.CALLINGS[who.calling].colour)
 

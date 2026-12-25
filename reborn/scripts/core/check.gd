@@ -613,3 +613,182 @@ func _intro() -> void:
 		await snap("intro%d" % i)
 	await wait(1.5)
 	await snap("intro6")
+
+
+# ---------------------------------------------------------------- real keys and a real mouse
+func key(k: Key, down := true) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func tap(k: Key) -> void:
+	key(k)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	key(k, false)
+	await get_tree().process_frame
+
+
+func click(at: Vector2, button := MOUSE_BUTTON_LEFT, down := true) -> void:
+	var e := InputEventMouseButton.new()
+	e.position = at
+	e.global_position = at
+	e.button_index = button
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func point(at: Vector2, by := Vector2.ZERO) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = at
+	e.global_position = at
+	e.relative = by
+	Input.parse_input_event(e)
+
+
+## Clicks the middle of the last thing drawn that lies at this spot of a 1600 by 900 sheet.
+func press_at(p: Vector2) -> void:
+	point(p)
+	await get_tree().process_frame
+	click(p)
+	await get_tree().process_frame
+	click(p, MOUSE_BUTTON_LEFT, false)
+	await get_tree().process_frame
+
+
+func _keys() -> void:
+	m.call("_title")
+	for i in 5:
+		await get_tree().process_frame
+	var w: Vector2 = G.hud.size
+	ok(G.hud.open == "title" and w.x > 1000.0, "the title is open (sheet %s)" % w)
+	# choose the Guardian, then begin
+	var bw := (w.x * 0.40 - 150.0) / 3.0
+	await press_at(Vector2(66 + bw * 1.5 + 10, 222))
+	ok(G.hud.pick == "guardian", "a click chooses the Guardian")
+	await press_at(Vector2(66 + bw * 0.5, 222))
+	ok(G.hud.pick == "duelist", "a click chooses the Duelist")
+	await press_at(Vector2(200, w.y - 98))
+	ok(G.hero != null and G.game.running and G.hud.open == "", "Begin begins")
+	if G.hero == null:
+		return
+	var h: Hero = G.hero
+	await wait(0.5)
+	G.game.end_scene()
+	h.known = {"q": true, "e": true, "r": true}
+	var a := h.global_position
+	key(KEY_W)
+	await wait(1.2)
+	var b := h.global_position
+	key(KEY_W, false)
+	ok(b.z < a.z - 6.0, "W runs ahead (%.1f m)" % (a.z - b.z))
+	var yaw := G.cam.yaw
+	point(w * 0.5, Vector2(200, 0))
+	await wait(0.1)
+	ok(absf(angle_difference(yaw, G.cam.yaw)) > 0.3, "the mouse turns the view")
+	key(KEY_SPACE)
+	await wait(0.15)
+	ok(not h.grounded, "Space jumps")
+	key(KEY_SPACE, false)
+	await wait(0.1)
+	key(KEY_SPACE)
+	await wait(0.7)
+	ok(h.gliding, "held in the air it opens the umbrella")
+	key(KEY_SPACE, false)
+	await wait(1.5)
+	ok(h.grounded and not h.gliding, "and he lands")
+	a = h.global_position
+	await tap(KEY_SHIFT)
+	await wait(0.25)
+	ok(h.global_position.distance_to(a) > 2.5, "Shift dashes (%.1f m)" % h.global_position.distance_to(a))
+	clear_mobs()
+	await wait(0.2)
+	var f: Vector3 = G.cam.ahead()
+	crowd(["blade"], 3, h.global_position + f * 3.0, 1.2)
+	for x: Mob in G.game.mobs:
+		x.pause = 99.0
+	await wait(0.2)
+	click(w * 0.5)
+	await wait(0.6)
+	click(w * 0.5, MOUSE_BUTTON_LEFT, false)
+	ok(h.combo > 0, "the left button strikes (%d hits)" % h.combo)
+	await wait(0.4)
+	var had: int = h.charges.special
+	click(w * 0.5, MOUSE_BUTTON_RIGHT)
+	await wait(0.1)
+	click(w * 0.5, MOUSE_BUTTON_RIGHT, false)
+	ok(h.charges.special < had, "the right button uses Passing Cut")
+	await wait(1.0)
+	await tap(KEY_TAB)
+	ok(h.locked != null, "Tab locks on")
+	await tap(KEY_TAB)
+	ok(h.locked == null, "and lets go")
+	for k: Array in [[KEY_Q, "q"], [KEY_E, "e"]]:
+		h.act = {}
+		await tap(k[0])
+		ok(h.cool[k[1]] > 0.0, "%s casts" % String(k[1]).to_upper())
+		await wait(2.0)
+	h.spirit = 100.0
+	await tap(KEY_R)
+	ok(h.spirit < 100.0, "R casts at full spirit")
+	await wait(3.0)
+	h.hp = h.max_hp * 0.3
+	await tap(KEY_1)
+	ok(h.hp > h.max_hp * 0.6, "1 eats a dumpling")
+	var it := Data.make_item("duelist", "armor", 20, 3)
+	G.game.gives(it)
+	await wait(0.1)
+	await tap(KEY_G)
+	ok(h.worn.get("armor", {}) == it, "G wears what was found")
+	for k: Array in [[KEY_I, "bag"], [KEY_M, "map"], [KEY_K, "skills"], [KEY_ESCAPE, "menu"]]:
+		await tap(k[0])
+		ok(G.hud.open == k[1] and not G.cam.caught, "%s opens" % k[1])
+		await tap(KEY_ESCAPE)
+		ok(G.hud.open == "" and G.cam.caught, "%s closes" % k[1])
+	# in the bag: a click wears, a right click sells
+	h.bag = [Data.make_item("duelist", "boots", 20, 2), Data.make_item("duelist", "helmet", 20, 1)]
+	await tap(KEY_I)
+	await wait(0.1)
+	var first := Vector2(w.x * 0.43 + 34 + 30, 246 + 30)
+	await press_at(first)
+	ok(h.bag.size() == 1, "a click in the bag wears it (%d left)" % h.bag.size())
+	var gold := h.gold
+	click(first, MOUSE_BUTTON_RIGHT)
+	await wait(0.1)
+	ok(h.bag.is_empty() and h.gold > gold, "a right click sells")
+	await tap(KEY_ESCAPE)
+	# travel by map: the shrine of the town
+	await tap(KEY_M)
+	await wait(0.1)
+	var s := minf(w.y - 150, w.x - 480)
+	var town: Vector3 = Game.SHRINES.Town
+	await press_at(Vector2(w.x / 2 - s / 2 + 90, 112) + (Vector2(town.x, town.z) / 360.0 + Vector2(0.5, 0.5)) * s)
+	await wait(0.3)
+	ok(h.global_position.distance_to(G.game.on_ground(town, 200.0)) < 3.0 and G.hud.open == "", "a click on the map travels")
+	# talk, and a lantern
+	h.global_position = G.game.npcs[1].global_position + Vector3(1.5, 0, 0)
+	await wait(0.5)
+	ok(G.game.near_use.get("kind", "") == "talk", "somebody to talk to")
+	await tap(KEY_F)
+	ok(not G.hud.talk.is_empty(), "F talks")
+	put(Vector3(0, 0, 60))
+	var l: Vector3 = G.game.nearest_lantern(60.0, false)
+	var d := l - G.cam.eye.global_position
+	G.cam.yaw = atan2(-d.x, -d.z)
+	G.cam.pitch = 0.45
+	await wait(0.6)
+	ok(G.game.near_use.get("kind", "") == "lantern", "a lantern in view can be caught")
+	await tap(KEY_F)
+	ok(not h.zip.is_empty(), "F catches it")
+	await wait(2.0)
+	# a window in the way while a key is held must not leave him running
+	key(KEY_W)
+	await wait(0.2)
+	await tap(KEY_ESCAPE)
+	await wait(0.6)
+	ok(h.want.length() < 0.01, "a window stops him")
+	key(KEY_W, false)
+	await tap(KEY_ESCAPE)
