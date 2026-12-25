@@ -20,6 +20,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (in_the_way(pos, CAMERA_POSITION_WORLD, FRAGCOORD.xy)) discard;
 	vec3 base = texture(atlas, UV).rgb;
 	vec3 n = normalize(nrm) * (FRONT_FACING ? 1.0 : -1.0);
 	float v = dot(n, SUN);

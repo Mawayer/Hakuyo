@@ -30,6 +30,9 @@ func shoot(who: Actor, from: Vector3, velocity: Vector3, at: Actor, power: float
 
 
 func fly(delta: float) -> bool:
+	if not is_instance_valid(by):
+		G.fx.drop(orb)
+		return false
 	life -= delta
 	_t += delta
 	if target != null and (not is_instance_valid(target) or not target.alive):

@@ -570,5 +570,7 @@ func _sky() -> void:
 func follow(eye: Vector3, hero: Vector3) -> void:
 	grass_mat.set_shader_parameter("eye", eye.lerp(hero, 0.7) if hero.y > -90 else eye)
 	grass_mat.set_shader_parameter("hero", hero)
+	RenderingServer.global_shader_parameter_set("storm_now", storm)
+	RenderingServer.global_shader_parameter_set("hero_at", hero + Vector3(0, 1.0, 0) if G.cam.fixed.is_empty() else Vector3(0, -999, 0))
 	sky_mat.set_shader_parameter("storm", storm)
 	cloud_mat.set_shader_parameter("storm", storm)

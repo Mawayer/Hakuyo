@@ -144,7 +144,7 @@ func hurt(by: Actor, blow: Dictionary) -> float:
 		barrier -= soaked
 		amount -= soaked
 	hp = maxf(hp - amount, 0.0)
-	rig.flash(0.85)
+	rig.flash(0.85 if tall < 3.0 else 0.32)
 	if hp <= 0.0:
 		alive = false
 		died(by)

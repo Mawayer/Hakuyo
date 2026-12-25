@@ -85,6 +85,8 @@ func wake(who: Actor) -> void:
 	foe = who
 	state = "chase"
 	pause = randf_range(0.1, 0.5)
+	if data.size == "boss" and G.game.party.has(who) or data.size == "boss" and who == G.hero:
+		G.game.enter(self)
 	for m: Mob in G.game.mobs:
 		if m != self and m.camp == camp and m.state == "rest" and m.global_position.distance_to(global_position) < 11.0:
 			m.wake.call_deferred(who)
@@ -133,7 +135,16 @@ func step(delta: float) -> void:
 			vel.z = _rush.z
 			G.fx.dust(global_position, 1, radius * 0.6)
 		var was := global_position
+		var stood := grounded
 		carry(delta)
+		if stood and vel.y <= 0.0:  # it never walks, charges or is pushed over an edge
+			var under: float = G.world.floor_at(global_position.x, was.y, global_position.z, 1.0).x
+			if under < was.y - 2.2 - radius * 0.3:
+				global_position = was
+				grounded = true
+				vel = Vector3.ZERO
+				shove = Vector3.ZERO
+				_rush_t = 0.0
 		if G.world.over_void(global_position.x, global_position.z) and stand < -900.0:
 			global_position = Vector3(was.x, global_position.y, was.z)
 			shove = Vector3.ZERO
@@ -199,6 +210,7 @@ func _chase(delta: float) -> void:
 		foe = _nearest(26.0 if not big() else 60.0)
 		if foe == null:
 			state = "home"
+			t = 0.0
 			return
 	_think -= delta
 	if _think <= 0.0 and taunted <= 0.0:
@@ -215,6 +227,7 @@ func _chase(delta: float) -> void:
 	var far := 30.0 if not big() else 44.0
 	if home.distance_to(global_position) > far or foe.global_position.distance_to(home) > far + 12.0:
 		state = "home"
+		t = 0.0
 		return
 	var d := flat_to(foe.global_position)
 	var gap := maxf(d.length() - radius - foe.radius, 0.0)
@@ -430,7 +443,12 @@ func _go_home(delta: float) -> void:
 	var d := flat_to(home)
 	hp = minf(hp + max_hp * delta * 0.35, max_hp)
 	guard = guard_max
-	if d.length() < 1.5 or t > 12.0:
+	if d.length() < 1.5 or t > 9.0:
+		if d.length() > 4.0 or absf(home.y - global_position.y) > 4.0:
+			G.fx.beam(global_position, radius, 6.0, Color.WHITE, 0.5)
+			global_position = home
+			G.fx.beam(home, radius, 6.0, Color.WHITE, 0.5)
+		hp = max_hp
 		state = "rest"
 		struck_by.clear()
 		return
@@ -497,7 +515,7 @@ func _break() -> void:
 	Snd.play("guard_break", global_position, 3.0)
 	if G.hero and G.hero.global_position.distance_to(global_position) < 30.0:
 		G.fx.quake(0.5)
-		G.hud.number(middle() + Vector3(0, tall * 0.5, 0), "GUARD BROKEN", Color("ffe08a"), 1.5)
+		G.hud.number(middle() + Vector3(0, minf(tall * 0.5, 1.2), 0), "GUARD BROKEN", Color("ffe08a"), 1.5)
 
 
 func died(_by: Actor) -> void:

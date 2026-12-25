@@ -127,18 +127,18 @@ const MOBS := {
 	"ringer": {"name": "Bell Ringer", "model": "cultist_summoner", "tall": 2.1, "tint": Color(1.45, 1.6, 1.25), "radius": 0.65, "hp": 1.1, "speed": 5.2, "size": "small", "keeps": 9.0, "held": "cultist_censer", "attacks": [
 		{"clip": "summon_rite", "at": 0.9, "shape": "mend", "r": 11.0, "near": 18.0, "wind": 1.3, "dmg": 0.0, "cd": 8.0},
 		{"clip": "cast_alt", "at": 1.1, "shape": "ripple", "r": 11.0, "near": 9.0, "wind": 0.95, "dmg": 1.0, "cd": 4.5}]},
-	"kingcrab": {"name": "Old Copperback", "model": "breaker_crab", "tall": 4.2, "tint": Color(2.5, 1.5, 0.85), "radius": 3.7, "hp": 11.0, "speed": 6.4, "size": "boss", "line": "King of the Springs", "attacks": [
+	"kingcrab": {"name": "Old Copperback", "model": "breaker_crab", "tall": 4.2, "tint": Color(2.5, 1.5, 0.85), "radius": 3.7, "hp": 38.0, "speed": 6.4, "size": "boss", "line": "King of the Springs", "attacks": [
 		{"clip": "attack", "at": 0.36, "shape": "round", "r": 5.5, "ahead": 5.0, "near": 8.0, "wind": 0.95, "dmg": 1.6, "cd": 1.0, "crack": true},
 		{"clip": "attack", "at": 0.36, "shape": "lane", "w": 4.0, "long": 21.0, "near": 26.0, "far": 7.0, "wind": 1.15, "dmg": 1.9, "cd": 5.0, "rush": true},
 		{"clip": "attack", "at": 0.36, "shape": "ripple", "r": 19.0, "near": 15.0, "wind": 1.1, "dmg": 1.3, "cd": 7.0, "count": 2},
 		{"clip": "attack", "at": 0.36, "shape": "bolts", "count": 13, "spread": 200.0, "near": 25.0, "wind": 0.9, "dmg": 0.8, "cd": 6.0}]},
-	"priest": {"name": "The Hollow Priest", "model": "boss_dungeon_1", "tall": 5.4, "tint": Color(2.3, 1.7, 2.1), "radius": 1.5, "hp": 15.0, "speed": 5.6, "size": "boss", "line": "Keeper of the Red Rite", "attacks": [
+	"priest": {"name": "The Hollow Priest", "model": "boss_dungeon_1", "tall": 5.4, "tint": Color(2.3, 1.7, 2.1), "radius": 1.5, "hp": 46.0, "speed": 5.6, "size": "boss", "line": "Keeper of the Red Rite", "attacks": [
 		{"clip": "swipe_attack", "at": 0.75, "shape": "fan", "r": 9.0, "deg": 150.0, "near": 7.5, "wind": 0.85, "dmg": 1.6, "cd": 1.0},
 		{"clip": "red_slam", "at": 1.25, "shape": "round", "r": 7.0, "ahead": 4.0, "near": 9.0, "wind": 1.05, "dmg": 2.0, "cd": 5.0, "crack": true, "ripple": 17.0},
 		{"clip": "swipe_attack", "at": 0.75, "shape": "rain", "r": 3.4, "near": 30.0, "wind": 1.0, "dmg": 1.3, "cd": 7.0, "count": 3},
 		{"clip": "red_slam", "at": 1.25, "shape": "round", "r": 6.0, "near": 24.0, "far": 9.0, "wind": 1.0, "dmg": 1.8, "cd": 5.0, "leap": true, "crack": true},
 		{"clip": "swipe_attack", "at": 0.75, "shape": "call", "of": "shade", "count": 3, "near": 40.0, "wind": 0.9, "dmg": 0.0, "cd": 24.0, "below": 0.7}]},
-	"warden": {"name": "The Bell Warden", "model": "boss_bell_warden", "tall": 9.0, "tint": Color(1.75, 1.45, 1.7), "radius": 2.6, "hp": 62.0, "speed": 7.0, "size": "world", "line": "The one who rings the storm", "attacks": [
+	"warden": {"name": "The Bell Warden", "model": "boss_bell_warden", "tall": 9.0, "tint": Color(1.75, 1.45, 1.7), "radius": 2.6, "hp": 200.0, "speed": 7.0, "size": "world", "line": "The one who rings the storm", "attacks": [
 		{"clip": "claw_sweep", "at": 0.80, "shape": "fan", "r": 14.0, "deg": 170.0, "near": 12.0, "wind": 0.95, "dmg": 1.8, "cd": 1.0},
 		{"clip": "twin_reap", "at": 0.85, "shape": "fan", "r": 14.0, "deg": 120.0, "near": 12.0, "wind": 0.95, "dmg": 1.6, "cd": 5.0, "again": 0.62},
 		{"clip": "bell_slam", "at": 1.20, "shape": "round", "r": 9.5, "ahead": 6.0, "near": 14.0, "wind": 1.15, "dmg": 2.3, "cd": 5.0, "crack": true, "ripple": 26.0},
@@ -149,28 +149,28 @@ const MOBS := {
 }
 
 static func mob_hp(level: int) -> float:
-	return 1050.0 * pow(1.27, level - 1)
+	return 1180.0 * pow(1.262, level - 1)
 
 
 static func mob_hit(level: int) -> float:
-	return 105.0 * pow(1.215, level - 1)
+	return 128.0 * pow(1.225, level - 1)
 
 
 ## camp -> what lives there: [kinds, how many, lowest level, highest]
 const CAMPS := {
-	"meadow_a": [["crab", "crab", "crab", "shade"], 5, 1, 3], "meadow_b": [["crab", "crab", "shade"], 5, 1, 3], "meadow_c": [["crab", "shade"], 5, 2, 4], "meadow_d": [["shade", "crab"], 5, 2, 4],
-	"pools_a": [["tide", "crab", "shade"], 5, 3, 6], "pools_b": [["tide", "shade", "shade"], 5, 3, 6], "pools_c": [["tide", "crab", "tide"], 5, 4, 7], "pools_king": [["kingcrab"], 1, 5, 8],
-	"maple_a": [["blade", "ashcaller", "blade"], 6, 5, 9], "maple_b": [["blade", "ashcaller", "ringer"], 5, 5, 9], "maple_c": [["blade", "blade", "ringer"], 6, 6, 10], "maple_d": [["blade", "ashcaller", "blade"], 5, 6, 10], "ritual": [["priest"], 1, 7, 10],
+	"meadow_a": [["crab", "crab", "shade"], 7, 1, 3], "meadow_b": [["crab", "shade", "crab"], 7, 1, 3], "meadow_c": [["crab", "shade"], 7, 2, 4], "meadow_d": [["shade", "crab"], 7, 2, 4],
+	"pools_a": [["tide", "crab", "shade", "crab"], 8, 3, 6], "pools_b": [["tide", "shade", "shade", "crab"], 8, 3, 6], "pools_c": [["tide", "crab", "shade", "tide"], 8, 4, 7], "pools_king": [["kingcrab"], 1, 5, 8],
+	"maple_a": [["blade", "ashcaller", "blade", "blade"], 8, 5, 9], "maple_b": [["blade", "ashcaller", "blade", "ringer"], 8, 5, 9], "maple_c": [["blade", "blade", "ringer", "ashcaller"], 8, 6, 10], "maple_d": [["blade", "ashcaller", "blade"], 8, 6, 10], "ritual": [["priest"], 1, 7, 10],
 }
 
 # ---------------------------------------------------------------- the way through it
 const QUESTS := [
-	{"title": "Claws in the Meadow", "say": "Haru", "text": "Crabs, right up on the path! Would you mind? You look quick.", "line": "Clear out the meadow", "kind": "kill", "of": ["crab", "shade"], "n": 6, "where": "meadow", "slot": "weapon"},
+	{"title": "Claws in the Meadow", "say": "Haru", "text": "Crabs, right up on the path! Would you mind? You look quick.", "line": "Clear out the meadow", "kind": "kill", "of": ["crab", "shade"], "n": 8, "where": "meadow", "slot": "weapon"},
 	{"title": "The Town under the Tree", "say": "Haru", "text": "Ride the wind column up and glide in. Ren keeps the gate; tell them I sent you.", "line": "Speak with Ren in the town", "kind": "talk", "of": ["ren"], "n": 1, "where": "ren", "slot": "armor"},
-	{"title": "Steam and Shadows", "say": "Ren", "text": "Something has soured the hot springs. Two friends of mine will go with you.", "line": "Clear the hot springs", "kind": "kill", "of": ["tide", "crab", "shade"], "n": 8, "where": "pools", "slot": "helmet"},
+	{"title": "Steam and Shadows", "say": "Ren", "text": "Something has soured the hot springs. Two friends of mine will go with you.", "line": "Clear the hot springs", "kind": "kill", "of": ["tide", "crab", "shade"], "n": 18, "where": "pools", "slot": "helmet"},
 	{"title": "Old Copperback", "say": "Ren", "text": "There he is, the old king. Watch for the ripples, and jump them.", "line": "Defeat Old Copperback", "kind": "kill", "of": ["kingcrab"], "n": 1, "where": "pools_king", "slot": "gloves"},
 	{"title": "Lanterns on the Wind", "say": "Sachi", "text": "The sky lanterns still answer. Catch one and it carries you to the isles.", "line": "Ride sky lanterns", "kind": "zip", "of": [], "n": 3, "where": "lantern", "slot": "boots"},
-	{"title": "Red Leaves, Black Robes", "say": "Issei", "text": "The robes are ringing for a storm up in the maples. Break up their camps.", "line": "Drive out the Ash Rite", "kind": "kill", "of": ["blade", "ashcaller", "ringer"], "n": 10, "where": "maple", "slot": "armor"},
+	{"title": "Red Leaves, Black Robes", "say": "Issei", "text": "The robes are ringing for a storm up in the maples. Break up their camps.", "line": "Drive out the Ash Rite", "kind": "kill", "of": ["blade", "ashcaller", "ringer"], "n": 22, "where": "maple", "slot": "armor"},
 	{"title": "The Hollow Priest", "say": "Issei", "text": "He is still singing in the circle. End the song.", "line": "Defeat the Hollow Priest", "kind": "kill", "of": ["priest"], "n": 1, "where": "ritual", "slot": "weapon"},
 	{"title": "Nine Gates", "say": "Ren", "text": "The bell on the summit rang with nobody near it. Everyone is climbing. Go!", "line": "Climb to the summit", "kind": "reach", "of": [], "n": 1, "where": "summit", "slot": "charm"},
 	{"title": "The Bell Warden", "say": "Ren", "text": "All of us, together. Do not let it finish the toll.", "line": "Defeat the Bell Warden", "kind": "kill", "of": ["warden"], "n": 1, "where": "warden", "slot": "weapon"},

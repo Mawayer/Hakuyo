@@ -25,7 +25,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(leaves, UV);
-	if (t.a < 0.42) discard;
+	if (t.a < 0.42 || in_the_way(pos, CAMERA_POSITION_WORLD, FRAGCOORD.xy)) discard;
 	float v = dot(normalize(nrm), SUN);
 	float sun = smoothstep(-0.25, 0.75, v);
 	vec3 tint = mix(full, other, clamp(kind * 0.8 + (t.r - 0.75) * 1.2, 0.0, 1.0));

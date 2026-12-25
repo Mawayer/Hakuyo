@@ -21,7 +21,7 @@ window/size/viewport_width=1600
 window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/vsync/vsync_mode=1
+window/vsync/vsync_mode=2
 
 [physics]
 
@@ -40,4 +40,12 @@ environment/defaults/default_clear_color=Color(0.72, 0.8, 0.95, 1)
 now={
 "type": "float",
 "value": 0.0
+}
+storm_now={
+"type": "float",
+"value": 0.0
+}
+hero_at={
+"type": "vec3",
+"value": Vector3(0, -999, 0)
 }

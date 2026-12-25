@@ -81,7 +81,9 @@ func frame(delta: float) -> void:
 	_now = d if d < _now else lerpf(_now, d, 1.0 - exp(-5.0 * delta))
 	var p := _pivot + side + b.z * _now
 	# a slope behind him lifts the eye instead of pushing it into his neck
-	var low := G.world.ground(p.x, p.z) + 0.55 - p.y
+	var low := -99.0
+	for o: Vector3 in [Vector3.ZERO, b.x * 0.9, b.x * -0.9, b.z * -1.6]:
+		low = maxf(low, G.world.ground(p.x + o.x, p.z + o.z) + 0.6 - p.y)
 	_lift = maxf(low, lerpf(_lift, maxf(low, 0.0), 1.0 - exp(-8.0 * delta)))
 	if _lift > 0.01:
 		p.y += _lift

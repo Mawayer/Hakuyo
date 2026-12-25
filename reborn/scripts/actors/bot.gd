@@ -14,18 +14,17 @@ var _seen := {}
 var _idle := 0.0
 var _rise := 0.0
 var _side := 1.0
+var _tier := 0
 
 
 func enlist(who: String, what: String, lvl: int, gear_tier: int, at: Vector3) -> void:
 	team = 0
 	level = lvl
 	quiet = true
-	share = 0.42
+	share = 0.34
 	_side = [-1.0, 1.0].pick_random()
-	var il := clampi(gear_tier * 10 + randi_range(1, 8), 1, 50)
-	for s: String in Data.SLOTS:
-		if s in ["weapon", "armor"] or randf() < 0.75:
-			worn[s] = Data.make_item(what, s, il, clampi(randi_range(0, 1 + gear_tier), 0, 4))
+	calling = what
+	_outfit(gear_tier)
 	become(what)
 	title = who
 	post = at
@@ -34,8 +33,20 @@ func enlist(who: String, what: String, lvl: int, gear_tier: int, at: Vector3) ->
 	spirit = randf_range(0, 80)
 
 
+func _outfit(gear_tier: int) -> void:
+	_tier = gear_tier
+	for s: String in Data.SLOTS:
+		if s in ["weapon", "armor"] or randf() < 0.75:
+			worn[s] = Data.make_item(calling, s, clampi(gear_tier * 10 + randi_range(1, 8), 1, 50), clampi(randi_range(0, 1 + gear_tier), 0, 4))
+
+
+## A higher level, and gear to match.
 func grow(lvl: int) -> void:
 	level = lvl
+	var tier := clampi(lvl / 3, 0, 4)
+	if tier > _tier:
+		_outfit(tier)
+		dress()
 	count_stats()
 	hp = max_hp
 
@@ -169,7 +180,7 @@ func _fight() -> void:
 
 
 func _follow(h: Fighter, _delta: float) -> void:
-	var slot := Vector3(2.4 * _side, 0, 2.6).rotated(Vector3.UP, h.yaw)
+	var slot := Vector3(3.6 * _side, 0, -0.4).rotated(Vector3.UP, h.yaw)
 	var goal := h.global_position + slot
 	var d := flat_to(goal)
 	var high := h.global_position.y - global_position.y

@@ -36,7 +36,7 @@ void vertex() {
 	vec3 l = textureLod(light, uv, 1.0).rgb;
 	vec3 g = textureLod(ground, uv, 2.5).rgb;
 	float tip = clamp(up / 0.62, 0.0, 1.0);
-	vec3 c = g * mix(0.72, 1.42 + 0.35 * seed, tip) * mix(vec3(1.0), vec3(1.10, 1.08, 0.72), tip);
+	vec3 c = g * mix(0.72, 1.28 + 0.32 * seed, tip) * mix(vec3(1.0), vec3(1.04, 1.06, 0.80), tip);
 	tint = c * mix(SHADE * 1.02, SUNLIT, l.r) * mix(0.6, 1.0, l.g) + g * vec3(1.0, 0.5, 0.2) * l.b * 0.7;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(p, 1.0);
 }

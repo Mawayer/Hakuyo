@@ -36,11 +36,12 @@ var storm_on := false
 var warden: Mob
 var running := false
 var near_use := {}           ## what F does now
-var hush := 0.0
+var scene := {}              ## a moment the eye leaves him
 var _slow := 0.0
 var _slow_to := 1.0
 var _zone_id := 0
 var _saved := 0.0
+var _watch := 0.0
 var _frame := 0
 var _place := ""
 var _talk := 0.0
@@ -49,6 +50,7 @@ var kills := 0
 var _lantern_mesh: ArrayMesh
 var _beacon: MeshInstance3D
 var _beacon_at := Vector3.INF
+var cost := 0                ## microseconds spent on everybody, for the benchmark
 
 
 func _init() -> void:
@@ -124,8 +126,9 @@ func begin(calling: String, save := {}) -> void:
 	Snd.music("dusk_coast")
 	G.hud.quest_changed()
 	if save.is_empty():
-		after(1.2, func() -> void: G.banner.emit("Hakuyo Reborn", "The sky isles", Color("ffd9e6")))
-		after(4.2, func() -> void: quest_says())
+		_fly([[Vector3(34, 78, -170), Vector3(0, 48, -112)], [Vector3(58, 58, -78), Vector3(0, 30, -40)], [Vector3(38, 30, 30), Vector3(0, 22, -2)], [Vector3(14, 13, 88), Vector3(0, 6, 116)]], 7.5)
+		after(0.6, func() -> void: G.banner.emit("Hakuyo Reborn", "The sky isles", Color("ffd9e6")))
+		after(8.2, func() -> void: quest_says())
 	else:
 		after(1.0, func() -> void: G.banner.emit(shrine, "Welcome back", Color("ffd9e6")))
 
@@ -150,6 +153,67 @@ func redress() -> void:
 	l.merge(HATS[hat][1], true)
 	G.hero.looks = l
 	G.hero.dress(l)
+
+
+## A flight of the eye along a line of [from, look at], ending behind the hero. Any key ends it.
+func _fly(way: Array, seconds: float) -> void:
+	if G.automated and not G.args.has("film") and not G.args.has("intro"):
+		return
+	scene = {"way": way, "t": 0.0, "len": seconds}
+	G.hero.steer = false
+
+
+func end_scene() -> void:
+	if scene.is_empty():
+		return
+	scene = {}
+	G.cam.fixed = {}
+	G.hero.steer = G.hud.open == ""
+
+
+func _run_scene(delta: float) -> void:
+	scene.t += delta
+	var k: float = scene.t / scene.len
+	if k >= 1.0:
+		end_scene()
+		return
+	if scene.has("on"):  # an entrance: the eye circles in on whoever it is
+		var m: Mob = scene.on
+		if not is_instance_valid(m) or not m.alive:
+			end_scene()
+			return
+		var a: float = scene.from + (k - 0.5) * 0.9
+		var far: float = m.tall * lerpf(2.1, 1.35, k) + 2.0
+		var at := m.global_position + Vector3(0, m.tall * 0.58, 0)
+		var e := at + Vector3(sin(a) * far, m.tall * lerpf(0.5, -0.32, k), cos(a) * far)
+		e.y = maxf(e.y, G.world.floor_at(e.x, e.y + 4.0, e.z, 1.0).x + 0.7)
+		G.cam.fixed = {"eye": e, "at": at, "fov": 58.0}
+		return
+	var way: Array = scene.way.duplicate()
+	var h: Hero = G.hero
+	way.append([h.global_position + Vector3(0.35, 2.95, 7.4), h.global_position + Vector3(0.35, 1.6, 0)])
+	var s := smoothstep(0.0, 1.0, k) * (way.size() - 1)
+	var i := mini(int(s), way.size() - 2)
+	var f := s - i
+	var p := func(j: int, w: int) -> Vector3: return way[clampi(j, 0, way.size() - 1)][w]
+	var e: Vector3 = (p.call(i, 0) as Vector3).cubic_interpolate(p.call(i + 1, 0), p.call(i - 1, 0), p.call(i + 2, 0), f)
+	var at: Vector3 = (p.call(i, 1) as Vector3).cubic_interpolate(p.call(i + 1, 1), p.call(i - 1, 1), p.call(i + 2, 1), f)
+	G.cam.fixed = {"eye": e, "at": at, "fov": lerpf(62.0, G.settings.fov, k)}
+
+
+## A boss shows itself: two breaths in which nobody can be hurt.
+func enter(m: Mob) -> void:
+	G.banner.emit(m.title, m.data.line, Color("ff9a8a"))
+	Snd.play("boss_phase2_toll", m.global_position, 2.0, 0.85)
+	var h: Hero = G.hero
+	if h.global_position.distance_to(m.global_position) > 34.0 or not h.alive or not scene.is_empty():
+		return
+	m.pause = 2.6
+	scene = {"on": m, "t": 0.0, "len": 2.3, "from": atan2(h.global_position.x - m.global_position.x, h.global_position.z - m.global_position.z)}
+	h.steer = false
+	h.untouchable = 3.0
+	m.face(m.flat_to(h.global_position), true)
+	m.rig.play({"warden": "bell_toll", "priest": "red_slam"}.get(m.id, "attack"), 0.8, 0.1, 0.0)
 
 
 ## The others on the island. They are played by the game, and their plates say so.
@@ -232,11 +296,15 @@ func _process(delta: float) -> void:
 			(l[1] as Callable).call()
 		else:
 			i += 1
+	var t0 := Time.get_ticks_usec()
 	if running:
-		_beat(delta)
+		_beat(delta, real)
 	else:
 		for n: Npc in npcs:
 			n.step(delta)
+	cost += Time.get_ticks_usec() - t0
+	if not scene.is_empty():
+		_run_scene(delta)
 	G.cam.frame(delta)
 	var eye := G.cam.eye.global_position
 	G.world.follow(eye, G.hero.global_position if G.hero else eye)
@@ -255,7 +323,7 @@ func _clear(a: Actor, thick: float) -> void:
 			a.remove_meta("veiled")
 
 
-func _beat(delta: float) -> void:
+func _beat(delta: float, real: float) -> void:
 	var h: Hero = G.hero
 	var at := h.global_position
 	h.step(delta)
@@ -300,6 +368,10 @@ func _beat(delta: float) -> void:
 		_run_camps(delta * 6.0)
 		_look_round()
 	_run_storm(delta)
+	_watch += real
+	if _watch > 5.0:
+		_watch = 0.0
+		G.watch(Engine.get_frames_per_second())
 	_saved += delta
 	if _saved > 20.0:
 		_saved = 0.0
@@ -698,6 +770,8 @@ func _finish() -> void:
 	quest = mini(quest + 1, Data.QUESTS.size() - 1)
 	G.banner.emit(was.title, "Complete", Color("a8ffd0"))
 	Snd.play("lantern_catch", h.global_position, 0.0)
+	if camps.has(q().where) and not camps[q().where].out:
+		camps[q().where].back = clock + 3.0  # whoever the story points to is there
 	if quest == 2:
 		after(1.6, func() -> void: _party_up())
 	after(3.0, quest_says)
@@ -962,7 +1036,7 @@ func _storm_begin() -> void:
 	warden = add_mob("warden", at, 10 + tier * 3, "warden")
 	warden.guard_max = warden.max_hp * 0.30
 	warden.guard = warden.guard_max
-	G.banner.emit("The Bell Warden", "The one who rings the storm", Color("ff8a9a"))
+	enter(warden)
 	for b: Actor in people:
 		if b is Bot and not party.has(b):
 			b.set_meta("was", [b.place, b.post])

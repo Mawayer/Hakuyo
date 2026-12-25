@@ -33,6 +33,8 @@ var fight_until := -9.0       ## in a fight until then: weapons out
 var hurry := 0.0              ## a burst of speed, seconds
 var jumps := 0
 var gliding := false
+var _safe := Vector3(3, 6, 118)
+var _safe_in := 0.0
 var hold_jump := false
 var air_time := 0.0
 var run_time := 0.0
@@ -223,7 +225,16 @@ func _move(delta: float) -> void:
 			glide(false)
 		elif not gliding and hold_jump and vel.y < -1.0 and act.is_empty() and air_time > 0.25 and dash_t <= 0.0:
 			glide(true)
-	if global_position.y < World.VOID_Y:
+	if grounded and stand < -900.0 and global_position.y < -3.0:  # on the bare flank below the edge: no way up on foot
+		_blown_back()
+	elif grounded:
+		_safe_in -= delta
+		if _safe_in <= 0.0:
+			_safe_in = 0.4
+			var p := global_position
+			if not (G.world.over_void(p.x + 2.5, p.z) or G.world.over_void(p.x - 2.5, p.z) or G.world.over_void(p.x, p.z + 2.5) or G.world.over_void(p.x, p.z - 2.5)):
+				_safe = p
+	elif global_position.y < World.VOID_Y:
 		_blown_back()
 	# where he looks and how he stands
 	if act.is_empty() and dash_t <= 0.0:
@@ -331,14 +342,9 @@ func landed(speed: float) -> void:
 
 
 func _blown_back() -> void:
-	# the cloud throws him up and inland
-	var home := Vector3(0, 0, 20) - global_position
-	home.y = 0
-	global_position.y = World.VOID_Y
-	grounded = false
-	vel = home.normalized() * 15.0 + Vector3(0, 36, 0)
-	jumps = 1
+	# the wind in the cloud carries him back to where he last stood
 	cancel()
+	ride(_safe + Vector3(0, 1.5, 0), 1.25)
 	G.fx.wave(global_position, 5.0, Color.WHITE)
 	G.fx.petals(global_position, Color.WHITE, 20, 9.0)
 	blown()

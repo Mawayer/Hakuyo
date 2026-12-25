@@ -16,7 +16,8 @@ var hud: Hud
 var game: Game
 var args := {}
 var automated := false
-var settings := {"mouse": 1.0, "flip_y": false, "fov": 66.0, "shake": 1.0, "sound": 0.9, "music": 0.7, "others": true, "full": false, "sharp": 1.0, "names": true}
+var sharp_now := 1.0
+var settings := {"mouse": 1.0, "flip_y": false, "fov": 66.0, "shake": 1.0, "sound": 0.9, "music": 0.7, "others": true, "full": false, "sharp": 1.0, "auto": true, "names": true}
 
 
 func _init() -> void:
@@ -83,4 +84,17 @@ func apply() -> void:
 	var mode := Window.MODE_FULLSCREEN if settings.full else Window.MODE_WINDOWED
 	if (w.mode == Window.MODE_FULLSCREEN) != settings.full:
 		w.mode = mode
-	get_viewport().scaling_3d_scale = settings.sharp
+	get_viewport().scaling_3d_scale = minf(settings.sharp, sharp_now if settings.auto else 1.0)
+
+
+## Called now and then with the frame rate: trades sharpness for speed, slowly, and only when asked to.
+func watch(fps: float) -> void:
+	if automated or not settings.auto:
+		return
+	var was := sharp_now
+	if fps < 43.0:
+		sharp_now = maxf(sharp_now - 0.1, 0.6)
+	elif fps > 57.0:
+		sharp_now = minf(sharp_now + 0.1, 1.0)
+	if was != sharp_now:
+		get_viewport().scaling_3d_scale = minf(settings.sharp, sharp_now)

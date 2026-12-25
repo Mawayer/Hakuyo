@@ -39,6 +39,9 @@ var lines_mat: ShaderMaterial
 var glass: ColorRect
 var fps := 60.0
 var hidden_all := false
+var still: Hud                ## a second sheet for what changes slowly, drawn every third frame
+var whole: Hud                ## on that second sheet: the first
+var cost := 0                 ## microseconds spent drawing, for the benchmark
 
 
 func _init() -> void:
@@ -57,6 +60,13 @@ func _ready() -> void:
 	icons2 = load("res://ui/icons_caller.png")
 	items = load("res://ui/items.png")
 	coin = load("res://ui/coin.png")
+	if whole:
+		set_process_input(false)
+		chat_lines = whole.chat_lines
+		return
+	still = Hud.new()
+	still.whole = self
+	add_child(still)
 	glass = ColorRect.new()
 	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -115,6 +125,11 @@ static func _comma(v: int) -> String:
 
 # ---------------------------------------------------------------- input
 func _input(e: InputEvent) -> void:
+	if G.game and not G.game.scene.is_empty():
+		if (e is InputEventKey or e is InputEventMouseButton) and e.pressed and G.game.scene.t > 0.4:
+			G.game.end_scene()
+			get_viewport().set_input_as_handled()
+		return
 	if e is InputEventMouseMotion:
 		mouse = e.position
 		if G.cam and G.cam.caught and G.hero:
@@ -193,6 +208,8 @@ func show_window(w: String) -> void:
 
 
 func _notification(what: int) -> void:
+	if whole:
+		return
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and G.game and G.game.running and open == "" and not G.automated:
 		show_window("menu")
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and G.game and G.game.running:
@@ -214,6 +231,14 @@ func better(it: Dictionary) -> bool:
 
 # ---------------------------------------------------------------- drawing
 func _process(delta: float) -> void:
+	if whole:
+		t = whole.t
+		fps = whole.fps
+		hp_shown = whole.hp_shown
+		quest_glow = whole.quest_glow
+		if Engine.get_process_frames() % 3 == 0:
+			queue_redraw()
+		return
 	delta = delta / maxf(Engine.time_scale, 0.05)
 	t += delta
 	fps = lerpf(fps, Engine.get_frames_per_second(), 0.1)
@@ -259,23 +284,44 @@ func plate(r: Rect2, cut := 12.0, col := LACQUER, edge := Color(0.91, 0.76, 0.48
 ## A bar with leaning ends.
 func bar(r: Rect2, part: float, col: Color, behind := Color(0.06, 0.04, 0.10, 0.82), ghost := -1.0, lean := 0.35) -> void:
 	var s := r.size.y * lean
-	var quad := func(x0: float, x1: float, c: Color, top := 0.0, low := 1.0) -> void:
-		if x1 - x0 < 0.5:
-			return
-		var y0 := r.position.y + r.size.y * top
-		var y1 := r.position.y + r.size.y * low
-		draw_colored_polygon(PackedVector2Array([Vector2(x0 + s * (1.0 - top), y0), Vector2(x1 + s * (1.0 - top), y0), Vector2(x1 + s * (1.0 - low), y1), Vector2(x0 + s * (1.0 - low), y1)]), c)
 	var x := r.position.x
 	var w := r.size.x
-	quad.call(x - 2, x + w + 2, Color(INK, behind.a), -0.12, 1.12)
-	quad.call(x, x + w, behind)
+	var p := clampf(part, 0.0, 1.0)
+	_quad(r, s, x - 2, x + w + 2, Color(INK, behind.a), -0.12, 1.12)
+	if r.size.y > 8.0:
+		_quad(r, s, x, x + w, behind)
 	if ghost > part:
-		quad.call(x + w * clampf(part, 0, 1), x + w * clampf(ghost, 0, 1), Color(1, 0.93, 0.85, 0.75))
-	quad.call(x, x + w * clampf(part, 0, 1), col)
-	quad.call(x, x + w * clampf(part, 0, 1), Color(1, 1, 1, 0.22), 0.0, 0.42)
+		_quad(r, s, x + w * p, x + w * clampf(ghost, 0, 1), Color(1, 0.93, 0.85, 0.75))
+	_quad(r, s, x, x + w * p, col)
+	if r.size.y > 8.0:
+		_quad(r, s, x, x + w * p, Color(1, 1, 1, 0.22), 0.0, 0.42)
+
+
+func _quad(r: Rect2, s: float, x0: float, x1: float, c: Color, top := 0.0, low := 1.0) -> void:
+	if x1 - x0 < 0.5:
+		return
+	var y0 := r.position.y + r.size.y * top
+	var y1 := r.position.y + r.size.y * low
+	draw_primitive(PackedVector2Array([Vector2(x0 + s * (1.0 - top), y0), Vector2(x1 + s * (1.0 - top), y0), Vector2(x1 + s * (1.0 - low), y1), Vector2(x0 + s * (1.0 - low), y1)]), PackedColorArray([c, c, c, c]), PackedVector2Array())
 
 
 func _draw() -> void:
+	var t0 := Time.get_ticks_usec()
+	_paint()
+	(whole if whole else self).cost += Time.get_ticks_usec() - t0
+
+
+func _paint() -> void:
+	if whole:
+		if whole.hidden_all or whole.open != "" or G.game == null or not G.game.running or G.hero == null or not G.game.scene.is_empty():
+			return
+		_self(G.hero)
+		_skills(G.hero)
+		_party(G.hero)
+		_quest(G.hero)
+		_minimap(G.hero)
+		_chat()
+		return
 	hot.clear()
 	if hidden_all:
 		return
@@ -285,16 +331,15 @@ func _draw() -> void:
 	if G.game == null or not G.game.running or G.hero == null:
 		return
 	var h: Hero = G.hero
+	if not G.game.scene.is_empty():
+		draw_rect(Rect2(0, 0, size.x, size.y * 0.09), Color(0.03, 0.02, 0.06))
+		draw_rect(Rect2(0, size.y * 0.91, size.x, size.y * 0.09), Color(0.03, 0.02, 0.06))
+		_banner()
+		return
 	_world_signs(h)
 	if open == "":
 		_numbers()
-		_self(h)
-		_skills(h)
-		_party(h)
 		_target(h)
-		_quest(h)
-		_minimap(h)
-		_chat()
 		_notes()
 		_prompt(h)
 		_banner()
@@ -315,14 +360,15 @@ func _at(p: Vector3) -> Vector2:
 	var e := G.cam.eye
 	if e.is_position_behind(p):
 		return Vector2(-9999, 0)
-	return e.unproject_position(p)
+	var s := e.unproject_position(p)
+	return s if s.x > -600.0 and s.x < size.x + 600.0 and s.y > -600.0 and s.y < size.y + 600.0 else Vector2(-9999, 0)
 
 
 # ---------------------------------------------------------------- over people's heads
 func _world_signs(h: Hero) -> void:
 	var eye := G.cam.eye.global_position
 	for m: Mob in G.game.mobs:
-		if not m.alive or m.big() or (m.state == "rest" and m != h.target):
+		if not m.alive or m.big() or not m.visible or (m.hp >= m.max_hp and m != h.target):
 			continue
 		var far := m.global_position.distance_to(eye)
 		if far > 46.0:
@@ -338,7 +384,7 @@ func _world_signs(h: Hero) -> void:
 			text(p + Vector2(0, -7), "%s  %d" % [m.title, m.level], 15, PALE, 1, 5)
 	if G.settings.names:
 		for b: Actor in G.game.people:
-			if b == h or not b.visible:
+			if b == h or not b.visible or G.game.storm_on and b.global_position.y > 40.0 and not G.game.party.has(b):
 				continue
 			var far := b.global_position.distance_to(eye)
 			if far > 38.0:
@@ -991,7 +1037,7 @@ func _menu() -> void:
 		get_tree().quit())
 	var sx := 470.0
 	var y := 160.0
-	for s: Array in [["mouse", "Mouse speed", 0.2, 3.0], ["fov", "Field of view", 55.0, 90.0], ["shake", "Camera shake", 0.0, 1.5], ["sound", "Sound", 0.0, 1.0], ["music", "Music", 0.0, 1.0], ["sharp", "3D sharpness (lower is faster)", 0.5, 1.0]]:
+	for s: Array in [["mouse", "Mouse speed", 0.2, 3.0], ["fov", "Field of view", 55.0, 90.0], ["shake", "Camera shake", 0.0, 1.5], ["sound", "Sound", 0.0, 1.0], ["music", "Music", 0.0, 1.0], ["sharp", "3D sharpness (lower is faster)", 0.6, 1.0]]:
 		text(Vector2(sx, y), s[1], 19, PALE, 0, 0)
 		var r := Rect2(sx + 320, y - 15, 340, 18)
 		var part: float = (G.settings[s[0]] - s[2]) / (s[3] - s[2])
@@ -1003,7 +1049,7 @@ func _menu() -> void:
 			set_meta("drag", [r, s[2], s[3]])
 			_slide(), Callable(), null])
 		y += 48
-	for s: Array in [["flip_y", "Turn the mouse upside down"], ["full", "Full screen"], ["names", "Names over heads"], ["others", "AI adventurers and party (they are played by the game, not people)"]]:
+	for s: Array in [["auto", "Lower the 3D sharpness by itself when it gets slow"], ["flip_y", "Turn the mouse upside down"], ["full", "Full screen"], ["names", "Names over heads"], ["others", "AI adventurers and party (they are played by the game, not people)"]]:
 		var r := Rect2(sx, y - 20, 28, 28)
 		plate(r, 6, Color(0.12, 0.08, 0.19, 0.95), Color(GOLD, 0.8))
 		if G.settings[s[0]]:
