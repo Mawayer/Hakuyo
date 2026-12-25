@@ -1,13 +1,13 @@
 class_name Hud
 extends Control
-## Everything on the glass, drawn by hand: hearts, the two umbrellas, the drummer's two bars, words in the air, menus.
+## Everything on the glass, drawn by hand: hearts, his skills, the drummer's two bars, words in the air, menus.
 
 const INK := Color("23303f")
 const PAPER := Color("fffaf0")
 const RED := Color("f0503c")
 const BLUE := Color("3f8cf0")
 
-var open := ""                ## which page: "", title, menu, keys, settings, lost, won
+var open := ""                ## which page: "", title, menu, keys, skills, settings, lost, won
 var hit_glow := 0.0
 var pulse := 0.0
 var font: Font
@@ -88,7 +88,7 @@ class Glass extends Control:
 		if hud._show > 0.01 and G.hero != null and hud.font != null:
 			hud.sheet = self
 			hud._hearts()
-			hud._umbrellas()
+			hud._skills()
 			hud.sheet = hud
 
 
@@ -103,7 +103,7 @@ func _look_at_glass(delta: float) -> void:
 	if h == null:
 		return
 	_glass_in -= delta
-	var now := [h.guarding, h.dashes, h.chain, int(h.water), h.hp, h.max_hp, h.toss.is_empty(), h.shine >= 100.0, h.age < h.chain_until, _s, h.refused.values().max() if not h.refused.is_empty() else 0.0]
+	var now := [h.id, h.guarding, h.dashes, h.job.pips(), h.level.values(), h.hp, h.max_hp, h.ring >= 100.0, _s, h.refused.values().max() if not h.refused.is_empty() else 0.0]
 	var lively: bool = pulse > 0.0 or _hp != h.hp or h.hp <= 1.5 or _show != clampf(roundf(_show), 0.0, 1.0) or h.age - float(now[-1]) < 0.35 and not h.refused.is_empty()
 	if now != _glass_was or _glass_in <= 0.0:
 		_glass_was = now
@@ -127,7 +127,7 @@ func _all() -> void:
 	_buttons.clear()
 	_edges()
 	if _show > 0.01:
-		_charm_names()
+		_doll_names()
 		_words_in_the_air()
 		_foe_bars()
 		_behind()
@@ -137,7 +137,7 @@ func _all() -> void:
 		_big_words()
 	match open:
 		"title": _title()
-		"menu": _menu("Paused", [["on", "Go on"], ["again", "Start this storm again" if G.game.state != "won" else "Call the next storm"], ["keys", "How to play"], ["settings", "Settings"], ["title", "Back to the title"], ["quit", "Leave the game"]])
+		"menu": _menu("Paused", [["on", "Go on"], ["again", "Practise something else" if G.game.state == "yard" else ("Start this storm again" if G.game.state != "won" else "Call the next storm")], ["skills", "Skills"], ["keys", "How to play"], ["settings", "Settings"], ["title", "Back to the title"], ["quit", "Leave the game"]])
 		"lost":
 			var list := [["rise", "Shake it off and try again"], ["again", "Start this storm again"], ["title", "Back to the title"]]
 			if G.game.falls >= 2 and G.settings.storm != "gentle":
@@ -147,6 +147,7 @@ func _all() -> void:
 			text(Vector2(size.x * 0.5, size.y * 0.32 + 34 * _s), Game.TIPS.get(by, ""), 22, Color("ffd9ec"), 1, 6)
 		"won": _won()
 		"keys": _keys()
+		"skills": _skill_page()
 		"settings": _settings()
 
 
@@ -251,8 +252,8 @@ func _hearts() -> void:
 			_heart(at, r, Color(RED, _show), full if full < 0.98 else 1.0)
 
 
-## One round button: its key, what it does, how much of its ring is full, how much is still to wait.
-func _round(at: Vector2, r: float, col: Color, key: String, what: String, ring: float, wait: float, icon: Callable, on := false, id := "") -> void:
+## One round button: its key, what it does, how much of its ring is full, how much is still to wait, its level.
+func _round(at: Vector2, r: float, col: Color, key: String, what: String, ring: float, wait: float, icon: Callable, on := false, id := "", level := 0) -> void:
 	var late: float = G.hero.age - float(G.hero.refused.get(id, -9.0))
 	if late < 0.3:
 		at.x += sin(late * 60.0) * 5.0 * _s * (1.0 - late / 0.3)
@@ -268,8 +269,18 @@ func _round(at: Vector2, r: float, col: Color, key: String, what: String, ring: 
 			p.append(at + Vector2(cos(a), sin(a)) * r)
 		for k in 24:
 			sheet.draw_primitive([p[0], p[k + 1], p[k + 2]], [Color(INK, 0.62 * _show), Color(INK, 0.62 * _show), Color(INK, 0.62 * _show)], [])
+	if level > 0:
+		_levels(at + Vector2(0, -r * 1.13 - 13 * _s), level, col)
 	key_sign(at + Vector2(0, r * 1.13 + 7 * _s), key, 17)
 	text(at + Vector2(0, r * 1.13 + 37 * _s), what, 16, Color(PAPER, _show), 1, 6)
+
+
+## Four dots: how far a skill has come.
+func _levels(at: Vector2, level: int, col: Color, big := 1.0) -> void:
+	for k in Skills.MOST:
+		var c := at + Vector2((k - 1.5) * 12 * _s * big, 0)
+		sheet.draw_circle(c, 5.0 * _s * big, Color(PAPER, 0.92 * _show), true, -1, true)
+		sheet.draw_circle(c, 3.6 * _s * big, Color(col if k < level else INK, _show), true, -1, true)
 
 
 ## A key as a small white cap; "left" and "right" are the mouse with that button dark. `at` is its middle.
@@ -303,47 +314,108 @@ func _cap(col: Color, r: float) -> StyleBoxFlat:
 	return b
 
 
-## Right to left as the hands use them: the mouse, then the keys.
-func _umbrellas() -> void:
+## His four skills, then the two hands. Every class has the same keys, so the buttons never move.
+func _skills() -> void:
 	var h: Hero = G.hero
 	var y := size.y - 110 * _s
 	var x := size.x
+	var small := y + 9 * _s
+	var a: Dictionary = h.about
+	_round(Vector2(x - 74 * _s, y), 42 * _s, RED, "right", "Guard", 0.0, 0.0, func(at: Vector2, r: float) -> void: icon("cover", h.id, at, r), h.guarding)
+	_round(Vector2(x - 182 * _s, y), 42 * _s, Color("b9c8dc"), "left", a.cut[0], 0.0, 0.0, func(at: Vector2, r: float) -> void: icon("cut", h.id, at, r))
+	# what this class gathers: cuts, thunder, friends
+	var pips: Array = h.job.pips()
+	for k in int(pips[1]):
+		var at := Vector2(x - (182 - (k - (pips[1] - 1) * 0.5) * (18 if pips[1] > 3 else 26)) * _s, y - 62 * _s)
+		var full: bool = k < pips[0]
+		var last: bool = h.id == "duelist" and k == 4
+		var r := (7.0 if pips[1] > 3 else 10.0) * _s
+		sheet.draw_circle(at, r, Color(PAPER, 0.92 * _show), true, -1, true)
+		sheet.draw_circle(at, r * 0.75, Color((RED if last else pips[2]) if full else (Color("7a2a24") if last else INK), _show), true, -1, true)
+		if h.id == "guardian" and full:
+			_flash(at, r * 0.62, Color(INK, _show))
+	for i in 3:
+		var k: String = ["c", "r", "e"][i]
+		var wait: float = h.cool[k] / h.wait_for(k)
+		var ring: float = h.job.lasts(k)
+		if k == "c":
+			ring = float(h.dashes) / h.job.most_dashes()
+			wait = wait if h.dashes == 0 else 0.0
+		_round(Vector2(x - (284 + 92 * i) * _s, small), 33 * _s, a[k].col, k.to_upper(), a[k].name, ring, wait, func(at: Vector2, r: float) -> void: icon(k, h.id, at, r), h.job.lasts(k) > 0.0, k, h.lv(k))
+	var full := h.ring >= 100.0
+	_round(Vector2(x - 578 * _s, y), 42 * _s * (1.0 + (0.05 * sin(_t * 7.0) if full else 0.0)), a.q.col, "Q", a.q.name, h.ring / 100.0, 0.0, func(at: Vector2, r: float) -> void: icon("q", h.id, at, r * 0.92, 1.0 if full else 0.6), full, "q", h.lv("q"))
+
+
+func _flash(at: Vector2, r: float, col: Color) -> void:
+	sheet.draw_colored_polygon([at + Vector2(0.35, -1.0) * r, at + Vector2(-0.62, 0.14) * r, at + Vector2(-0.05, 0.14) * r, at + Vector2(-0.35, 1.0) * r, at + Vector2(0.62, -0.20) * r, at + Vector2(0.08, -0.20) * r], col)
+
+
+## The sign of a skill.
+func icon(k: String, job: String, at: Vector2, r: float, strong := 1.0) -> void:
+	var c := Color(PAPER, _show * strong)
 	var ink := Color(INK, 0.6 * _show)
-	_round(Vector2(x - 78 * _s, y), 42 * _s, RED, "right", "Sun: guard", h.water / 3.0, 0.0, func(at: Vector2, r: float) -> void:
-		brolly(at + Vector2(0, r * 0.02), r * 0.56, Color(PAPER, _show), ink), h.guarding)
-	for k in 3:
-		var at := Vector2(x - (78 + 24 - 24 * k) * _s, y - 60 * _s)
-		var full := h.water >= k + 1
-		_drop(at, 9 * _s * (1.15 if full else 0.9), Color(PAPER, 0.9 * _show))
-		_drop(at, 7 * _s * (1.15 if full else 0.9), Color(BLUE if full else INK, _show))
-	_round(Vector2(x - 188 * _s, y), 42 * _s, Color("b9c8dc"), "left", "Cut", 0.0, 0.0, func(at: Vector2, r: float) -> void:
-		brolly(at + Vector2(-r * 0.05, r * 0.02), r * 0.55, Color(PAPER, _show), ink, true))
-	# five in a row, and the fifth is red
-	var done := h.chain % 5 if h.age < h.chain_until else 0
-	if h.age < h.chain_until and h.chain > 0 and done == 0:
-		done = 5
-	for k in 5:
-		var at := Vector2(x - (188 + 36 - 18 * k) * _s, y - 60 * _s)
-		sheet.draw_circle(at, 7.0 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
-		sheet.draw_circle(at, 5.2 * _s, Color((RED if k == 4 else Color("7d93b0")) if k < done else (Color("7a2a24") if k == 4 else INK), _show), true, -1, true)
-	var small := y + 11 * _s
-	_round(Vector2(x - 292 * _s, small), 31 * _s, Color("ffc23a"), "R", "Sunshower", h.shine / 100.0, 0.0, func(at: Vector2, r: float) -> void:
-		var full := h.shine >= 100.0
-		var c := Color(PAPER if not full else Color("ffe27a").lerp(Color.WHITE, 0.4 + 0.4 * sin(_t * 8.0)), _show * (1.0 if full else 0.55))
-		sheet.draw_circle(at, r * 0.30, c, true, -1, true)
-		for k in 8:
-			var d := Vector2.from_angle(TAU * k / 8.0 + _t * (0.8 if full else 0.0))
-			sheet.draw_line(at + d * r * 0.42, at + d * r * 0.64, c, r * 0.10, true), h.shine >= 100.0, "r")
-	_round(Vector2(x - 386 * _s, small), 31 * _s, BLUE, "E", "Throw", 0.0, h.cool.e / h.wait_for("e"), func(at: Vector2, r: float) -> void:
-		brolly(at + Vector2(0, r * 0.05), r * 0.55, Color(PAPER, _show), ink), not h.toss.is_empty(), "e")
-	_round(Vector2(x - 470 * _s, small), 31 * _s, BLUE, "Q", "Spin", 0.0, h.cool.q / h.wait_for("q"), func(at: Vector2, r: float) -> void:
-		for k in 3:
-			var a := _t * 1.2 + TAU * k / 3.0
-			sheet.draw_arc(at, r * 0.52, a, a + 1.4, 10, Color(PAPER if k > 0 else Color("ff8a70"), _show), r * 0.17, true), false, "q")
-	_round(Vector2(x - 554 * _s, small), 31 * _s, Color("7fd0ff"), "Shift", "Dash", float(h.dashes) / h.most_dashes(), 1.0 if h.dashes == 0 else 0.0, func(at: Vector2, r: float) -> void:
-		for k in 3:
-			var o := at + Vector2(-0.38 + 0.32 * k, 0) * r
-			sheet.draw_polyline([o + Vector2(-0.12, -0.34) * r, o + Vector2(0.18, 0) * r, o + Vector2(-0.12, 0.34) * r], Color(PAPER, _show), r * 0.14, true), false, "dash")
+	match k + job.left(1):
+		"coverd", "coverg", "coverh": brolly(at + Vector2(0, r * 0.02), r * 0.56, c, ink)
+		"cutd", "cutg": brolly(at + Vector2(-r * 0.05, r * 0.02), r * 0.55, c, ink, true)
+		"cuth":
+			sheet.draw_circle(at, r * 0.20, c, true, -1, true)
+			for n in 4:
+				var d := Vector2.from_angle(PI * 0.5 * n)
+				var e := Vector2(-d.y, d.x) * 0.10
+				sheet.draw_colored_polygon([at + (d * 0.24 - e) * r, at + d * 0.68 * r, at + (d * 0.24 + e) * r], c)
+		"qd":
+			sheet.draw_circle(at, r * 0.30, c, true, -1, true)
+			for n in 8:
+				var d := Vector2.from_angle(TAU * n / 8.0 + (_t * 0.8 if strong >= 1.0 else 0.0))
+				sheet.draw_line(at + d * r * 0.42, at + d * r * 0.64, c, r * 0.10, true)
+		"ed":
+			brolly(at + Vector2(0, -r * 0.02), r * 0.50, c, ink)
+			for n: float in [-1.0, 1.0]:
+				_drop(at + Vector2(0.34 * n, 0.46) * r, r * 0.10, c)
+		"rd":
+			for n in 3:
+				var a := _t * 1.2 + TAU * n / 3.0
+				sheet.draw_arc(at, r * 0.52, a, a + 1.4, 10, c if n > 0 else Color("ff8a70", _show * strong), r * 0.17, true)
+		"cd", "cg":
+			for n in 3:
+				var o := at + Vector2(-0.38 + 0.32 * n, 0) * r
+				if job == "guardian" and n == 2:
+					sheet.draw_arc(o + Vector2(-0.30, 0) * r, r * 0.52, -PI * 0.42, PI * 0.42, 12, c, r * 0.20, true)
+				else:
+					sheet.draw_polyline([o + Vector2(-0.12, -0.30) * r, o + Vector2(0.14, 0) * r, o + Vector2(-0.12, 0.30) * r], c, r * 0.13, true)
+		"qg": _flash(at, r * 0.72, c)
+		"eg":
+			for n in 3:
+				var p := PackedVector2Array()
+				for j in 9:
+					var a := TAU * n / 3.0 + j * 0.26 + _t * 0.6
+					p.append(at + Vector2.from_angle(a) * r * (0.70 - 0.062 * j))
+				sheet.draw_polyline(p, c, r * 0.12, true)
+			sheet.draw_circle(at, r * 0.10, c, true, -1, true)
+		"rg":
+			brolly(at + Vector2(0, -r * 0.02), r * 0.68, c, ink)
+			sheet.draw_circle(at + Vector2(-0.34, 0.28) * r, r * 0.12, c, true, -1, true)
+			sheet.draw_line(at + Vector2(-0.34, 0.36) * r, at + Vector2(-0.34, 0.62) * r, c, r * 0.16, true)
+		"qh":
+			for n in 6:
+				sheet.draw_circle(at + Vector2.from_angle(TAU * n / 6.0 + (_t * 0.4 if strong >= 1.0 else 0.0)) * r * 0.40, r * 0.24, c, true, -1, true)
+			sheet.draw_circle(at, r * 0.21, Color(Color("ffb648"), _show), true, -1, true)
+		"eh":
+			for p: Vector3 in [Vector3(-0.28, -0.12, 0.22), Vector3(0.04, -0.26, 0.28), Vector3(0.32, -0.12, 0.21), Vector3(0.0, -0.06, 0.22)]:
+				sheet.draw_circle(at + Vector2(p.x, p.y) * r, p.z * r, c, true, -1, true)
+			for n in 3:
+				_drop(at + Vector2(-0.30 + 0.30 * n, 0.42 + 0.08 * (n % 2)) * r, r * 0.09, c)
+		"rh":
+			brolly(at + Vector2(0, r * 0.16), r * 0.60, c, Color(INK, 0.0))
+			for n: float in [-1.0, 1.0]:
+				sheet.draw_circle(at + Vector2(0.20 * n, -0.10) * r, r * 0.075, Color(INK, _show), true, -1, true)
+			_heart(at + Vector2(0.46, -0.46) * r, r * 0.20, Color(Color("ff8aa4"), _show * strong))
+		"ch":
+			for n in 3:
+				var p := PackedVector2Array()
+				for j in 9:
+					p.append(at + Vector2(-0.58 + 0.13 * j + 0.10 * (n % 2), -0.34 + 0.34 * n + 0.09 * sin(j * 0.9 + n + _t * 2.0)) * r)
+				sheet.draw_polyline(p, c, r * 0.12, true)
 
 
 ## Who is about to strike from where he is not looking: a pink arrow on the edge, on that side.
@@ -371,23 +443,25 @@ func _behind() -> void:
 		sheet.draw_colored_polygon([p + out * r * 0.98, p + side * r * 0.84 - out * r * 0.36, p - out * r * 0.06, p - side * r * 0.84 - out * r * 0.36], Color(Fx.DANGER, _show))
 
 
-## What each charm does, under it.
-func _charm_names() -> void:
-	for c: Array in G.game.charms:
+## What each doll makes better, over it: the skill, the level it goes to, and what that adds.
+func _doll_names() -> void:
+	for c: Array in G.game.dolls:
 		if c[3] < 0.7:
 			continue
 		var p := _on_glass(c[1] + Vector3(0, 2.25, 0))
 		if p.x < -999.0:
 			continue
 		var a := smoothstep(0.7, 1.1, c[3]) * _show
-		var k: Array = Game.CHARMS[c[2]]
-		var lines := _wrap(k[1], 18, 210.0)
+		var k: Dictionary = G.hero.about[c[2]]
+		var to: int = G.hero.lv(c[2]) + 1
+		var lines := _wrap(k.levels[to - 1], 18, 210.0)
 		p.y -= (54 + 23 * lines.size()) * _s
-		var box := Rect2(p + Vector2(-118, 12) * _s, Vector2(236, 42 + 23 * lines.size()) * _s)
-		_slab(box, Color(INK, 0.80 * a))
-		text(p + Vector2(0, 41) * _s, k[0], 22, Color(k[2], a), 1)
+		var box := Rect2(p + Vector2(-122, 6) * _s, Vector2(244, 50 + 23 * lines.size()) * _s)
+		_slab(box, Color(INK, 0.82 * a))
+		key_sign(p + Vector2(-94, 32) * _s, String(c[2]).to_upper(), 17)
+		text(p + Vector2(10, 39) * _s, "%s %s" % [k.name, Skills.ROMAN[to]], 21, Color((k.col as Color).lightened(0.2), a), 1)
 		for i in lines.size():
-			text(p + Vector2(0, 64 + 23 * i) * _s, lines[i], 18, Color(PAPER, a), 1)
+			text(p + Vector2(0, 65 + 23 * i) * _s, lines[i], 18, Color(PAPER, a), 1)
 
 
 func _wrap(line: String, px: float, wide: float) -> Array:
@@ -478,14 +552,15 @@ func _foe_bars() -> void:
 func _hints() -> void:
 	var g: Game = G.game
 	var h: Hero = G.hero
-	if g.state == "lesson" and g.step_ < Game.LESSON.size():
+	if g.state == "lesson" and g.step_ < g.lesson.size():
 		_lesson(g)
-	elif g.state == "choose":
-		_note("Take your time. Walk into one charm, and the rain goes on", size.y * 0.20, 27)
-		var tip: String = ["E throws Rain and leaves it cutting in the air. Jump on it: it throws you up", "Shift dashes. Straight through a blow, time slows for you", "Q soaks everyone round you, and its last turn is RED"][clampi(g.wave - 1, 0, 2)]
-		if g.t > 6.0 and G.world.sleepers.size() > 0 and fposmod(g.t, 14.0) > 7.0:
-			tip = "An umbrella sleeps in each light beyond the edge. Off a roof, hold Space and glide there"
-		_note(tip, size.y - 196 * _s, 21)
+	elif g.state == "yard":
+		if g.t > 4.4:
+			_note("1 2 3 4: the level of all four skills. Esc: another class, or leave", 46 * _s, 20)
+	elif not g.dolls.is_empty():
+		_note("Make one of your skills better. Walk into its doll", size.y * 0.20, 27)
+		if g.state == "choose" and g.t > 6.0 and G.world.sleepers.size() > 0 and fposmod(g.t, 14.0) > 7.0:
+			_note("An umbrella sleeps in each light beyond the edge. Off a roof, hold Space and glide there", size.y - 196 * _s, 21)
 	elif g.state == "won" and g.result.get("shown", false) and open == "":
 		_note("Esc: call the next storm", size.y - 196 * _s, 21)
 	if _line_t < 3.6:
@@ -505,7 +580,7 @@ func _note(line: String, y: float, px: float) -> void:
 
 ## The lesson: the key, what to do with it, and how far he has come.
 func _lesson(g: Game) -> void:
-	var l: Array = Game.LESSON[g.step_]
+	var l: Array = g.lesson[g.step_].slice(1)
 	var done := g.step_done >= 0.0
 	var y := 92 * _s
 	var px := 28.0
@@ -518,8 +593,8 @@ func _lesson(g: Game) -> void:
 	key_sign(Vector2.ZERO, l[0], 26.0)
 	sheet.draw_set_transform(Vector2.ZERO)
 	text(Vector2(x + key + 24 * _s, y + 10 * _s), l[1] if not done else "Yes!", px, Color(PAPER, _show))
-	for k in Game.LESSON.size():
-		var at := Vector2(size.x * 0.5 + (k - 2.5) * 24 * _s, y + 62 * _s)
+	for k in g.lesson.size():
+		var at := Vector2(size.x * 0.5 + (k - (g.lesson.size() - 1) * 0.5) * 24 * _s, y + 62 * _s)
 		sheet.draw_circle(at, 8 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
 		sheet.draw_circle(at, 6 * _s, Color(Color("4cc27a") if k < g.step_ or k == g.step_ and done else INK, _show), true, -1, true)
 	text(Vector2(size.x * 0.5, size.y - 30 * _s), "Enter: skip the lesson", 17, Color(PAPER, 0.8 * _show), 1, 5)
@@ -536,10 +611,10 @@ func _won() -> void:
 			var on: bool = r.met[Game.GOALS[k][0]]
 			var at := o + Vector2((k - 2) * 190, 92) * _s
 			brolly(at, 44 * _s, Color("ffc23a") if on else Color(1, 1, 1, 0.38), Color(INK, 0.6), not on)
-			var lines := _wrap(Game.GOALS[k][1], 19, 165.0)
+			var lines := _wrap(Game.GOALS[k][1] if Game.GOALS[k][0] != "own" else G.hero.about.goal[2], 19, 165.0)
 			for i in lines.size():
 				text(at + Vector2(0, 74 + 23 * i) * _s, lines[i], 19, PAPER if on else Color(PAPER, 0.62), 1, 5)
-		var facts := "%d:%02d fighting     hearts lost: %s     %d rainbows     %d thrown back     %d in a row     %d%% in flower" % [int(r.time) / 60, int(r.time) % 60, str(snappedf(r.lost, 0.5)).trim_suffix(".0"), r.rainbows, r.pops, r.best, int(100 * r.bloom)]
+		var facts := "%d:%02d fighting     hearts lost: %s     %s: %d     %d thrown back     %d in a row     %d%% in flower" % [int(r.time) / 60, int(r.time) % 60, str(snappedf(r.lost, 0.5)).trim_suffix(".0"), String(G.hero.about.goal[2]).trim_prefix(str(G.hero.about.goal[1]) + " "), r.own, r.pops, r.best, int(100 * r.bloom)]
 		text(o + Vector2(0, 250) * _s, facts, 21, Color("ffe9b8"), 1, 6)
 		if r.before > 0:
 			text(o + Vector2(0, 282) * _s, "A new best: %d of 5" % r.goals if r.goals > r.before else "Best so far: %d of 5" % r.before, 20, PAPER, 1, 5)
@@ -571,28 +646,97 @@ func _veil(a := 0.42) -> void:
 
 
 func _title() -> void:
-	var o := Vector2(110, 0) * _s + Vector2(0, size.y * 0.34)
-	sheet.draw_polygon([Vector2.ZERO, Vector2(size.x * 0.52, 0), Vector2(size.x * 0.52, size.y), Vector2(0, size.y)], [Color(0.05, 0.12, 0.24, 0.50), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.60)])
-	text(o, "Sunshower", 104, PAPER, 0, 18)
-	text(o + Vector2(6, 44) * _s, "Two umbrellas, one bad-tempered thunderstorm", 25, Color("ffe9b8"), 0, 7)
-	var n := int(G.saved.storm)
-	var list := [["play", "Into the rain" if n <= 1 else "Into storm %d" % n], ["practice", "Practice"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave"]]
-	if not G.saved.taught:
-		list.remove_at(1)
-	elif n > 1:
+	var o := Vector2(96, 0) * _s + Vector2(0, size.y * 0.25)
+	sheet.draw_polygon([Vector2.ZERO, Vector2(size.x * 0.46, 0), Vector2(size.x * 0.46, size.y), Vector2(0, size.y)], [Color(0.05, 0.12, 0.24, 0.50), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.60)])
+	text(o, "Sunshower", 96, PAPER, 0, 18)
+	text(o + Vector2(6, 40) * _s, "Three umbrellas, one bad-tempered thunderstorm", 23, Color("ffe9b8"), 0, 7)
+	var n := int(G.game.book().storm)
+	var list := [["play", "Into the rain" if n <= 1 else "Into storm %d" % n], ["yard", "Practice ground"], ["skills", "Skills"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave"]]
+	if n > 1:
 		list.insert(1, ["first", "From the first storm"])
 	for k in list.size():
-		_button(list[k][0], list[k][1], o + Vector2(0, 92 + 60 * k) * _s)
-	text(Vector2(110 * _s, size.y - 42 * _s), "First playable sketch", 17, Color(1, 1, 1, 0.75), 0, 5)
+		_button(list[k][0], list[k][1], o + Vector2(0, 76 + 58 * k) * _s, 340)
+	_show = 1.0  # the signs below are drawn with it
+	for i in Skills.ORDER.size():
+		var id: String = Skills.ORDER[i]
+		var h: Hero = G.game.trio[id]
+		var on := h == G.hero
+		var foot := _on_glass(h.global_position + Vector3(0, -0.10, 0))
+		var head := _on_glass(h.global_position + Vector3(0, h.tall * 1.15, 0))
+		var w := (foot.y - head.y) * 0.34
+		var box := Rect2(foot.x - w, head.y, w * 2.0, foot.y - head.y + 60 * _s)
+		var label := Rect2(Vector2(foot.x - 92 * _s, minf(foot.y + 10 * _s, size.y - 232 * _s)), Vector2(184, 44) * _s)
+		_slab(label, Color((h.about.col as Color).darkened(0.35), 0.95) if on else Color(INK, 0.85 if _over == "job:" + id else 0.62))
+		key_sign(label.position + Vector2(30, 22) * _s, str(i + 1), 17)
+		text(label.position + Vector2(104, 31) * _s, h.about.name, 24, PAPER, 1)
+		_buttons.append([box, "job:" + id])
+	# who he is
+	var a: Dictionary = G.hero.about
+	var c := Vector2(size.x - 1010 * _s, size.y - 178 * _s)
+	_slab(Rect2(c, Vector2(960, 146) * _s), Color(INK, 0.80))
+	text(c + Vector2(34, 36) * _s, a.line, 23, PAPER)
+	text(c + Vector2(34, 66) * _s, a.rule, 20, Color("ffe08a"))
+	for i in 4:
+		var k: String = Skills.KEYS[i]
+		var at := c + Vector2(62 + 232 * i, 108) * _s
+		sheet.draw_circle(at, 24 * _s, PAPER, true, -1, true)
+		sheet.draw_circle(at, 21 * _s, INK.lerp(a[k].col, 0.45), true, -1, true)
+		icon(k, G.hero.id, at, 21 * _s)
+		key_sign(at + Vector2(44, -13) * _s, k.to_upper(), 14)
+		text(at + Vector2(60, -7) * _s, a[k].name, 18, PAPER)
+		_levels(at + Vector2(56, 14) * _s, G.hero.lv(k), a[k].col, 0.95)
+	_show = 0.0
+
+
+## Everything a class can do, and what each level adds.
+func _skill_page() -> void:
+	_veil(0.80)
+	_show = 1.0
+	var a: Dictionary = G.hero.about
+	var o := Vector2(size.x * 0.5 - 740 * _s, 74 * _s)
+	var may: bool = _back == "title"  # in a storm he is who he is
+	if may:
+		for i in 3:
+			var id: String = Skills.ORDER[i]
+			var r := Rect2(o + Vector2(960 + 176 * i, -40) * _s, Vector2(166, 44) * _s)
+			_slab(r, Color((Skills.JOBS[id].col as Color).darkened(0.35), 0.95) if id == G.hero.id else Color(PAPER, 0.28 if _over == "job:" + id else 0.14))
+			text(r.position + Vector2(83, 31) * _s, Skills.JOBS[id].name, 21, PAPER, 1)
+			_buttons.append([r, "job:" + id])
+	text(o, a.name, 54, PAPER, 0, 12)
+	text(o + Vector2(0, 40) * _s, a.line, 22, Color("ffe9b8"))
+	text(o + Vector2(0, 72) * _s, a.rule, 22, Color(a.col).lightened(0.25))
+	for i in 2:
+		var what: Array = a[["cut", "cover"][i]]
+		var y := 108 + 31 * i
+		key_sign(o + Vector2(14, y - 7) * _s, ["left", "right"][i], 17)
+		text(o + Vector2(40, y) * _s, "%s. %s" % what, 19, PAPER)
+	for i in 4:
+		var k: String = Skills.KEYS[i]
+		var y := 172 + 138 * i
+		var lv: int = G.hero.lv(k)
+		var at := o + Vector2(44, y + 56) * _s
+		sheet.draw_circle(at, 43 * _s, PAPER, true, -1, true)
+		sheet.draw_circle(at, 38 * _s, INK.lerp(a[k].col, 0.45), true, -1, true)
+		icon(k, G.hero.id, at, 38 * _s)
+		key_sign(o + Vector2(118, y + 38) * _s, k.to_upper(), 20)
+		text(o + Vector2(144, y + 46) * _s, a[k].name, 25, PAPER)
+		text(o + Vector2(104, y + 80) * _s, ["Your strongest. Fighting fills it", "", "", "Your dash"][i] if k in ["q", "c"] else "Ready every %d seconds" % int(G.hero.job.waits[k]), 16, Color(PAPER, 0.75))
+		for n in 4:
+			var has := n < lv
+			var box := Rect2(o + Vector2(372 + 278 * n, y) * _s, Vector2(268, 122) * _s)
+			_slab(box, Color(INK.lerp(a[k].col, 0.42), 0.96) if has else Color(PAPER, 0.09))
+			text(box.position + Vector2(30, 31) * _s, Skills.ROMAN[n + 1], 21, Color("ffe08a") if has else Color(PAPER, 0.5))
+			var lines := _wrap(a[k].levels[n], 18, 222.0)
+			for j in lines.size():
+				text(box.position + Vector2(28 if j == 0 or lines.size() < 3 else 24, 57 + 23 * j) * _s, lines[j], 18, PAPER if has else Color(PAPER, 0.60))
+	text(o + Vector2(372, 172 + 138 * 4 + 14) * _s, "After every wave, and after the drummer, you choose one skill to make better. It stays.", 19, Color("ffe9b8"))
+	_button("back", "Back", o + Vector2(0, 172 + 138 * 4 - 14) * _s, 220)
+	_show = 0.0
 
 
 func _menu(head: String, list: Array) -> void:
 	_veil(0.55)
-	var o := Vector2(size.x * 0.5 - 190 * _s, size.y * 0.32)
-	if open == "menu" and not G.hero.perks.is_empty():
-		var names: Array = G.hero.perks.keys().map(func(id: String) -> String: return "%s: %s" % [Game.CHARMS[id][0], Game.CHARMS[id][1]])
-		for k in names.size():
-			text(Vector2(size.x * 0.5, o.y + (50 + 62 * list.size() + 44 + 30 * k) * _s), names[k], 20, Color("ffe9b8"), 1, 5)
+	var o := Vector2(size.x * 0.5 - 190 * _s, size.y * 0.30)
 	text(Vector2(size.x * 0.5, o.y), head, 60, PAPER, 1, 14)
 	for k in list.size():
 		_button(list[k][0], list[k][1], o + Vector2(0, 58 + 62 * k) * _s)
@@ -600,15 +744,15 @@ func _menu(head: String, list: Array) -> void:
 
 const KEYS := [
 	["W A S D, mouse", "Move and look. Tab or the wheel button holds the view on one foe"],
-	["Left button", "Cut, five in a row (hold it). The fifth is RED. In the air: dive, also red"],
-	["Right button, held", "Sun opens and keeps blows off. Opened at the last moment: POP, it goes back"],
-	["Right button, let go", "The drops Sun caught fly as a blade of water: BLUE. F or Ctrl do the same"],
-	["E", "Throw Rain: BLUE. It hangs and cuts. Jump on it. E again calls it back"],
-	["Q", "Spin with both open: BLUE all round you, and RED at the end"],
+	["Left button, held", "Your own blows, one after the other. In the air: a dive"],
+	["Right button, held", "Your umbrella opens and keeps blows off. Opened at the last moment: POP, it goes back"],
 	["Space", "Jump, jump again, hold to glide. Every umbrella roof throws you up"],
-	["Shift", "Dash. Through a blow at the last moment: time slows"],
-	["R", "Sunshower, when its ring is full: RED and BLUE on everyone, and two hearts"],
-	["BLUE, then RED", "RAINBOW: a burst that hits everyone near. PINK on the ground hurts you"],
+	["Q", "Your strongest skill. Fighting fills its ring"],
+	["E and R", "Your two other skills. Each class has its own"],
+	["C", "Dash (Shift does the same)"],
+	["PINK on the ground", "That hurts you, soon. Nothing else does"],
+	["After every wave", "Choose one skill to make better. It stays that way"],
+	["Esc", "Rest. There you can also read what your skills do"],
 ]
 
 
@@ -672,6 +816,15 @@ func release() -> void:
 
 func press(id: String) -> void:
 	Snd.play("small_bell_01", Vector3.INF, -14.0, 1.4)
+	if id.begins_with("job:"):
+		var who := id.trim_prefix("job:")
+		if G.hero.id == who and open == "title" and G.game.state == "title":
+			return
+		if G.game.state == "title":
+			G.game.choose(who)
+			G.hero.arm(false)
+			Snd.play("paper_0%d" % randi_range(1, 2), Vector3.INF, -6.0)
+		return
 	match id:
 		"play":
 			_close()
@@ -679,6 +832,9 @@ func press(id: String) -> void:
 		"on", "stroll": _close()
 		"again":
 			var n: int = G.game.number + (1 if G.game.state == "won" else 0)
+			if G.game.state == "yard":
+				press("title")
+				return
 			_close()
 			G.game.begin(n)
 		"next":
@@ -696,9 +852,12 @@ func press(id: String) -> void:
 		"rise":
 			_close()
 			G.game.again()
-		"keys", "settings":
+		"keys", "settings", "skills":
 			_back = open
 			open = id
+		"yard":
+			_close()
+			G.game.yard()
 		"back": open = _back
 		"full":
 			G.settings.full = not G.settings.full
@@ -717,10 +876,6 @@ func press(id: String) -> void:
 		"first":
 			_close()
 			G.game.begin(1)
-		"practice":
-			G.saved.taught = false
-			_close()
-			G.game.begin(1)
 		"title":
 			open = "title"
 			G.game.paused = false
@@ -730,6 +885,7 @@ func press(id: String) -> void:
 
 
 func _close() -> void:
+	G.hero.clicked = true
 	open = ""
 	G.game.paused = false
 	G.cam.grab(true)
@@ -744,4 +900,4 @@ func menu() -> void:
 				G.cam.grab(false)
 		"menu": _close()
 		"won": _close()
-		"keys", "settings": open = _back
+		"keys", "settings", "skills": open = _back

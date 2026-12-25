@@ -88,6 +88,11 @@ func carry(delta: float, falls := true) -> void:
 	global_position = p
 
 
+## Can a skill draw him along?
+func pullable() -> bool:
+	return grounded
+
+
 func _on(f: Vector2) -> void:
 	stand_kind = int(f.y)
 	stand = f.x if f.y > 0.5 else -999.0

@@ -55,16 +55,24 @@ func title() -> void:
 	game.sunshine = 0.0
 	G.world.storm_want = 0.2
 	Snd.music("dusk_coast")
-	G.hero.rise(G.world.on_land(0.0, 17.0))
-	G.hero.arm(false)
 	G.hud.open = "title"
 	G.cam.grab(false)
-	var h: Hero = G.hero
-	h.show_off = true
-	h.global_position = G.world.on_land(0.0, 17.0)
-	h.face(Vector3(-0.35, 0, 1), true)
-	h.rig.loco(0.0)
-	G.world.bloom(h.global_position, 14.0)
+	for id: String in game.trio:
+		var h: Hero = game.trio[id]
+		h.visible = true
+		h.rise(_place(id))
+		h.arm(false)
+		h.show_off = true
+		h.global_position = _place(id)
+		h.face(Vector3(-0.25, 0, 1), true)
+		h.rig.loco(0.0)
+	G.world.bloom(_place("guardian"), 14.0)
+
+
+## Where each of the three stands on the title: side by side, the one he chose a step ahead.
+func _place(id: String) -> Vector3:
+	var i := Skills.ORDER.find(id)
+	return G.world.on_land((i - 1) * 1.62, 16.2 + (1.05 if G.hero.id == id else 0.0))
 
 
 func _process(delta: float) -> void:
@@ -72,9 +80,12 @@ func _process(delta: float) -> void:
 		return
 	if game.state == "title":
 		_t += delta
-		var at := G.hero.global_position
-		var a := 0.20 + sin(_t * 0.16) * 0.14
-		G.cam.fixed = {"eye": at + Vector3(sin(a) * 4.7, 0.95, cos(a) * 4.7), "at": at + Vector3(-1.45, 1.35, 0), "fov": 50.0}
+		for id: String in game.trio:
+			var h: Hero = game.trio[id]
+			h.global_position = h.global_position.lerp(_place(id), 1.0 - exp(-7.0 * delta))
+		var at: Vector3 = G.world.on_land(0.0, 16.6)
+		var a := 0.10 + sin(_t * 0.16) * 0.10
+		G.cam.fixed = {"eye": at + Vector3(sin(a) * 6.6, 1.15, cos(a) * 6.6), "at": at + Vector3(-1.15, 1.25, 0), "fov": 50.0}
 	elif G.hero.show_off and not G.args.has("film"):
 		G.hero.show_off = false
 
@@ -101,13 +112,21 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("menu"):
 		G.hud.menu()
 		return
+	var number := (e as InputEventKey).physical_keycode - KEY_1 if e is InputEventKey and e.pressed and not e.is_echo() else -1
 	if page:
+		if G.hud.open in ["title", "skills"]:
+			if number >= 0 and number < 3:
+				G.hud.press("job:" + Skills.ORDER[number])
+			elif e.is_action_pressed("left") or e.is_action_pressed("right"):
+				G.hud.press("job:" + Skills.ORDER[posmod(Skills.ORDER.find(G.hero.id) + (1 if e.is_action_pressed("right") else -1), 3)])
 		if e.is_action_pressed("go"):
 			G.hud.press({"title": "play", "menu": "on", "lost": "rise", "won": "next"}.get(G.hud.open, "back"))
 		return
-	for k: String in ["jump", "dash", "q", "e", "r"]:
+	for k: String in ["jump", "c", "q", "e", "r"]:
 		if e.is_action_pressed(k) and not e.is_echo():
 			G.hero.press(k)
+	if number >= 0 and number < 4:
+		game.yard_level(number + 1)
 	if e.is_action_pressed("skip"):
 		game.skip()
 	if e.is_action_pressed("lock"):

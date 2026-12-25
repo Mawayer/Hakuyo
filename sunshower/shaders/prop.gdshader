@@ -6,6 +6,7 @@ uniform float thins = 0.0;
 instance uniform vec4 glow : source_color, instance_index(0) = vec4(0.0);
 instance uniform float flash : instance_index(1) = 0.0;
 instance uniform float dissolve : instance_index(2) = 0.0;
+instance uniform float veil : instance_index(3) = 0.0; // what the hero wears: too near the camera
 varying vec3 pos;
 varying vec3 nrm;
 void vertex() {
@@ -15,6 +16,10 @@ void vertex() {
 void fragment() {
 	if (thins > 0.5 && in_the_way(pos, CAMERA_POSITION_WORLD, FRAGCOORD.xy)) discard;
 	if (dissolve > 0.0 && fract(sin(dot(floor(FRAGCOORD.xy / 2.0), vec2(12.98, 78.23))) * 43758.5) < dissolve) discard;
+	if (veil > 0.0) {
+		vec2 k = mod(floor(FRAGCOORD.xy), 4.0);
+		if (fract((k.x * 4.0 + k.y * 7.0 + k.x * k.y * 3.0) / 16.0) < veil) discard;
+	}
 	vec3 n = normalize(nrm);
 	vec3 see = normalize(CAMERA_POSITION_WORLD - pos);
 	if (dot(n, see) < 0.0) n = -n;

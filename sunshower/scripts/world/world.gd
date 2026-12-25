@@ -475,7 +475,7 @@ func _isle(x: float, z: float, y: float, size: float, k: int) -> void:
 func _far_isles() -> void:
 	# three you can reach, each with an umbrella still asleep
 	var i := 0
-	for a: Array in [[-58.0, -46.0, 9.0, "dome", TEAL], [62.0, -40.0, 10.0, "pike", GOLD], [54.0, 44.0, 9.5, "lantern", PINK]]:
+	for a: Array in [[-58.0, -46.0, 9.0, "fork", TEAL], [62.0, -40.0, 10.0, "pike", GOLD], [54.0, 44.0, 9.5, "wand", PINK]]:
 		_isle(a[0], a[1], a[2], 1.25, i)
 		isles.append([a[0], a[1], a[2], 6.6])
 		var in_ := Vector2(a[0], a[1]).normalized()

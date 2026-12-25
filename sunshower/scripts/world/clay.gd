@@ -95,6 +95,16 @@ func box(at: Transform3D, size: Vector3, col: Color, low := Color(0, 0, 0, -1)) 
 	return self
 
 
+## Every face looks where its corners do: what is drawn with an ink line round it needs that.
+func outward() -> Clay:
+	for i in range(0, idx.size(), 3):
+		if (v[idx[i + 1]] - v[idx[i]]).cross(v[idx[i + 2]] - v[idx[i]]).dot(n[idx[i]] + n[idx[i + 1]] + n[idx[i + 2]]) > 0.0:
+			var keep := idx[i + 1]
+			idx[i + 1] = idx[i + 2]
+			idx[i + 2] = keep
+	return self
+
+
 func mesh(mat: Material = null) -> ArrayMesh:
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)

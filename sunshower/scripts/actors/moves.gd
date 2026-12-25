@@ -4,10 +4,14 @@ class_name Moves
 ## travels on an arc. az: 0 ahead, 90 to his left, -90 to his right, 180 behind him. el: up is plus.
 ##   body  [t, turn, tilt, bank,  hips x y z,  hips yaw pitch roll,  chest yaw pitch roll]
 ##   R, L  [t, fist az el, how far, blade az el, how open]
+##   both  [t, hold, gap]  the left hand joins the right one on its shaft, so far above it
 ##   feet  [side, from, to, x, z, yaw, heel, lift]  a step, in his own space (ahead is -z)
 ##   trail [side, from, to, inner, outer, colour]   what the edge paints
+## These are the Duelist's; g_ and h_ (scripts/jobs/) are the Guardian's and the Healer's.
 
-const R := {
+static var R := _all()
+const ALONE := [[0, 0, 0]]
+const TWINS := {
 	# ---- ways to stand
 	"ready": {
 		"body": [[0, 0, 0, 0, 0.01, -0.045, 0.0, -14, 4, 0, -20, 6, 0]],
@@ -48,6 +52,11 @@ const R := {
 		"body": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0]],
 		"R": [[0, -75, -62, 0.32, -85, -72, 0.0]],
 		"L": [[0, 5, -28, 0.22, 168, 58, 1.0]],
+	},
+	"stand": {   # both down at his sides
+		"body": [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0]],
+		"R": [[0, -75, -62, 0.32, -85, -72, 0.0]],
+		"L": [[0, 75, -62, 0.32, 85, -72, 0.0]],
 	},
 	# ---- the five cuts
 	"cut1": {   # Rain draws a rising line, low right to high left
@@ -323,6 +332,22 @@ const R := {
 static var _tracks := {}
 
 
+static func _all() -> Dictionary:
+	var out := TWINS.duplicate()
+	out.merge(GuardianMoves.ALL)
+	out.merge(HealerMoves.ALL)
+	return out
+
+
+## Whose umbrella paints: how high its paper ends, and how large he carries it.
+static func _reach(id: String, right: bool) -> float:
+	for job: String in Skills.JOBS:
+		var a: Dictionary = Skills.JOBS[job]
+		if a.pre != "" and id.begins_with(a.pre):
+			return (float(Umbrella.KINDS[a.right].top) + 0.42) * float(a.size)
+	return float(Umbrella.KINDS["rain" if right else "sun"].top) + 0.42
+
+
 ## The pose of a move at a moment, into `out`.
 static func pose(id: String, t: float, out: PackedFloat32Array) -> PackedFloat32Array:
 	if not _tracks.has(id):
@@ -348,6 +373,9 @@ static func pose(id: String, t: float, out: PackedFloat32Array) -> PackedFloat32
 		out[o + 4] = blade.y
 		out[o + 5] = blade.z
 		out[o + 6] = h[5]
+	var both := _at(k.both, t)
+	out[Puppet.HOLD] = both[0]
+	out[Puppet.GAP] = both[1]
 	return out
 
 
@@ -355,6 +383,7 @@ static func _prepare(m: Dictionary) -> Dictionary:
 	var k := {}
 	for id: String in ["body", "R", "L"]:
 		k[id] = _curve(m[id])
+	k["both"] = _curve(m.get("both", ALONE))
 	return k
 
 
@@ -435,7 +464,7 @@ static func paint(id: String, puppet: Puppet) -> Array:
 		var idx := PackedInt32Array()
 		var arc := 0.0
 		var o := 0 if tr[0] == "R" else 2
-		var top: float = Umbrella.KINDS["rain" if tr[0] == "R" else "sun"].top
+		var whole_ := _reach(id, tr[0] == "R")
 		var at: Array[Vector3] = []
 		var way_: Array[Vector3] = []
 		var whole := 0.0
@@ -462,8 +491,8 @@ static func paint(id: String, puppet: Puppet) -> Array:
 				arc += way_[i - 1].angle_to(way_[i])
 			for r in rows + 1:
 				var y := float(r) / rows
-				var s: float = (top + 0.42) * lerpf(tr[3], tr[4], y)
-				var over: float = clampf((s - top * 0.72) / ((top + 0.42) * tr[4] - top * 0.72), 0.0, 1.0)
+				var s: float = whole_ * lerpf(tr[3], tr[4], y)
+				var over: float = clampf((s - whole_ * 0.51) / (whole_ * tr[4] - whole_ * 0.51), 0.0, 1.0)
 				v.append(at[i] + way_[i] * s)
 				tt.append_array([face[i].x, face[i].y, face[i].z, 1.0])
 				nn.append(way_[i])

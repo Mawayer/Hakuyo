@@ -9,6 +9,13 @@ const KINDS := {
 	"hero": {"h": 1.2, "moves": true, "marked": true, "walk": 0.57, "run": 1.87, "curl": {"RightHand": [0.055, -1, 0.032, 0.019], "LeftHand": [0.055, 1, 0.032, 0.019]}},
 	"gorogoro": {"h": 2.13, "walk": 0.9, "run": 2.4, "more": ["run"]},
 }
+## What the hero wears in each class: the painting (tools/dye_clothes.py) and the skirt: how long, how flared, how far
+## open in front. Hats and the like are in clothes.gd.
+const DRESS := {
+	"duelist": {"paint": "hero_raincoat", "long": 1.02, "flare": 0.44, "gap": 0.42, "hood": true, "ink": Color(0.16, 0.08, 0.16)},
+	"guardian": {"paint": "hero_guardian", "long": 0.80, "flare": 0.62, "gap": 0.30, "hood": false, "ink": Color(0.17, 0.09, 0.14)},
+	"healer": {"paint": "hero_healer", "long": 1.42, "flare": 0.74, "gap": 0.10, "hood": false, "ink": Color(0.40, 0.22, 0.20)},
+}
 const LOOPS := ["idle", "walk", "run", "ready", "stand", "tread", "glide", "float", "talk", "kneel", "calm", "sprint"]
 
 static var _kinds := {}   ## kind -> {scene, clips library, hand meshes}
@@ -34,14 +41,16 @@ var skip := 1             ## pose only every so many ticks
 var _wait := 0
 var _owed := 0.0
 var _flash := 0.0
+var dress := "duelist"
 
 
 var tint := Color.WHITE  ## over the painting; the dark robes need more than 1
 
 
-static func make(what: String, height := 1.5, colour := Color.WHITE) -> Rig:
+static func make(what: String, height := 1.5, colour := Color.WHITE, wears := "duelist") -> Rig:
 	var r := Rig.new()
 	r.kind = what
+	r.dress = wears
 	r.tall = height
 	r.tint = colour
 	r._build()
@@ -156,8 +165,10 @@ func _build() -> void:
 			body = mi
 		_coat(mi, mi == body)
 	if kind == "hero":
-		mat.set_shader_parameter("albedo", load("res://tex/hero_raincoat.png"))
-		_raincoat(k)
+		var d: Dictionary = DRESS[dress]
+		mat.set_shader_parameter("albedo", load("res://tex/%s.png" % d.paint))
+		_raincoat(k, d)
+		Clothes.put_on(self)
 	if about.has("curl"):
 		_close_hands(k, about.curl)
 	play(idle_clip, 1.0, 0.0)
@@ -204,6 +215,8 @@ func _material(t: Texture2D, col: Color, shine: float, own: bool, shadow: bool) 
 	if shadow:
 		ink = _line.duplicate()
 		ink.next_pass = _shadow
+		if kind == "hero":
+			ink.set_shader_parameter("ink", DRESS[dress].ink)
 	m.next_pass = ink
 	if not own:
 		_mats[key] = m
@@ -320,6 +333,25 @@ func hold(id: String, path: String, bone: String, at: Vector3, turn: Vector3, si
 	return node
 
 
+## Something made in code, worn on a bone. `at` is where it sits on the figure as made: metres, he looks along +Z.
+func wear(mesh: Mesh, bone: String, at: Transform3D) -> MeshInstance3D:
+	var att := BoneAttachment3D.new()
+	att.bone_name = bone
+	skel.add_child(att)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	att.add_child(mi)
+	var up := skel.transform
+	var node := skel.get_parent() as Node3D
+	while node != null and node != model:
+		up = node.transform * up
+		node = node.get_parent() as Node3D
+	mi.transform = (up * skel.get_bone_global_rest(skel.find_bone(bone))).affine_inverse() * at
+	geoms.append(mi)
+	return mi
+
+
 func drop(id: String) -> void:
 	if holders.has(id):
 		for mi in holders[id].find_children("*", "MeshInstance3D", true, false):
@@ -343,8 +375,9 @@ func show_prop(id: String, on: bool) -> void:
 
 
 ## The skirt of the raincoat and its hood: cloth on the body's own bones, cut to his measure.
-func _raincoat(k: Dictionary) -> void:
-	if not k.has("coat"):
+func _raincoat(k: Dictionary, cut: Dictionary) -> void:
+	var kept := "coat_" + dress
+	if not k.has(kept):
 		var skin := body.skin
 		var at := {}
 		var number := {}
@@ -376,7 +409,7 @@ func _raincoat(k: Dictionary) -> void:
 			if absf(d.dot(up)) < tall_ * 0.10 and own > 0.6:
 				wide.x = maxf(wide.x, absf(d.dot(left)))
 				wide.y = maxf(wide.y, absf(d.dot(front)))
-		var long: float = (belt - at.LeftLeg).dot(up) * 1.02
+		var long: float = (belt - at.LeftLeg).dot(up) * float(cut.long)
 		var v := PackedVector3Array()
 		var n := PackedVector3Array()
 		var uv := PackedVector2Array()
@@ -393,11 +426,11 @@ func _raincoat(k: Dictionary) -> void:
 			for row: Array in rows:
 				var t: float = row[0]
 				for i in sides + 1:
-					var gap := lerpf(0.05, 0.42, t)
+					var gap := lerpf(0.05, cut.gap, t)
 					var a := lerpf(gap, TAU - gap, float(i) / sides)
 					var fold := 1.0 + 0.045 * t * sin(a * 9.0)
 					var out := left * sin(a) + front * cos(a)
-					var r := (1.03 + 0.44 * t + 0.10 * t * t) * fold - 0.035 * inner
+					var r := (1.03 + float(cut.flare) * t + 0.10 * t * t) * fold - 0.035 * inner
 					var p := belt - up * long * t + (left * sin(a) * wide.x + front * cos(a) * wide.y) * r
 					v.append(p)
 					n.append((out + up * 0.35) * (1.0 if inner == 0 else -1.0))
@@ -416,7 +449,7 @@ func _raincoat(k: Dictionary) -> void:
 		# the hood, lying on his back
 		var o := v.size()
 		var mid: Vector3 = at.neck - front * wide.y * 0.80 - up * tall_ * 0.04
-		for j in 9:
+		for j in 9 if cut.hood else 0:
 			var b := PI * j / 8.0
 			for i in 15:
 				var a := TAU * i / 14.0
@@ -426,7 +459,7 @@ func _raincoat(k: Dictionary) -> void:
 				uv.append(DARK)
 				bo.append_array([number.get("Spine", 0), 0, 0, 0])
 				we.append_array([1.0, 0.0, 0.0, 0.0])
-		for j in 8:
+		for j in 8 if cut.hood else 0:
 			for i in 14:
 				var q := o + j * 15 + i
 				idx.append_array([q, q + 1, q + 15, q + 1, q + 16, q + 15])
@@ -447,16 +480,16 @@ func _raincoat(k: Dictionary) -> void:
 			mesh_[Mesh.ARRAY_INDEX] = idx
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh_)
-		k["coat"] = m
+		k[kept] = m
 	var mi := MeshInstance3D.new()
-	mi.mesh = k.coat
+	mi.mesh = k[kept]
 	mi.skin = body.skin
 	mi.transform = body.transform
 	body.get_parent().add_child(mi)
 	mi.skeleton = mi.get_path_to(skel)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.extra_cull_margin = 1.0
-	mi.set_surface_override_material(0, _material(load("res://tex/hero_raincoat.png"), Color.WHITE, 0.35, false, true))
+	mi.set_surface_override_material(0, _material(load("res://tex/%s.png" % cut.paint), Color.WHITE, 0.35, false, true))
 	geoms.append(mi)
 
 

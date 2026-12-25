@@ -1,6 +1,20 @@
 // The one shape of every umbrella here, folded and unfolded by a number: open = 0 is a blade, 1 a roof, a little more
 // is the snap of it. UV.x counts along the ribs (a whole number is a rib), UV.y goes from the tip to the edge and past it.
 uniform float ribs = 8.0;
+uniform float gauze = 0.0;  // one he stands under: its near half thins to a mesh, the ribs and the rim stay
+bool see_through(vec3 off, vec3 eye, vec2 uv, float part_, vec2 dot_at) {
+	if (gauze < 0.02) return false;
+	float f = fract(uv.x);
+	float thin = 1.0;
+	if (part_ > 0.25) {
+		if (length(off.xz) < 1.0) return false;
+		thin = 0.72;
+	} else if (uv.y > 0.93 || uv.y < 0.10 || min(f, 1.0 - f) * uv.y < 0.022) {
+		thin = 0.55;
+	}
+	vec2 q = mod(floor(dot_at), 4.0);
+	return fract((q.x * 4.0 + q.y * 7.0 + q.x * q.y * 3.0) / 16.0) < gauze * thin * smoothstep(-0.25, 0.1, dot(normalize(off.xz), normalize(eye.xz)));
+}
 uniform float len = 0.74;   // a rib
 uniform float top = 1.0;    // how high on the shaft the ribs start
 uniform float dome = 0.62;

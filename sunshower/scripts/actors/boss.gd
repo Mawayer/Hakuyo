@@ -387,6 +387,10 @@ func hurt(blow: Dictionary) -> float:
 	return done
 
 
+func pullable() -> bool:
+	return false
+
+
 func _sulk() -> void:
 	temper = 0.0
 	if is_instance_valid(_mark):

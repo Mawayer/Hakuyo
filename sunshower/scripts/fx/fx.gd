@@ -5,7 +5,7 @@ extends Node3D
 
 const SPARKS := 1400
 enum { STREAK, PETAL, PUFF, STAR, RING, GASH }
-enum { WAVE, ROUND, FAN, LANE, SIGN, CRACK, AIM, RIPPLE, CANOPY }
+enum { WAVE, ROUND, FAN, LANE, SIGN, CRACK, AIM, RIPPLE, CANOPY, WHIRL, FLOWER, SHELTER }
 
 const PACE := 1.5             ## effects play this much faster than the game; warnings never do
 const DANGER := Color("ff2f9a")  ## the one colour that hurts: nothing of his own wears it
@@ -49,6 +49,8 @@ func build() -> void:
 	_mesh.beam.surface_set_material(0, _mat("beam", 15))
 	_mesh["under"] = _sheet(26)
 	_mesh.under.surface_set_material(0, _mat("mark", -6))
+	_mesh["zap"] = _ribbon()
+	_mesh.zap.surface_set_material(0, _mat("zap", 28))
 	_trail_mat = _mat("trail", 22)
 	_drift()
 
@@ -71,6 +73,20 @@ func _arc_mesh() -> ArrayMesh:
 		for w: float in [0.0, 1.0]:
 			st.set_uv(Vector2(i / 32.0, w))
 			st.add_vertex(Vector3(i / 16.0 - 1.0, 0, w))
+		if i > 0:
+			var o := i * 2
+			for v: int in [o - 2, o - 1, o, o - 1, o + 1, o]:
+				st.add_index(v)
+	return st.commit()
+
+
+func _ribbon() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 15:
+		for w: float in [0.0, 1.0]:
+			st.set_uv(Vector2(i / 14.0, w))
+			st.add_vertex(Vector3(i / 14.0, 0, w * 0.01))
 		if i > 0:
 			var o := i * 2
 			for v: int in [o - 2, o - 1, o, o - 1, o + 1, o]:
@@ -159,6 +175,8 @@ func _take(id: String) -> MeshInstance3D:
 			node.custom_aabb = AABB(Vector3(-1.2, -0.3, -1.2), Vector3(2.4, 0.6, 2.4))
 		if id in ["mark", "under"]:
 			node.custom_aabb = AABB(Vector3(-1, -8, -1), Vector3(2, 16, 2))
+		if id == "zap":
+			node.custom_aabb = AABB(Vector3(0, -1, -1), Vector3(1, 2, 2))
 		add_child(node)
 	else:
 		node = _pool[id].pop_back()
@@ -269,9 +287,9 @@ func stroke(n: MeshInstance3D, t: float, long: float, stays: float, seed_: float
 
 
 func mark(kind: int, at: Vector3, radius: float, col: Color, life := 0.5, angle := 0.0, yaw := 0.0, stand := -999.0, long := 0.0) -> MeshInstance3D:
-	var id := "under" if kind == CANOPY else "mark"  # his own paper lies below every warning
+	var id := "under" if kind >= CANOPY else "mark"  # what is his own lies below every warning
 	var n := _take(id)
-	if kind in [ROUND, FAN, LANE, RIPPLE]:
+	if kind in [ROUND, FAN, LANE, RIPPLE, SHELTER]:
 		life *= PACE
 	n.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(radius, 1, long if long > 0.0 else radius)), at)
 	n.set_instance_shader_parameter("col", col)
@@ -313,6 +331,25 @@ func orb(at: Vector3, size: float, col: Color, life := INF) -> MeshInstance3D:
 	n.set_instance_shader_parameter("col", col)
 	_live.append([n, clock + life, "orb"])
 	return n
+
+
+## Lightning from one place to another.
+func zap(a: Vector3, b: Vector3, col := Color("ffdc5a"), wide := 0.20, life := 0.24) -> void:
+	var d := b - a
+	if d.length() < 0.05:
+		return
+	var n := _take("zap")
+	var x := d.normalized()
+	var y := x.cross(Vector3.RIGHT if absf(x.x) < 0.8 else Vector3.UP).normalized()
+	n.global_transform = Transform3D(Basis(d, y, x.cross(y)), a)
+	n.set_instance_shader_parameter("col", col)
+	n.set_instance_shader_parameter("how", Vector4(clock, life, wide, randf()))
+	_live.append([n, clock + life, "zap"])
+
+
+## A flower of light opens on the ground.
+func flower(at: Vector3, radius: float, col: Color, life := 1.1) -> void:
+	mark(FLOWER, at, radius, col, life, randf() * TAU, 0.0, _stand(at))
 
 
 func quake(v: float) -> void:

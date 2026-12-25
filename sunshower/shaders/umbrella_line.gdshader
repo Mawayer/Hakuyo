@@ -8,6 +8,9 @@ uniform float width = 0.012;
 uniform float thins = 0.0;
 instance uniform float dissolve : instance_index(2) = 0.0;
 varying vec3 pos;
+varying vec3 off;
+varying vec3 eye_;
+varying vec3 q;
 void vertex() {
 	vec3 p, n;
 	unfold(VERTEX, NORMAL, UV, UV2, COLOR.a, p, n);
@@ -18,6 +21,9 @@ void vertex() {
 		vec3 out_ = (MODEL_MATRIX * vec4(fold(UV.x, UV.y + 0.05) - fold(UV.x, max(UV.y - 0.02, 0.0)), 0.0)).xyz;
 		pos += normalize(out_ + vec3(0.0001)) * w * 1.3 * smoothstep(0.9, 1.0, UV.y);
 	}
+	q = vec3(UV, COLOR.a);
+	off = pos - MODEL_MATRIX[3].xyz;
+	eye_ = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz;
 	vec3 see = normalize(pos - CAMERA_POSITION_WORLD);
 	// paper is seen from both sides: its line always lies behind it
 	pos += n * w * (COLOR.a < 0.25 ? 0.6 * sign(dot(n, see)) : 1.0);
@@ -26,6 +32,7 @@ void vertex() {
 }
 void fragment() {
 	if (dissolve > 0.02) discard;
+	if (see_through(off, eye_, q.xy, q.z, FRAGCOORD.xy)) discard;
 	if (thins > 0.5 && in_the_way(pos, CAMERA_POSITION_WORLD, FRAGCOORD.xy)) discard;
 	ALBEDO = air(ink, pos, CAMERA_POSITION_WORLD);
 }

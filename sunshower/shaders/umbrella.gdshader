@@ -18,6 +18,8 @@ varying vec3 pos;
 varying vec3 nrm;
 varying vec2 q;
 varying float part;
+varying vec3 off;
+varying vec3 eye_;
 void vertex() {
 	vec3 p, n;
 	part = COLOR.a;
@@ -25,6 +27,8 @@ void vertex() {
 	pos = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
 	nrm = normalize((MODEL_MATRIX * vec4(n, 0.0)).xyz);
 	q = UV;
+	off = pos - MODEL_MATRIX[3].xyz;
+	eye_ = CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(pos, 1.0);
 }
 float blossom(vec2 p, float turn) {
@@ -33,6 +37,7 @@ float blossom(vec2 p, float turn) {
 }
 void fragment() {
 	if (thins > 0.5 && in_the_way(pos, CAMERA_POSITION_WORLD, FRAGCOORD.xy)) discard;
+	if (see_through(off, eye_, q, part, FRAGCOORD.xy)) discard;
 	if (dissolve > 0.0 && fract(sin(dot(floor(FRAGCOORD.xy / 2.0), vec2(12.98, 78.23))) * 43758.5) < dissolve) discard;
 	vec3 base = COLOR.rgb;
 	float paper = 0.0;

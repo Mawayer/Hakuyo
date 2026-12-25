@@ -89,3 +89,97 @@ opens("paper_great", 0.60, 72, 1.25, 26)
 slice_("slice_01", 2900)
 slice_("slice_02", 3350)
 slice_("slice_03", 2600)
+
+
+# ---------------------------------------------------------------- the Guardian: silver and thunder
+def zap(name, long, bite):
+    """Lightning at arm's length: a tear made of a hundred small cracks."""
+    t = time(long)
+    cracks = np.zeros(t.size)
+    at = 0.0
+    while at < long * 0.8:
+        i, n = int(RATE * at), int(RATE * rng.uniform(0.0015, 0.006))
+        n = min(n, t.size - i)
+        cracks[i:i + n] += rng.normal(size=n) * np.exp(-np.arange(n) / (n * 0.3)) * np.exp(-at / (long * 0.32)) * rng.uniform(0.4, 1.0)
+        at += rng.exponential(0.0055) + 0.0008
+    hum = np.sign(np.sin(2 * np.pi * 118 * t + 3 * np.sin(2 * np.pi * 31 * t))) * np.exp(-t / (long * 0.25)) * 0.16
+    x = swept(cracks, np.full(t.size, bite), 0.8)
+    save(name, x / np.abs(x).max() + hum, 0.8)
+
+
+def thunder(name, long, deep, crack):
+    """The clap, then the sky rolling away."""
+    t = time(long)
+    clap = swept(rng.normal(size=t.size), 300 + 4200 * np.exp(-t / 0.035), 0.9) * np.exp(-t / 0.075) * (1 - np.exp(-t / 0.0006))
+    lumps = np.interp(t, np.linspace(0, long, int(long * 11) + 2), rng.uniform(0.15, 1.0, int(long * 11) + 2))
+    roll = swept(rng.normal(size=t.size), deep * (0.6 + 0.9 * np.exp(-t / 0.3)), 0.7) * np.exp(-t / (long * 0.33)) * lumps * (1 - np.exp(-t / 0.012))
+    drop = np.sin(2 * np.pi * np.cumsum(38 + 90 * np.exp(-t / 0.07)) / RATE) * np.exp(-t / (long * 0.16))
+    save(name, crack * clap / np.abs(clap).max() + 0.95 * roll / np.abs(roll).max() + 0.85 * drop)
+
+
+def dome(name, low, long, thump):
+    """A blow on a great silver bowl."""
+    t = time(long)
+    ring = sum(a * np.sin(2 * np.pi * low * f * t + p) * np.exp(-t / (long * d)) for f, a, d, p in
+               ((1, 1, 0.34, 0), (1.008, 0.7, 0.30, 1), (1.52, 0.55, 0.22, 2), (2.13, 0.45, 0.15, 0.4), (2.91, 0.30, 0.10, 1.4), (4.07, 0.22, 0.06, 2.2), (6.3, 0.14, 0.03, 0.9)))
+    body = np.sin(2 * np.pi * np.cumsum(62 + 120 * np.exp(-t / 0.02)) / RATE) * np.exp(-t / 0.07)
+    tick = rng.normal(size=t.size) * np.exp(-t / 0.0025)
+    save(name, (ring / np.abs(ring).max() + thump * body + 0.25 * tick) * (1 - np.exp(-t / 0.0008)))
+
+
+def breath(name, long):
+    """The air drawn in under the dome, until it shuts."""
+    t = time(long)
+    k = t / long
+    air = swept(rng.normal(size=t.size), 260 + 1900 * k ** 2.2 + 120 * np.sin(2 * np.pi * (5 + 9 * k) * t), 0.42) * k ** 1.4 * np.where(k > 0.94, (1 - k) / 0.06, 1)
+    moan = np.sin(2 * np.pi * np.cumsum(70 + 130 * k ** 2) / RATE) * k ** 1.2 * np.where(k > 0.94, (1 - k) / 0.06, 1)
+    save(name, air / np.abs(air).max() + 0.40 * moan, 0.75)
+
+
+# ---------------------------------------------------------------- the Healer: glass, petals, small voices
+def glass(t, f, fall, at=0.0):
+    s = np.maximum(t - at, 0)
+    return np.where(t >= at, (np.sin(2 * np.pi * f * s + 1.6 * np.sin(2 * np.pi * f * 3.01 * s) * np.exp(-s / (fall * 0.18))) + 0.35 * np.sin(2 * np.pi * f * 2 * s)) * np.exp(-s / fall) * (1 - np.exp(-s / 0.002)), 0)
+
+
+def light(name, note):
+    """A small light leaves the lantern."""
+    t = time(0.34)
+    puff = swept(rng.normal(size=t.size), 900 + 2600 * np.exp(-t / 0.05), 0.6) * np.exp(-t / 0.045) * (1 - np.exp(-t / 0.004))
+    save(name, glass(t, note, 0.075) + 0.55 * glass(t, note * 1.4983, 0.10, 0.045) + 0.40 * puff / np.abs(puff).max(), 0.7)
+
+
+def bloom(name, root, steps, gap, long):
+    """A flower opens: a handful of notes going up, and petals."""
+    t = time(long)
+    x = sum(glass(t, root * 2 ** (n / 12), 0.20 + 0.03 * k, gap * k) * (0.7 + 0.3 * k / len(steps)) for k, n in enumerate(steps))
+    petals = swept(rng.normal(size=t.size), np.full(t.size, 3000.0), 0.8) * np.exp(-((t - long * 0.30) / (long * 0.22)) ** 2) * (0.4 + 0.6 * np.maximum(np.sin(2 * np.pi * 23 * t), 0))
+    save(name, x / np.abs(x).max() + 0.16 * petals / np.abs(petals).max(), 0.8)
+
+
+def yes(name):
+    """A small umbrella that has changed its mind."""
+    t = time(0.36)
+    x = np.zeros(t.size)
+    for at, f0, f1, long in ((0.0, 520, 760, 0.10), (0.13, 700, 1180, 0.16)):
+        s = np.clip((t - at) / long, 0, 1)
+        f = f0 + (f1 - f0) * s
+        x += np.where((t > at) & (t < at + long), np.sin(np.pi * s) ** 0.6, 0) * (np.sin(2 * np.pi * np.cumsum(f) / RATE) + 0.4 * np.sin(4 * np.pi * np.cumsum(f) / RATE) + 0.2 * np.sin(6 * np.pi * np.cumsum(f) / RATE))
+    save(name, x, 0.6)
+
+
+zap("zap_01", 0.24, 4200)
+zap("zap_02", 0.20, 5200)
+zap("zap_03", 0.28, 3500)
+thunder("thunder_01", 0.95, 150, 0.9)
+thunder("thunder_02", 1.10, 125, 0.9)
+thunder("thunder_big", 2.10, 110, 1.2)
+breath("breath_in", 0.86)
+dome("dome_01", 196, 0.85, 0.9)
+dome("dome_02", 174, 1.00, 1.0)
+light("light_01", 1318)
+light("light_02", 1480)
+light("light_03", 1175)
+bloom("bloom_01", 659, (0, 4, 7, 12), 0.045, 0.70)
+bloom("bloom_02", 523, (0, 4, 7, 9, 12, 16), 0.060, 1.15)
+yes("friend_yes")

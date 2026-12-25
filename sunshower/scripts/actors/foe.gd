@@ -41,13 +41,19 @@ var _blink := 1.0
 var _thinned := 0.0
 var _between := 0.0
 var _unseen := 0.0            ## out of his view for so long: they wait a while before they jump at his back
-var tame := 0                 ## the lesson: 1 dozes, 2 only jumps, and neither can be beaten
+var tame := 0                 ## the lesson: 1 dozes, 2 only jumps, and neither can be beaten; 3 the yard: it can be tired out
+var prey: Actor               ## who it is after: the hero, or a friend of his who is nearer
+var ink := Fx.DANGER          ## the colour of its warnings
+var slowed := 0.0             ## seconds
+var touched := -9.0           ## when it was last hit
+var _choose_in := 0.0
 
 
 static func call_down(what: String, at: Vector3, strength := 1.0) -> Foe:
 	var f := Foe.new()
 	f.kind = what
 	f.about = KINDS[what]
+	f.prey = G.hero
 	G.game.add_child(f)
 	f._build()
 	f.max_hp = f.about.hp * strength
@@ -83,7 +89,7 @@ func _build() -> void:
 	eye = Node3D.new()
 	u.add_child(eye)
 	gaze = Node3D.new()
-	for pair: Array in [[eye, Clay.kept("eye", _eyeball)], [gaze, Clay.kept("iris" + kind, _iris)]]:
+	for pair: Array in [[eye, Clay.kept("eye", _eyeball)], [gaze, Clay.kept("iris" + kind + about.look, _iris)]]:
 		var m := MeshInstance3D.new()
 		m.mesh = pair[1]
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -91,7 +97,7 @@ func _build() -> void:
 	eye.add_child(gaze)
 	for s: float in [-1.0, 1.0]:
 		var leg := MeshInstance3D.new()
-		leg.mesh = Clay.kept("leg" + kind, _leg)
+		leg.mesh = Clay.kept("leg" + kind + about.look, _leg)
 		leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		leg.position = Vector3(0.12 * s, 0.45, 0)
 		u.add_child(leg)
@@ -140,7 +146,15 @@ func go(s: String) -> void:
 
 func step(delta: float) -> void:
 	t += delta
-	var h: Hero = G.hero
+	_choose_in -= delta
+	if _choose_in <= 0.0 or not is_instance_valid(prey):
+		_choose_in = 0.4
+		if state in ["roam", "rest", "arrive"] or not is_instance_valid(prey):
+			prey = whom()
+	var h: Actor = prey
+	if slowed > 0.0:
+		slowed -= delta
+		delta *= 0.5
 	var d := flat_to(h.global_position)
 	if d.length() < 0.05:
 		d = -h.dir() * 0.05  # right on top of him: any way out is a way out
@@ -178,7 +192,7 @@ func step(delta: float) -> void:
 				if tame == 2 and wait <= 0.0 and grounded and h.alive and dist < 9.0:
 					turn = true
 					_wind(d, dist)
-			elif wait <= 0.0 and grounded and h.alive and dist < 16.0 and (_unseen <= 0.0 or _unseen > 3.0) and G.game.my_turn(self):
+			elif wait <= 0.0 and grounded and h.alive and dist < 16.0 and (_unseen <= 0.0 or _unseen > 3.0) and may():
 				turn = true
 				_wind(d, dist)
 		"wind":
@@ -192,7 +206,8 @@ func step(delta: float) -> void:
 			if k >= 1.0:
 				squash = 0.6
 				_land_on()
-				_rest()
+				if state == "leap":  # a POP has stunned it: it stays stunned
+					_rest()
 		"spit":
 			u.want = 1.0 + 0.2 * sin(t * 30.0)
 			face(d)
@@ -201,8 +216,7 @@ func step(delta: float) -> void:
 				u.open = 0.7
 				squash = 0.25
 				var mouth := global_position + Vector3(0, 0.75 * float(about.size), 0) + dir() * 0.8
-				var aim := (h.middle() + Vector3(h.vel.x, 0, h.vel.z) * 0.22 - mouth).normalized()
-				G.game.drop(mouth, aim * 9.5, 0.34, self)
+				_spit(mouth, (h.middle() + Vector3(h.vel.x, 0, h.vel.z) * 0.22 - mouth).normalized())
 				Snd.play("bolt_throw", global_position, -7.0, 1.25)
 			if t > 1.05:
 				_rest()
@@ -267,7 +281,7 @@ func step(delta: float) -> void:
 
 
 func _roam(delta: float, d: Vector3, dist: float) -> void:
-	if tame == 1:
+	if tame in [1, 3]:
 		pivot.position.y = 0.0
 		return
 	var near: float = about.near
@@ -277,14 +291,14 @@ func _roam(delta: float, d: Vector3, dist: float) -> void:
 	elif dist < near - 1.4:
 		go_ = -d / dist
 	go_ += Vector3(-d.z, 0, d.x) / maxf(dist, 0.1) * _circle * 0.55
-	for o: Actor in G.game.foes:
+	for o: Actor in G.game.foes + G.game.pals:
 		if o != self and o.alive:
 			var away := global_position - o.global_position
 			away.y = 0.0
 			var l := away.length()
 			if l < radius + o.radius + 0.9 and l > 0.01:
 				go_ += away / l * 1.4
-	if not G.hero.alive:
+	if not prey.alive:
 		go_ = Vector3.ZERO
 	_hop += delta
 	if _hop > HOP:
@@ -315,9 +329,9 @@ func _wind(d: Vector3, dist: float) -> void:
 	match kind:
 		"hopper":
 			from = global_position
-			to = global_position + d.normalized() * clampf(dist - 0.8 + G.hero.speed_now * 0.12, 0.3, 7.0)
+			to = global_position + d.normalized() * clampf(dist - 0.8 + Vector2(prey.vel.x, prey.vel.z).length() * 0.12, 0.3, 7.0)
 			to = G.world.push_out(to, radius)
-			_mark = G.fx.mark(Fx.ROUND, to, 1.75, Fx.DANGER, 0.62 / G.game.haste + 0.50)
+			_mark = G.fx.mark(Fx.ROUND, to, 1.75, ink, 0.62 / G.game.haste + 0.50)
 		"whirler":
 			_lane(d)
 	Snd.play("monster_windup_0%d" % randi_range(1, 2), global_position, -8.0, 1.5 if not heavy else 1.0)
@@ -326,7 +340,7 @@ func _wind(d: Vector3, dist: float) -> void:
 func _lane(d: Vector3) -> void:
 	way = d.normalized()
 	face(way, true)
-	_mark = G.fx.mark(Fx.LANE, global_position + way * 5.6, 1.9, Fx.DANGER, 0.85 / G.game.haste + 0.25, 1.0, atan2(-way.x, -way.z), -999.0, 6.2)
+	_mark = G.fx.mark(Fx.LANE, global_position + way * 5.6, 1.9, ink, 0.85 / G.game.haste + 0.25, 1.0, atan2(-way.x, -way.z), -999.0, 6.2)
 
 
 func _winding(d: Vector3) -> void:
@@ -358,14 +372,37 @@ func _land_on() -> void:
 	G.fx.splash(global_position, 14, 4.5)
 	G.fx.wave(global_position, 1.9, Color(1.0, 0.98, 0.92), 0.3)
 	Snd.play("footstep_01", global_position, 0.0, 0.8)
-	var h: Hero = G.hero
-	if flat_to(h.global_position).length() < 1.75 + h.radius * 0.5 and absf(h.global_position.y - global_position.y) < 1.2:
-		_touch(0.5, 6.0)
+	for h: Actor in [G.hero] + G.game.pals:
+		if h.alive and flat_to(h.global_position).length() < 1.75 + h.radius * 0.5 and absf(h.global_position.y - global_position.y) < 1.2:
+			_touch(0.5, 6.0, h)
 
 
-func _touch(hearts: float, knock: float) -> void:
-	var d := flat_to(G.hero.global_position)
-	G.hero.hurt({"what": "spin" if heavy else "hop", "amount": hearts, "knock": (d.normalized() if d.length() > 0.1 else dir()) * knock, "lift": 3.0 if hearts >= 1.0 else 0.0, "by": self, "at": global_position})
+func _touch(hearts: float, knock: float, who: Actor = prey) -> void:
+	var d := flat_to(who.global_position)
+	who.hurt({"what": "spin" if heavy else "hop", "amount": hearts, "knock": (d.normalized() if d.length() > 0.1 else dir()) * knock, "lift": 3.0 if hearts >= 1.0 else 0.0, "by": self, "at": global_position})
+
+
+## Who it goes for next.
+func whom() -> Actor:
+	var best: Actor = G.hero
+	var far := flat_to(G.hero.global_position).length() if G.hero.alive else 60.0
+	for f: Actor in G.game.pals:
+		if f.alive and flat_to(f.global_position).length() + 1.5 < far:
+			best = f
+			far = flat_to(f.global_position).length() + 1.5
+	return best
+
+
+func may() -> bool:
+	return G.game.my_turn(self)
+
+
+func _spit(mouth: Vector3, aim: Vector3) -> void:
+	G.game.drop(mouth, aim * 9.5, 0.34, self)
+
+
+func pullable() -> bool:
+	return grounded and state not in ["arrive", "leap", "gone"]
 
 
 func _rest() -> void:
@@ -390,10 +427,13 @@ func danger(p: Vector3) -> float:
 func hurt(blow: Dictionary) -> float:
 	if not alive or state == "arrive" and global_position.y > G.world.ground(global_position.x, global_position.z) + 5.0:
 		return 0.0
-	if tame > 0:
+	if tame in [1, 2]:
 		hp = max_hp + float(blow.amount)
+	elif tame == 3:
+		hp = maxf(hp, max_hp * 0.2 + float(blow.amount))
 	var by := super(blow)
 	_flash = 0.8
+	touched = age
 	squash = 0.55
 	if blow.get("way", Vector3.ZERO) != Vector3.ZERO:
 		var way: Vector3 = global_basis.orthonormalized().inverse() * (blow.way as Vector3)

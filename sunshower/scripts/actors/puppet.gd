@@ -7,7 +7,8 @@ extends RefCounted
 ## Space: metres in front of his own figure; right is +X, up +Y, ahead -Z.
 
 enum { TURN, TILT, BANK, HX, HY, HZ, HYAW, HPITCH, HROLL, CYAW, CPITCH, CROLL, NYAW, NPITCH, NROLL,
-	RX, RY, RZ, RBX, RBY, RBZ, ROPEN, LX, LY, LZ, LBX, LBY, LBZ, LOPEN, SIZE }
+	RX, RY, RZ, RBX, RBY, RBZ, ROPEN, LX, LY, LZ, LBX, LBY, LBZ, LOPEN,
+	HOLD, GAP, SIZE }  ## HOLD 1: the left fist is on the right one's shaft too, GAP metres further up it
 const HALF_TURN := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1))  ## the model looks along +Z
 const BONES := ["Hips", "Spine02", "Spine01", "Spine", "neck", "Head",
 	"RightShoulder", "RightArm", "RightForeArm", "RightHand", "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
@@ -19,6 +20,7 @@ const UP_TO := [-1, 0, 1, 2, 3, 4, 3, 6, 7, 8, 3, 10, 11, 12, 0, 14, 15, 16, 0, 
 var rig: Rig
 var skel: Skeleton3D
 var scale := 0.0129
+var size := 1.0                      ## how long his arms and steps are: the tables are written for someone 1.55 m tall
 var now := PackedFloat32Array()      ## the pose as it is
 var upper := 0.0                     ## how much of it shows, above the belt and below it
 var lower := 0.0
@@ -37,6 +39,7 @@ func _init(of: Rig) -> void:
 	rig = of
 	skel = of.skel
 	scale = of._bone_scale() * of.model.scale.x
+	size = of.tall / 1.55
 	for id: String in BONES:
 		var b := skel.find_bone(id)
 		_id.append(b)
@@ -124,8 +127,25 @@ func _solve_upper(p: PackedFloat32Array, hips: Basis) -> void:
 	_b[NECK] = mid * _rb[NECK]
 	_o[HEAD] = _o[NECK] + mid * (_ro[HEAD] - _ro[NECK])
 	_b[HEAD] = head * _rb[HEAD]
-	_arm(R_SHOULDER, chest, Vector3(p[RX], p[RY], p[RZ]), Vector3(p[RBX], p[RBY], p[RBZ]), 1.0)
-	_arm(L_SHOULDER, chest, Vector3(p[LX], p[LY], p[LZ]), Vector3(p[LBX], p[LBY], p[LBZ]), -1.0)
+	_arm(R_SHOULDER, chest, Vector3(p[RX], p[RY], p[RZ]) * size, Vector3(p[RBX], p[RBY], p[RBZ]), 1.0)
+	var to := Vector3(p[LX], p[LY], p[LZ]) * size
+	var blade := Vector3(p[LBX], p[LBY], p[LBZ])
+	_arm(L_SHOULDER, chest, to, blade, -1.0)
+	var hold := clampf(p[HOLD], 0.0, 1.0)
+	if hold < 0.01:
+		return
+	# both hands on one shaft. How the fist is turned moves it a little, so it is worked out twice
+	var along := _b[R_HAND].z
+	var spot := _grip_at(R_HAND, "RightHand") + along * p[GAP] * size
+	var from := _o[S3] + chest * (_ro[L_ARM] - _ro[S3])
+	for i in 2:
+		var off := _b[L_HAND] * (Hero.GRIP.LeftHand[0] as Vector3) * rig.tall / 1.2
+		_arm(L_SHOULDER, chest, to.lerp(spot - off - from, hold), blade.lerp(along, hold), -1.0)
+
+
+## Where a fist holds its shaft.
+func _grip_at(hand: int, side: String) -> Vector3:
+	return _o[hand] + _b[hand] * (Hero.GRIP[side][0] as Vector3) * rig.tall / 1.2
 
 
 ## One arm: the fist at `to` from where the shoulder is, the shaft along `blade`; elbow down and out.
@@ -188,14 +208,14 @@ static func _joint(from: Vector3, to: Vector3, a: float, b: float, pole: Vector3
 ## The path of a cut is painted from this.
 func blades(p: PackedFloat32Array) -> Array[Vector3]:
 	var hips := _bend(p[HYAW], p[HPITCH], p[HROLL])
-	_o[HIPS] = _ro[HIPS] + Vector3(p[HX], p[HY], p[HZ])
+	_o[HIPS] = _ro[HIPS] + Vector3(p[HX], p[HY], p[HZ]) * size
 	_b[HIPS] = hips * _rb[HIPS]
 	_solve_upper(p, hips)
 	var out: Array[Vector3] = []
 	var whole := stand(p)
 	for h: int in [R_HAND, L_HAND]:
 		var side := "RightHand" if h == R_HAND else "LeftHand"
-		out.append(whole * (_o[h] + _b[h] * (Hero.GRIP[side][0] as Vector3) * rig.tall / 1.2))
+		out.append(whole * _grip_at(h, side))
 		out.append(whole * _b[h].z)
 	return out
 
@@ -217,7 +237,7 @@ func pose(delta: float, show_upper: float, own_legs: bool, quick := 14.0) -> voi
 	var hips := Basis(q)
 	if lower > 0.0:
 		hips = Basis(q.slerp(_bend(now[HYAW], now[HPITCH], now[HROLL]).get_rotation_quaternion(), lower))
-		var at := _ro[HIPS] + Vector3(now[HX], now[HY], now[HZ])
+		var at := _ro[HIPS] + Vector3(now[HX], now[HY], now[HZ]) * size
 		at.y -= _sink(at, hips)
 		o = o.lerp(at, lower)
 	_o[HIPS] = o
@@ -256,7 +276,7 @@ func _feet_from_clip() -> void:
 ## Puts a foot somewhere: [side, from, to (seconds), x, z, yaw, heel, lift] in his own space, once the time comes.
 func step_to(side: String, seconds: float, x: float, z: float, yaw := 0.0, heel := 0.0, lift := 0.05) -> void:
 	var f: Dictionary = feet[side]
-	f.step = [0.0, maxf(seconds, 0.02), f.at, x, z, yaw, heel, lift, f.yaw, f.heel, f.lift]
+	f.step = [0.0, maxf(seconds, 0.02), f.at, x * size, z * size, yaw, heel, lift, f.yaw, f.heel, f.lift]
 
 
 ## The feet go on: steps are taken, a foot left too far behind is dragged along. `floats`: nothing to stand on.
@@ -279,13 +299,13 @@ func walk(delta: float, floats := false) -> void:
 				f.step = []
 		var d: Vector3 = f.at - t.origin
 		d.y = 0.0
-		if d.length() > 0.46:
-			f.at = t.origin + d.normalized() * 0.46
+		if d.length() > 0.46 * size:
+			f.at = t.origin + d.normalized() * 0.46 * size
 
 
 ## How far a planted foot is from where a pose wants it, metres.
 func astray(side: String, x: float, z: float) -> float:
-	var d: Vector3 = feet[side].at - rig.global_transform * Vector3(x, 0, z)
+	var d: Vector3 = feet[side].at - rig.global_transform * Vector3(x * size, 0, z * size)
 	return Vector2(d.x, d.z).length()
 
 

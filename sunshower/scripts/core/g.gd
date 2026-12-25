@@ -16,7 +16,8 @@ var args := {}
 var automated := false
 var sharp_now := 1.0
 var settings := {"mouse": 1.0, "flip_y": false, "fov": 60.0, "shake": 1.0, "sound": 0.9, "music": 0.7, "full": false, "sharp": 1.0, "auto": true, "storm": "usual"}
-var saved := {"storm": 1, "awake": [], "taught": false, "best": {}}
+## what each class has kept, and the umbrellas he woke for all three
+var saved := {"job": "duelist", "awake": [], "jobs": {"duelist": Skills.fresh(), "guardian": Skills.fresh(), "healer": Skills.fresh()}}
 
 
 func _init() -> void:
@@ -32,11 +33,16 @@ func _init() -> void:
 				for k: String in s:
 					if pair[1].has(k) and (typeof(s[k]) == typeof(pair[1][k]) or s[k] is float):
 						pair[1][k] = s[k]
+		_mend_save()
 	else:
-		saved.taught = true
+		for id: String in saved.jobs:
+			saved.jobs[id].taught = true
+			for k: String in Skills.KEYS:
+				saved.jobs[id].levels[k] = clampi(int(args.get("level", "1")), 1, Skills.MOST)
+		saved.job = args.get("job", "duelist")
 		settings.sound = 0.8 if args.has("film") else 0.0
 		settings.music = 0.5 if args.has("film") else 0.0
-	var map := {"ahead": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "dash": [KEY_SHIFT], "q": [KEY_Q], "e": [KEY_E], "r": [KEY_R], "lock": [KEY_TAB], "menu": [KEY_ESCAPE], "go": [KEY_ENTER, KEY_F], "guard": [KEY_F, KEY_CTRL], "skip": [KEY_ENTER]}
+	var map := {"ahead": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "c": [KEY_C, KEY_SHIFT], "q": [KEY_Q], "e": [KEY_E], "r": [KEY_R], "lock": [KEY_TAB], "menu": [KEY_ESCAPE], "go": [KEY_ENTER, KEY_F], "guard": [KEY_F, KEY_CTRL], "skip": [KEY_ENTER]}
 	for id: String in map:
 		InputMap.add_action(id)
 		for k: Key in map[id]:
@@ -49,6 +55,33 @@ func _init() -> void:
 		var e := InputEventMouseButton.new()
 		e.button_index = pair[1]
 		InputMap.action_add_event(pair[0], e)
+
+
+## What was read may be from an older day, or half there: every class has all of its lines, and numbers are whole.
+func _mend_save() -> void:
+	var was: Dictionary = saved.jobs
+	saved.jobs = {}
+	for id: String in Skills.ORDER:
+		var b := Skills.fresh()
+		var old: Variant = was.get(id)
+		if old is Dictionary:
+			b.storm = maxi(int(old.get("storm", 1)), 1)
+			b.taught = old.get("taught", false) == true
+			if old.get("best") is Dictionary:
+				b.best = old.best
+			if old.get("levels") is Dictionary:
+				for k: String in Skills.KEYS:
+					b.levels[k] = clampi(int(old.levels.get(k, 1)), 1, Skills.MOST)
+		saved.jobs[id] = b
+	if not saved.job in Skills.ORDER:
+		saved.job = "duelist"
+	# two of those who slept on the isles have become the Guardian's and the Healer's: others sleep there now
+	var up := []
+	for id: Variant in saved.awake:
+		var now: String = {"dome": "fork", "lantern": "wand"}.get(id, str(id))
+		if now in ["fork", "pike", "wand"] and not up.has(now):
+			up.append(now)
+	saved.awake = up
 
 
 func read(path: String) -> Variant:

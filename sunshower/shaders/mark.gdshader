@@ -6,7 +6,7 @@ global uniform float now;
 uniform sampler2D height : filter_linear, repeat_disable;
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 instance uniform vec4 col : source_color, instance_index(0) = vec4(1.0, 0.3, 0.2, 1.0);
-instance uniform vec4 how : instance_index(1) = vec4(0.0, 1.0, 0.0, 0.0); // born, lasts, kind, angle or width
+instance uniform vec4 how : instance_index(1) = vec4(0.0, 1.0, 0.0, 0.0); // born, lasts, kind, angle or width or turn
 instance uniform float stand : instance_index(2) = -999.0;
 varying vec2 at;
 varying float k;
@@ -104,6 +104,58 @@ void fragment() {
 		ALBEDO = c * a * col.a;
 		ALPHA = a * 0.9 * col.a;
 		a = -1.0;
+	} else if (kind == 9) { // drawn in: arms of a whirl that close on the middle
+		float in_out = smoothstep(0.0, 0.18, k) * (1.0 - smoothstep(0.65, 1.0, k));
+		float n = texture(noise, vec2(ang * 0.32, r * 0.5 + k * 0.7)).r;
+		float arm = sin(ang * 4.0 + log(r + 0.08) * 6.0 + now * 11.0) * 0.5 + 0.5;
+		a = smoothstep(0.35 + 0.4 * n, 1.0, arm) * smoothstep(1.0, 0.75, r) * smoothstep(0.02, 0.25, r) * 0.95 * in_out;
+		float x = 1.0 - k * k;
+		white = line_at(r, x * 0.98, 0.022) * 0.8 * in_out;
+		a = max(a, white);
+		cover = 0.8;
+	} else if (kind == 10) { // a flower of light, as large as a house: eight petals over eight, opening
+		float x = 1.0 - pow(1.0 - min(k * 2.0, 1.0), 3.5);
+		float turn = ang + how.w + (1.0 - x) * 1.6;
+		float n = texture(noise, at * 0.36 + how.x).r;
+		float left = n + 0.30 - 1.30 * smoothstep(0.42, 0.98, k) + 0.18 * r;
+		float torn = smoothstep(0.0, 0.04, left);
+		float burn = smoothstep(0.14, 0.02, left) * smoothstep(0.42, 0.55, k);
+		vec3 c = vec3(0.0);
+		for (int i = 0; i < 2; i++) {
+			float g = turn / 6.2832 * 8.0 + (i == 0 ? 0.5 : 0.0);
+			float b = abs(fract(g) * 2.0 - 1.0);
+			float rim = x * (i == 0 ? 1.0 : 0.82) * (0.50 + 0.50 * pow(max(1.0 - b * b, 0.0), 0.55));
+			float w = r / max(rim, 0.001);
+			if (w < 1.0) {
+				float vein = smoothstep(0.10, 0.02, b) * 0.35 + smoothstep(0.05, 0.02, abs(b - 0.36 * w)) * 0.18;
+				vec3 q = mix(vec3(1.0, 0.93, 0.62), col.rgb, smoothstep(0.12, 0.85, w));
+				q = mix(q, vec3(1.0, 0.98, 0.90), smoothstep(0.93, 0.96, w) * 0.9 + vein * 0.6);
+				c = i == 0 ? q * 0.86 : q;
+				a = max(a, (0.50 + 0.36 * w + smoothstep(0.92, 0.96, w) * 0.4 + vein) * torn);
+			}
+		}
+		float heart = r / max(0.17 * x, 0.001);
+		if (heart < 1.0) { c = mix(vec3(1.0, 0.90, 0.40), vec3(1.0, 0.62, 0.18), step(0.5, fract(heart * 3.0)) * 0.6); a = torn; }
+		if (a <= 0.0) discard;
+		a = min(a, 1.0) * (1.0 - smoothstep(0.90, 1.0, k));
+		c = mix(c, vec3(1.2, 1.1, 0.75), burn * 0.9);
+		c = mix(c, vec3(1.25), exp(-k * 12.0));
+		ALBEDO = c * a * col.a;
+		ALPHA = a * 0.88 * col.a;
+		a = -1.0;
+	} else if (kind == 11) { // the ground of a shelter: it stays, and turns slowly
+		float age = now - how.x;
+		float in_out = smoothstep(0.0, 0.35, age) * (1.0 - smoothstep(how.y - 0.5, how.y, age));
+		float g = (ang + now * 0.18) / 6.2832 * 8.0;
+		float b = abs(fract(g) * 2.0 - 1.0);
+		float rim = 1.0 - 0.07 * (1.0 - b * b);
+		float w = r / rim;
+		if (w > 1.0) discard;
+		float rib = smoothstep(0.97, 0.995, b) * step(0.1, w);
+		float roll = line_at(fract(w - age * 0.5), 0.5, 0.05) * 0.25;
+		a = (0.20 + 0.12 * w + roll + rib * 0.35 + smoothstep(0.955, 0.965, w) + smoothstep(0.025, 0.012, abs(w - 0.90)) * 0.7) * in_out;
+		white = smoothstep(0.955, 0.965, w) * 0.6;
+		cover = 0.75;
 	} else { // 6: who is aimed at
 		float s = abs(fract((ang + now * 1.2) / 6.2832 * 4.0) - 0.5);
 		a = line_at(r, 0.9, px * 1.6 + 0.02) * step(0.16, s) + line_at(r, 0.74, px * 0.8) * 0.5;
