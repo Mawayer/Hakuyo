@@ -201,7 +201,7 @@ func step(delta: float) -> void:
 	cool.q = maxf(cool.q - delta * (1.0 + haste), 0.0)
 	cool.e = maxf(cool.e - delta * (1.0 + haste), 0.0)
 	hurry = maxf(hurry - delta, 0.0)
-	if target != null and (not is_instance_valid(target) or not target.alive):
+	if not is_instance_valid(target) or not target.alive:  # one that was deleted counts as null, so ask only this
 		target = null
 	if not zip.is_empty():
 		_zip(delta)

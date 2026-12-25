@@ -101,6 +101,8 @@ func step(delta: float) -> void:
 	if not alive:
 		_fade(delta)
 		return
+	if not is_instance_valid(foe):
+		foe = null
 	t += delta
 	taunted = maxf(taunted - delta, 0.0)
 	steady = maxf(steady - delta, 0.0)

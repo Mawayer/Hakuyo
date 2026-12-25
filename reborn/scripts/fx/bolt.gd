@@ -16,11 +16,11 @@ var hits_r := 0.5
 var _t := 0.0
 
 
-func shoot(who: Actor, from: Vector3, velocity: Vector3, at: Actor, power: float, colour: Color, big := 0.4) -> void:
+func shoot(who: Actor, from: Vector3, velocity: Vector3, at: Variant, power: float, colour: Color, big := 0.4) -> void:
 	by = who
 	p = from
 	v = velocity
-	target = at
+	target = at if is_instance_valid(at) else null  # it may have vanished since the swing began
 	strength = power
 	col = colour
 	size = big
@@ -35,7 +35,7 @@ func fly(delta: float) -> bool:
 		return false
 	life -= delta
 	_t += delta
-	if target != null and (not is_instance_valid(target) or not target.alive):
+	if not is_instance_valid(target) or not target.alive:
 		target = null
 	if target and homing > 0.0:
 		var to := (target.middle() - p).normalized()

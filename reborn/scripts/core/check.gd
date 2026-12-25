@@ -19,7 +19,7 @@ func run(main: Node3D) -> void:
 			await call("_" + part)
 	if G.args.has("check"):
 		var what: String = G.args.check
-		for part: String in (what if what != "" else "rules,story").split(","):
+		for part: String in (what if what != "" else "rules,lost,story").split(","):
 			await call("_" + part)
 		ok(Snd.missing().is_empty(), "every sound asked for has a file %s" % [Snd.missing()])
 		print("CHECK %s: %d passed, %d failed" % [what, passed, fails])
@@ -931,3 +931,49 @@ func _charms() -> void:
 	await wait(0.4)
 	await snap("charms")
 	G.cam.fixed = {}
+
+
+# ---------------------------------------------------------------- somebody is gone
+## Whoever was aimed at can vanish between the swing and the shot: a body fades, or the menu sends the company home.
+func _lost() -> void:
+	var h := start("duelist", 8, 5)
+	put(Vector3(3, 0, 118))
+	clear_mobs()
+	await wait(0.5)
+	var b: Bot = null
+	for p: Actor in G.game.people:
+		if p is Bot and p.calling == "caller":
+			b = p
+	b.global_position = G.game.on_ground(Vector3(8, 0, 118), 200.0)
+	# a spirit thrown at one that is gone
+	var m: Mob = G.game.add_mob("crab", G.game.on_ground(Vector3(14, 0, 118), 200.0), 8, "test")
+	m.pause = 99.0
+	await wait(0.1)
+	G.game.bolts.clear()
+	b.target = m
+	h.locked = m
+	Kit._cast(b, 0)
+	G.game.mobs.erase(m)
+	m.queue_free()
+	var most := 0
+	for i in 8:
+		await get_tree().process_frame
+		most = maxi(most, G.game.bolts.size())
+	ok(most == 1, "a shot still flies when its target is gone (%d)" % most)
+	ok(is_same(h.locked, null), "the lock lets go of one that is gone")
+	# a caster whose foe goes home
+	var c: Mob = G.game.add_mob("ashcaller", G.game.on_ground(Vector3(14, 0, 118), 200.0), 8, "test")
+	await wait(0.1)
+	G.game.bolts.clear()
+	c.foe = b
+	c._begin(0)
+	c.state = "wind"
+	c.t = 0.0
+	G.settings.others = false
+	G.game._company()
+	most = 0
+	for i in 40:
+		await get_tree().process_frame
+		most = maxi(most, G.game.bolts.size())
+	ok(most == 3, "a caster still throws when its foe is gone (%d)" % most)
+	G.settings.others = true

@@ -114,7 +114,7 @@ func _aim() -> void:
 	var look: Vector3 = auto.get("aim", Vector3.ZERO) if not auto.is_empty() else G.cam.ahead()
 	if look == Vector3.ZERO:
 		look = dir()
-	if locked and (not is_instance_valid(locked) or not locked.alive or locked.global_position.distance_to(global_position) > 42.0):
+	if not is_instance_valid(locked) or not locked.alive or locked.global_position.distance_to(global_position) > 42.0:
 		locked = null
 	var steered := want.normalized() if want.length() > 0.3 and calling != "caller" else look
 	var best: Actor = locked
