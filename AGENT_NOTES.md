@@ -1091,3 +1091,6 @@ Start: docs-only PR (Lior asked): a Working style section in AGENTS.md, and D231
 
 ### [CLOSED] status | 2026-12-25 13:42 | docs/working-style | task working-style | id 20261225-134250-docs-working-style
 PR open: https://github.com/Mawayer/Hakuyo/pull/140 (Working style rules; D231 to D234 marked approved). Docs only, no Godot run. Needs a review session; not merged.
+
+### [CLOSED] status | 2026-12-25 14:17 | claude/sunshower | task sunshower | id 20261225-141735-claude-sunshower
+Sunshower (PR 139): second pass after an audit from the player's side, pushed as 6d8053e. Lesson, charms between waves, three storms, clearer warnings, smoother frames. Still needs Lior's play-through and a review by another session. Nothing outside sunshower/ and run_sunshower.bat.
