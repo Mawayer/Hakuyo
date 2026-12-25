@@ -8,9 +8,13 @@ var _t := 0.0
 func _ready() -> void:
 	randomize()
 	G.apply()
+	var wait := _please_wait()
+	for i in 3:
+		await get_tree().process_frame
 	game = Game.new()
 	add_child(game)
 	game.build()
+	wait.queue_free()
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	G.hud = Hud.new()
@@ -22,11 +26,35 @@ func _ready() -> void:
 		c.run(self)
 		return
 	title()
-	Snd.music("dusk_coast")
+
+
+## The island takes a moment to grow: say so instead of showing an empty window.
+func _please_wait() -> CanvasLayer:
+	var l := CanvasLayer.new()
+	add_child(l)
+	var back := ColorRect.new()
+	back.color = Color(0.36, 0.62, 0.86)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.add_child(back)
+	var t := Label.new()
+	t.text = "Opening the umbrellas..."
+	t.add_theme_font_override("font", load("res://ui/Bitter.ttf"))
+	t.add_theme_font_size_override("font_size", 38)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.add_child(t)
+	return l
 
 
 func title() -> void:
+	game.sweep_up()
 	game.state = "title"
+	game.sunshine = 0.0
+	G.world.storm_want = 0.2
+	Snd.music("dusk_coast")
+	G.hero.rise(G.world.on_land(0.0, 17.0))
+	G.hero.arm(false)
 	G.hud.open = "title"
 	G.cam.grab(false)
 	var h: Hero = G.hero
@@ -38,6 +66,8 @@ func title() -> void:
 
 
 func _process(delta: float) -> void:
+	if G.hud == null:
+		return
 	if game.state == "title":
 		_t += delta
 		var at := G.hero.global_position
@@ -76,6 +106,8 @@ func _unhandled_input(e: InputEvent) -> void:
 	for k: String in ["jump", "dash", "q", "e", "r"]:
 		if e.is_action_pressed(k) and not e.is_echo():
 			G.hero.press(k)
+	if e.is_action_pressed("skip"):
+		game.skip()
 	if e.is_action_pressed("lock"):
 		G.hero.toggle_lock()
 

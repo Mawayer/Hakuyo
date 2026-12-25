@@ -79,19 +79,27 @@ func _draw() -> void:
 	_buttons.clear()
 	_edges()
 	if _show > 0.01:
+		_charm_names()
 		_words_in_the_air()
 		_foe_bars()
+		_behind()
 		_hearts()
 		_umbrellas()
 		_boss()
 		_hints()
-	if not _banner.is_empty() and open in ["", "won"]:
+	if not _banner.is_empty() and open == "":
 		_big_words()
 	match open:
 		"title": _title()
-		"menu": _menu("Paused", [["on", "Go on"], ["again", "Start this storm again" if G.game.state != "won" else "Call the next storm"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave the game"]])
-		"lost": _menu("Soaked to the bone", [["rise", "Shake it off and try again"], ["again", "Start this storm again"], ["quit", "Leave the game"]])
-		"won": _menu("The sun is out", [["next", "Call the next storm"], ["stroll", "Stay a while in the flowers"], ["quit", "Leave the game"]])
+		"menu": _menu("Paused", [["on", "Go on"], ["again", "Start this storm again" if G.game.state != "won" else "Call the next storm"], ["keys", "How to play"], ["settings", "Settings"], ["title", "Back to the title"], ["quit", "Leave the game"]])
+		"lost":
+			var list := [["rise", "Shake it off and try again"], ["again", "Start this storm again"], ["title", "Back to the title"]]
+			if G.game.falls >= 2 and G.settings.storm != "gentle":
+				list.insert(1, ["gentle", "Try again with gentler storms"])
+			_menu("Soaked to the bone", list)
+			var by: String = G.game.blows[-1][0] if not G.game.blows.is_empty() else ""
+			text(Vector2(size.x * 0.5, size.y * 0.32 + 34 * _s), Game.TIPS.get(by, ""), 22, Color("ffd9ec"), 1, 6)
+		"won": _won()
 		"keys": _keys()
 		"settings": _settings()
 
@@ -188,22 +196,20 @@ func _hearts() -> void:
 	var o := Vector2(46, 0) * _s + Vector2(0, size.y - 56 * _s)
 	brolly(o + Vector2(20, -8) * _s, 32 * _s, Color(PAPER, _show), Color(INK, 0.7 * _show))
 	for k in int(h.max_hp):
-		var at := o + Vector2(82 + 38 * k, -22) * _s
+		var at := o + Vector2(82 + 38 * k, -12) * _s
 		var full := clampf(_hp - k, 0.0, 1.0)
 		var r := 15.0 * _s * (1.0 + 0.28 * pulse * sin(_t * 18.0) + (0.10 * sin(_t * 9.0) if h.hp <= 1.5 and k < h.hp else 0.0))
 		_heart(at + Vector2(0, 1.0 * _s), r * 1.22, Color(PAPER, 0.95 * _show))
 		_heart(at, r, Color(INK, 0.85 * _show))
 		if full > 0.02:
 			_heart(at, r, Color(RED, _show), full if full < 0.98 else 1.0)
-	# the great sunshower fills as he fights
-	var r := Rect2(o + Vector2(68, 6) * _s, Vector2(196, 9) * _s)
-	var ready := h.shine >= 100.0
-	_bar(r, h.shine / 100.0, Color("ffc23a").lerp(Color.WHITE, 0.35 + 0.35 * sin(_t * 8.0)) if ready else Color("ffc23a"))
-	text(r.position + Vector2(206, 10) * _s, "R  Sunshower" if ready else "", 17, Color(1, 0.95, 0.75, _show), 0, 6)
 
 
-## One round button: what it is, its key, how much of its ring is full, how much is still to wait.
-func _round(at: Vector2, r: float, col: Color, key: String, ring: float, wait: float, icon: Callable, on := false) -> void:
+## One round button: its key, what it does, how much of its ring is full, how much is still to wait.
+func _round(at: Vector2, r: float, col: Color, key: String, what: String, ring: float, wait: float, icon: Callable, on := false, id := "") -> void:
+	var late: float = G.hero.age - float(G.hero.refused.get(id, -9.0))
+	if late < 0.3:
+		at.x += sin(late * 60.0) * 5.0 * _s * (1.0 - late / 0.3)
 	draw_circle(at, r * 1.13, Color(PAPER, 0.92 * _show), true, -1, true)
 	draw_circle(at, r, Color(INK.lerp(col, 0.35 if not on else 0.75), _show), true, -1, true)
 	if ring > 0.0:
@@ -216,32 +222,137 @@ func _round(at: Vector2, r: float, col: Color, key: String, ring: float, wait: f
 			p.append(at + Vector2(cos(a), sin(a)) * r)
 		for k in 24:
 			draw_primitive([p[0], p[k + 1], p[k + 2]], [Color(INK, 0.62 * _show), Color(INK, 0.62 * _show), Color(INK, 0.62 * _show)], [])
-	text(at + Vector2(0, r * 1.13 + 20 * _s), key, 18, Color(PAPER, _show), 1, 6)
+	key_sign(at + Vector2(0, r * 1.13 + 7 * _s), key, 17)
+	text(at + Vector2(0, r * 1.13 + 37 * _s), what, 16, Color(PAPER, _show), 1, 6)
 
 
+## A key as a small white cap; "left" and "right" are the mouse with that button dark. `at` is its middle.
+func key_sign(at: Vector2, key: String, px: float) -> float:
+	var h := px * 1.45 * _s
+	if key in ["left", "right"]:
+		var w := h * 0.76
+		var side := -1.0 if key == "left" else 1.0
+		draw_style_box(_cap(PAPER, w * 0.5), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))
+		var b := Rect2(at + Vector2(-w * 0.5 if side < 0.0 else 0.0, -h * 0.5), Vector2(w * 0.5, h * 0.46)).grow(-h * 0.06)
+		var c := _cap(RED if side > 0.0 else INK, 0.0)
+		if side < 0.0:
+			c.corner_radius_top_left = int(w * 0.42)
+		else:
+			c.corner_radius_top_right = int(w * 0.42)
+		draw_style_box(c, b)
+		draw_line(at + Vector2(-w * 0.5, -h * 0.02), at + Vector2(w * 0.5, -h * 0.02), Color(INK, 0.45 * _show), maxf(_s * 1.4, 1.0))
+		return w
+	var n := maxi(int(px * _s), 6)
+	var w := maxf(font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x + px * 0.8 * _s, h)
+	draw_style_box(_cap(PAPER, 5.0 * _s), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))
+	text(at + Vector2(0, px * 0.36 * _s), key, px, Color(INK, _show), 1)
+	return w
+
+
+func _cap(col: Color, r: float) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = Color(col, col.a * _show)
+	b.set_corner_radius_all(int(r))
+	b.anti_aliasing = true
+	return b
+
+
+## Right to left as the hands use them: the mouse, then the keys.
 func _umbrellas() -> void:
 	var h: Hero = G.hero
-	var y := size.y - 82 * _s
+	var y := size.y - 110 * _s
 	var x := size.x
 	var ink := Color(INK, 0.6 * _show)
-	_round(Vector2(x - 78 * _s, y), 42 * _s, BLUE, "E", h.water / 3.0, h.cool.e / h.COOL.e, func(at: Vector2, r: float) -> void:
-		brolly(at + Vector2(0, r * 0.08), r * 0.56, Color(PAPER, _show), ink), not h.toss.is_empty())
-	_round(Vector2(x - 192 * _s, y), 42 * _s, RED, "Right button", h.shine / 100.0, 0.0, func(at: Vector2, r: float) -> void:
-		brolly(at + Vector2(0, r * 0.08), r * 0.56, Color(PAPER, _show), ink), h.guarding)
-	_round(Vector2(x - 292 * _s, y + 12 * _s), 28 * _s, Color("ffb038"), "Q", 0.0, h.cool.q / h.COOL.q, func(at: Vector2, r: float) -> void:
-		for k in 3:
-			var a := _t * 1.2 + TAU * k / 3.0
-			draw_arc(at, r * 0.52, a, a + 1.4, 10, Color(PAPER, _show), r * 0.17, true))
-	_round(Vector2(x - 372 * _s, y + 12 * _s), 28 * _s, Color("7fd0ff"), "Shift", h.dashes / 2.0, 1.0 if h.dashes == 0 else 0.0, func(at: Vector2, r: float) -> void:
-		for k in 3:
-			var o := at + Vector2(-0.38 + 0.32 * k, 0) * r
-			draw_polyline([o + Vector2(-0.12, -0.34) * r, o + Vector2(0.18, 0) * r, o + Vector2(-0.12, 0.34) * r], Color(PAPER, _show), r * 0.14, true))
-	# caught rain: three drops over the blue one
+	_round(Vector2(x - 78 * _s, y), 42 * _s, RED, "right", "Sun: guard", h.water / 3.0, 0.0, func(at: Vector2, r: float) -> void:
+		brolly(at + Vector2(0, r * 0.02), r * 0.56, Color(PAPER, _show), ink), h.guarding)
 	for k in 3:
-		var at := Vector2(x - (78 + 24 - 24 * k) * _s, y - 62 * _s)
+		var at := Vector2(x - (78 + 24 - 24 * k) * _s, y - 60 * _s)
 		var full := h.water >= k + 1
 		_drop(at, 9 * _s * (1.15 if full else 0.9), Color(PAPER, 0.9 * _show))
 		_drop(at, 7 * _s * (1.15 if full else 0.9), Color(BLUE if full else INK, _show))
+	_round(Vector2(x - 188 * _s, y), 42 * _s, Color("b9c8dc"), "left", "Cut", 0.0, 0.0, func(at: Vector2, r: float) -> void:
+		brolly(at + Vector2(-r * 0.05, r * 0.02), r * 0.55, Color(PAPER, _show), ink, true))
+	# five in a row, and the fifth is red
+	var done := h.chain % 5 if h.age < h.chain_until else 0
+	if h.age < h.chain_until and h.chain > 0 and done == 0:
+		done = 5
+	for k in 5:
+		var at := Vector2(x - (188 + 36 - 18 * k) * _s, y - 60 * _s)
+		draw_circle(at, 7.0 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
+		draw_circle(at, 5.2 * _s, Color((RED if k == 4 else Color("7d93b0")) if k < done else (Color("7a2a24") if k == 4 else INK), _show), true, -1, true)
+	var small := y + 11 * _s
+	_round(Vector2(x - 292 * _s, small), 31 * _s, Color("ffc23a"), "R", "Sunshower", h.shine / 100.0, 0.0, func(at: Vector2, r: float) -> void:
+		var full := h.shine >= 100.0
+		var c := Color(PAPER if not full else Color("ffe27a").lerp(Color.WHITE, 0.4 + 0.4 * sin(_t * 8.0)), _show * (1.0 if full else 0.55))
+		draw_circle(at, r * 0.30, c, true, -1, true)
+		for k in 8:
+			var d := Vector2.from_angle(TAU * k / 8.0 + _t * (0.8 if full else 0.0))
+			draw_line(at + d * r * 0.42, at + d * r * 0.64, c, r * 0.10, true), h.shine >= 100.0, "r")
+	_round(Vector2(x - 386 * _s, small), 31 * _s, BLUE, "E", "Throw", 0.0, h.cool.e / h.wait_for("e"), func(at: Vector2, r: float) -> void:
+		brolly(at + Vector2(0, r * 0.05), r * 0.55, Color(PAPER, _show), ink), not h.toss.is_empty(), "e")
+	_round(Vector2(x - 470 * _s, small), 31 * _s, BLUE, "Q", "Spin", 0.0, h.cool.q / h.wait_for("q"), func(at: Vector2, r: float) -> void:
+		for k in 3:
+			var a := _t * 1.2 + TAU * k / 3.0
+			draw_arc(at, r * 0.52, a, a + 1.4, 10, Color(PAPER if k > 0 else Color("ff8a70"), _show), r * 0.17, true), false, "q")
+	_round(Vector2(x - 554 * _s, small), 31 * _s, Color("7fd0ff"), "Shift", "Dash", float(h.dashes) / h.most_dashes(), 1.0 if h.dashes == 0 else 0.0, func(at: Vector2, r: float) -> void:
+		for k in 3:
+			var o := at + Vector2(-0.38 + 0.32 * k, 0) * r
+			draw_polyline([o + Vector2(-0.12, -0.34) * r, o + Vector2(0.18, 0) * r, o + Vector2(-0.12, 0.34) * r], Color(PAPER, _show), r * 0.14, true), false, "dash")
+
+
+## Who is about to strike from where he is not looking: a pink arrow on the edge, on that side.
+func _behind() -> void:
+	var cam := G.cam
+	var list := []
+	for f: Actor in G.game.foes:
+		if not f.alive or cam.sees(f.middle()):
+			continue
+		if f is Foe and f.state in ["wind", "leap", "spit", "spin"]:
+			list.append(f.global_position)
+		elif f is Boss and f.state not in ["arrive", "sulk", "gone"]:
+			list.append(f.global_position)
+	for d: Array in G.game.drops:
+		if not d[4] and not cam.sees(d[0]):
+			list.append(d[0])
+	for at: Vector3 in list:
+		var d := G.hero.flat_to(at)
+		var a := angle_difference(cam.yaw, atan2(-d.x, -d.z))
+		var out := Vector2(-sin(a), -cos(a))
+		var p := size * 0.5 + Vector2(out.x * size.x * 0.40, out.y * size.y * 0.36)
+		var side := Vector2(-out.y, out.x)
+		var r := (30.0 + 5.0 * sin(_t * 16.0)) * _s
+		draw_colored_polygon([p + out * r * 1.25, p + side * r * 1.15 - out * r * 0.55, p - out * r * 0.15, p - side * r * 1.15 - out * r * 0.55], Color(PAPER, 0.95 * _show))
+		draw_colored_polygon([p + out * r * 0.98, p + side * r * 0.84 - out * r * 0.36, p - out * r * 0.06, p - side * r * 0.84 - out * r * 0.36], Color(Fx.DANGER, _show))
+
+
+## What each charm does, under it.
+func _charm_names() -> void:
+	for c: Array in G.game.charms:
+		if c[3] < 0.7:
+			continue
+		var p := _on_glass(c[1] + Vector3(0, 2.25, 0))
+		if p.x < -999.0:
+			continue
+		var a := smoothstep(0.7, 1.1, c[3]) * _show
+		var k: Array = Game.CHARMS[c[2]]
+		var lines := _wrap(k[1], 18, 210.0)
+		p.y -= (54 + 23 * lines.size()) * _s
+		var box := Rect2(p + Vector2(-118, 12) * _s, Vector2(236, 42 + 23 * lines.size()) * _s)
+		_slab(box, Color(INK, 0.80 * a))
+		text(p + Vector2(0, 41) * _s, k[0], 22, Color(k[2], a), 1)
+		for i in lines.size():
+			text(p + Vector2(0, 64 + 23 * i) * _s, lines[i], 18, Color(PAPER, a), 1)
+
+
+func _wrap(line: String, px: float, wide: float) -> Array:
+	var out := [""]
+	for w: String in line.split(" "):
+		var try_: String = (out[-1] + " " + w).strip_edges()
+		if out[-1] != "" and font.get_string_size(try_, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x > wide:
+			out.append(w)
+		else:
+			out[-1] = try_
+	return out
 
 
 func _drop(at: Vector2, r: float, col: Color) -> void:
@@ -314,30 +425,20 @@ func _foe_bars() -> void:
 		draw_arc(p, 22 * _s, _t, _t + TAU * 0.8, 24, Color(PAPER, 0.9 * _show), 3 * _s, true)
 
 
-## One thing to learn at a time, and only until he has done it.
+## Words to read only when there is time to read them: in the lesson and between two waves.
 func _hints() -> void:
 	var g: Game = G.game
 	var h: Hero = G.hero
-	var tip := ""
-	if g.state in ["wave", "calm", "boss"] and (not G.automated or G.args.get("check", "") == "keys"):
-		var n: Dictionary = g.hints
-		if h.combo >= 5: n["cut"] = true
-		if h.water >= 1.0 and h.guarding: n["open"] = true
-		if h.shots.size() > 0: n["fire"] = true
-		if not h.toss.is_empty() or h.act.get("name", "") == "spin": n["soak"] = true
-		if h.gliding: n["glide"] = true
-		if g.state == "wave" or g.state == "boss":
-			if not n.has("cut"): tip = "Left button: cut. The fifth blow opens the red umbrella"
-			elif not n.has("open"): tip = "Hold the right button: Sun opens and keeps everything off. Open it at the last moment: POP"
-			elif not n.has("fire"): tip = "Sun catches the rain. Let go of the right button and Rain fires it"
-			elif not n.has("soak"): tip = "Q spins, E throws Rain. Blue soaks them, then a red finish: RAINBOW"
-		elif not n.has("glide") and g.wave > 0:
-			tip = "Jump on any umbrella roof and hold Space: it throws you up, and you glide"
-	if tip != "":
-		var y := size.y - 168 * _s
-		var w := font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, int(21 * _s)).x
-		_slab(Rect2(size.x * 0.5 - w * 0.5 - 26 * _s, y - 27 * _s, w + 52 * _s, 40 * _s), Color(INK, 0.55 * _show))
-		text(Vector2(size.x * 0.5, y), tip, 21, Color(PAPER, _show), 1)
+	if g.state == "lesson" and g.step_ < Game.LESSON.size():
+		_lesson(g)
+	elif g.state == "choose":
+		_note("Take your time. Walk into one charm, and the rain goes on", size.y * 0.20, 27)
+		var tip: String = ["E throws Rain and leaves it cutting in the air. Jump on it: it throws you up", "Shift dashes. Straight through a blow, time slows for you", "Q soaks everyone round you, and its last turn is RED"][clampi(g.wave - 1, 0, 2)]
+		if g.t > 6.0 and G.world.sleepers.size() > 0 and fposmod(g.t, 14.0) > 7.0:
+			tip = "An umbrella sleeps in each light beyond the edge. Off a roof, hold Space and glide there"
+		_note(tip, size.y - 196 * _s, 21)
+	elif g.state == "won" and g.result.get("shown", false) and open == "":
+		_note("Esc: call the next storm", size.y - 196 * _s, 21)
 	if _line_t < 3.6:
 		var a := smoothstep(0.0, 0.3, _line_t) * (1.0 - smoothstep(3.0, 3.6, _line_t)) * _show
 		text(Vector2(size.x * 0.5, size.y * 0.26), _line, 30, Color(PAPER, a), 1, 8)
@@ -347,10 +448,59 @@ func _hints() -> void:
 		text(Vector2(size.x - 46 * _s, size.y * 0.36 + 28 * _s), "in a row", 20, Color(1, 0.96, 0.86, k * _show), 2, 6)
 
 
+func _note(line: String, y: float, px: float) -> void:
+	var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, int(px * _s)).x
+	_slab(Rect2(size.x * 0.5 - w * 0.5 - 26 * _s, y - px * 1.28 * _s, w + 52 * _s, px * 1.9 * _s), Color(INK, 0.62 * _show))
+	text(Vector2(size.x * 0.5, y), line, px, Color(PAPER, _show), 1)
+
+
+## The lesson: the key, what to do with it, and how far he has come.
+func _lesson(g: Game) -> void:
+	var l: Array = Game.LESSON[g.step_]
+	var done := g.step_done >= 0.0
+	var y := 92 * _s
+	var px := 28.0
+	var w := font.get_string_size(l[1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(px * _s)).x
+	var key := 46.0 * _s if l[0] in ["left", "right"] else font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * _s)).x + 24 * _s
+	var all := w + key + 24 * _s
+	var x := size.x * 0.5 - all * 0.5
+	_slab(Rect2(x - 40 * _s, y - 44 * _s, all + 80 * _s, 88 * _s), Color(INK if not done else Color("2f7a4a"), 0.80 * _show))
+	key_sign(Vector2(x + key * 0.5, y), l[0], 26.0 + (3.0 * sin(_t * 5.0) if not done else 0.0))
+	text(Vector2(x + key + 24 * _s, y + 10 * _s), l[1] if not done else "Yes!", px, Color(PAPER, _show))
+	for k in Game.LESSON.size():
+		var at := Vector2(size.x * 0.5 + (k - 2.5) * 24 * _s, y + 62 * _s)
+		draw_circle(at, 8 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
+		draw_circle(at, 6 * _s, Color(Color("4cc27a") if k < g.step_ or k == g.step_ and done else INK, _show), true, -1, true)
+	text(Vector2(size.x * 0.5, size.y - 30 * _s), "Enter: skip the lesson", 17, Color(PAPER, 0.8 * _show), 1, 5)
+
+
+## How the storm went: five open umbrellas to win, each for something he can aim at.
+func _won() -> void:
+	_veil(0.50)
+	var r: Dictionary = G.game.result
+	var o := Vector2(size.x * 0.5, size.y * 0.15)
+	text(o, "The sun is out", 60, PAPER, 1, 14)
+	if r.has("met"):
+		for k in Game.GOALS.size():
+			var on: bool = r.met[Game.GOALS[k][0]]
+			var at := o + Vector2((k - 2) * 190, 92) * _s
+			brolly(at, 44 * _s, Color("ffc23a") if on else Color(1, 1, 1, 0.38), Color(INK, 0.6), not on)
+			var lines := _wrap(Game.GOALS[k][1], 19, 165.0)
+			for i in lines.size():
+				text(at + Vector2(0, 74 + 23 * i) * _s, lines[i], 19, PAPER if on else Color(PAPER, 0.62), 1, 5)
+		var facts := "%d:%02d fighting     hearts lost: %s     %d rainbows     %d thrown back     %d in a row     %d%% in flower" % [int(r.time) / 60, int(r.time) % 60, str(snappedf(r.lost, 0.5)).trim_suffix(".0"), r.rainbows, r.pops, r.best, int(100 * r.bloom)]
+		text(o + Vector2(0, 250) * _s, facts, 21, Color("ffe9b8"), 1, 6)
+		if r.before > 0:
+			text(o + Vector2(0, 282) * _s, "A new best: %d of 5" % r.goals if r.goals > r.before else "Best so far: %d of 5" % r.before, 20, PAPER, 1, 5)
+	var list := [["next", "Call the next storm"], ["same", "This storm once more"], ["stroll", "Stay a while in the flowers"], ["title", "Back to the title"]]
+	for k in list.size():
+		_button(list[k][0], list[k][1], o + Vector2(-190, 316 + 62 * k) * _s)
+
+
 func _big_words() -> void:
 	var k: float = _banner.t
 	var a := smoothstep(0.0, 0.35, k) * (1.0 - smoothstep(3.4, 4.2, k))
-	var y := size.y * 0.22
+	var y := size.y * (0.22 if G.game.state != "lesson" else 0.36)
 	var push := (1.0 - smoothstep(0.0, 0.4, k)) * 40.0 * _s
 	text(Vector2(size.x * 0.5 - push, y), _banner.a, 66, Color(_banner.c, a), 1, 14)
 	text(Vector2(size.x * 0.5 + push, y + 42 * _s), _banner.b, 25, Color(PAPER, a), 1, 8)
@@ -375,32 +525,39 @@ func _title() -> void:
 	text(o, "Sunshower", 104, PAPER, 0, 18)
 	text(o + Vector2(6, 44) * _s, "Two umbrellas, one bad-tempered thunderstorm", 25, Color("ffe9b8"), 0, 7)
 	var n := int(G.saved.storm)
-	_button("play", "Into the rain" if n <= 1 else "Into storm %d" % n, o + Vector2(0, 100) * _s)
-	_button("keys", "How to play", o + Vector2(0, 162) * _s)
-	_button("settings", "Settings", o + Vector2(0, 224) * _s)
-	_button("quit", "Leave", o + Vector2(0, 286) * _s)
+	var list := [["play", "Into the rain" if n <= 1 else "Into storm %d" % n], ["practice", "Practice"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave"]]
+	if not G.saved.taught:
+		list.remove_at(1)
+	elif n > 1:
+		list.insert(1, ["first", "From the first storm"])
+	for k in list.size():
+		_button(list[k][0], list[k][1], o + Vector2(0, 92 + 60 * k) * _s)
 	text(Vector2(110 * _s, size.y - 42 * _s), "First playable sketch", 17, Color(1, 1, 1, 0.75), 0, 5)
 
 
 func _menu(head: String, list: Array) -> void:
-	_veil()
+	_veil(0.55)
 	var o := Vector2(size.x * 0.5 - 190 * _s, size.y * 0.32)
+	if open == "menu" and not G.hero.perks.is_empty():
+		var names: Array = G.hero.perks.keys().map(func(id: String) -> String: return "%s: %s" % [Game.CHARMS[id][0], Game.CHARMS[id][1]])
+		for k in names.size():
+			text(Vector2(size.x * 0.5, o.y + (50 + 62 * list.size() + 44 + 30 * k) * _s), names[k], 20, Color("ffe9b8"), 1, 5)
 	text(Vector2(size.x * 0.5, o.y), head, 60, PAPER, 1, 14)
 	for k in list.size():
-		_button(list[k][0], list[k][1], o + Vector2(0, 50 + 62 * k) * _s)
+		_button(list[k][0], list[k][1], o + Vector2(0, 58 + 62 * k) * _s)
 
 
 const KEYS := [
-	["W A S D, mouse", "Move and look. Tab holds the view on one foe"],
-	["Left button", "Cut, five in a row. The fifth opens Sun: a red finish. In the air: dive"],
+	["W A S D, mouse", "Move and look. Tab or the wheel button holds the view on one foe"],
+	["Left button", "Cut, five in a row (hold it). The fifth is RED. In the air: dive, also red"],
 	["Right button, held", "Sun opens and keeps blows off. Opened at the last moment: POP, it goes back"],
-	["Right button, let go", "What Sun caught, Rain fires as a blade of water (the blue ring, 3 drops)"],
-	["E", "Throw Rain: it hangs and spins. Jump on it. E again calls it back"],
-	["Q", "Spin with both open: soaks everyone round you, and ends in sunlight"],
+	["Right button, let go", "The drops Sun caught fly as a blade of water: BLUE. F or Ctrl do the same"],
+	["E", "Throw Rain: BLUE. It hangs and cuts. Jump on it. E again calls it back"],
+	["Q", "Spin with both open: BLUE all round you, and RED at the end"],
 	["Space", "Jump, jump again, hold to glide. Every umbrella roof throws you up"],
 	["Shift", "Dash. Through a blow at the last moment: time slows"],
-	["R", "Sunshower, when the yellow bar is full"],
-	["Soaked + red", "RAINBOW: a burst that hits everyone near"],
+	["R", "Sunshower, when its ring is full: RED and BLUE on everyone, and two hearts"],
+	["BLUE, then RED", "RAINBOW: a burst that hits everyone near. PINK on the ground hurts you"],
 ]
 
 
@@ -434,8 +591,9 @@ func _settings() -> void:
 		_buttons.append([r.grow(16 * _s), "dial:%d" % k])
 	var y := 70.0 + 56 * DIALS.size()
 	_button("full", "Full screen: %s" % ("yes" if G.settings.full else "no"), o + Vector2(0, y) * _s, 330)
-	_button("auto", "Less sharp when slow: %s" % ("yes" if G.settings.auto else "no"), o + Vector2(350, y) * _s, 360)
-	_button("flip", "Mouse up looks: %s" % ("down" if G.settings.flip_y else "up"), o + Vector2(0, y + 62) * _s, 330)
+	_button("auto", "Lower sharpness if slow: %s" % ("yes" if G.settings.auto else "no"), o + Vector2(350, y) * _s, 380)
+	_button("flip", "Invert the mouse: %s" % ("yes" if G.settings.flip_y else "no"), o + Vector2(0, y + 62) * _s, 330)
+	_button("storm", "Storms are: %s" % G.settings.storm, o + Vector2(350, y + 62) * _s, 380)
 	_button("back", "Back", o + Vector2(0, y + 124) * _s, 220)
 
 
@@ -469,11 +627,21 @@ func press(id: String) -> void:
 			G.game.begin()
 		"on", "stroll": _close()
 		"again":
+			var n: int = G.game.number + (1 if G.game.state == "won" else 0)
 			_close()
-			G.game.begin()
+			G.game.begin(n)
 		"next":
 			_close()
-			G.game.begin(int(G.saved.storm))
+			G.game.begin(G.game.number + 1)
+		"same":
+			_close()
+			G.game.begin(G.game.number)
+		"gentle":
+			G.settings.storm = "gentle"
+			G.keep_settings()
+			G.game.set_ease()
+			_close()
+			G.game.again()
 		"rise":
 			_close()
 			G.game.again()
@@ -491,6 +659,22 @@ func press(id: String) -> void:
 		"flip":
 			G.settings.flip_y = not G.settings.flip_y
 			G.keep_settings()
+		"storm":
+			G.settings.storm = {"usual": "fierce", "fierce": "gentle"}.get(G.settings.storm, "usual")
+			G.keep_settings()
+			G.game.set_ease()
+		"first":
+			_close()
+			G.game.begin(1)
+		"practice":
+			G.saved.taught = false
+			_close()
+			G.game.begin(1)
+		"title":
+			open = "title"
+			G.game.paused = false
+			_banner = {}
+			get_parent().get_parent().title()
 		"quit": get_tree().quit()
 
 

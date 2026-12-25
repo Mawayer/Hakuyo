@@ -5,7 +5,6 @@ extends Actor
 
 const KIDS := [["hopper", "hopper"], ["hopper", "spitter", "hopper"]]
 const GOLD := Color(1.0, 0.78, 0.25)
-const HOT := Color(1.0, 0.42, 0.20)
 
 var state := "arrive"
 var t := 0.0
@@ -14,7 +13,6 @@ var second := false           ## the second half of the fight
 var beats := 0
 var beat := 0
 var rings: Array = []         ## [from, born, speed, far, hearts, hit]
-var strikes: Array = []       ## [spot, when, r]
 var drum: MeshInstance3D
 var mallets: Array = []
 var called := 0
@@ -184,7 +182,7 @@ func step(delta: float) -> void:
 				var spot := h.global_position + Vector3(h.vel.x, 0, h.vel.z) * 0.35
 				if beat % 2 == 0:
 					spot += Vector3(randf_range(-5, 5), 0, randf_range(-5, 5))
-				_call_bolt(spot, 2.1, 1.05 / pace())
+				G.game.call_bolt(spot, 2.1, 1.05 / pace())
 			if t > 0.45 + n * 0.34 / pace() + 1.0:
 				go("rest")
 		"swipe":
@@ -251,7 +249,6 @@ func step(delta: float) -> void:
 		G.world.rounds[G.game.boss_round][4] = -60.0  # he does not stand in his own way
 		carry(delta)
 	_rings(delta)
-	_bolts()
 	pose(delta)
 	_look(delta)
 
@@ -281,7 +278,7 @@ func _choose(dist: float) -> void:
 			var l := Vector2(to.x, to.z).length()
 			if l > 25.0:
 				to *= 25.0 / l
-			_mark = G.fx.mark(Fx.ROUND, to, 5.6, HOT, 0.85 / pace() + 0.75)
+			_mark = G.fx.mark(Fx.ROUND, to, 5.6, Fx.DANGER, 0.85 / pace() + 0.75)
 			Snd.play("boss_windup", global_position, 0.0, 0.8)
 			go("leap")
 		"drum":
@@ -297,7 +294,7 @@ func _choose(dist: float) -> void:
 
 func _begin_swipe() -> void:
 	go("swipe")
-	_mark = G.fx.mark(Fx.FAN, global_position, 6.4, HOT, 0.80 / pace(), 2.7, atan2(-flat_to(G.hero.global_position).x, -flat_to(G.hero.global_position).z))
+	_mark = G.fx.mark(Fx.FAN, global_position, 6.4, Fx.DANGER, 0.80 / pace(), 2.7, atan2(-flat_to(G.hero.global_position).x, -flat_to(G.hero.global_position).z))
 	face(G.hero.global_position - global_position, true)
 	Snd.play("boss_windup", global_position, -3.0, 1.0)
 
@@ -312,7 +309,7 @@ func _drumbeat(db := 0.0) -> void:
 
 func _thump(r: float) -> void:
 	_shake = 1.0
-	G.fx.wave(global_position, r, GOLD, 0.5)
+	G.fx.wave(global_position, r, Color(1.0, 0.98, 0.92), 0.4)
 	G.fx.crack(global_position, r * 0.8, GOLD)
 	G.fx.splash(global_position, 40, 11.0)
 	G.fx.dust(global_position, 14, 2.0, Color(0.95, 0.96, 1.0, 0.6), 8.0)
@@ -323,7 +320,7 @@ func _thump(r: float) -> void:
 ## A ring of thunder rolls out along the ground: be in the air when it passes, or behind the red canopy.
 func _shock(at: Vector3, speed: float, far: float, hearts: float) -> void:
 	rings.append([at, 0.0, speed, far, hearts, false])
-	G.fx.mark(Fx.RIPPLE, at, far, GOLD, far / speed)
+	G.fx.mark(Fx.RIPPLE, at, far, Fx.DANGER, far / speed)
 
 
 func _rings(delta: float) -> void:
@@ -335,48 +332,12 @@ func _rings(delta: float) -> void:
 		if not r[5] and l > was - 0.3 and l <= r[1]:
 			r[5] = true
 			if h.global_position.y < G.world.ground(h.global_position.x, h.global_position.z) + 0.55:
-				h.hurt({"amount": r[4], "knock": (h.global_position - r[0]).normalized() * 6.0, "lift": 5.0, "by": null, "at": r[0]})
+				h.hurt({"what": "ring", "amount": r[4], "knock": (h.global_position - r[0]).normalized() * 6.0, "lift": 5.0, "by": null, "at": r[0]})
 	rings = rings.filter(func(r: Array) -> bool: return r[1] < r[3])
 
 
-func _call_bolt(spot: Vector3, r: float, wait: float) -> void:
-	spot.y = G.world.ground(spot.x, spot.z)
-	strikes.append([spot, age + wait, r])
-	G.fx.mark(Fx.ROUND, spot, r, GOLD, wait)
-
-
-func _bolts() -> void:
-	for s: Array in strikes:
-		if age >= s[1]:
-			G.world.bolt = maxf(G.world.bolt, 0.45)
-			_lightning(s[0] + Vector3(randf_range(-3, 3), 26, randf_range(-3, 3)), s[0])
-			G.fx.beam(s[0], 0.7, 24.0, Color(1.0, 0.92, 0.55), 0.22, 1.2)
-			G.fx.star(s[0] + Vector3(0, 0.6, 0), GOLD, 2.6, 0.2)
-			G.fx.wave(s[0], s[2] * 1.2, GOLD, 0.35)
-			G.fx.burst(s[0], GOLD, 12, 10.0, 0.15)
-			G.fx.quake(0.25)
-			Snd.play("bolt_throw", s[0], 1.0, 0.7)
-			var h: Hero = G.hero
-			if h.flat_to(s[0]).length() < s[2] + 0.2 and h.global_position.y < s[0].y + 3.0:
-				h.hurt({"amount": 0.5, "knock": -h.flat_to(s[0]).normalized() * 4.0, "lift": 4.0, "by": null, "at": s[0]})
-	strikes = strikes.filter(func(s: Array) -> bool: return age < s[1])
-
-
-## A crooked line of sparks.
-func _lightning(a: Vector3, b: Vector3, size := 0.22) -> void:
-	var p := a
-	var n := maxi(int(a.distance_to(b) / 1.6), 3)
-	for i in range(1, n + 1):
-		var q := a.lerp(b, float(i) / n)
-		if i < n:
-			q += Vector3(randfn(0, 0.5), 0, randfn(0, 0.5))
-		for j in 3:
-			G.fx.spark(p.lerp(q, j / 3.0), (q - p) * 1.2, 0.20, size, Color(1.0, 0.95, 0.62), Fx.STREAK, 0.0, 9.0)
-		p = q
-
-
 func _hurt_hero(hearts: float, knock: float, lift: float) -> void:
-	G.hero.hurt({"amount": hearts, "knock": flat_to(G.hero.global_position).normalized() * knock, "lift": lift, "by": self, "at": global_position})
+	G.hero.hurt({"what": state, "amount": hearts, "knock": flat_to(G.hero.global_position).normalized() * knock, "lift": lift, "by": self, "at": global_position})
 
 
 func danger(p: Vector3) -> float:
@@ -391,8 +352,8 @@ func danger(p: Vector3) -> float:
 ## Where he must not be stood on, and for how long: [middle, radius, seconds].
 func bad_ground() -> Array:
 	var out := []
-	for s: Array in strikes:
-		out.append([s[0], s[2] + 0.6, s[1] - age])
+	for s: Array in G.game.strikes:
+		out.append([s[0], s[2] + 0.6, s[1] - G.game.clock_all])
 	if state == "leap":
 		out.append([to, 6.3, 0.85 / pace() + 0.75 - t])
 	return out
@@ -431,7 +392,7 @@ func _sulk() -> void:
 	if is_instance_valid(_mark):
 		G.fx.drop(_mark)
 	rings.clear()
-	strikes.clear()
+	G.game.strikes.clear()
 	if state == "leap":
 		global_position.y = G.world.ground(global_position.x, global_position.z)
 	go("sulk")
@@ -445,7 +406,7 @@ func _sulk() -> void:
 func died(_blow: Dictionary) -> void:
 	go("gone")
 	rings.clear()
-	strikes.clear()
+	G.game.strikes.clear()
 	G.game.bend(0.25, 0.9)
 	G.fx.quake(0.9)
 	G.fx.star(middle(), Color("fff0b8"), 7.0, 0.35)
@@ -565,5 +526,5 @@ func _look(delta: float) -> void:
 		_spark = randf_range(0.10, 0.5) * (0.5 if second else 1.0)
 		var a := randf() * TAU
 		var p := global_position + Vector3(cos(a) * 1.7, tall * randf_range(0.45, 0.95), sin(a) * 1.7)
-		_lightning(p, p + Vector3(randf_range(-1, 1), randf_range(-1, 1.2), randf_range(-1, 1)), 0.10)
+		G.game.lightning(p, p + Vector3(randf_range(-1, 1), randf_range(-1, 1.2), randf_range(-1, 1)), 0.10)
 	G.world.rounds[G.game.boss_round] = [global_position.x, global_position.z, 1.2 if alive and grounded and state != "leap" else 0.0, -50.0, global_position.y + 4.0 if alive else -60.0]

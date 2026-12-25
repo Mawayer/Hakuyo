@@ -11,6 +11,7 @@ void vertex() {
 	float b = textureLod(bloom, land_uv(o.xz), 0.0).r;
 	float k = smoothstep(INSTANCE_CUSTOM.g, INSTANCE_CUSTOM.g + 0.35, b);
 	k = k * (1.0 + 0.35 * sin(k * 3.1416));
+	k *= smoothstep(1.3, 3.4, distance(CAMERA_POSITION_WORLD, o));
 	vec3 v = mat3(MODEL_MATRIX) * VERTEX;
 	if (VERTEX.y > 0.25) { // the head turns its face half toward you
 		vec3 mid = mat3(MODEL_MATRIX) * vec3(0.0, 0.285, 0.0);

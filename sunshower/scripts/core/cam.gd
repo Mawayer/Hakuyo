@@ -4,7 +4,7 @@ extends Node3D
 
 var yaw := 0.0
 var pitch := -0.16
-var far := 5.3
+var far := 6.0
 var caught := false          ## the mouse belongs to the camera
 var kick := 0.0              ## a great skill: the view opens for a moment
 var fixed := {}              ## a scene: {eye, at, fov}
@@ -15,6 +15,8 @@ var _fov := 60.0
 var _t := 0.0
 var speed_lines := 0.0
 var _lift := 0.0
+var _look_at: Node3D         ## something worth a look: the view turns there by itself for a moment
+var _look_for := 0.0
 
 
 func _ready() -> void:
@@ -30,13 +32,27 @@ func ahead() -> Vector3:
 	return Vector3(-sin(yaw), 0, -cos(yaw))
 
 
+func sees(at: Vector3) -> bool:
+	if eye.is_position_behind(at):
+		return false
+	var p := eye.unproject_position(at) / get_viewport().get_visible_rect().size
+	return p.x > 0.0 and p.x < 1.0 and p.y > -0.1 and p.y < 1.05
+
+
 func grab(on: bool) -> void:
 	caught = on
 	if not G.automated:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
 
 
+func glance(at: Node3D, seconds: float) -> void:
+	_look_at = at
+	_look_for = seconds
+
+
 func turn(by: Vector2) -> void:
+	if by.length() > 25.0:
+		_look_for = 0.0  # his own hand comes first
 	var s: float = 0.0026 * G.settings.mouse
 	yaw = wrapf(yaw - by.x * s, -PI, PI)
 	pitch = clampf(pitch - by.y * s * (-1.0 if G.settings.flip_y else 1.0), -1.25, 0.75)
@@ -44,7 +60,7 @@ func turn(by: Vector2) -> void:
 
 func behind(h: Actor) -> void:
 	yaw = h.yaw
-	_pivot = h.global_position + Vector3(0, 1.7, 0)
+	_pivot = h.global_position + Vector3(0, 2.15, 0)
 
 
 func frame(delta: float) -> void:
@@ -58,15 +74,21 @@ func frame(delta: float) -> void:
 	var h: Hero = G.hero
 	if h == null:
 		return
-	if is_instance_valid(h.locked):
+	if _look_for > 0.0 and is_instance_valid(_look_at):
+		_look_for -= delta
+		var to_it := _look_at.global_position + Vector3(0, 3, 0) - _pivot
+		var flat := Vector2(to_it.x, to_it.z).length()
+		yaw = lerp_angle(yaw, atan2(-to_it.x, -to_it.z), 1.0 - exp(-4.5 * delta))
+		pitch = lerpf(pitch, clampf(atan2(to_it.y, maxf(flat, 6.0)) * 0.7 - 0.10, -0.16, 0.5), 1.0 - exp(-4.5 * delta))
+	elif is_instance_valid(h.locked):
 		var d := h.flat_to(h.locked.global_position)
 		yaw = lerp_angle(yaw, atan2(-d.x, -d.z), 1.0 - exp(-5.0 * delta))
-	var goal := h.global_position + Vector3(0, 1.50, 0)
+	var goal := h.global_position + Vector3(0, 2.15, 0)  # over his head, not into it: what he fights stands above him in the picture
 	var big := 0.0
 	for m: Actor in G.game.foes:
 		if m is Boss and m.alive:
 			big = 1.0
-	goal.y += big * 1.3
+	goal.y += big * 0.9
 	_pivot.x = lerpf(_pivot.x, goal.x, 1.0 - exp(-22.0 * delta))
 	_pivot.z = lerpf(_pivot.z, goal.z, 1.0 - exp(-22.0 * delta))
 	_pivot.y = lerpf(_pivot.y, goal.y, 1.0 - exp(-13.0 * delta))
@@ -74,7 +96,7 @@ func frame(delta: float) -> void:
 		_pivot = goal
 	var b := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch)
 	var want := far + big * 4.2 + kick * 2.6 + (1.6 if h.gliding else 0.0)
-	var side := b.x * 0.25
+	var side := b.x * 0.62 * (1.0 - big * 0.6)
 	var to := _pivot + side + b.z * want
 	var open: float = G.world.sight(_pivot, to)
 	var d := want * open

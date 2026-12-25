@@ -10,15 +10,16 @@ const JUMP := 11.2
 const SUN := Color("ff7340")
 const RAIN := Color("58b2ff")
 const WARM := Color("ffd27a")
+const PALE := Color("f2f7ff")  ## a plain cut. Blue is kept for what soaks, red for what bursts
 const GRIP := {"LeftHand": [Vector3(0.0342, 0.055, -0.025), Vector3(0, 90, 90)], "RightHand": [Vector3(-0.038, 0.055, -0.025), Vector3(0, 90, 90)]}
 const SIZE := 0.98
 
 # clip, from, speed, seconds, when it lands, reach, degrees, strength, tilt, flipped, colour
 const COMBO := [
-	["twin_cut1", 0.04, 1.42, 0.33, 0.115, 3.1, 150.0, 0.95, 0.45, false, "rain"],
-	["twin_cut2", 0.02, 1.42, 0.32, 0.105, 3.1, 150.0, 0.95, -0.35, true, "sun"],
+	["twin_cut1", 0.04, 1.42, 0.33, 0.115, 3.1, 150.0, 0.95, 0.45, false, "plain"],
+	["twin_cut2", 0.02, 1.42, 0.32, 0.105, 3.1, 150.0, 0.95, -0.35, true, "plain"],
 	["twin_cross", 0.05, 1.70, 0.44, 0.115, 3.2, 130.0, 0.70, 0.95, false, "both"],
-	["twin_cut4", 0.05, 1.46, 0.42, 0.165, 3.4, 170.0, 1.30, -0.8, true, "rain"],
+	["twin_cut4", 0.05, 1.46, 0.42, 0.165, 3.4, 170.0, 1.30, -0.8, true, "plain"],
 	["twin_spin", 0.12, 1.50, 0.60, 0.180, 3.7, 360.0, 2.10, 0.0, false, "sun"],
 ]
 
@@ -59,6 +60,9 @@ var fallen := 0.0
 var armed := false
 var power := 11.0
 var shots: Array = []         ## blades of water on their way: [at, dir, left, drops, struck]
+var perks := {}               ## the charms he took in this storm
+var tally := {}               ## what he has done in it: red, block, pop, blade, soak, rainbow, slip, best
+var refused := {}             ## a key pressed too early: when, for the button to shake
 var show_off := false         ## the title: a canopy on the shoulder
 var _held := {}               ## umbrella -> [weight, transform wanted]
 var _arm := {"Left": [0.0, Vector3.DOWN, Vector3.DOWN], "Right": [0.0, Vector3.DOWN, Vector3.DOWN]}
@@ -70,6 +74,9 @@ var _steps := 0.0
 var _petal := 0.0
 var _whirl := 0.0
 var _dash_age := -9.0
+var _folded := -9.0           ## when the red one was last closed: a POP needs it closed for a while
+var _s_was := false
+var _g_was := false
 
 
 func begin() -> void:
@@ -115,9 +122,9 @@ func step(delta: float) -> void:
 		return
 	for k: String in cool:
 		cool[k] = maxf(cool[k] - delta, 0.0)
-	if dashes < 2 and cool.dash <= 0.0:
+	if dashes < most_dashes() and cool.dash <= 0.0:
 		dashes += 1
-		cool.dash = COOL.dash if dashes < 2 else 0.0
+		cool.dash = COOL.dash if dashes < most_dashes() else 0.0
 	_read()
 	_aim()
 	_act(delta)
@@ -146,7 +153,7 @@ func _read() -> void:
 		for k: String in auto.get("press", []):
 			press(k)
 		auto["press"] = []
-		guard(auto.get("guard", false))
+		_hands(auto.get("both", false), auto.get("guard", false))
 		return
 	want = Vector3.ZERO
 	hold_jump = false
@@ -158,9 +165,26 @@ func _read() -> void:
 		want = Vector3(v.x, 0, v.y).rotated(Vector3.UP, G.cam.yaw).limit_length(1.0)
 	hold_jump = Input.is_action_pressed("jump")
 	if G.cam.caught:
-		if Input.is_action_pressed("strike") and (act.is_empty() or (act.name == "strike" and act.t > act.free * 0.55)):
+		_hands(Input.is_action_pressed("strike"), Input.is_action_pressed("guard"))
+	else:
+		_hands(false, false)
+
+
+## Held buttons. The last one pressed wins: a cut folds the open umbrella, and a held guard comes back after it.
+func _hands(cut: bool, cover: bool) -> void:
+	if cover and not grounded:
+		hold_jump = true  # in the air an open umbrella carries him
+	if cut and (not guarding or not _s_was) and (act.is_empty() or (act.name == "strike" and act.t > act.free * 0.55)):
+		if guarding:
+			guard(false)
+		if act.is_empty() or act.name == "strike":
 			strike()
-		guard(Input.is_action_pressed("guard"))
+	elif not cover:
+		guard(false)
+	elif not guarding and (act.is_empty() or not _g_was) and not (cut and _g_was):
+		guard(true)
+	_s_was = cut
+	_g_was = cover
 
 
 func press(k: String) -> void:
@@ -179,7 +203,7 @@ func _aim() -> void:
 	if look == Vector3.ZERO:
 		look = dir()
 	if not is_instance_valid(locked) or not locked.alive or locked.global_position.distance_to(global_position) > 40.0:
-		locked = null
+		locked = null if locked == null else _next_lock()
 	var steered := want.normalized() if want.length() > 0.3 else look
 	var best: Actor = locked
 	if best == null:
@@ -202,6 +226,17 @@ func _aim() -> void:
 	aim = flat_to(target.global_position).normalized() if target != null else (want.normalized() if want.length() > 0.3 else look)
 	if guarding:
 		aim = look
+
+
+## The one he held is gone: the view goes on to the nearest.
+func _next_lock() -> Actor:
+	var best: Actor
+	var least := 18.0
+	for m: Actor in G.game.foes:
+		if m.alive and flat_to(m.global_position).length() < least:
+			least = flat_to(m.global_position).length()
+			best = m
+	return best
 
 
 func toggle_lock() -> void:
@@ -315,10 +350,10 @@ func jump() -> bool:
 	else:
 		return false
 	cancel()
-	guard(false)
+	guard(false, true)
 	grounded = false
 	air_time = 0.0
-	vel.y = JUMP if jumps == 1 else JUMP * 0.95
+	vel.y = (JUMP if jumps == 1 else JUMP * 0.95) * (1.18 if perks.has("dive") else 1.0)
 	rig.current = ""
 	Snd.play("step_back_02", global_position, -9.0, 1.1)
 	return true
@@ -351,7 +386,7 @@ func _thrown_up(speed: float) -> void:
 	vel.y = speed
 	jumps = 1
 	air_time = 0.0
-	dashes = 2
+	dashes = most_dashes()
 	rig.current = ""
 	Snd.play("lantern_catch", global_position, -2.0, 0.72 + speed * 0.012)
 	G.fx.petals(global_position, Color("ffd0e0"), 12, 5.0)
@@ -447,7 +482,8 @@ func strike() -> void:
 		return
 	if guarding:
 		guard(false)
-		return
+		if not act.is_empty():
+			return
 	if not grounded and air_time > 0.12 and global_position.y - G.world.floor_at(global_position.x, global_position.y, global_position.z).x > 1.5:
 		_plunge()
 		return
@@ -458,12 +494,11 @@ func strike() -> void:
 	var moving := want.length() > 0.3 and target == null
 	leap_at()
 	var blow := func(second := false) -> void:
-		var red: bool = a[10] == "sun" or (a[10] == "both" and second)
-		var col := SUN if red else RAIN
+		var col := SUN if last else PALE
 		var full: bool = a[6] > 300.0
 		G.fx.slash(middle() + dir() * (0.0 if full else 0.35), yaw, a[5] * (1.0 if full else 0.92), col, 6.1 if full else 3.3, a[8] * (-1.0 if second else 1.0), 0.44 if full else 0.36, a[9] != second, 0.62 if full else 0.72)
-		if not red:
-			for i in 12:
+		if not last:
+			for i in 8:
 				var b := yaw + randf_range(-1.2, 1.2)
 				var o := Vector3(-sin(b), 0, -cos(b))
 				G.fx.spark(middle() + o * a[5] * randf_range(0.6, 0.95), (o + Vector3(cos(b), 0, -sin(b)) * (1.0 if a[9] != second else -1.0)) * randf_range(3, 7) + Vector3(0, randf_range(0.5, 3.0), 0), randf_range(0.3, 0.6), randf_range(0.06, 0.13), Color("d8f0ff"), Fx.STREAK, 14.0, 1.5)
@@ -474,7 +509,9 @@ func strike() -> void:
 			G.fx.petals(middle(), Color("ffc0a0"), 16, 7.0, 1.0)
 			G.fx.wave(global_position, 4.0, WARM, 0.4)
 			G.fx.quake(0.16)
-		sweep(a[5], a[6], a[7], {"heavy": last, "knock": 3.0 if last else 0.6, "stop": 0.10 if last else 0.055, "col": col, "sun": last})
+		sweep(a[5] * (1.25 if last and perks.has("red") else 1.0), a[6], a[7] * (1.6 if last and perks.has("red") else 1.0), {"heavy": last, "knock": 3.0 if last else 0.6, "stop": 0.10 if last else 0.055, "col": col, "sun": last, "wet": not last and perks.has("soak")})
+		if last:
+			_count("red")
 	var events := [[a[4], blow]]
 	if a[10] == "both":
 		events.append([a[4] + 0.13, blow.bind(true)])
@@ -490,12 +527,13 @@ func strike() -> void:
 
 
 ## Toward the target, fast, so every swing lands: stops a blade's length short.
-func leap_at(most_far := 6.5, short := 1.45, seconds := 0.13) -> void:
+func leap_at(most_far := 4.8, short := 1.45) -> void:
 	if target != null:
 		var d := flat_to(target.global_position)
 		face(d, true)
 		var gap := d.length() - target.radius - short
 		if gap > 0.15 and gap < most_far:
+			var seconds := 0.10 + gap * 0.022
 			lunge = d.normalized() * gap / seconds
 			lunge_t = seconds
 			return
@@ -517,20 +555,36 @@ func skill(k: String) -> bool:
 					_call_back()
 				return true
 			if cool.e > 0.0:
-				return false
-			cool.e = COOL.e
+				return refuse("e")
+			cool.e = wait_for("e")
 			_throw()
 		"q":
 			if cool.q > 0.0:
-				return false
-			cool.q = COOL.q
+				return refuse("q")
+			cool.q = wait_for("q")
 			_pinwheel()
 		"r":
 			if shine < 100.0:
-				return false
+				return refuse("r")
 			shine = 0.0
 			_sunshower()
 	return true
+
+
+## Too early: the button shakes and ticks.
+func refuse(k: String) -> bool:
+	if age - float(refused.get(k, -9.0)) > 0.25:
+		Snd.play("block_02", Vector3.INF, -20.0, 1.9)
+	refused[k] = age
+	return false
+
+
+func wait_for(k: String) -> float:
+	return COOL[k] * (0.6 if perks.has(k) else 1.0)
+
+
+func _count(what: String) -> void:
+	tally[what] = int(tally.get(what, 0)) + 1
 
 
 ## E: Rain flies out open and hangs there, a saw of water. Jump on it, or call it back.
@@ -572,7 +626,7 @@ func _toss(delta: float) -> void:
 				G.world.bloom(toss.spot, 3.4)
 		1:
 			at += Vector3(0, sin(toss.t * 5.0) * 0.08, 0)
-			if toss.t > 3.4:
+			if toss.t > (6.0 if perks.has("e") else 3.4):
 				_call_back()
 		2:
 			var k: float = clampf(toss.t / 0.34, 0.0, 1.0)
@@ -605,9 +659,9 @@ func _pinwheel() -> void:
 		_whirl -= delta
 		if _whirl <= 0.0 and act.t < 1.25:
 			_whirl = 0.21
-			var red := randf() < 0.5
-			G.fx.slash(middle() + Vector3(0, randf_range(-0.25, 0.25), 0), randf() * TAU, 2.6, SUN if red else RAIN, 6.0, randf_range(-0.15, 0.15), 0.28, false, 0.4)
-			sweep(2.8, 360.0, 0.55, {"knock": -1.2, "wet": true, "col": SUN if red else RAIN, "stop": 0.0})
+			_count("spun")
+			G.fx.slash(middle() + Vector3(0, randf_range(-0.25, 0.25), 0), randf() * TAU, 2.6, RAIN, 6.0, randf_range(-0.15, 0.15), 0.28, false, 0.4)
+			sweep(2.8, 360.0, 0.55, {"knock": -1.2, "wet": true, "col": RAIN, "stop": 0.0})
 			G.world.bloom(global_position, 2.8)
 			Snd.play("swing_0%d" % randi_range(1, 3), global_position, -6.0, 1.15)
 	var end := func() -> void:
@@ -655,10 +709,16 @@ func _sunshower() -> void:
 	Snd.play("sea_draw", global_position, -2.0, 1.4)
 
 
+func most_dashes() -> int:
+	return 3 if perks.has("dash") else 2
+
+
 func dodge() -> bool:
-	if dashes <= 0 or dash_t > 0.0 or act.get("firm", false):
+	if dashes <= 0:
+		return refuse("dash")
+	if dash_t > 0.0 or act.get("firm", false):
 		return false
-	if dashes == 2:
+	if dashes == most_dashes():
 		cool.dash = COOL.dash
 	dashes -= 1
 	cancel()
@@ -689,7 +749,7 @@ func guard(on: bool, quietly := false) -> void:
 		return
 	if on:
 		cancel()
-		guard_since = age
+		guard_since = age if age - _folded > 0.6 else age - 9.0  # tapping does not make every block a POP
 		sun.want = 1.0
 		_petal = 0.12
 		fight_until = age + 3.0
@@ -697,6 +757,8 @@ func guard(on: bool, quietly := false) -> void:
 		Snd.play("step_back_01", global_position, -2.0, 1.25)
 	guarding = on
 	rig.current = ""
+	if not on:
+		_folded = age
 	if not on and not quietly and water >= 1.0:
 		_water_blade()
 
@@ -704,9 +766,11 @@ func guard(on: bool, quietly := false) -> void:
 func _water_blade() -> void:
 	var drops := mini(int(water), 3)
 	water -= drops
+	if target != null and is_instance_valid(target) and target.alive:
+		aim = flat_to(target.global_position).normalized()  # the guard faced where he looks; the blade goes where the foe is
 	face(aim, true)
 	var fire := func() -> void:
-		shots.append([middle() + dir() * 0.8, dir(), 9.0 + 3.0 * drops, drops, []])
+		shots.append([middle() + dir() * 0.8, dir(), (9.0 + 3.0 * drops) * (1.4 if perks.has("blade") else 1.0), drops, []])
 		G.fx.splash(middle() + dir(), 14 + drops * 6, 7.0)
 		Snd.play("skill_passing_cut", global_position, -1.0, 1.15 - drops * 0.08)
 	start("blade", 0.40, {"free": 0.26, "events": [[0.10, fire]], "move": 0.2, "jumps": true})
@@ -718,13 +782,14 @@ func _shots(delta: float) -> void:
 		var go: float = minf(24.0 * delta, s[2])
 		s[2] -= go
 		s[0] += s[1] * go
-		var wide: float = 1.0 + 0.45 * s[3]
+		var wide: float = (1.0 + 0.45 * s[3]) * (1.3 if perks.has("blade") else 1.0)
 		G.fx.slash(s[0] - s[1] * wide * 0.7, atan2(-s[1].x, -s[1].z), wide * 1.25, RAIN, 2.3, 0.12, 0.17, false, 0.45)
 		G.fx.splash(s[0] - Vector3(0, 0.5, 0), 3, 3.0)
 		for m: Actor in G.game.foes.duplicate():
 			if m.alive and not s[4].has(m) and Vector2(m.global_position.x - s[0].x, m.global_position.z - s[0].z).length() < wide + m.radius and s[0].y < m.global_position.y + m.tall + 0.5 and s[0].y > m.global_position.y - 0.6:
 				s[4].append(m)
-				strike_one(m, 0.9 + 0.75 * s[3], {"heavy": s[3] > 1, "knock": 4.0, "wet": true, "col": RAIN, "from": s[0] - s[1]})
+				_count("blade")
+				strike_one(m, (0.9 + 0.75 * s[3]) * (1.5 if perks.has("blade") else 1.0), {"heavy": s[3] > 1, "knock": 4.0, "wet": true, "col": RAIN, "from": s[0] - s[1]})
 	shots = shots.filter(func(s: Array) -> bool: return s[2] > 0.01)
 
 
@@ -758,7 +823,7 @@ func _plunge_land() -> void:
 	Snd.play("skill_shieldquake", global_position, -2.0, 1.2)
 	start("land", 0.40, {"free": 0.22, "jumps": true})
 	rig.play("twin_leap", 1.1, 0.03, 0.52)
-	sweep(r, 360.0, 1.8 + fell * 0.14, {"heavy": true, "lift": 6.0, "knock": 3.0, "sun": true, "col": SUN, "stop": 0.10})
+	sweep(r, 360.0, (1.8 + fell * 0.14) * (1.7 if perks.has("dive") else 1.0), {"heavy": true, "lift": 6.0, "knock": 3.0, "sun": true, "col": SUN, "stop": 0.10})
 
 
 # ---------------------------------------------------------------- blows
@@ -794,9 +859,10 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 	var done := m.hurt(blow)
 	if done <= 0.0:
 		return false
-	shine = minf(shine + 0.8 + strength * 0.75, 100.0)
+	shine = minf(shine + (0.8 + strength * 0.75) * (1.6 if perks.has("r") else 1.0), 100.0)
 	water = minf(water + 0.09, 3.0)
 	combo += 1
+	tally["best"] = maxi(int(tally.get("best", 0)), combo)
 	combo_until = age + 3.0
 	fight_until = maxf(fight_until, age + 4.0)
 	var spot := m.middle() - away.normalized() * m.radius * 0.7
@@ -818,6 +884,11 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 ## Sun on someone soaked.
 func _rainbow(m: Actor) -> void:
 	m.soaked = 0.0
+	_count("rainbow")
+	var far := 3.8 * (1.6 if perks.has("rainbow") else 1.0)
+	if perks.has("rainbow"):
+		hp = minf(hp + 0.5, max_hp)
+		G.hud.pulse = 0.6
 	var at := m.middle()
 	var foot := m.global_position
 	G.hud.number(at + Vector3(0, 1.0, 0), "RAINBOW!", Color("ffe9a8"), 1.35, true)
@@ -825,14 +896,14 @@ func _rainbow(m: Actor) -> void:
 		var c := Color.from_hsv(k / 7.0, 0.62, 1.0)
 		G.fx.ring(at, c, 0.5 + k * 0.16, 0.40 + k * 0.05, 2.4)
 		G.fx.burst(at, c, 5, 12.0, 0.17, 0.5, 0.5, 8.0)
-	G.fx.wave(foot, 4.6, Color("fff0b8"), 0.5)
+	G.fx.wave(foot, far * 1.2, Color("fff0b8"), 0.5)
 	G.world.bloom(foot, 5.0)
 	G.fx.quake(0.28)
 	Snd.play("small_bell_0%d" % randi_range(1, 3), at, 2.0, 1.25)
 	Snd.play("shiori_heal", at, -4.0, 1.5)
 	shine = minf(shine + 6.0, 100.0)
 	for o: Actor in G.game.foes.duplicate():
-		if o.alive and o.flat_to(foot).length() < 3.8 + o.radius:
+		if o.alive and o.flat_to(foot).length() < far + o.radius:
 			var done := o.hurt({"amount": power * 2.6, "heavy": true, "knock": (o.global_position - foot).normalized() * 3.0, "lift": 4.0, "by": self, "sun": false, "wet": false, "daze": 1.6})
 			if done > 0.0:
 				G.hud.damage(o.middle() + Vector3(0, 0.6, 0), done, true, true)
@@ -845,6 +916,7 @@ func hurt(blow: Dictionary) -> float:
 	if untouchable > 0.0:
 		if age - _dash_age < 0.32 and age > _slip:
 			_slip = age + 1.2
+			_count("slip")
 			shine = minf(shine + 8.0, 100.0)
 			water = minf(water + 1.0, 3.0)
 			G.game.bend(0.30, 0.50)
@@ -855,9 +927,10 @@ func hurt(blow: Dictionary) -> float:
 	fight_until = age + 5.0
 	var from := flat_to(blow.get("at", global_position + dir()))
 	if guarding and (from.length() < 0.6 or absf(angle_difference(yaw, atan2(-from.x, -from.z))) < 1.8):
-		if age - guard_since < 0.30:
+		if age - guard_since < (0.46 if perks.has("pop") else 0.30):
 			_pop(blow, from)
 			return -1.0
+		_count("block")
 		water = minf(water + 1.0, 3.0)
 		shove += -from.normalized() * 5.5
 		sun.want = 0.9
@@ -868,6 +941,9 @@ func hurt(blow: Dictionary) -> float:
 		Snd.play("block_0%d" % randi_range(1, 3), global_position, -2.0)
 		return 0.0
 	cancel()
+	blow = blow.duplicate()
+	blow.amount = 0.0 if G.game.state == "lesson" else float(blow.amount) * G.game.harm
+	G.game.blows.append([blow.get("what", ""), minf(blow.amount, hp), G.cam.sees(blow.get("at", global_position) + Vector3(0, 1, 0))])
 	hp = maxf(hp - float(blow.amount), 0.0)
 	untouchable = 0.75
 	shove += blow.get("knock", Vector3.ZERO)
@@ -897,7 +973,7 @@ func hurt(blow: Dictionary) -> float:
 ## Opened at the last moment: whatever came goes back.
 func _pop(blow: Dictionary, from: Vector3) -> void:
 	untouchable = 0.35
-	guard_since = age - 0.2
+	_count("pop")
 	sun.want = 1.0
 	sun.open = 1.3
 	water = minf(water + 2.0, 3.0)
@@ -917,12 +993,15 @@ func _pop(blow: Dictionary, from: Vector3) -> void:
 	for m: Actor in G.game.foes.duplicate():
 		if m.alive and (m.flat_to(global_position).length() < 4.4 + m.radius):
 			m.hurt({"amount": power * 1.6, "heavy": true, "knock": -m.flat_to(global_position).normalized() * 7.0, "lift": 3.0, "by": self, "sun": true, "wet": false, "daze": 1.8, "popped": is_instance_valid(by) and by == m})
+			if m.alive and m.soaked > 0.0:
+				_rainbow(m)
 
 
 func rise(at: Vector3) -> void:
 	alive = true
 	hp = max_hp
 	water = 0.0
+	guarding = false
 	act = {}
 	queued = ""
 	untouchable = 2.0

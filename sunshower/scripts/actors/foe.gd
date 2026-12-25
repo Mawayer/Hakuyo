@@ -36,6 +36,9 @@ var _hit_in := 0.0
 var _drip := 0.0
 var _blink := 1.0
 var _thinned := 0.0
+var _between := 0.0
+var _unseen := 0.0            ## out of his view for so long: they wait a while before they jump at his back
+var tame := 0                 ## the lesson: 1 dozes, 2 only jumps, and neither can be beaten
 
 
 static func call_down(what: String, at: Vector3, strength := 1.0) -> Foe:
@@ -118,6 +121,8 @@ func step(delta: float) -> void:
 	t += delta
 	var h: Hero = G.hero
 	var d := flat_to(h.global_position)
+	if d.length() < 0.05:
+		d = -h.dir() * 0.05  # right on top of him: any way out is a way out
 	var dist := d.length()
 	vel.x = 0.0
 	vel.z = 0.0
@@ -147,7 +152,12 @@ func step(delta: float) -> void:
 			face(d)
 			wait -= delta
 			_roam(delta, d, dist)
-			if wait <= 0.0 and grounded and h.alive and dist < 16.0 and G.game.my_turn(self):
+			_unseen = 0.0 if G.cam.sees(middle()) else _unseen + delta
+			if tame > 0:
+				if tame == 2 and wait <= 0.0 and grounded and h.alive and dist < 9.0:
+					turn = true
+					_wind(d, dist)
+			elif wait <= 0.0 and grounded and h.alive and dist < 16.0 and (_unseen <= 0.0 or _unseen > 3.0) and G.game.my_turn(self):
 				turn = true
 				_wind(d, dist)
 		"wind":
@@ -236,6 +246,9 @@ func step(delta: float) -> void:
 
 
 func _roam(delta: float, d: Vector3, dist: float) -> void:
+	if tame == 1:
+		pivot.position.y = 0.0
+		return
 	var near: float = about.near
 	var go_ := Vector3.ZERO
 	if dist > near + 1.2:
@@ -265,6 +278,14 @@ func _roam(delta: float, d: Vector3, dist: float) -> void:
 	pivot.position.y = air * (0.42 if go_.length() > 0.2 else 0.14)
 
 
+## In the lesson: one hop to where he is looking.
+func hop_to(at: Vector3) -> void:
+	from = global_position
+	to = G.world.push_out(at, radius)
+	pivot.position.y = 0.0
+	go("leap")
+
+
 func _wind(d: Vector3, dist: float) -> void:
 	go("wind")
 	pivot.position.y = 0.0
@@ -273,9 +294,9 @@ func _wind(d: Vector3, dist: float) -> void:
 	match kind:
 		"hopper":
 			from = global_position
-			to = global_position + d.normalized() * minf(dist + G.hero.speed_now * 0.12, 7.0)
+			to = global_position + d.normalized() * clampf(dist - 0.8 + G.hero.speed_now * 0.12, 0.3, 7.0)
 			to = G.world.push_out(to, radius)
-			_mark = G.fx.mark(Fx.ROUND, to, 1.75, Color(1.0, 0.45, 0.20), 0.62 / G.game.haste + 0.50)
+			_mark = G.fx.mark(Fx.ROUND, to, 1.75, Fx.DANGER, 0.62 / G.game.haste + 0.50)
 		"whirler":
 			_lane(d)
 	Snd.play("monster_windup_0%d" % randi_range(1, 2), global_position, -8.0, 1.5 if not heavy else 1.0)
@@ -284,7 +305,7 @@ func _wind(d: Vector3, dist: float) -> void:
 func _lane(d: Vector3) -> void:
 	way = d.normalized()
 	face(way, true)
-	_mark = G.fx.mark(Fx.LANE, global_position + way * 5.6, 1.9, Color(1.0, 0.45, 0.25), 0.85 / G.game.haste + 0.25, 1.0, atan2(-way.x, -way.z), -999.0, 6.2)
+	_mark = G.fx.mark(Fx.LANE, global_position + way * 5.6, 1.9, Fx.DANGER, 0.85 / G.game.haste + 0.25, 1.0, atan2(-way.x, -way.z), -999.0, 6.2)
 
 
 func _winding(d: Vector3) -> void:
@@ -314,7 +335,7 @@ func _winding(d: Vector3) -> void:
 
 func _land_on() -> void:
 	G.fx.splash(global_position, 14, 4.5)
-	G.fx.wave(global_position, 1.9, Color(1.0, 0.62, 0.30), 0.3)
+	G.fx.wave(global_position, 1.9, Color(1.0, 0.98, 0.92), 0.3)
 	Snd.play("footstep_01", global_position, 0.0, 0.8)
 	var h: Hero = G.hero
 	if flat_to(h.global_position).length() < 1.75 + h.radius * 0.5 and absf(h.global_position.y - global_position.y) < 1.2:
@@ -323,7 +344,7 @@ func _land_on() -> void:
 
 func _touch(hearts: float, knock: float) -> void:
 	var d := flat_to(G.hero.global_position)
-	G.hero.hurt({"amount": hearts, "knock": (d.normalized() if d.length() > 0.1 else dir()) * knock, "lift": 3.0 if hearts >= 1.0 else 0.0, "by": self, "at": global_position})
+	G.hero.hurt({"what": "spin" if heavy else "hop", "amount": hearts, "knock": (d.normalized() if d.length() > 0.1 else dir()) * knock, "lift": 3.0 if hearts >= 1.0 else 0.0, "by": self, "at": global_position})
 
 
 func _rest() -> void:
@@ -348,6 +369,8 @@ func danger(p: Vector3) -> float:
 func hurt(blow: Dictionary) -> float:
 	if not alive or state == "arrive" and global_position.y > G.world.ground(global_position.x, global_position.z) + 5.0:
 		return 0.0
+	if tame > 0:
+		hp = max_hp + float(blow.amount)
 	var by := super(blow)
 	_flash = 0.8
 	squash = 0.55
@@ -401,7 +424,16 @@ func _blow_away(blow: Dictionary) -> void:
 
 ## Close to the eye he thins out instead of filling the view.
 func _thin() -> void:
-	var v := snappedf(clampf(1.0 - (G.cam.eye.global_position.distance_to(middle()) - 0.55 * tall - 0.9) / 1.1, 0.0, 0.86), 0.05)
+	var eye_at := G.cam.eye.global_position
+	var near := 1.0 - (eye_at.distance_to(middle()) - 0.55 * tall - 0.9) / 1.1
+	# between the eye and the hero he thins out as well: nobody fights behind a curtain
+	var line := G.hero.middle() - eye_at
+	var along := (middle() - eye_at).dot(line.normalized())
+	if G.cam.fixed.is_empty() and along > 0.0 and along < line.length() - 0.35:
+		var off := (middle() - eye_at - line.normalized() * along).length()
+		near = maxf(near, (0.62 * tall - off) / (0.30 * tall))
+	_between = lerpf(_between, clampf(near, 0.0, 0.86), 0.25)
+	var v := snappedf(_between, 0.05)
 	if v == _thinned:
 		return
 	_thinned = v

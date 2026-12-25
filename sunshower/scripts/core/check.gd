@@ -22,6 +22,8 @@ func run(m: Node) -> void:
 		await _film()
 	if G.args.get("check", "") == "rules":
 		await _rules()
+	elif G.args.get("check", "") == "people":
+		await _people()
 	elif G.args.get("check", "") == "keys":
 		await _keys()
 	elif G.args.has("check"):
@@ -261,6 +263,98 @@ func _shot_play() -> void:
 
 
 # ---------------------------------------------------------------- the pilot
+## What was revised: the lesson, warnings, danger from behind, charms, the results.
+func _shot_new() -> void:
+	var g: Game = G.game
+	var h: Hero = G.hero
+	h.show_off = false
+	G.saved.taught = false
+	h.auto = {"want": Vector3.ZERO}
+	g.begin(1)
+	await wait(2.6)
+	await snap("new_lesson1")
+	g.step_ = 2
+	await wait(5.0)
+	await snap("new_lesson3")
+	g.step_ = 3
+	for i in 200:
+		await get_tree().process_frame
+		if g.pupil and g.pupil.state == "wind" and g.pupil.t > 0.4:
+			break
+	h.auto.guard = true
+	await snap("new_warning")
+	await wait(0.7)
+	await snap("new_block")
+	G.saved.taught = true
+	g.begin(1)
+	g.go("idle")
+	G.hud._banner = {}
+	G.world.bloom(Vector3(0, 0, 10), 16.0)
+	h.auto = {"want": Vector3.ZERO}
+	h.untouchable = 0.0
+	G.cam.yaw = 0.0
+	var f := g.add_foe("whirler", Vector3(5, 0, 8))
+	var b := g.add_foe("hopper", Vector3(-3, 0, 22))
+	f.global_position.y = 0.3
+	b.global_position.y = 0.3
+	await wait(0.4)
+	f.turn = true
+	b.turn = true
+	f._wind(f.flat_to(h.global_position), 7.0)
+	b._wind(b.flat_to(h.global_position), 7.0)
+	await wait(0.45)
+	await snap("new_behind")
+	for x: Actor in g.foes:
+		x.queue_free()
+	g.foes.clear()
+	g.wave = 1
+	h.water = 2.2
+	h.shine = 100.0
+	h.press("e")
+	g._offer()
+	g.go("choose")
+	await wait(2.2)
+	await snap("new_charms")
+	g._no_charms()
+	g.go("idle")
+	h.perks = {"red": true, "blade": true}
+	G.hud.menu()
+	await wait(0.2)
+	await snap("new_menu")
+	G.hud._close()
+	h.press("q")
+	await wait(0.9)
+	await snap("new_spin")
+	g.wave = 3
+	g.go("thunder")
+	g.t = 2.3
+	await wait(1.1)
+	await snap("new_arrive")
+	await wait(3.0)
+	h.locked = null
+	g.boss.go("drum")
+	g.boss.beats = 3
+	g.boss.beat = 0
+	await wait(1.35)
+	await snap("new_ring")
+	h.hurt({"what": "ring", "amount": 9.0, "at": h.global_position + Vector3(0, 0, -3)})
+	await wait(3.2)
+	await snap("new_lost")
+	G.hud.press("rise")
+	h.tally = {"rainbow": 12, "pop": 2, "best": 41}
+	g.clock = 131.0
+	g.falls = 0
+	g.blows = [["hop", 1.0, true]]
+	G.world.bloom(Vector3.ZERO, 30.0)
+	await wait(2.0)
+	g._judge()
+	g.go("idle")
+	G.world.storm_want = 0.0
+	G.hud.open = "won"
+	await wait(1.0)
+	await snap("new_won")
+
+
 var _again := 0.0
 var _stick := 0.0
 var _hold := 0.0
@@ -330,6 +424,8 @@ func pilot(delta: float) -> void:
 	if near == null:
 		if g.gifts.size() > 0:
 			a.want = h.flat_to(g.gifts[0][1]).normalized()
+		elif g.charms.size() > 0:
+			a.want = h.flat_to(g.charms[0][1]).normalized() if g.charms[-1][3] > 1.5 else Vector3.ZERO
 		elif p.length() > 14.0:
 			a.want = -Vector3(p.x, 0, p.z).normalized()
 		a.press = press
@@ -461,6 +557,85 @@ func _rules() -> void:
 	h.grounded = false
 	await wait(3.0)
 	ok("off the island, the wind brings him back", h.grounded and h.hp == h.max_hp and h.global_position.y > -2.0, str(h.global_position.snapped(Vector3.ONE * 0.1)))
+	# both buttons held: a cut and a cover take turns, and not every block is a POP
+	h = fresh()
+	f = g.add_foe("hopper", Vector3(0, 0, 12))
+	f.global_position.y = 0.4
+	h.auto.both = true
+	h.auto.guard = true
+	h.auto.aim = -south
+	var popped_ := 0
+	var perfect := 0
+	for i in 90:
+		await get_tree().process_frame
+		h.untouchable = 0.0
+		if i % 6 == 0:
+			var had := int(h.tally.get("pop", 0))
+			h.hurt({"amount": 0.01, "at": h.global_position - south * 2.0})
+			popped_ += int(h.tally.get("pop", 0)) - had
+			perfect += 1
+	ok("holding both buttons is no endless POP", popped_ <= perfect / 3, "%d of %d" % [popped_, perfect])
+	# somebody right on top of him
+	h = fresh()
+	f = g.add_foe("hopper", h.global_position)
+	f.global_position = h.global_position
+	f.grounded = true
+	f.go("roam")
+	await wait(0.6)
+	ok("a spirit on his head stays a spirit", f.global_position.is_finite() and h.global_position.is_finite(), str(f.global_position.snapped(Vector3.ONE * 0.1)))
+	# the warning is as long as the blow takes
+	h = fresh()
+	f = g.add_foe("hopper", Vector3(0, 0, 10))
+	f.global_position.y = 0.3
+	await wait(0.4)
+	h.untouchable = 99.0
+	f.go("roam")
+	f._wind(f.flat_to(h.global_position), 5.0)
+	var mark: MeshInstance3D = f._mark
+	t = 0.0
+	var gone := -1.0
+	while t < 3.0 and f.state != "rest":
+		await get_tree().process_frame
+		t += minf(get_process_delta_time(), 0.05)
+		if gone < 0.0 and not mark.visible:
+			gone = t
+	ok("the circle fills until he lands", gone < 0.0 or absf(gone - t) < 0.15, "lands after %.2f s, circle gone after %.2f s" % [t, gone])
+	h = fresh()
+	g.boss = Boss.new()
+	g.add_child(g.boss)
+	g.boss.begin()
+	g.foes.append(g.boss)
+	g.boss.global_position = Vector3(0, 0, 3)
+	g.boss.grounded = true
+	g.boss.go("sulk")
+	g.boss._shock(g.boss.global_position, 13.5, 27.0, 0.5)
+	var ripple: Array = G.fx._live[-1]
+	t = 0.0
+	while h.hp == h.max_hp and t < 3.0:
+		await get_tree().process_frame
+		t += minf(get_process_delta_time(), 0.05)
+	var how: Vector4 = ripple[0].get_instance_shader_parameter("how")
+	var seen: float = clampf((G.fx.clock - how.x) / how.y, 0.0, 1.0) * 27.0
+	ok("the ring one sees is the ring that hurts", absf(seen - 12.0) < 1.3, "drawn at %.1f m, he stands at 12 m" % seen)
+	# charms
+	for id: String in Game.CHARMS:
+		h = fresh()
+		g.wave = 1
+		g._offer()
+		g._take(id, h.global_position)
+		h.hp = h.max_hp
+	ok("every charm can be taken", h.perks.size() == 1 and g.state == "calm")
+	h = fresh()
+	h.perks = {"soak": true}
+	f = g.add_foe("whirler", Vector3(0, 0, 13))
+	f.global_position.y = 0.3
+	await wait(0.4)
+	f.go("rest")
+	f.t = -30.0
+	h.auto.aim = -south
+	h.auto.both = true
+	await wait(3.0)
+	ok("Dripping Edge: five cuts make a rainbow", int(h.tally.get("rainbow", 0)) > 0)
 	# the drummer's ring, jumped and not jumped
 	for jumps: bool in [true, false]:
 		h = fresh()
@@ -530,6 +705,7 @@ func _click(b: MouseButton, down: bool, at := Vector2(800, 450)) -> void:
 func _keys() -> void:
 	var g: Game = G.game
 	var h: Hero = G.hero
+	G.saved.taught = false
 	main.title()
 	await wait(0.6)
 	ok("the title is up", G.hud.open == "title" and G.hud._buttons.size() == 4)
@@ -543,8 +719,61 @@ func _keys() -> void:
 	await wait(0.1)
 	_click(MOUSE_BUTTON_LEFT, false)
 	await wait(0.3)
-	ok("a click starts the storm", g.state == "calm" and G.hud.open == "" and G.cam.caught)
+	ok("a click starts the lesson", g.state == "lesson" and G.hud.open == "" and G.cam.caught)
 	h.auto = {}
+	var tt := 0.0
+	var step_was := -1
+	while g.state == "lesson" and tt < 60.0:
+		if g.step_ != step_was:
+			step_was = g.step_
+			for x: Key in [KEY_W, KEY_SPACE]:
+				_key(x, false)
+			_click(MOUSE_BUTTON_LEFT, false)
+			_click(MOUSE_BUTTON_RIGHT, false)
+			await wait(1.0)
+			tt += 1.0
+		match g.step_:
+			0: _key(KEY_W, true)
+			1:
+				await _tap(KEY_SPACE)
+				await wait(0.2)
+				_key(KEY_SPACE, true)
+				await wait(0.05)
+				_key(KEY_SPACE, false)
+				await wait(0.05)
+				_key(KEY_SPACE, true)
+				await wait(1.2)
+				_key(KEY_SPACE, false)
+				await wait(0.8)
+				tt += 2.0
+			2, 5:
+				if g.pupil and g.pupil.grounded:
+					_click(MOUSE_BUTTON_LEFT, true)
+					if g.step_ == 5 and g.pupil.soaked <= 0.0:
+						_click(MOUSE_BUTTON_LEFT, false)
+						await wait(0.8)
+						_click(MOUSE_BUTTON_RIGHT, true)
+						await wait(0.4)
+						_click(MOUSE_BUTTON_RIGHT, false)
+						await wait(0.6)
+						tt += 1.8
+			3: _click(MOUSE_BUTTON_RIGHT, true)
+			4:
+				_click(MOUSE_BUTTON_RIGHT, true)
+				await wait(0.5)
+				_click(MOUSE_BUTTON_RIGHT, false)
+				await wait(0.7)
+				tt += 1.2
+		await get_tree().process_frame
+		tt += minf(get_process_delta_time(), 0.05)
+	for x: Key in [KEY_W, KEY_SPACE]:
+		_key(x, false)
+	_click(MOUSE_BUTTON_LEFT, false)
+	_click(MOUSE_BUTTON_RIGHT, false)
+	ok("the lesson can be done with these hands", g.state == "calm" and G.saved.taught, "after %.0f s, step %d" % [tt, g.step_])
+	g.begin(1)
+	await wait(0.4)
+	ok("and does not come back", g.state == "calm")
 	var from := h.global_position
 	_key(KEY_W, true)
 	await wait(1.0)
@@ -752,6 +981,119 @@ func _whole() -> void:
 		ok("the small cloud follows", is_instance_valid(g.friend) and g.friend.global_position.distance_to(h.global_position) < 6.0)
 		ok("the sky is clear", G.world.storm < 0.05)
 	ok("every sound has a file", Snd.missing().is_empty(), str(Snd.missing()))
+	reached = true
+
+
+## Players with a human's limits: they turn slowly, answer late, and only to what is in view.
+## masher: the left button and nothing else. turtle: the red umbrella stays open. both: both buttons held down.
+## new: cuts, blocks about half of what they see coming, uses a skill now and then. good: most of it.
+func person(kind: String, delta: float) -> void:
+	var h: Hero = G.hero
+	var g: Game = G.game
+	var a := h.auto
+	a.want = Vector3.ZERO
+	a.guard = false
+	a.press = []
+	_again -= delta
+	_hold -= delta
+	var near: Actor
+	var best := INF
+	for f: Actor in g.foes:
+		if f.alive:
+			var l := h.flat_to(f.global_position).length() - f.radius + (0.0 if G.cam.sees(f.middle()) else 6.0)
+			if l < best:
+				best = l
+				near = f
+	var to := Vector3.ZERO
+	if near:
+		to = h.flat_to(near.global_position).normalized()
+	elif g.gifts.size() > 0:
+		to = h.flat_to(g.gifts[0][1]).normalized()
+	elif g.charms.size() > 0 and g.charms[-1][3] > 4.0:
+		to = h.flat_to(g.charms[0][1]).normalized()
+	if to != Vector3.ZERO:
+		var turn := angle_difference(G.cam.yaw, atan2(-to.x, -to.z))
+		G.cam.yaw = wrapf(G.cam.yaw + clampf(turn * 3.0, -2.6, 2.6) * delta, -PI, PI)
+	a.aim = G.cam.ahead()
+	if near == null:
+		a.want = to
+		return
+	if kind == "both":
+		a.guard = true
+		a.both = true
+		a.want = to * (1.0 if best > 2.2 else 0.0)
+		return
+	if kind == "turtle":
+		a.guard = fposmod(h.age, 6.0) > 0.5
+		return
+	if kind != "masher":
+		var soon := INF
+		for f: Actor in g.foes:
+			if f.alive and f.has_method("danger") and G.cam.sees(f.middle()):
+				soon = minf(soon, f.danger(h.global_position))
+		for d: Array in g.drops:
+			if not d[4] and G.cam.sees(d[0]):
+				soon = minf(soon, d[0].distance_to(h.middle()) / 9.5)
+		if g.boss and g.boss.state == "swipe" and best < 6.4:
+			soon = minf(soon, 0.8 - g.boss.t)
+		if soon < 0.42 and _again < 0.0:
+			_again = 0.9
+			if randf() < (0.5 if kind == "new" else 0.85):
+				_hold = 0.75
+				_stick = randf_range(0.0, 0.25)
+		if g.boss:
+			for s: Array in g.boss.bad_ground():
+				var d: Vector3 = h.global_position - s[0]
+				d.y = 0.0
+				if d.length() < s[1] and s[2] < (0.7 if kind == "new" else 0.95):
+					a.want = d.normalized() if d.length() > 0.2 else Vector3.RIGHT
+					return
+		if _hold > 0.0:
+			a.guard = _hold < 0.75 - _stick
+			return
+		if h.shine >= 100.0:
+			a.press.append("r")
+		elif randf() < delta * (0.12 if kind == "new" else 0.5):
+			a.press.append(["q", "e"].pick_random())
+	if best < 3.4:
+		a.press.append("strike")
+	if best > 2.0:
+		a.want = to
+
+
+func _people() -> void:
+	var g: Game = G.game
+	var h: Hero = G.hero
+	for kind: String in G.args.get("who", "masher,both,turtle,new,good").split(","):
+		seed(int(G.args.get("seed", "7")))
+		h.auto = {"want": Vector3.ZERO}
+		G.saved.awake = []
+		h.max_hp = 5.0
+		g.blows.clear()
+		g.begin(int(G.args.get("storm", "1")))
+		G.hud.open = ""
+		var t := 0.0
+		var lost := 0
+		var at := {}
+		var limit := float(G.args.get("limit", "240"))
+		while t < limit and g.state != "won" and lost < 8:
+			await get_tree().process_frame
+			var d := minf(get_process_delta_time(), 0.05)
+			t += d
+			person(kind, d)
+			if not at.has(g.state + str(g.wave)):
+				at[g.state + str(g.wave)] = snappedf(t, 0.1)
+			if g.state == "lost" and g.t > 1.0:
+				lost += 1
+				g.again()
+				G.hud.open = ""
+		var sum := {}
+		var unseen := 0
+		for b: Array in g.blows:
+			sum[b[0]] = sum.get(b[0], 0.0) + b[1]
+			unseen += 0 if b[2] else 1
+		print("%-7s %-5s after %3.0f s, fell %d times, %d blows (%d from out of view) %s" % [kind, g.state, t, lost, g.blows.size(), unseen, sum])
+		print("        ", at)
 	reached = true
 
 

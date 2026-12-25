@@ -15,8 +15,8 @@ var game: Game
 var args := {}
 var automated := false
 var sharp_now := 1.0
-var settings := {"mouse": 1.0, "flip_y": false, "fov": 60.0, "shake": 1.0, "sound": 0.9, "music": 0.7, "full": false, "sharp": 1.0, "auto": true}
-var saved := {"storm": 1, "awake": []}
+var settings := {"mouse": 1.0, "flip_y": false, "fov": 60.0, "shake": 1.0, "sound": 0.9, "music": 0.7, "full": false, "sharp": 1.0, "auto": true, "storm": "usual"}
+var saved := {"storm": 1, "awake": [], "taught": false, "best": {}}
 
 
 func _init() -> void:
@@ -33,17 +33,19 @@ func _init() -> void:
 					if pair[1].has(k) and (typeof(s[k]) == typeof(pair[1][k]) or s[k] is float):
 						pair[1][k] = s[k]
 	else:
+		saved.taught = true
 		settings.sound = 0.8 if args.has("film") else 0.0
 		settings.music = 0.5 if args.has("film") else 0.0
-	var map := {"ahead": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "dash": [KEY_SHIFT], "q": [KEY_Q], "e": [KEY_E], "r": [KEY_R], "lock": [KEY_TAB], "menu": [KEY_ESCAPE], "go": [KEY_ENTER, KEY_F]}
+	var map := {"ahead": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT], "jump": [KEY_SPACE], "dash": [KEY_SHIFT], "q": [KEY_Q], "e": [KEY_E], "r": [KEY_R], "lock": [KEY_TAB], "menu": [KEY_ESCAPE], "go": [KEY_ENTER, KEY_F], "guard": [KEY_F, KEY_CTRL], "skip": [KEY_ENTER]}
 	for id: String in map:
 		InputMap.add_action(id)
 		for k: Key in map[id]:
 			var e := InputEventKey.new()
 			e.physical_keycode = k
 			InputMap.action_add_event(id, e)
-	for pair: Array in [["strike", MOUSE_BUTTON_LEFT], ["guard", MOUSE_BUTTON_RIGHT]]:
-		InputMap.add_action(pair[0])
+	for pair: Array in [["strike", MOUSE_BUTTON_LEFT], ["guard", MOUSE_BUTTON_RIGHT], ["lock", MOUSE_BUTTON_MIDDLE]]:
+		if not InputMap.has_action(pair[0]):
+			InputMap.add_action(pair[0])
 		var e := InputEventMouseButton.new()
 		e.button_index = pair[1]
 		InputMap.action_add_event(pair[0], e)
