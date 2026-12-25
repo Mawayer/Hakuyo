@@ -29,6 +29,13 @@ func _ready() -> void:
 		_music.append(m)
 
 
+## Every sound is read before the first one is needed.
+func fetch() -> void:
+	for f: String in ResourceLoader.list_directory("res://sfx"):
+		if f.ends_with(".wav"):
+			_files[f.get_basename()] = load("res://sfx/" + f)
+
+
 func play(id: String, at := Vector3.INF, db := 0.0, pitch := 1.0) -> void:
 	var path := "res://sfx/%s.wav" % id
 	if not _files.has(id):

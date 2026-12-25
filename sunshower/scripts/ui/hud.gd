@@ -29,6 +29,11 @@ var _drag := ""
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_IGNORE
+	_glass = Glass.new()
+	_glass.hud = self
+	_glass.show_behind_parent = true
+	_glass.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_glass)
 	var f := FontVariation.new()
 	f.base_font = load("res://ui/Bitter.ttf")
 	f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 800}
@@ -61,6 +66,8 @@ func _process(delta: float) -> void:
 	for w: Array in _words:
 		w[4] += delta
 	_words = _words.filter(func(w: Array) -> bool: return w[4] < w[5])
+	if _words.size() > 14:
+		_words = _words.slice(-14)
 	if not _banner.is_empty():
 		_banner.t += delta
 		if _banner.t > 4.2:
@@ -69,10 +76,51 @@ func _process(delta: float) -> void:
 	if G.hero:
 		_hp = move_toward(_hp, G.hero.hp, delta * 4.0)
 	queue_redraw()
+	_look_at_glass(delta)
 
 
 # ---------------------------------------------------------------- drawing
+## Hearts and buttons: a sheet of its own behind the rest, drawn again only when something on it changes. Drawn every
+## frame they took almost half of the whole frame.
+class Glass extends Control:
+	var hud: Hud
+	func _draw() -> void:
+		if hud._show > 0.01 and G.hero != null and hud.font != null:
+			hud.sheet = self
+			hud._hearts()
+			hud._umbrellas()
+			hud.sheet = hud
+
+
+var sheet: CanvasItem = self   ## what is being drawn on
+var _glass: Glass
+var _glass_in := 0.0
+var _glass_was := []
+
+
+func _look_at_glass(delta: float) -> void:
+	var h: Hero = G.hero
+	if h == null:
+		return
+	_glass_in -= delta
+	var now := [h.guarding, h.dashes, h.chain, int(h.water), h.hp, h.max_hp, h.toss.is_empty(), h.shine >= 100.0, h.age < h.chain_until, _s, h.refused.values().max() if not h.refused.is_empty() else 0.0]
+	var lively: bool = pulse > 0.0 or _hp != h.hp or h.hp <= 1.5 or _show != clampf(roundf(_show), 0.0, 1.0) or h.age - float(now[-1]) < 0.35 and not h.refused.is_empty()
+	if now != _glass_was or _glass_in <= 0.0:
+		_glass_was = now
+		_glass_in = 0.03 if lively else 0.1
+		_glass.queue_redraw()
+
+
+var cost := 0.0               ## what one drawing takes, microseconds, smoothed
+
+
 func _draw() -> void:
+	var from := Time.get_ticks_usec()
+	_all()
+	cost = lerpf(cost, Time.get_ticks_usec() - from, 0.05)
+
+
+func _all() -> void:
 	if G.hero == null or font == null:
 		return
 	_s = minf(size.x / 1600.0, size.y / 900.0)
@@ -83,8 +131,6 @@ func _draw() -> void:
 		_words_in_the_air()
 		_foe_bars()
 		_behind()
-		_hearts()
-		_umbrellas()
 		_boss()
 		_hints()
 	if not _banner.is_empty() and open == "":
@@ -109,8 +155,8 @@ func text(at: Vector2, s: String, px: float, col: Color, align := 0, outline := 
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x
 	var p := at - Vector2(w * (0.0 if align == 0 else (0.5 if align == 1 else 1.0)), 0)
 	if outline > 0.0:
-		draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, int(outline * _s), Color(ink, ink.a * col.a))
-	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, col)
+		sheet.draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, int(outline * _s), Color(ink, ink.a * col.a))
+	sheet.draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, n, col)
 	return w
 
 
@@ -124,12 +170,12 @@ func _edges() -> void:
 		var n := Color(c, 0.0)
 		var w := size.x * 0.16
 		var h := size.y * 0.20
-		draw_polygon([Vector2.ZERO, Vector2(w, h), Vector2(w, size.y - h), Vector2(0, size.y)], [c, n, n, c])
-		draw_polygon([Vector2(size.x, 0), Vector2(size.x - w, h), Vector2(size.x - w, size.y - h), size], [c, n, n, c])
-		draw_polygon([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x - w, h), Vector2(w, h)], [c, c, n, n])
-		draw_polygon([Vector2(0, size.y), size, Vector2(size.x - w, size.y - h), Vector2(w, size.y - h)], [c, c, n, n])
+		sheet.draw_polygon([Vector2.ZERO, Vector2(w, h), Vector2(w, size.y - h), Vector2(0, size.y)], [c, n, n, c])
+		sheet.draw_polygon([Vector2(size.x, 0), Vector2(size.x - w, h), Vector2(size.x - w, size.y - h), size], [c, n, n, c])
+		sheet.draw_polygon([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x - w, h), Vector2(w, h)], [c, c, n, n])
+		sheet.draw_polygon([Vector2(0, size.y), size, Vector2(size.x - w, size.y - h), Vector2(w, size.y - h)], [c, c, n, n])
 	if G.world.bolt > 0.5:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 0.92, (G.world.bolt - 0.5) * 0.35))
+		sheet.draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 0.92, (G.world.bolt - 0.5) * 0.35))
 
 
 ## An open umbrella as a sign.
@@ -137,10 +183,10 @@ func brolly(at: Vector2, r: float, col: Color, ink: Color, shut := false) -> voi
 	if shut:
 		var d := Vector2(0.55, -0.83)
 		var n := Vector2(-d.y, d.x)
-		draw_colored_polygon([at + d * r * 1.05, at + d * r * 0.2 + n * r * 0.20, at - d * r * 0.55 + n * r * 0.13, at - d * r * 0.55 - n * r * 0.13, at + d * r * 0.2 - n * r * 0.20], col)
-		draw_line(at - d * r * 0.5, at - d * r * 1.0, col, r * 0.11, true)
-		draw_arc(at - d * r * 1.0 + n * r * 0.15, r * 0.15, d.angle() + PI * 0.5, d.angle() + PI * 1.5, 8, col, r * 0.11, true)
-		draw_line(at + d * r * 0.95, at + d * r * 1.25, col, r * 0.07, true)
+		sheet.draw_colored_polygon([at + d * r * 1.05, at + d * r * 0.2 + n * r * 0.20, at - d * r * 0.55 + n * r * 0.13, at - d * r * 0.55 - n * r * 0.13, at + d * r * 0.2 - n * r * 0.20], col)
+		sheet.draw_line(at - d * r * 0.5, at - d * r * 1.0, col, r * 0.11, true)
+		sheet.draw_arc(at - d * r * 1.0 + n * r * 0.15, r * 0.15, d.angle() + PI * 0.5, d.angle() + PI * 1.5, 8, col, r * 0.11, true)
+		sheet.draw_line(at + d * r * 0.95, at + d * r * 1.25, col, r * 0.07, true)
 		return
 	var p := PackedVector2Array()
 	for k in 17:
@@ -150,12 +196,12 @@ func brolly(at: Vector2, r: float, col: Color, ink: Color, shut := false) -> voi
 		for j in 5:
 			var x := 1.0 - (k + j / 5.0) * 0.5
 			p.append(at + Vector2(x * r, -sin(PI * j / 5.0) * r * 0.15))
-	draw_colored_polygon(p, col)
+	sheet.draw_colored_polygon(p, col)
 	for x: float in [-0.5, 0.0, 0.5]:
-		draw_polyline([at + Vector2(0, -r * 0.86), at + Vector2(x * r * 0.92, -r * 0.45), at + Vector2(x * r, 0)], ink, r * 0.05, true)
-	draw_line(at + Vector2(0, -r * 0.84), at + Vector2(0, -r * 1.05), col, r * 0.09, true)
-	draw_line(at, at + Vector2(0, r * 0.62), col, r * 0.09, true)
-	draw_arc(at + Vector2(r * 0.16, r * 0.62), r * 0.16, 0.0, PI, 8, col, r * 0.09, true)
+		sheet.draw_polyline([at + Vector2(0, -r * 0.86), at + Vector2(x * r * 0.92, -r * 0.45), at + Vector2(x * r, 0)], ink, r * 0.05, true)
+	sheet.draw_line(at + Vector2(0, -r * 0.84), at + Vector2(0, -r * 1.05), col, r * 0.09, true)
+	sheet.draw_line(at, at + Vector2(0, r * 0.62), col, r * 0.09, true)
+	sheet.draw_arc(at + Vector2(r * 0.16, r * 0.62), r * 0.16, 0.0, PI, 8, col, r * 0.09, true)
 
 
 func _heart(at: Vector2, r: float, col: Color, part := 1.0) -> void:
@@ -174,14 +220,14 @@ func _heart(at: Vector2, r: float, col: Color, part := 1.0) -> void:
 			# cut down the middle: a fan from the left keeps it whole
 			var c := at + Vector2(-r * 0.35, 0)
 			for k in p.size():
-				draw_primitive([c, p[k], p[(k + 1) % p.size()]], [col, col, col], [])
+				sheet.draw_primitive([c, p[k], p[(k + 1) % p.size()]], [col, col, col], [])
 		else:
-			draw_colored_polygon(p, col)
+			sheet.draw_colored_polygon(p, col)
 
 
 func _slab(r: Rect2, col: Color) -> void:
 	var c := r.size.y * 0.5
-	draw_colored_polygon([r.position + Vector2(c * 0.5, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(c * 0.5, 0), Vector2(r.position.x, r.end.y)], col)
+	sheet.draw_colored_polygon([r.position + Vector2(c * 0.5, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(c * 0.5, 0), Vector2(r.position.x, r.end.y)], col)
 
 
 func _bar(r: Rect2, part: float, col: Color, back := Color(0.10, 0.14, 0.20, 0.62)) -> void:
@@ -210,10 +256,10 @@ func _round(at: Vector2, r: float, col: Color, key: String, what: String, ring: 
 	var late: float = G.hero.age - float(G.hero.refused.get(id, -9.0))
 	if late < 0.3:
 		at.x += sin(late * 60.0) * 5.0 * _s * (1.0 - late / 0.3)
-	draw_circle(at, r * 1.13, Color(PAPER, 0.92 * _show), true, -1, true)
-	draw_circle(at, r, Color(INK.lerp(col, 0.35 if not on else 0.75), _show), true, -1, true)
+	sheet.draw_circle(at, r * 1.13, Color(PAPER, 0.92 * _show), true, -1, true)
+	sheet.draw_circle(at, r, Color(INK.lerp(col, 0.35 if not on else 0.75), _show), true, -1, true)
 	if ring > 0.0:
-		draw_arc(at, r * 0.93, -PI * 0.5, -PI * 0.5 + TAU * ring, 40, Color(col.lightened(0.15), _show), r * 0.16, true)
+		sheet.draw_arc(at, r * 0.93, -PI * 0.5, -PI * 0.5 + TAU * ring, 40, Color(col.lightened(0.15), _show), r * 0.16, true)
 	icon.call(at, r)
 	if wait > 0.0:
 		var p := PackedVector2Array([at])
@@ -221,7 +267,7 @@ func _round(at: Vector2, r: float, col: Color, key: String, what: String, ring: 
 			var a := -PI * 0.5 - TAU * wait * k / 24.0
 			p.append(at + Vector2(cos(a), sin(a)) * r)
 		for k in 24:
-			draw_primitive([p[0], p[k + 1], p[k + 2]], [Color(INK, 0.62 * _show), Color(INK, 0.62 * _show), Color(INK, 0.62 * _show)], [])
+			sheet.draw_primitive([p[0], p[k + 1], p[k + 2]], [Color(INK, 0.62 * _show), Color(INK, 0.62 * _show), Color(INK, 0.62 * _show)], [])
 	key_sign(at + Vector2(0, r * 1.13 + 7 * _s), key, 17)
 	text(at + Vector2(0, r * 1.13 + 37 * _s), what, 16, Color(PAPER, _show), 1, 6)
 
@@ -232,19 +278,19 @@ func key_sign(at: Vector2, key: String, px: float) -> float:
 	if key in ["left", "right"]:
 		var w := h * 0.76
 		var side := -1.0 if key == "left" else 1.0
-		draw_style_box(_cap(PAPER, w * 0.5), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))
+		sheet.draw_style_box(_cap(PAPER, w * 0.5), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))
 		var b := Rect2(at + Vector2(-w * 0.5 if side < 0.0 else 0.0, -h * 0.5), Vector2(w * 0.5, h * 0.46)).grow(-h * 0.06)
 		var c := _cap(RED if side > 0.0 else INK, 0.0)
 		if side < 0.0:
 			c.corner_radius_top_left = int(w * 0.42)
 		else:
 			c.corner_radius_top_right = int(w * 0.42)
-		draw_style_box(c, b)
-		draw_line(at + Vector2(-w * 0.5, -h * 0.02), at + Vector2(w * 0.5, -h * 0.02), Color(INK, 0.45 * _show), maxf(_s * 1.4, 1.0))
+		sheet.draw_style_box(c, b)
+		sheet.draw_line(at + Vector2(-w * 0.5, -h * 0.02), at + Vector2(w * 0.5, -h * 0.02), Color(INK, 0.45 * _show), maxf(_s * 1.4, 1.0))
 		return w
 	var n := maxi(int(px * _s), 6)
 	var w := maxf(font.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, n).x + px * 0.8 * _s, h)
-	draw_style_box(_cap(PAPER, 5.0 * _s), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))
+	sheet.draw_style_box(_cap(PAPER, 5.0 * _s), Rect2(at - Vector2(w, h) * 0.5, Vector2(w, h)))
 	text(at + Vector2(0, px * 0.36 * _s), key, px, Color(INK, _show), 1)
 	return w
 
@@ -278,26 +324,26 @@ func _umbrellas() -> void:
 		done = 5
 	for k in 5:
 		var at := Vector2(x - (188 + 36 - 18 * k) * _s, y - 60 * _s)
-		draw_circle(at, 7.0 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
-		draw_circle(at, 5.2 * _s, Color((RED if k == 4 else Color("7d93b0")) if k < done else (Color("7a2a24") if k == 4 else INK), _show), true, -1, true)
+		sheet.draw_circle(at, 7.0 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
+		sheet.draw_circle(at, 5.2 * _s, Color((RED if k == 4 else Color("7d93b0")) if k < done else (Color("7a2a24") if k == 4 else INK), _show), true, -1, true)
 	var small := y + 11 * _s
 	_round(Vector2(x - 292 * _s, small), 31 * _s, Color("ffc23a"), "R", "Sunshower", h.shine / 100.0, 0.0, func(at: Vector2, r: float) -> void:
 		var full := h.shine >= 100.0
 		var c := Color(PAPER if not full else Color("ffe27a").lerp(Color.WHITE, 0.4 + 0.4 * sin(_t * 8.0)), _show * (1.0 if full else 0.55))
-		draw_circle(at, r * 0.30, c, true, -1, true)
+		sheet.draw_circle(at, r * 0.30, c, true, -1, true)
 		for k in 8:
 			var d := Vector2.from_angle(TAU * k / 8.0 + _t * (0.8 if full else 0.0))
-			draw_line(at + d * r * 0.42, at + d * r * 0.64, c, r * 0.10, true), h.shine >= 100.0, "r")
+			sheet.draw_line(at + d * r * 0.42, at + d * r * 0.64, c, r * 0.10, true), h.shine >= 100.0, "r")
 	_round(Vector2(x - 386 * _s, small), 31 * _s, BLUE, "E", "Throw", 0.0, h.cool.e / h.wait_for("e"), func(at: Vector2, r: float) -> void:
 		brolly(at + Vector2(0, r * 0.05), r * 0.55, Color(PAPER, _show), ink), not h.toss.is_empty(), "e")
 	_round(Vector2(x - 470 * _s, small), 31 * _s, BLUE, "Q", "Spin", 0.0, h.cool.q / h.wait_for("q"), func(at: Vector2, r: float) -> void:
 		for k in 3:
 			var a := _t * 1.2 + TAU * k / 3.0
-			draw_arc(at, r * 0.52, a, a + 1.4, 10, Color(PAPER if k > 0 else Color("ff8a70"), _show), r * 0.17, true), false, "q")
+			sheet.draw_arc(at, r * 0.52, a, a + 1.4, 10, Color(PAPER if k > 0 else Color("ff8a70"), _show), r * 0.17, true), false, "q")
 	_round(Vector2(x - 554 * _s, small), 31 * _s, Color("7fd0ff"), "Shift", "Dash", float(h.dashes) / h.most_dashes(), 1.0 if h.dashes == 0 else 0.0, func(at: Vector2, r: float) -> void:
 		for k in 3:
 			var o := at + Vector2(-0.38 + 0.32 * k, 0) * r
-			draw_polyline([o + Vector2(-0.12, -0.34) * r, o + Vector2(0.18, 0) * r, o + Vector2(-0.12, 0.34) * r], Color(PAPER, _show), r * 0.14, true), false, "dash")
+			sheet.draw_polyline([o + Vector2(-0.12, -0.34) * r, o + Vector2(0.18, 0) * r, o + Vector2(-0.12, 0.34) * r], Color(PAPER, _show), r * 0.14, true), false, "dash")
 
 
 ## Who is about to strike from where he is not looking: a pink arrow on the edge, on that side.
@@ -321,8 +367,8 @@ func _behind() -> void:
 		var p := size * 0.5 + Vector2(out.x * size.x * 0.40, out.y * size.y * 0.36)
 		var side := Vector2(-out.y, out.x)
 		var r := (30.0 + 5.0 * sin(_t * 16.0)) * _s
-		draw_colored_polygon([p + out * r * 1.25, p + side * r * 1.15 - out * r * 0.55, p - out * r * 0.15, p - side * r * 1.15 - out * r * 0.55], Color(PAPER, 0.95 * _show))
-		draw_colored_polygon([p + out * r * 0.98, p + side * r * 0.84 - out * r * 0.36, p - out * r * 0.06, p - side * r * 0.84 - out * r * 0.36], Color(Fx.DANGER, _show))
+		sheet.draw_colored_polygon([p + out * r * 1.25, p + side * r * 1.15 - out * r * 0.55, p - out * r * 0.15, p - side * r * 1.15 - out * r * 0.55], Color(PAPER, 0.95 * _show))
+		sheet.draw_colored_polygon([p + out * r * 0.98, p + side * r * 0.84 - out * r * 0.36, p - out * r * 0.06, p - side * r * 0.84 - out * r * 0.36], Color(Fx.DANGER, _show))
 
 
 ## What each charm does, under it.
@@ -360,7 +406,7 @@ func _drop(at: Vector2, r: float, col: Color) -> void:
 	for k in 11:
 		var a := -0.35 + (PI + 0.7) * k / 10.0
 		p.append(at + Vector2(cos(a), sin(a)) * r)
-	draw_colored_polygon(p, col)
+	sheet.draw_colored_polygon(p, col)
 
 
 func _boss() -> void:
@@ -373,19 +419,19 @@ func _boss() -> void:
 	var o := Vector2(size.x * 0.5 - w * 0.5 + 24 * _s, 44 * _s)
 	_bar(Rect2(o, Vector2(w, 15 * _s)), _boss_hp, Color("7f9cc4").lerp(Color("ffcf4a"), 0.75 if b.second else 0.0))
 	for k in range(1, 4):
-		draw_line(o + Vector2(w * k / 4.0, 0), o + Vector2(w * k / 4.0 - 4 * _s, 15 * _s), Color(PAPER, 0.7 * _show), 2 * _s)
+		sheet.draw_line(o + Vector2(w * k / 4.0, 0), o + Vector2(w * k / 4.0 - 4 * _s, 15 * _s), Color(PAPER, 0.7 * _show), 2 * _s)
 	_bar(Rect2(o + Vector2(0, 24 * _s), Vector2(w * 0.72, 8 * _s)), b.temper / 100.0, Color("ff8a5a") if b.state != "sulk" else Color("9fe0ff"))
 	# his face
 	var c := o + Vector2(-38, 14) * _s
 	var r := 30.0 * _s
-	draw_colored_polygon([c + Vector2(0, -r * 1.25), c + Vector2(r * 1.25, 0), c + Vector2(0, r * 1.25), c + Vector2(-r * 1.25, 0)], Color(PAPER, _show))
-	draw_colored_polygon([c + Vector2(0, -r * 1.08), c + Vector2(r * 1.08, 0), c + Vector2(0, r * 1.08), c + Vector2(-r * 1.08, 0)], Color(INK, _show))
+	sheet.draw_colored_polygon([c + Vector2(0, -r * 1.25), c + Vector2(r * 1.25, 0), c + Vector2(0, r * 1.25), c + Vector2(-r * 1.25, 0)], Color(PAPER, _show))
+	sheet.draw_colored_polygon([c + Vector2(0, -r * 1.08), c + Vector2(r * 1.08, 0), c + Vector2(0, r * 1.08), c + Vector2(-r * 1.08, 0)], Color(INK, _show))
 	for p: Vector3 in [Vector3(0, -0.10, 0.42), Vector3(-0.38, 0.05, 0.28), Vector3(0.38, 0.05, 0.28), Vector3(0, 0.12, 0.34)]:
-		draw_circle(c + Vector2(p.x, p.y) * r, p.z * r, Color(PAPER, _show), true, -1, true)
+		sheet.draw_circle(c + Vector2(p.x, p.y) * r, p.z * r, Color(PAPER, _show), true, -1, true)
 	for s: float in [-1.0, 1.0]:
-		draw_line(c + Vector2(0.08 * s, -0.04) * r, c + Vector2(0.34 * s, -0.22) * r, Color(INK, _show), r * 0.10, true)
-		draw_circle(c + Vector2(0.20 * s, 0.02) * r, r * 0.075, Color(INK, _show), true, -1, true)
-	draw_arc(c + Vector2(0, 0.32) * r, r * 0.14, PI, TAU, 8, Color(INK, _show), r * 0.08, true)
+		sheet.draw_line(c + Vector2(0.08 * s, -0.04) * r, c + Vector2(0.34 * s, -0.22) * r, Color(INK, _show), r * 0.10, true)
+		sheet.draw_circle(c + Vector2(0.20 * s, 0.02) * r, r * 0.075, Color(INK, _show), true, -1, true)
+	sheet.draw_arc(c + Vector2(0, 0.32) * r, r * 0.14, PI, TAU, 8, Color(INK, _show), r * 0.08, true)
 	text(o + Vector2(w * 0.74, 36 * _s), "Gorogoro" if b.state != "sulk" else "He sulks!", 20, Color(PAPER, _show), 0, 6)
 
 
@@ -404,7 +450,10 @@ func _words_in_the_air() -> void:
 		var k: float = w[4] / w[5]
 		var grow := 1.0 + 0.7 * maxf(0.0, 1.0 - w[4] * 9.0)
 		p += (w[6] as Vector2) * _s * (1.0 - pow(1.0 - k, 2.0))
-		text(p, w[1], 40.0 * w[3] * grow, Color(w[2], (1.0 - smoothstep(0.6, 1.0, k)) * _show), 1, 9.0)
+		# always the same letters, drawn larger or smaller: a new size would have every letter made anew
+		sheet.draw_set_transform(p, 0.0, Vector2.ONE * w[3] * grow * 0.75)
+		text(Vector2.ZERO, w[1], 53.0, Color(w[2], (1.0 - smoothstep(0.6, 1.0, k)) * _show), 1, 12.0)
+	sheet.draw_set_transform(Vector2.ZERO)
 
 
 func _foe_bars() -> void:
@@ -416,13 +465,13 @@ func _foe_bars() -> void:
 			continue
 		var w := (54.0 if not f.heavy else 96.0) * _s
 		var r := Rect2(p - Vector2(w * 0.5, 0), Vector2(w, 6 * _s))
-		draw_rect(r.grow(2 * _s), Color(PAPER, 0.85 * _show))
-		draw_rect(r, Color(INK, 0.85 * _show))
-		draw_rect(Rect2(r.position, Vector2(w * f.hp / f.max_hp, r.size.y)), Color(BLUE if f.soaked > 0.0 else RED, _show))
+		sheet.draw_rect(r.grow(2 * _s), Color(PAPER, 0.85 * _show))
+		sheet.draw_rect(r, Color(INK, 0.85 * _show))
+		sheet.draw_rect(Rect2(r.position, Vector2(w * f.hp / f.max_hp, r.size.y)), Color(BLUE if f.soaked > 0.0 else RED, _show))
 	var t_: Actor = G.hero.locked if is_instance_valid(G.hero.locked) else null
 	if t_ and t_.alive:
 		var p := _on_glass(t_.middle())
-		draw_arc(p, 22 * _s, _t, _t + TAU * 0.8, 24, Color(PAPER, 0.9 * _show), 3 * _s, true)
+		sheet.draw_arc(p, 22 * _s, _t, _t + TAU * 0.8, 24, Color(PAPER, 0.9 * _show), 3 * _s, true)
 
 
 ## Words to read only when there is time to read them: in the lesson and between two waves.
@@ -465,12 +514,14 @@ func _lesson(g: Game) -> void:
 	var all := w + key + 24 * _s
 	var x := size.x * 0.5 - all * 0.5
 	_slab(Rect2(x - 40 * _s, y - 44 * _s, all + 80 * _s, 88 * _s), Color(INK if not done else Color("2f7a4a"), 0.80 * _show))
-	key_sign(Vector2(x + key * 0.5, y), l[0], 26.0 + (3.0 * sin(_t * 5.0) if not done else 0.0))
+	sheet.draw_set_transform(Vector2(x + key * 0.5, y), 0.0, Vector2.ONE * (1.0 + (0.10 * sin(_t * 5.0) if not done else 0.0)))
+	key_sign(Vector2.ZERO, l[0], 26.0)
+	sheet.draw_set_transform(Vector2.ZERO)
 	text(Vector2(x + key + 24 * _s, y + 10 * _s), l[1] if not done else "Yes!", px, Color(PAPER, _show))
 	for k in Game.LESSON.size():
 		var at := Vector2(size.x * 0.5 + (k - 2.5) * 24 * _s, y + 62 * _s)
-		draw_circle(at, 8 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
-		draw_circle(at, 6 * _s, Color(Color("4cc27a") if k < g.step_ or k == g.step_ and done else INK, _show), true, -1, true)
+		sheet.draw_circle(at, 8 * _s, Color(PAPER, 0.9 * _show), true, -1, true)
+		sheet.draw_circle(at, 6 * _s, Color(Color("4cc27a") if k < g.step_ or k == g.step_ and done else INK, _show), true, -1, true)
 	text(Vector2(size.x * 0.5, size.y - 30 * _s), "Enter: skip the lesson", 17, Color(PAPER, 0.8 * _show), 1, 5)
 
 
@@ -516,12 +567,12 @@ func _button(id: String, label: String, at: Vector2, w := 380.0) -> void:
 
 
 func _veil(a := 0.42) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.07, 0.12, 0.20, a))
+	sheet.draw_rect(Rect2(Vector2.ZERO, size), Color(0.07, 0.12, 0.20, a))
 
 
 func _title() -> void:
 	var o := Vector2(110, 0) * _s + Vector2(0, size.y * 0.34)
-	draw_polygon([Vector2.ZERO, Vector2(size.x * 0.52, 0), Vector2(size.x * 0.52, size.y), Vector2(0, size.y)], [Color(0.05, 0.12, 0.24, 0.50), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.60)])
+	sheet.draw_polygon([Vector2.ZERO, Vector2(size.x * 0.52, 0), Vector2(size.x * 0.52, size.y), Vector2(0, size.y)], [Color(0.05, 0.12, 0.24, 0.50), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.0), Color(0.05, 0.12, 0.24, 0.60)])
 	text(o, "Sunshower", 104, PAPER, 0, 18)
 	text(o + Vector2(6, 44) * _s, "Two umbrellas, one bad-tempered thunderstorm", 25, Color("ffe9b8"), 0, 7)
 	var n := int(G.saved.storm)
@@ -587,7 +638,7 @@ func _settings() -> void:
 		var part: float = (G.settings[d[0]] - d[2]) / (d[3] - d[2])
 		_slab(r, Color(PAPER, 0.25))
 		_slab(Rect2(r.position, Vector2(maxf(r.size.x * part, 8 * _s), r.size.y)), RED)
-		draw_circle(r.position + Vector2(r.size.x * part, r.size.y * 0.5), 14 * _s, PAPER, true, -1, true)
+		sheet.draw_circle(r.position + Vector2(r.size.x * part, r.size.y * 0.5), 14 * _s, PAPER, true, -1, true)
 		_buttons.append([r.grow(16 * _s), "dial:%d" % k])
 	var y := 70.0 + 56 * DIALS.size()
 	_button("full", "Full screen: %s" % ("yes" if G.settings.full else "no"), o + Vector2(0, y) * _s, 330)

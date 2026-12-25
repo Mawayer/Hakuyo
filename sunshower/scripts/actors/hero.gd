@@ -74,6 +74,7 @@ var _steps := 0.0
 var _petal := 0.0
 var _whirl := 0.0
 var _dash_age := -9.0
+var _arcs: Array = []         ## rainbows about to burst: [when, whose, middle, foot]
 var _folded := -9.0           ## when the red one was last closed: a POP needs it closed for a while
 var _s_was := false
 var _g_was := false
@@ -131,6 +132,7 @@ func step(delta: float) -> void:
 	_move(delta)
 	_toss(delta)
 	_shots(delta)
+	_rainbows()
 	if guarding:
 		water = minf(water + delta * (0.30 + 0.35 * G.world.storm), 3.0)
 		_petal -= delta
@@ -885,12 +887,24 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 func _rainbow(m: Actor) -> void:
 	m.soaked = 0.0
 	_count("rainbow")
-	var far := 3.8 * (1.6 if perks.has("rainbow") else 1.0)
 	if perks.has("rainbow"):
 		hp = minf(hp + 0.5, max_hp)
 		G.hud.pulse = 0.6
-	var at := m.middle()
-	var foot := m.global_position
+	# several at once go off one after the other
+	_arcs.append([maxf(age, _arcs[-1][0] + 0.07 if not _arcs.is_empty() else age), m, m.middle(), m.global_position])
+
+
+func _rainbows() -> void:
+	while not _arcs.is_empty() and age >= _arcs[0][0]:
+		var a: Array = _arcs.pop_front()
+		if is_instance_valid(a[1]) and a[1].alive:
+			_burst(a[1].middle(), a[1].global_position)
+		else:
+			_burst(a[2], a[3])
+
+
+func _burst(at: Vector3, foot: Vector3) -> void:
+	var far := 3.8 * (1.6 if perks.has("rainbow") else 1.0)
 	G.hud.number(at + Vector3(0, 1.0, 0), "RAINBOW!", Color("ffe9a8"), 1.35, true)
 	for k in 7:
 		var c := Color.from_hsv(k / 7.0, 0.62, 1.0)
@@ -1002,6 +1016,7 @@ func rise(at: Vector3) -> void:
 	hp = max_hp
 	water = 0.0
 	guarding = false
+	_arcs.clear()
 	act = {}
 	queued = ""
 	untouchable = 2.0

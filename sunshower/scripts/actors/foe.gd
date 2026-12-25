@@ -70,46 +70,62 @@ func _build() -> void:
 	u.set_open(1.0)
 	face_ = Node3D.new()
 	u.add_child(face_)
-	var c := Clay.new()
-	c.ball(Vector3(0, 0, 0), Vector3(0.150, 0.062, 0.03), Color("4a1420"))
-	c.ball(Vector3(0.0, 0.030, 0.018), Vector3(0.11, 0.022, 0.02), Color("fff6e8"))
-	c.ball(Vector3(0.035, -0.085, 0.030), Vector3(0.062, 0.105, 0.026), Color("ff7f92"), Color("ff9aa8"))
 	var mouth := MeshInstance3D.new()
-	mouth.mesh = c.mesh(Clay.prop_mat())
+	mouth.mesh = Clay.kept("mouth", _mouth)
 	mouth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	face_.add_child(mouth)
 	# the eye: a ball set into the paper, with what looks out of it in front
 	eye = Node3D.new()
 	u.add_child(eye)
+	gaze = Node3D.new()
+	for pair: Array in [[eye, Clay.kept("eye", _eyeball)], [gaze, Clay.kept("iris" + kind, _iris)]]:
+		var m := MeshInstance3D.new()
+		m.mesh = pair[1]
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pair[0].add_child(m)
+	eye.add_child(gaze)
+	for s: float in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		leg.mesh = Clay.kept("leg" + kind, _leg)
+		leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		leg.position = Vector3(0.12 * s, 0.45, 0)
+		u.add_child(leg)
+		feet.append(leg)
+	_circle = 1.0 if randf() < 0.5 else -1.0
+
+
+func _mouth() -> ArrayMesh:
+	var c := Clay.new()
+	c.ball(Vector3(0, 0, 0), Vector3(0.150, 0.062, 0.03), Color("4a1420"))
+	c.ball(Vector3(0.0, 0.030, 0.018), Vector3(0.11, 0.022, 0.02), Color("fff6e8"))
+	c.ball(Vector3(0.035, -0.085, 0.030), Vector3(0.062, 0.105, 0.026), Color("ff7f92"), Color("ff9aa8"))
+	return c.mesh(Clay.prop_mat())
+
+
+func _eyeball() -> ArrayMesh:
 	var e := Clay.new()
 	e.ball(Vector3.ZERO, Vector3(0.215, 0.215, 0.11), Color("2a1218"), Color(0, 0, 0, -1), 20, 10)
 	e.ball(Vector3(0, 0, 0.022), Vector3(0.190, 0.190, 0.115), Color("fffaf0"), Color("d8d4e8"), 20, 12)
-	gaze = Node3D.new()
+	return e.mesh(Clay.prop_mat())
+
+
+func _iris() -> ArrayMesh:
 	var i := Clay.new()
 	var iris: Color = about.iris
 	i.ball(Vector3(0, 0, 0.108), Vector3(0.112, 0.112, 0.036), iris.darkened(0.45), Color(0, 0, 0, -1), 18, 8)
 	i.ball(Vector3(0, 0, 0.114), Vector3(0.096, 0.096, 0.036), iris, iris.lightened(0.35), 18, 8)
 	i.ball(Vector3(0, 0, 0.122), Vector3(0.056, 0.056, 0.036), Color("1c0e14"), Color(0, 0, 0, -1), 14, 8)
 	i.ball(Vector3(-0.038, 0.042, 0.146), Vector3(0.024, 0.024, 0.014), Color(1, 1, 1, 0), Color(0, 0, 0, -1), 10, 6)
-	for pair: Array in [[eye, e], [gaze, i]]:
-		var m := MeshInstance3D.new()
-		m.mesh = pair[1].mesh(Clay.prop_mat())
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		pair[0].add_child(m)
-	eye.add_child(gaze)
-	for s: float in [-1.0, 1.0]:
-		var leg := MeshInstance3D.new()
-		var l := Clay.new()
-		var col: Color = about.foot
-		l.tube([Vector3(0, 0.10, 0), Vector3(0, -0.12, 0.01), Vector3(0, -0.36, 0)], [0.062, 0.050, 0.048], col.lightened(0.12), col, 7)
-		l.ball(Vector3(0, -0.385, 0.05), Vector3(0.085, 0.055, 0.135), col.darkened(0.2))
-		l.box(Transform3D(Basis.IDENTITY, Vector3(0, -0.435, 0.05)), Vector3(0.15, 0.03, 0.28), Color("e8c88a"))
-		leg.mesh = l.mesh(Clay.prop_mat())
-		leg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		leg.position = Vector3(0.12 * s, 0.45, 0)
-		u.add_child(leg)
-		feet.append(leg)
-	_circle = 1.0 if randf() < 0.5 else -1.0
+	return i.mesh(Clay.prop_mat())
+
+
+func _leg() -> ArrayMesh:
+	var l := Clay.new()
+	var col: Color = about.foot
+	l.tube([Vector3(0, 0.10, 0), Vector3(0, -0.12, 0.01), Vector3(0, -0.36, 0)], [0.062, 0.050, 0.048], col.lightened(0.12), col, 7)
+	l.ball(Vector3(0, -0.385, 0.05), Vector3(0.085, 0.055, 0.135), col.darkened(0.2))
+	l.box(Transform3D(Basis.IDENTITY, Vector3(0, -0.435, 0.05)), Vector3(0.15, 0.03, 0.28), Color("e8c88a"))
+	return l.mesh(Clay.prop_mat())
 
 
 func go(s: String) -> void:

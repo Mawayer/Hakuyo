@@ -267,6 +267,18 @@ func _shot_play() -> void:
 func _shot_new() -> void:
 	var g: Game = G.game
 	var h: Hero = G.hero
+	G.saved.storm = 3
+	main.title()
+	await wait(0.8)
+	await snap("new_title")
+	G.hud.open = "keys"
+	await wait(0.2)
+	await snap("new_keys")
+	G.hud.open = "settings"
+	await wait(0.2)
+	await snap("new_settings")
+	G.saved.storm = 1
+	G.hud.open = ""
 	h.show_off = false
 	G.saved.taught = false
 	h.auto = {"want": Vector3.ZERO}
@@ -493,6 +505,7 @@ func _rules() -> void:
 	# sun on the soaked
 	before = f.hp
 	h.strike_one(f, 1.0, {"sun": true, "heavy": true})
+	await wait(0.1)
 	ok("sun on the soaked: a rainbow", f.soaked <= 0.0 and before - f.hp > 30.0, "took %.0f" % (before - f.hp))
 	# thrown back drops
 	h = fresh()
@@ -636,6 +649,21 @@ func _rules() -> void:
 	h.auto.both = true
 	await wait(3.0)
 	ok("Dripping Edge: five cuts make a rainbow", int(h.tally.get("rainbow", 0)) > 0)
+	# three soaked ones: one rainbow after the other, and none is lost
+	h = fresh()
+	h.untouchable = 99.0
+	for i in 3:
+		f = g.add_foe("whirler", Vector3(i * 3.0 - 3.0, 0, 11))
+		f.global_position.y = 0.3
+		f.max_hp = 9000.0
+		f.hp = 9000.0
+	await wait(0.4)
+	for x: Actor in g.foes.duplicate():
+		x.soaked = 5.0
+		h.strike_one(x, 0.5, {"sun": true})
+	ok("rainbows go off one by one", h._arcs.size() == 3, "%d waiting" % h._arcs.size())
+	await wait(0.35)
+	ok("and all of them do", h._arcs.is_empty() and int(h.tally.get("rainbow", 0)) == 3)
 	# the drummer's ring, jumped and not jumped
 	for jumps: bool in [true, false]:
 		h = fresh()
@@ -865,7 +893,7 @@ func _film() -> void:
 	G.hud.open = ""
 	g.begin(1)
 	var t := 0.0
-	while t < 60.0 and not (g.state == "clear" and g.wave == 1 and g.t > 0.8):
+	while t < 60.0 and not (g.state == "calm" and g.wave == 1 and g.t > 0.8):  # one wave, and a charm taken
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		pilot(get_process_delta_time())
@@ -908,6 +936,7 @@ func _film() -> void:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		pilot(get_process_delta_time())
+	g._more = []
 	for f: Actor in g.foes.duplicate():
 		f.hurt({"amount": 9999.0, "heavy": true})
 	h.shine = 20.0
@@ -1116,7 +1145,12 @@ func _bench() -> void:
 			G.game.boss.begin(50.0)
 			G.game.foes.append(G.game.boss)
 			G.world.storm_want = 1.0
-		await wait(3.0)
+		var came := 0.0
+		var before := Time.get_ticks_usec()
+		for k in 90:
+			await get_tree().process_frame
+			came = maxf(came, (Time.get_ticks_usec() - before) / 1000.0)
+			before = Time.get_ticks_usec()
 		var c := 0
 		var from := Time.get_ticks_usec()
 		var worst := 0.0
@@ -1130,6 +1164,8 @@ func _bench() -> void:
 			await get_tree().process_frame
 			var now := Time.get_ticks_usec()
 			worst = maxf(worst, (now - prev) / 1000.0)
+			if now - prev > 60000:
+				print("  %.0f ms while %s, chain %d, foes %s" % [(now - prev) / 1000.0, h.act.get("name", "nothing"), h.chain, G.game.foes.map(func(f: Actor) -> String: return f.state)])
 			prev = now
 			c += 1
-		print("%-8s %.0f fps, slowest frame %.0f ms, draws %d" % [id, c / 8.0, worst, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		print("%-8s %.0f fps, slowest frame %.0f ms (as they appear: %.0f ms), glass %.1f ms, draws %d" % [id, c / 8.0, worst, came, G.hud.cost / 1000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])

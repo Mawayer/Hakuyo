@@ -14,11 +14,12 @@ func _ready() -> void:
 	game = Game.new()
 	add_child(game)
 	game.build()
-	wait.queue_free()
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	G.hud = Hud.new()
 	layer.add_child(G.hud)
+	await game.warm_up()
+	wait.queue_free()
 	if G.automated:
 		var c: Node = load("res://scripts/core/check.gd").new()
 		c.name = "Check"
@@ -31,6 +32,7 @@ func _ready() -> void:
 ## The island takes a moment to grow: say so instead of showing an empty window.
 func _please_wait() -> CanvasLayer:
 	var l := CanvasLayer.new()
+	l.layer = 10
 	add_child(l)
 	var back := ColorRect.new()
 	back.color = Color(0.36, 0.62, 0.86)

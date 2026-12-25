@@ -231,7 +231,7 @@ func left(f: Actor) -> void:
 	f.queue_free()
 
 
-func gift(at: Vector3) -> void:
+static func _heart() -> ArrayMesh:
 	var c := Clay.new()
 	var pts := 24
 	var o := c.point(Vector3(0, 0.02, 0.10), Vector3.BACK, Color("ff8a94"))
@@ -242,7 +242,11 @@ func gift(at: Vector3) -> void:
 		c.point(p, p.normalized(), Color("ff4a5c"))
 	for k in pts:
 		c.idx.append_array([o, o2 + 1 + k, o2 + 2 + k, o2, o2 + 2 + k, o2 + 1 + k])
-	var m: MeshInstance3D = G.world.show_mesh(c.mesh(Clay.prop_mat()), Transform3D.IDENTITY, self)
+	return c.mesh(Clay.prop_mat())
+
+
+func gift(at: Vector3) -> void:
+	var m: MeshInstance3D = G.world.show_mesh(Clay.kept("heart", _heart), Transform3D.IDENTITY, self)
 	gifts.append([m, at, 0.0])
 
 
@@ -411,6 +415,63 @@ var _awake: Array = []
 
 
 # ---------------------------------------------------------------- each frame
+## Everything that will ever appear, shown once behind the loading page: what the graphics card has seen before does
+## not make the picture stop in the middle of a fight.
+func warm_up() -> void:
+	Snd.fetch()
+	state = "warm"
+	paused = true
+	var at := G.world.on_land(0.0, 12.0) + Vector3(0, 1.2, 0)
+	var things: Array = []
+	for i in 3:
+		var f := Foe.call_down(["hopper", "spitter", "whirler"][i], at, 1.0)
+		f.global_position = at + Vector3(i * 1.6 - 1.6, 0, 0)
+		things.append(f)
+	var b := Boss.new()
+	add_child(b)
+	b.begin()
+	b.global_position = at + Vector3(0, 0, -6)
+	things.append(b)
+	for id: String in CHARMS:
+		things.append(G.world.show_mesh(_doll_of(id), Transform3D(Basis.IDENTITY, at + Vector3(0, 1, 1)), self))
+	things.append(G.world.show_mesh(Clay.kept("heart", _heart), Transform3D(Basis.IDENTITY, at + Vector3(1, 1, 1)), self))
+	G.cam.fixed = {"eye": at + Vector3(0, 2.5, 9), "at": at, "fov": 70.0}
+	G.cam.frame(0.0)
+	for turn in 3:
+		for k: int in [Fx.ROUND, Fx.FAN, Fx.LANE, Fx.RIPPLE]:
+			G.fx.mark(k, at, 3.0, Fx.DANGER, 0.4, 1.0, 0.0, -999.0, 5.0)
+		G.fx.wave(at, 3.0, Color.WHITE)
+		G.fx.crack(at, 2.0, YELLOW, 0.4)
+		G.fx.ring(at, YELLOW)
+		G.fx.star(at, YELLOW)
+		G.fx.slash(at, 0.0, 2.0, Hero.RAIN)
+		G.fx.beam(at, 1.0, 10.0, YELLOW, 0.3)
+		G.fx.hit(at, at + Vector3(0, 0, 2), Hero.SUN, true, true)
+		G.fx.petals(at, Color.WHITE, 8)
+		G.fx.splash(at, 8)
+		G.fx.dust(at, 6)
+		G.fx.burst(at, Color.WHITE)
+		G.fx.orb(at, 0.4, Hero.RAIN, 0.3)
+		G.hud._show = 1.0
+		G.hud.number(at, "RAINBOW! SLIPPED", Color.WHITE, 1.0)
+		G.hud.number(at, "POP 0123456789", Color.WHITE, 1.0)
+		G.hero.sun.set_open(turn * 0.5)
+		G.hero.rain.set_open(turn * 0.5)
+		await get_tree().process_frame
+		await get_tree().process_frame
+	for x: Node in things:
+		x.queue_free()
+	G.hero.sun.set_open(0.0)
+	G.hero.rain.set_open(0.0)
+	G.fx.shake = 0.0
+	G.cam.fixed = {}
+	G.fx.clock += 9.0
+	G.hud._words.clear()
+	G.hud._show = 0.0
+	paused = false
+	state = "title"
+
+
 func _process(real: float) -> void:
 	if G.hero == null or G.cam == null or G.hud == null:
 		return
@@ -550,9 +611,13 @@ func _offer() -> void:
 	for i in mini(3, bag.size()):
 		var at := middle + ahead.cross(Vector3.UP) * (i - 1) * 3.6
 		at.y = G.world.ground(at.x, at.z)
-		var node: MeshInstance3D = G.world.show_mesh(_doll(CHARMS[bag[i]][2]), Transform3D(Basis.IDENTITY, at + Vector3(0, 9, 0)), self)
+		var node: MeshInstance3D = G.world.show_mesh(_doll_of(bag[i]), Transform3D(Basis.IDENTITY, at + Vector3(0, 9, 0)), self)
 		charms.append([node, at, bag[i], -0.12 * i])
 	Snd.play("shiori_cleanse", G.hero.global_position, -8.0, 1.2)
+
+
+func _doll_of(id: String) -> ArrayMesh:
+	return Clay.kept("doll" + id, func() -> ArrayMesh: return _doll(CHARMS[id][2]))
 
 
 ## A little paper weather doll.

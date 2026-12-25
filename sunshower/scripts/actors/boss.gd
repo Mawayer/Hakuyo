@@ -44,7 +44,7 @@ func begin(strength := 1.0) -> void:
 	rig.mat.set_shader_parameter("tint", Color(2.05, 1.95, 1.85))
 	rig.mat.set_shader_parameter("cloudy", 1.0)
 	drum = MeshInstance3D.new()
-	drum.mesh = _drum()
+	drum.mesh = Clay.kept("drum", _drum)
 	drum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	drum.scale = Vector3.ONE * 0.84
 	add_child(drum)

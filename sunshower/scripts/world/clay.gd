@@ -111,6 +111,16 @@ func mesh(mat: Material = null) -> ArrayMesh:
 	return m
 
 
+## The same thing is only made once: `make` builds it the first time, later it comes from here.
+static var _kept := {}
+
+
+static func kept(key: String, make: Callable) -> ArrayMesh:
+	if not _kept.has(key):
+		_kept[key] = make.call()
+	return _kept[key]
+
+
 static func prop_mat(thins := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/prop.gdshader")
