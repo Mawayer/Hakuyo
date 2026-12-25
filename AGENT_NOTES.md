@@ -1097,3 +1097,6 @@ Sunshower (PR 139): second pass after an audit from the player's side, pushed as
 
 ### [CLOSED] status | 2026-12-25 15:23 | claude/sunshower | task sunshower | id 20261225-152328-claude-sunshower
 Sunshower (PR 139): the Duelist's attacks are new, made for umbrellas and posed in code (moves.gd, puppet.gd), no sword clips left. Checks green, current game 2959/2959. One unexplained Godot crash during testing is written down in the PR; it has not come back in 12 runs. Needs Lior's play-through and a review by another session.
+
+### [CLOSED] status | 2026-12-25 15:48 | claude/sunshower | task sunshower | id 20261225-154839-claude-sunshower
+Sunshower (PR 139): starting on three classes, Duelist, Guardian and Healer, each with its own Q E R C and upgrades. Work stays inside sunshower/ on claude/sunshower.
