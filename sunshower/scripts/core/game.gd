@@ -331,8 +331,11 @@ func _gifts(delta: float) -> void:
 		var d: Vector3 = G.hero.global_position - at
 		if g[2] > 0.6 and d.length() < 5.0 and G.hero.alive:
 			g[1] += d.normalized() * delta * (9.0 - d.length())
+		# it follows him up when he jumps, and always comes down again; over the edge it waits in the air
 		at = g[1]
-		at.y = maxf(G.world.ground(at.x, at.z), at.y if at.y < 20.0 else -99.0)
+		var under: float = G.world.ground(at.x, at.z)
+		at.y = maxf(under, at.y - 3.5 * delta) if under > -20.0 else at.y
+		g[1] = at
 		g[0].transform = Transform3D(Basis(Vector3.UP, g[2] * 2.4).scaled(Vector3.ONE * (1.0 + 0.08 * sin(g[2] * 6.0))), at + Vector3(0, 0.8 + 0.12 * sin(g[2] * 3.0) + sin(PI * clampf(g[2] / 0.5, 0.0, 1.0)) * 1.4, 0))
 		if g[2] > 0.6 and d.length() < 1.1 and G.hero.alive:
 			G.hero.hp = minf(G.hero.hp + 1.0, G.hero.max_hp)
@@ -610,6 +613,8 @@ func _offer() -> void:
 	ahead = ahead.normalized() if ahead.length() > 1.0 else G.cam.ahead()
 	for i in mini(3, bag.size()):
 		var at := middle + ahead.cross(Vector3.UP) * (i - 1) * 3.6
+		at.y = G.world.ground(at.x, at.z)
+		at = G.world.push_out(at, 1.2)  # not inside a house or a tree
 		at.y = G.world.ground(at.x, at.z)
 		var node: MeshInstance3D = G.world.show_mesh(_doll_of(bag[i]), Transform3D(Basis.IDENTITY, at + Vector3(0, 9, 0)), self)
 		charms.append([node, at, bag[i], -0.12 * i])

@@ -630,7 +630,25 @@ func _rules() -> void:
 	var how: Vector4 = ripple[0].get_instance_shader_parameter("how")
 	var seen: float = clampf((G.fx.clock - how.x) / how.y, 0.0, 1.0) * 27.0
 	ok("the ring one sees is the ring that hurts", absf(seen - 12.0) < 1.3, "drawn at %.1f m, he stands at 12 m" % seen)
-	# charms
+	# a heart that went up with his jump comes back down to him
+	h = fresh()
+	h.hp = 2.0
+	g.gift(h.global_position + Vector3(1.0, 6.5, 0))
+	await wait(3.0)
+	ok("a heart overhead comes down to him", h.hp > 2.5 and g.gifts.is_empty(), "hearts %.1f" % h.hp)
+	# charms: on open ground wherever he stands, and each can be taken
+	var blocked := 0
+	for i in 60:
+		h = fresh()
+		h.global_position = G.world.on_land(cos(i * 2.4) * (4.0 + i * 0.38), sin(i * 2.4) * (4.0 + i * 0.38))
+		G.cam.yaw = i * 1.7
+		g._offer()
+		for c: Array in g.charms:
+			var free: Vector3 = G.world.push_out(c[1], h.radius)
+			if free.distance_to(c[1]) > 0.8 or c[1].y < -5.0:
+				blocked += 1
+		g._no_charms()
+	ok("charms come down where he can walk", blocked == 0, "%d of 180 blocked" % blocked)
 	for id: String in Game.CHARMS:
 		h = fresh()
 		g.wave = 1
@@ -1006,6 +1024,8 @@ func _whole() -> void:
 			G.hud.open = ""
 	print("time %.0f s, hearts lost %.1f, fell %d, in bloom %.0f%%" % [t, hurts, lost, 100.0 * G.world.in_bloom()])
 	if not idle:
+		if g.state != "won":
+			print("  he is at %s, act %s, gifts %s, charms %s" % [h.global_position.snapped(Vector3.ONE * 0.1), h.act.get("name", "-"), g.gifts.map(func(c: Array) -> Vector3: return (c[1] as Vector3).snapped(Vector3.ONE * 0.1)), g.charms.map(func(c: Array) -> Vector3: return (c[1] as Vector3).snapped(Vector3.ONE * 0.1))])
 		ok("the storm can be weathered", g.state == "won", "state %s, wave %d" % [g.state, g.wave])
 		await wait(4.0)
 		ok("the small cloud follows", is_instance_valid(g.friend) and g.friend.global_position.distance_to(h.global_position) < 6.0)
