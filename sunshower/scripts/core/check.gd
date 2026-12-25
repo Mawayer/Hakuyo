@@ -19,11 +19,16 @@ func run(m: Node) -> void:
 		for id: String in String(G.args.shots).split(","):
 			await call("_shot_" + id)
 	if G.args.has("film"):
-		await _film()
+		if G.args.film == "moves":
+			await _film_moves()
+		else:
+			await _film()
 	if G.args.get("check", "") == "rules":
 		await _rules()
 	elif G.args.get("check", "") == "people":
 		await _people()
+	elif G.args.get("check", "") == "stalls":
+		await _stalls()
 	elif G.args.get("check", "") == "keys":
 		await _keys()
 	elif G.args.has("check"):
@@ -157,7 +162,44 @@ func _shot_hero() -> void:
 	G.hero.show_off = false
 
 
-## Every move, moment by moment, on one sheet each: --moves=cut1,cut2 --eye=play|side|front|high --every=0.033 --foe
+## Starts a move by its name, and says how long it is worth watching.
+func _begin_move(id: String) -> float:
+	var h: Hero = G.hero
+	var lasts: float = Moves.R[id].len + 0.25 if Moves.R.has(id) and Moves.R[id].has("len") else 0.6
+	if id.begins_with("cut"):
+		h.chain = int(id.trim_prefix("cut")) - 1
+		h.chain_until = h.age + 9.0
+		h.target = null
+		h.strike()
+	elif id in ["throw", "spin", "shower"]:
+		h.shine = 100.0
+		h.press({"throw": "e", "spin": "q", "shower": "r"}[id])
+	elif id == "blade":
+		h.water = 3.0
+		h.auto.guard = true
+		await wait(0.4)
+		h.auto.guard = false
+	elif id == "dash":
+		h.press("dash")
+	elif id == "combo":
+		h.auto.both = true
+		lasts = 2.5
+	elif id == "run":
+		h.auto.want = Vector3(0, 0, -1)
+		lasts = 0.9
+	elif id == "guard":
+		h.auto.guard = true
+	elif id == "plunge":
+		h.press("jump")
+		await wait(0.35)
+		h.press("jump")
+		await wait(0.30)
+		h.press("strike")
+		lasts = 1.0
+	return lasts
+
+
+## Every move, moment by moment, on one sheet each: --moves=cut1,cut2 --eye=play|near|side|front|high --round=<degrees> --every=0.033 --foe
 func _shot_moves() -> void:
 	var every: float = float(G.args.get("every", "0.033"))
 	G.hud.visible = false
@@ -177,48 +219,20 @@ func _shot_moves() -> void:
 				f.tame = 9
 			var at := h.global_position
 			var eyes := {"play": [Vector3(0.62, 3.1, 5.9), Vector3(0.62, 1.55, -4.0), 55.0], "near": [Vector3(0.5, 2.3, 3.6), Vector3(0.1, 0.9, -0.6), 50.0], "side": [Vector3(4.2, 1.2, 0), Vector3(0, 0.85, -0.2), 44.0], "front": [Vector3(0.6, 1.3, -4.2), Vector3(0, 0.85, 0), 44.0], "high": [Vector3(0, 5.5, 0.1), Vector3(0, 0, -0.3), 44.0]}
-			look(at + eyes[how][0], at + eyes[how][1], eyes[how][2])
+			var round_ := Basis(Vector3.UP, deg_to_rad(float(G.args.get("round", "0"))))
+			var from: Vector3 = round_ * eyes[how][0]
+			var to: Vector3 = round_ * eyes[how][1]
+			look(at + from, at + to, eyes[how][2])
 			await wait(0.6)
-			var n := int(id.trim_prefix("cut")) if id.begins_with("cut") else 0
 			var tiles: Array[Image] = []
-			var lasts: float = Moves.R[id].len + 0.25 if Moves.R.has(id) and Moves.R[id].has("len") else 0.6
-			if n > 0:
-				h.chain = n - 1
-				h.chain_until = h.age + 9.0
-				h.target = null
-				h.strike()
-			elif id in ["throw", "spin", "shower"]:
-				h.shine = 100.0
-				h.press({"throw": "e", "spin": "q", "shower": "r"}[id])
-			elif id == "blade":
-				h.water = 3.0
-				h.auto.guard = true
-				await wait(0.4)
-				h.auto.guard = false
-			elif id == "dash":
-				h.press("dash")
-			elif id == "combo":
-				h.auto.both = true
-				lasts = 2.5
-			elif id == "run":
-				h.auto.want = Vector3(0, 0, -1)
-				lasts = 0.9
-			elif id == "guard":
-				h.auto.guard = true
-			elif id == "plunge":
-				h.press("jump")
-				await wait(0.35)
-				h.press("jump")
-				await wait(0.30)
-				h.press("strike")
-				lasts = 1.0
+			var lasts := await _begin_move(id)
 			var t := 0.0
 			var next := 0.0
 			while t < lasts:
 				await get_tree().process_frame
 				t += get_process_delta_time()
 				if how != "far":
-					look(h.global_position + eyes[how][0], h.global_position + eyes[how][1], eyes[how][2])
+					look(h.global_position + from, h.global_position + to, eyes[how][2])
 				if t >= next:
 					next += every
 					await RenderingServer.frame_post_draw
@@ -1065,6 +1079,68 @@ func _film() -> void:
 		G.cam.fixed = {"eye": at + Vector3(1.0 + i * 0.006, 1.15, 4.4), "at": at + Vector3(0.0, 1.35, 0), "fov": 52.0}
 
 
+## The moves: slowly and close, then as they are played.   --film=moves
+func _film_moves() -> void:
+	var page := CanvasLayer.new()
+	page.layer = 90
+	add_child(page)
+	var line := Label.new()
+	line.position = Vector2(40, 636)
+	line.add_theme_font_size_override("font_size", 34)
+	line.add_theme_color_override("font_color", Color.WHITE)
+	line.add_theme_color_override("font_outline_color", Color("2a2350"))
+	line.add_theme_constant_override("outline_size", 12)
+	page.add_child(line)
+	Snd.music("dusk_coast")
+	var list := [["cut1", "1  Rain, rising", 0.22, Vector3(1.9, 1.9, 3.0)], ["cut2", "2  Sun, falling", 0.22, Vector3(-2.2, 1.7, 2.7)], ["cut3", "3  The whirl", 0.25, Vector3(0.6, 3.0, 3.5)], ["cut4", "4  Stab, and both burst open", 0.25, Vector3(2.9, 1.5, 1.6)], ["cut5", "5  The cross", 0.22, Vector3(1.8, 2.3, 3.4)],
+		["combo", "All five, as you play them", 1.0, Vector3(0.62, 3.1, 5.9)], ["combo", "All five, as you play them", 1.0, Vector3(3.6, 2.0, 3.0)],
+		["throw", "E  Throw", 0.4, Vector3(1.5, 2.2, 4.4)], ["blade", "Let go of the guard: water blade", 0.4, Vector3(1.9, 1.9, 3.6)], ["spin", "Q  Spin", 0.5, Vector3(0.4, 3.2, 4.4)], ["plunge", "In the air: dive", 0.4, Vector3(2.4, 2.4, 4.6)], ["shower", "R  Sunshower", 0.5, Vector3(0.8, 2.6, 5.4)]]
+	for m: Array in list:
+		G.hud.visible = false
+		var h := fresh(16.0)
+		h.toss = {}
+		h.global_position = G.world.on_land(0.0, 12.0)
+		h.face(Vector3(0, 0, -1), true)
+		h.auto = {"want": Vector3.ZERO, "aim": Vector3(0, 0, -1)}
+		h.fight_until = h.age + 90.0
+		var f := Foe.call_down("hopper", h.global_position, 6.0)
+		if not G.game.foes.has(f):
+			G.game.foes.append(f)
+		f.global_position = h.global_position + Vector3(0, 0, -2.0)
+		f.go("roam")
+		f.tame = 9
+		var at := h.global_position
+		look(at + m[3], at + Vector3(0, 0.95, -0.8), 50.0)
+		line.text = m[1] + ("" if m[2] == 1.0 else "   (slow motion)")
+		await wait(0.45)
+		Engine.time_scale = m[2]
+		var lasts := await _begin_move(m[0])
+		var t := 0.0
+		while t < lasts + 0.1:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+			var c := at.lerp(h.global_position, 0.75)
+			look(c + m[3], c + Vector3(0, 0.95, -0.8), 50.0)
+		Engine.time_scale = 1.0
+		h.auto = {"want": Vector3.ZERO}
+	page.queue_free()
+	# and in a fight
+	var g: Game = G.game
+	G.hero.global_position = Vector3(0, 0.3, 14)
+	G.cam.fixed = {}
+	G.hud.visible = true
+	g.begin(1)
+	g.wave = 1
+	g.go("calm")
+	g.t = 1.5
+	G.hero.auto = {"want": Vector3.ZERO}
+	var t := 0.0
+	while t < 20.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		pilot(get_process_delta_time())
+
+
 ## A storm from the first drop to the rainbow.
 func _whole() -> void:
 	var g: Game = G.game
@@ -1228,6 +1304,39 @@ func _people() -> void:
 	reached = true
 
 
+## A machine that chokes: the drummer and spirits, with pauses of up to two seconds thrown in. It must not fall over.
+func _stalls() -> void:
+	var h := fresh(10.0)
+	G.cam.fixed = {}
+	var count := 0
+	for turn in int(G.args.get("turns", "4")):
+		h.untouchable = 9999.0
+		G.game.boss = Boss.new()
+		G.game.add_child(G.game.boss)
+		G.game.boss.begin(20.0)
+		G.game.foes.append(G.game.boss)
+		var t := 0.0
+		var next := 0.5
+		while t < 7.0:
+			pilot(get_process_delta_time())
+			h.hp = h.max_hp
+			h.shine = 100.0
+			await get_tree().process_frame
+			t += minf(get_process_delta_time(), 0.05)
+			if t > next:
+				next = t + randf_range(0.1, 0.8)
+				OS.delay_msec([60, 250, 900, 2000].pick_random())
+				count += 1
+			if G.game.foes.size() < 5:
+				G.game.add_foe(["hopper", "spitter", "whirler"].pick_random(), Vector3(randf_range(-7, 7), 0, randf_range(-7, 7)))
+		for f: Actor in G.game.foes:
+			f.queue_free()
+		G.game.foes.clear()
+		G.game.boss = null
+	ok("it survives a choking machine", true, "%d stalls" % count)
+	reached = true
+
+
 func _bench() -> void:
 	var h := fresh(10.0)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -1266,8 +1375,8 @@ func _bench() -> void:
 			await get_tree().process_frame
 			var now := Time.get_ticks_usec()
 			worst = maxf(worst, (now - prev) / 1000.0)
-			if now - prev > 60000:
-				print("  %.0f ms while %s, chain %d, foes %s" % [(now - prev) / 1000.0, h.act.get("name", "nothing"), h.chain, G.game.foes.map(func(f: Actor) -> String: return f.state)])
+			if now - prev > 34000:
+				print("  %.0f ms at %.1f s while %s, chain %d, foes %s" % [(now - prev) / 1000.0, (now - from) / 1000000.0, h.act.get("name", "nothing"), h.chain, G.game.foes.map(func(f: Actor) -> String: return f.state)])
 			prev = now
 			c += 1
-		print("%-8s %.0f fps, slowest frame %.0f ms (as they appear: %.0f ms), glass %.1f ms, draws %d" % [id, c / 8.0, worst, came, G.hud.cost / 1000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		print("%-8s %.0f fps, slowest frame %.0f ms (as they appear: %.0f ms), glass %.1f ms, his body %.1f ms, draws %d" % [id, c / 8.0, worst, came, G.hud.cost / 1000.0, h.cost / 1000.0, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])

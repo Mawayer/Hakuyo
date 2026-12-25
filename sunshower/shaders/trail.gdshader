@@ -19,6 +19,9 @@ void vertex() {
 	arc = UV2.x;
 	born = how.x - UV.x * how.y;
 	float k = clamp(born / how.z, 0.0, 1.0);
+	vec3 eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	float edge_on = 1.0 - abs(dot(TANGENT, normalize(eye - VERTEX)));
+	VERTEX += TANGENT * UV2.y * mix(0.50, 1.20, edge_on * edge_on);
 	VERTEX += NORMAL * 0.20 * k * k * v;
 }
 

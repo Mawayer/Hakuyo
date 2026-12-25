@@ -17,11 +17,11 @@ const SIZE := 0.98
 
 # the pose (scripts/actors/moves.gd says how long it takes and when it lands), reach, degrees, strength, knock
 const COMBO := [
-	["cut1", 3.1, 150.0, 1.00, 0.6],
-	["cut2", 3.1, 150.0, 1.00, 0.6],
-	["cut3", 3.1, 360.0, 0.72, -0.8],
-	["cut4", 3.2, 90.0, 0.60, 0.0],
-	["cut5", 3.7, 360.0, 2.40, 3.0],
+	["cut1", 3.1, 150.0, 1.08, 0.6],
+	["cut2", 3.1, 150.0, 1.08, 0.6],
+	["cut3", 3.1, 360.0, 0.78, -0.8],
+	["cut4", 3.2, 90.0, 0.65, 0.0],
+	["cut5", 3.7, 360.0, 2.55, 3.0],
 ]
 const AWAY := {"cut1": Vector3(-1.0, 0.55, 0), "cut2": Vector3(1.0, -0.45, 0), "cut3": Vector3(-1.0, 0.05, 0), "cut4": Vector3(0, 0.1, -1.0), "cut5": Vector3(0, -1.0, -0.2)}  ## which way each cut goes
 
@@ -71,6 +71,7 @@ var _goal := PackedFloat32Array()
 var _doing := ""              ## the pose he is in, and which time he is in it
 var _acts := 0
 var _steps_to := []           ## steps this move still has to take
+var cost := 0.0               ## what moving his body takes, microseconds, smoothed
 var _strokes: Array = []      ## what the edges are painting: [sheet, from, to, colour, node, seed, time, which act, hand]
 var _drawn := {}              ## umbrella -> 0 on his back, 1 in his hand
 var _tips := {}               ## umbrella -> where its tip was, and how fast it goes
@@ -153,7 +154,9 @@ func step(delta: float) -> void:
 	if age > combo_until:
 		combo = 0
 	pose(delta)
+	var from := Time.get_ticks_usec()
 	_body(delta)
+	cost = lerpf(cost, Time.get_ticks_usec() - from, 0.05)
 
 
 func _read() -> void:
@@ -530,13 +533,16 @@ func _land_cut(a: Array, second: bool) -> void:
 		_count("red")
 		G.world.bloom(global_position, 4.2)
 		G.fx.petals(middle() + dir() * 0.9, Color("ffc0a0"), 20, 8.0, 0.6)
-		G.fx.canopy(global_position + dir() * 0.7, 3.5, PAPER)
+		G.fx.canopy(global_position + dir() * 0.7, 3.2, PAPER, 0.62)
 		G.fx.star(middle() + dir() * 1.5, WARM, 2.0, 0.18)
+		var side_ := dir().cross(Vector3.UP)
+		for s: float in [-1.0, 1.0]:
+			G.fx.gash(middle() + dir() * 1.6, (side_ * s + Vector3(0, -0.85, 0)) * 2.1, WARM, 0.22, 0.22)
 		G.fx.splash(global_position + dir() * 1.2, 16, 6.0)
 		G.fx.quake(0.26)
 		Snd.play("paper_great", global_position, -1.0, randf_range(0.96, 1.04))
 	elif id == "cut4" and second:
-		power_ = 1.05
+		power_ = 1.12
 		push = 2.6
 		var at := middle() + dir() * 1.15
 		G.fx.ring(at, WARM, 0.7, 0.26, 1.7)

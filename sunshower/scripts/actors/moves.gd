@@ -427,29 +427,48 @@ static func paint(id: String, puppet: Puppet) -> Array:
 		var to: float = tr[2]
 		var turns := absf(_at(_tracks[id].body, to)[0] - _at(_tracks[id].body, from)[0])
 		var n := clampi(ceili(turns / 5.0), 40, 300)  # a turning body needs more, or the ring gets corners
-		var rows := 6
+		var rows := 8
 		var v := PackedVector3Array()
 		var nn := PackedVector3Array()
 		var uv := PackedVector2Array()
 		var uv2 := PackedVector2Array()
 		var idx := PackedInt32Array()
 		var arc := 0.0
-		var last := Vector3.ZERO
+		var o := 0 if tr[0] == "R" else 2
+		var top: float = Umbrella.KINDS["rain" if tr[0] == "R" else "sun"].top
+		var at: Array[Vector3] = []
+		var way_: Array[Vector3] = []
+		var whole := 0.0
+		for i in n + 1:
+			pose(id, lerpf(from, to, float(i) / n), p)
+			var b := puppet.blades(p)
+			at.append(b[o])
+			way_.append(b[o + 1])
+			if i > 0:
+				whole += way_[i - 1].angle_to(way_[i])
+		# Paper is a slice of a dome: it lies along the steel, and past the tip it curls over (the shader does it, and
+		# bends it further where the eye would see only its edge). TANGENT is the way it curls, UV2.y how much.
+		var face := []
+		var sum := Vector3.ZERO
+		for i in n + 1:
+			var c := way_[maxi(i - 2, 0)].cross(way_[mini(i + 2, n)])
+			face.append(c.normalized() if c.length() > 0.0005 else (face[-1] if i > 0 else Vector3.ZERO))
+			sum += face[-1]
+		var curl := (-1.0 if sum.dot(Vector3(0, 0.8, 0.6)) > 0.0 else 1.0) * smoothstep(0.5, 1.2, whole)
+		var tt := PackedFloat32Array()
 		for i in n + 1:
 			var k := float(i) / n
-			pose(id, lerpf(from, to, k), p)
-			var b := puppet.blades(p)
-			var o := 0 if tr[0] == "R" else 2
-			var long: float = Umbrella.KINDS["rain" if tr[0] == "R" else "sun"].top + 0.42
 			if i > 0:
-				arc += last.angle_to(b[o + 1])
-			last = b[o + 1]
+				arc += way_[i - 1].angle_to(way_[i])
 			for r in rows + 1:
 				var y := float(r) / rows
-				v.append(b[o] + b[o + 1] * long * lerpf(tr[3], tr[4], y))
-				nn.append(b[o + 1])
+				var s: float = (top + 0.42) * lerpf(tr[3], tr[4], y)
+				var over: float = clampf((s - top * 0.72) / ((top + 0.42) * tr[4] - top * 0.72), 0.0, 1.0)
+				v.append(at[i] + way_[i] * s)
+				tt.append_array([face[i].x, face[i].y, face[i].z, 1.0])
+				nn.append(way_[i])
 				uv.append(Vector2(k, y))
-				uv2.append(Vector2(arc, 0))
+				uv2.append(Vector2(arc, curl * pow(over, 1.6)))
 		for i in n:
 			for r in rows:
 				var q := i * (rows + 1) + r
@@ -458,6 +477,7 @@ static func paint(id: String, puppet: Puppet) -> Array:
 		arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = v
 		arr[Mesh.ARRAY_NORMAL] = nn
+		arr[Mesh.ARRAY_TANGENT] = tt
 		arr[Mesh.ARRAY_TEX_UV] = uv
 		arr[Mesh.ARRAY_TEX_UV2] = uv2
 		arr[Mesh.ARRAY_INDEX] = idx

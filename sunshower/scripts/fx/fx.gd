@@ -47,7 +47,8 @@ func build() -> void:
 	_mesh.slash.surface_set_material(0, _mat("slash", 20))
 	_mesh.mark.surface_set_material(0, _mat("mark", -3))
 	_mesh.beam.surface_set_material(0, _mat("beam", 15))
-	_mesh["trail"] = null
+	_mesh["under"] = _sheet(26)
+	_mesh.under.surface_set_material(0, _mat("mark", -6))
 	_trail_mat = _mat("trail", 22)
 	_drift()
 
@@ -156,7 +157,7 @@ func _take(id: String) -> MeshInstance3D:
 		node.extra_cull_margin = 3.0
 		if id == "slash":
 			node.custom_aabb = AABB(Vector3(-1.2, -0.3, -1.2), Vector3(2.4, 0.6, 2.4))
-		if id == "mark":
+		if id in ["mark", "under"]:
 			node.custom_aabb = AABB(Vector3(-1, -8, -1), Vector3(2, 16, 2))
 		add_child(node)
 	else:
@@ -228,7 +229,8 @@ func hit(at: Vector3, from: Vector3, col: Color, heavy := false, crit := false, 
 	var big := heavy or crit
 	star(at, col, 1.5 if big else 0.85, 0.16 if big else 0.11)
 	if way != Vector3.ZERO:
-		gash(at, way * (2.3 if big else 1.55), col, 0.15 if big else 0.095, 0.20 if big else 0.15)
+		if absf(way.y) < 0.95:  # straight down is the last cut, and he draws its cross himself
+			gash(at, way * (2.3 if big else 1.55), col, 0.15 if big else 0.095, 0.20 if big else 0.15)
 		away = (away * 0.55 + way).normalized()
 	for i in (14 if big else 7):
 		var d := (away + Vector3(randfn(0, 0.45), randfn(0.12, 0.40), randfn(0, 0.45))).normalized()
@@ -250,12 +252,15 @@ func slash(at: Vector3, yaw: float, radius: float, col: Color, arc := 2.6, tilt 
 
 ## What an edge painted (Moves.paint). Whoever swings it moves it on with stroke() and gives it back with drop().
 func trail(sheet: Mesh, at: Transform3D, col: Color) -> MeshInstance3D:
-	var n := _take("trail")
-	n.mesh = sheet
-	n.material_override = _trail_mat
+	# every sheet has nodes of its own: a node never changes its mesh or material, which the engine finds costly
+	var id := "trail%d" % sheet.get_instance_id()
+	if not _mesh.has(id):
+		sheet.surface_set_material(0, _trail_mat)
+		_mesh[id] = sheet
+	var n := _take(id)
 	n.global_transform = at
 	n.set_instance_shader_parameter("col", col)
-	_live.append([n, INF, "trail"])
+	_live.append([n, INF, id])
 	return n
 
 
@@ -264,14 +269,15 @@ func stroke(n: MeshInstance3D, t: float, long: float, stays: float, seed_: float
 
 
 func mark(kind: int, at: Vector3, radius: float, col: Color, life := 0.5, angle := 0.0, yaw := 0.0, stand := -999.0, long := 0.0) -> MeshInstance3D:
-	var n := _take("mark")
+	var id := "under" if kind == CANOPY else "mark"  # his own paper lies below every warning
+	var n := _take(id)
 	if kind in [ROUND, FAN, LANE, RIPPLE]:
 		life *= PACE
 	n.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(radius, 1, long if long > 0.0 else radius)), at)
 	n.set_instance_shader_parameter("col", col)
 	n.set_instance_shader_parameter("how", Vector4(clock, life, kind, angle))
 	n.set_instance_shader_parameter("stand", stand)
-	_live.append([n, clock + life, "mark"])
+	_live.append([n, clock + life, id])
 	return n
 
 

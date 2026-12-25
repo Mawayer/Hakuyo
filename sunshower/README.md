@@ -48,14 +48,34 @@ Waking one gives a heart for good. They are the weapons that come next; in this 
 | File | What it is |
 |---|---|
 | `scripts/actors/umbrella.gd`, `shaders/canopy.gdshaderinc` | Every umbrella: one shape that folds by a number. A new weapon starts as a line in `KINDS` |
-| `scripts/actors/hero.gd` | The Duelist: moves, guard, throw, glide, what hits whom |
+| `scripts/actors/hero.gd` | The Duelist: what each key does, guard, throw, glide, what hits whom |
+| `scripts/actors/moves.gd` | His moves as key poses, and the paint his edges leave (below) |
+| `scripts/actors/puppet.gd` | Puts a pose on the skeleton: hips, back, arms that reach the grip, feet that stay planted |
+| `shaders/trail.gdshader` | The paint: a ribbed, scalloped slice of umbrella paper |
 | `scripts/actors/foe.gd`, `boss.gd` | The spirits and the drummer |
 | `scripts/world/world.gd` | The island, the isles, flowers and weather, made in code when the game starts |
 | `scripts/core/game.gd` | The storm: lesson, waves (`STORMS`), charms (`CHARMS`), boss, winning and losing |
 | `scripts/ui/hud.gd` | Everything on the glass and the menus |
 | `scripts/core/check.gd` | The game checks itself (below) |
 
-The hero's body and moves, the trees, stones, sounds and music come from Hakuyō Reborn. Gorogoro's body was made with
+## How a move is made
+
+No attack is a recorded clip. A move in `Moves.R` is a few key poses, each with its time: how the body turns, tilts and
+crouches, and for each hand where the fist is, where the umbrella points and how far it is open. Curves join them.
+`Puppet` turns that into bones: the hips lead, the back follows, the arms bend to reach, the feet step and then stay
+where they stand. Going from one move to the next never jumps, because the difference dies away.
+
+The paint in the air is made from the same poses: it is the path the steel really took, so it always sits on the edge.
+Past the tip it curls over like the roof of an umbrella.
+
+To change a move, change its rows and look: `--shots=moves --moves=cut1,cut5 --eye=play --every=0.033 --foe` puts every
+frame on one sheet (`--eye` also takes `near`, `side`, `front` and `high`).
+
+The umbrellas' own sounds are made by `tools/make_sounds.py`.
+
+## Where the rest comes from
+
+The hero's body, his running legs and his fall, the trees, stones, other sounds and music come from Hakuyō Reborn. Gorogoro's body was made with
 Meshy; his drum and mallets, the spirits, umbrellas and houses are made in code.
 
 ## Checks
@@ -69,4 +89,4 @@ Options go after `--`, for example `run_sunshower.bat -- --check`.
 | `--check=people` | Four kinds of player play a storm: `--who=masher,both,new,good`, `--ease=gentle`. Shows what hit them |
 | `--check` | A simple pilot plays a whole storm (`--storm=3` for a later one). `--check=idle` stands still and must lose |
 | `--bench` | Frame rate in the meadow, in a wave and against the drummer |
-| `--shots=title,play,boss --out=<folder>` | Pictures of set scenes |
+| `--shots=title,play,boss --out=<folder>` | Pictures of set scenes; `--shots=moves` puts his moves on sheets (above) |

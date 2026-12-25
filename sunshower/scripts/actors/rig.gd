@@ -10,9 +10,8 @@ const KINDS := {
 	"gorogoro": {"h": 2.13, "walk": 0.9, "run": 2.4, "more": ["run"]},
 }
 const LOOPS := ["idle", "walk", "run", "ready", "stand", "tread", "glide", "float", "talk", "kneel", "calm", "sprint"]
-const LEGS := ["Hips", "UpLeg", "Leg", "Foot", "ToeBase"]
 
-static var _kinds := {}   ## kind -> {scene, clips library, arms library, hand meshes}
+static var _kinds := {}   ## kind -> {scene, clips library, hand meshes}
 static var _mats := {}
 static var _line: ShaderMaterial
 static var _shadow: ShaderMaterial
@@ -24,11 +23,9 @@ var skel: Skeleton3D
 var body: MeshInstance3D
 var mat: ShaderMaterial
 var legs: AnimationPlayer
-var arms: AnimationPlayer
 var geoms: Array[GeometryInstance3D] = []
 var holders := {}         ## name -> Node3D in a hand or on the back
 var current := ""
-var arms_until := 0.0
 var idle_clip := "idle"
 var walk_clip := "walk"
 var run_clip := "run"
@@ -71,7 +68,6 @@ static func _prepare(what: String, scene_path := "") -> Dictionary:
 			if lib.has_animation(id):
 				lib.remove_animation(id)
 			lib.add_animation(id, more.get_animation(id))
-	var up := AnimationLibrary.new()
 	for id in lib.get_animation_list():
 		var a := lib.get_animation(id)
 		_in_place(a)
@@ -79,17 +75,7 @@ static func _prepare(what: String, scene_path := "") -> Dictionary:
 		for l: String in LOOPS:
 			loops = loops or String(id).contains(l)
 		a.loop_mode = Animation.LOOP_LINEAR if loops and not String(id).contains("rush") else Animation.LOOP_NONE
-		if what == "hero":
-			var half: Animation = a.duplicate(true)
-			for t in range(half.get_track_count() - 1, -1, -1):
-				var bone := String(half.track_get_path(t)).get_slice(":", 1)
-				for l: String in LEGS:
-					if bone.ends_with(l):
-						half.remove_track(t)
-						break
-			up.add_animation(id, half)
 	k["lib"] = lib
-	k["up"] = up
 	from.free()
 	_kinds[what] = k
 	return k
@@ -160,12 +146,6 @@ func _build() -> void:
 		legs.remove_animation_library(id)
 	legs.add_animation_library("", k.lib)
 	legs.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	if kind == "hero":
-		arms = AnimationPlayer.new()
-		legs.get_parent().add_child(arms)
-		arms.root_node = legs.root_node
-		arms.add_animation_library("", k.up)
-		arms.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	idle_clip = about.get("idle", "idle_calm" if kind == "hero" else "idle")
 	walk_clip = about.get("walk_clip", "walk")
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
@@ -500,23 +480,6 @@ func play(clip: String, speed := 1.0, blend := 0.12, from := -1.0) -> void:
 		legs.seek(from, false)
 
 
-## A clip on the upper body only, over whatever the legs do.
-func play_arms(clip: String, speed := 1.0, from := 0.0, lasts := -1.0) -> void:
-	if arms == null:
-		play(clip, speed, 0.08, from)
-		return
-	arms.stop(true)
-	arms.play(clip, 0.0, speed)
-	arms.seek(from, false)
-	arms_until = lasts if lasts > 0.0 else (length(clip) - from) / speed
-
-
-func stop_arms() -> void:
-	arms_until = 0.0
-	if arms:
-		arms.stop(true)
-
-
 ## Standing, walking or running at so many m/s.
 func loco(speed: float, blend := 0.16) -> void:
 	var about: Dictionary = KINDS.get(kind, {})
@@ -555,11 +518,6 @@ func tick(delta: float) -> void:
 		return
 	_wait = 0
 	legs.advance(_owed)
-	if arms_until > 0.0:
-		arms_until -= _owed
-		arms.advance(_owed)
-		if arms_until <= 0.0:
-			arms.stop(true)
 	_owed = 0.0
 	model.rotation = Vector3(-lean.x, PI, lean.y)
 
