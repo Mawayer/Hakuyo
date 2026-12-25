@@ -21,7 +21,10 @@ func run(main: Node3D) -> void:
 		var what: String = G.args.check
 		for part: String in (what if what != "" else "rules,story").split(","):
 			await call("_" + part)
+		ok(Snd.missing().is_empty(), "every sound asked for has a file %s" % [Snd.missing()])
 		print("CHECK %s: %d passed, %d failed" % [what, passed, fails])
+	if G.args.has("film"):
+		await _film()
 	if G.args.has("bench"):
 		await _bench()
 	Engine.time_scale = 1.0
@@ -41,6 +44,14 @@ func wait(s: float) -> void:
 
 func start(calling: String, lvl := 1, quest := 0, tier := 0) -> Hero:
 	var worn := []
+	# the game itself starts afresh with a new scene; here the last hero and his company leave first
+	for p: Actor in G.game.people:
+		p.queue_free()
+	G.game.people.clear()
+	G.game.later.clear()
+	G.hud.talk = {}
+	G.hud.ban = {}
+	G.hud.numbers.clear()
 	if lvl > 1:
 		for s: String in Data.SLOTS:
 			worn.append(Data.make_item(calling, s, Game.item_level(lvl), clampi(1 + lvl / 4, 1, 4)))
@@ -493,7 +504,7 @@ func _story() -> void:
 	var at_quest: float = began
 	var now := 0
 	var falls := 0
-	plan = {"on": true, "careful": true}
+	plan = {"on": true, "careful": not G.args.has("careless")}
 	var sank := 0.0
 	while G.game.quest < 9 and G.game.clock - began < 2400.0:
 		await get_tree().process_frame
@@ -792,3 +803,79 @@ func _keys() -> void:
 	ok(h.want.length() < 0.01, "a window stops him")
 	key(KEY_W, false)
 	await tap(KEY_ESCAPE)
+
+
+# ---------------------------------------------------------------- the film
+## About a minute and a half of play, for --write-movie film.avi --fixed-fps 30 '--' --film
+func _film() -> void:
+	# the opening flight, and off he goes
+	var h := start("duelist")
+	await wait(9.2)
+	h.auto.want = Vector3(0, 0, -1)
+	await wait(2.2)
+	# the Duelist in a crowd
+	h = start("duelist", 7, 3)
+	G.game.later.clear()
+	G.hud.hidden_all = false
+	put(Vector3(-17, 0, 114))
+	h.spirit = 60.0
+	crowd(["crab", "shade", "blade"], 9, Vector3(-17, 0, 104))
+	await wait(0.4)
+	plan = {"on": true, "careful": false}
+	await wait(9.0)
+	plan = {"on": false}
+	# off the high meadow under the umbrella, then a lantern
+	h = start("duelist", 9, 5)
+	G.game.later.clear()
+	put(Vector3(0, 0, 62))
+	h.auto.want = Vector3(0, 0, -1)
+	await wait(1.5)
+	h.auto.press = ["jump"]
+	await wait(0.3)
+	h.auto.press = ["jump"]
+	h.auto.glide = true
+	await wait(1.6)
+	h.auto.glide = false
+	put(Vector3(24, 0, 83), PI)
+	h.auto.want = Vector3(0, 0, -1)
+	h.auto.press = ["jump"]
+	h.auto.glide = true
+	await wait(0.6)
+	h.auto.want = Vector3.ZERO
+	await wait(3.0)
+	h.auto.glide = false
+	put(Vector3(3, 0, 22), 0.6)
+	h.auto.want = Vector3(-0.56, 0, -0.83)
+	await wait(1.6)
+	h.auto.want = Vector3.ZERO
+	var l: Vector3 = G.game.nearest_lantern(80.0, false)
+	if l != Vector3.INF:
+		h.ride(l - Vector3(0, 1.4, 0))
+	await wait(1.6)
+	# the Guardian and Old Copperback
+	h = start("guardian", 6, 3)
+	G.game.later.clear()
+	put(Vector3(-94, 0, -24))
+	h.spirit = 40.0
+	await wait(2.6)
+	plan = {"on": true, "careful": true}
+	await wait(10.0)
+	plan = {"on": false}
+	# the Spirit Caller and the Hollow Priest
+	h = start("caller", 9, 6)
+	G.game.later.clear()
+	put(Vector3(108, 0, 8))
+	h.spirit = 60.0
+	await wait(2.6)
+	plan = {"on": true, "careful": true}
+	await wait(11.0)
+	plan = {"on": false}
+	# the storm
+	h = start("duelist", 11, 8)
+	G.game.later.clear()
+	put(Vector3(0, 0, -94))
+	h.spirit = 50.0
+	G.game.storm_in = 1.0
+	await wait(5.0)
+	plan = {"on": true, "careful": true}
+	await wait(16.0)

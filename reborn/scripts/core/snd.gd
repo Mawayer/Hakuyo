@@ -12,6 +12,9 @@ var _last := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var lid := AudioEffectHardLimiter.new()  # ten fighters at once stay clear instead of crackling
+	lid.ceiling_db = -0.5
+	AudioServer.add_bus_effect(0, lid)
 	for i in VOICES:
 		var p := AudioStreamPlayer3D.new()
 		p.unit_size = 14.0
@@ -45,6 +48,11 @@ func play(id: String, at := Vector3.INF, db := 0.0, pitch := 1.0) -> void:
 	p.volume_db = db + linear_to_db(maxf(G.settings.sound, 0.0001))
 	p.global_position = at if at != Vector3.INF else (G.cam.eye.global_position if G.cam else Vector3.ZERO)
 	p.play()
+
+
+## Sounds that were asked for but have no file.
+func missing() -> Array:
+	return _files.keys().filter(func(id: String) -> bool: return _files[id] == null)
 
 
 func music(id: String) -> void:

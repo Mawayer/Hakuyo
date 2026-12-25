@@ -32,8 +32,8 @@ func _init() -> void:
 				if settings.has(k) and typeof(s[k]) == typeof(settings[k]):
 					settings[k] = s[k]
 	else:
-		settings.sound = 0.0
-		settings.music = 0.0
+		settings.sound = 0.8 if args.has("film") else 0.0
+		settings.music = 0.5 if args.has("film") else 0.0
 	_keys()
 
 

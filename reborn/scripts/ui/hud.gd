@@ -89,10 +89,21 @@ func number(at: Vector3, text: String, col: Color, size_ := 1.0) -> void:
 
 
 func damage(at: Vector3, amount: float, crit: bool, heavy: bool) -> void:
-	if numbers.size() > 26:
+	# blows that land together on one spot become one number that grows
+	for n: Array in numbers:
+		if n.size() > 7 and n[4] < 0.22 and (n[0] as Vector3).distance_squared_to(at) < 2.6:
+			n[7] += amount
+			n[8] = n[8] or crit
+			n[1] = _comma(int(n[7])) + ("!" if n[8] else "")
+			if crit:
+				n[2] = Color("ffd24a")
+				n[5] = 0.95
+			n[3] = minf(maxf(n[3], 37.0 if crit else 25.0) + 1.5, 46.0)
+			return
+	if numbers.size() > 18:
 		numbers.pop_front()
 	var s := 25.0 + (7.0 if heavy else 0.0) + (12.0 if crit else 0.0)
-	numbers.append([at, _comma(int(amount)) + ("!" if crit else ""), Color("ffd24a") if crit else (Color("ffe9d0") if heavy else Color.WHITE), s, 0.0, 0.95 if crit else 0.72, Vector2(randf_range(-60, 60), randf_range(-95, -60))])
+	numbers.append([at, _comma(int(amount)) + ("!" if crit else ""), Color("ffd24a") if crit else (Color("ffe9d0") if heavy else Color.WHITE), s, 0.0, 0.95 if crit else 0.72, Vector2(randf_range(-85, 85), randf_range(-120, -55)), amount, crit])
 
 
 func damage_taken(at: Vector3, amount: float, part: float) -> void:
@@ -766,12 +777,13 @@ func _banner() -> void:
 		return
 	var a := smoothstep(0.0, 0.25, age) * (1.0 - smoothstep(3.1, 3.8, age))
 	var c := Vector2(size.x / 2, size.y * 0.22)
-	var px := int(54 + 26 * maxf(0.0, 1.0 - age / 0.22))
 	var w := wide(ban.a, 54) * 0.5 + 90.0 * smoothstep(0.0, 0.6, age)
 	for s: float in [-1.0, 1.0]:
 		draw_line(c + Vector2(s * (w + 70), -18), c + Vector2(s * (w - 60), -18), Color(ban.c, a * 0.8), 2.0, true)
 		_diamond(c + Vector2(s * (w - 58), -18), 5, Color(ban.c, a))
-	text(c, ban.a, px, Color(ban.c, a), 1, 12)
+	draw_set_transform(c, 0.0, Vector2.ONE * (1.0 + 0.48 * maxf(0.0, 1.0 - age / 0.22)))
+	text(Vector2.ZERO, ban.a, 54, Color(ban.c, a), 1, 12)
+	draw_set_transform(Vector2.ZERO)
 	if ban.b != "":
 		text(c + Vector2(0, 34), ban.b, 21, Color(PALE, a), 1, 7)
 

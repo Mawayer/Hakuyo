@@ -130,7 +130,9 @@ func begin(calling: String, save := {}) -> void:
 		after(0.6, func() -> void: G.banner.emit("Hakuyo Reborn", "The sky isles", Color("ffd9e6")))
 		after(9.0, func() -> void: quest_says())
 	else:
-		after(1.0, func() -> void: G.banner.emit(shrine, "Welcome back", Color("ffd9e6")))
+		after(1.0, func() -> void:
+			if scene.is_empty():  # a great one's entrance has the stage to itself
+				G.banner.emit(shrine, "Welcome back", Color("ffd9e6")))
 
 
 func _mend(it: Dictionary) -> Dictionary:
@@ -825,7 +827,7 @@ func _look_round() -> void:
 		here = "Stair of Nine Gates"
 	if here != _place:
 		_place = here
-		if clock > 6.0 and not _found.has(here):
+		if clock > 6.0 and not _found.has(here) and scene.is_empty():
 			G.banner.emit(here, "", Color.WHITE)
 		_found[here] = true
 	for s: String in SHRINES:
