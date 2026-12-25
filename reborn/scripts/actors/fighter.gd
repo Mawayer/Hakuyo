@@ -113,7 +113,7 @@ func _talismans() -> void:
 		var out := Vector3(cos(a), 0, sin(a))
 		var side := Vector3(-sin(a), 0, cos(a))
 		var c := out * 0.78 + Vector3(0, 0.12 * sin(a * 2.0), 0)
-		for part: Array in [[0.105, -0.21, 0.21, Color("fff6e0"), 0.0], [0.105, 0.12, 0.21, col, 0.004], [0.03, -0.15, 0.07, Color("d8382f"), 0.006], [0.07, -0.03, 0.01, Color("d8382f"), 0.006]]:
+		for part: Array in [[0.105, -0.21, 0.21, Color("fff6e0"), 0.0], [0.105, 0.12, 0.21, col, 0.004], [0.012, -0.09, 0.09, Color("2a1d30"), 0.006], [0.055, 0.055, 0.075, Color("2a1d30"), 0.007], [0.045, 0.0, 0.018, Color("2a1d30"), 0.007], [0.062, -0.062, -0.042, Color("2a1d30"), 0.007], [0.034, -0.185, -0.12, Color("d8382f"), 0.006]]:
 			for face_: float in [1.0, -1.0]:
 				var o := c + out * float(part[4]) * face_
 				var v := [o - side * part[0] + Vector3(0, part[1], 0), o + side * part[0] + Vector3(0, part[1], 0), o - side * part[0] + Vector3(0, part[2], 0), o + side * part[0] + Vector3(0, part[2], 0)]
@@ -135,7 +135,7 @@ func pose(delta: float) -> void:
 	super(delta)
 	if charms:
 		charms.rotation.y = age * (1.1 if not fighting() else 2.6) - yaw
-		charms.position.y = tall * 0.62 + sin(age * 1.7) * 0.06
+		charms.position.y = tall * 0.44 + sin(age * 1.7) * 0.06
 		charms.visible = alive
 
 

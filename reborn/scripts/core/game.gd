@@ -126,7 +126,7 @@ func begin(calling: String, save := {}) -> void:
 	Snd.music("dusk_coast")
 	G.hud.quest_changed()
 	if save.is_empty():
-		_fly([[Vector3(34, 78, -170), Vector3(0, 48, -112)], [Vector3(58, 58, -78), Vector3(0, 30, -40)], [Vector3(40, 32, 34), Vector3(0, 20, 6)], [Vector3(44, 22, 92), Vector3(3, 8, 104)], [Vector3(13, 12, 134), Vector3(3, 7, 112)]], 8.5)
+		_fly([[Vector3(34, 78, -170), Vector3(0, 48, -112)], [Vector3(58, 58, -78), Vector3(0, 30, -40)], [Vector3(40, 32, 34), Vector3(0, 20, 6)], [Vector3(29, 32, 85), Vector3(2, 9, 98)], [Vector3(-3, 19, 149), Vector3(3, 7, 112)]], 8.5)
 		after(0.6, func() -> void: G.banner.emit("Hakuyo Reborn", "The sky isles", Color("ffd9e6")))
 		after(9.0, func() -> void: quest_says())
 	else:

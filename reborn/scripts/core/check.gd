@@ -882,3 +882,52 @@ func _film() -> void:
 	await wait(5.0)
 	plan = {"on": true, "careful": true}
 	await wait(16.0)
+
+
+# ---------------------------------------------------------------- one evening, and the next
+## Two runs, both with --keep: the first plays and saves, the second opens the title and clicks Continue.
+func _evening() -> void:
+	ok(G.args.has("keep") and not FileAccess.file_exists(G.SAVE), "no saved hero is in the way")
+	if fails > 0:
+		return
+	var h := start("guardian", 5, 3)
+	G.game.gives(Data.make_item("guardian", "boots", 14, 2))
+	h.gold = 345
+	put(Game.SHRINES["Hot Springs"])  # standing on a shrine makes it his
+	G.game.clothes = 1
+	await wait(0.5)
+	G.game.keep()
+	ok(FileAccess.file_exists(G.SAVE), "the hero is saved")
+
+
+func _next_evening() -> void:
+	m.call("_title")
+	for i in 6:
+		await get_tree().process_frame
+	ok(G.hud.save is Dictionary, "the title knows the saved hero")
+	if fails == 0:
+		await press_at(Vector2(200, G.hud.size.y - 126))
+		await wait(1.0)
+		var h: Hero = G.hero
+		ok(h != null and h.calling == "guardian" and h.level == 5 and h.gold == 345, "Continue brings the same hero back")
+		ok(G.game.quest == 3 and G.game.shrine == "Hot Springs" and G.game.clothes == 1, "with the story, the shrine and the clothes (%d, %s, %d)" % [G.game.quest, G.game.shrine, G.game.clothes])
+		ok(h.worn.size() >= 5 and h.bag.size() >= 1, "and everything worn and carried (%d, %d)" % [h.worn.size(), h.bag.size()])
+		ok(h.hp > 0.0 and h.max_hp > 2000.0, "in good health")
+		await snap_to("continue")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(G.SAVE))
+
+
+func snap_to(id: String) -> void:
+	if G.args.has("shots"):
+		await snap(id)
+
+
+func _charms() -> void:
+	var h := start("caller", 12, 5)
+	put(Vector3(3, 0, 118))
+	await wait(1.5)
+	var at := h.global_position + Vector3(0, 0.8, 0)
+	G.cam.fixed = {"eye": at + Vector3(1.2, 0.5, -3.4), "at": at, "fov": 45.0}
+	await wait(0.4)
+	await snap("charms")
+	G.cam.fixed = {}
