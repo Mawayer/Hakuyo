@@ -4,7 +4,7 @@ extends Actor
 ## and leave the way umbrellas do in a gale: inside out and up into the sky.
 
 const KINDS := {
-	"hopper": {"name": "Hopper", "look": "kid_gold", "size": 1.18, "hp": 58.0, "speed": 4.4, "near": 3.6, "rest": 1.1, "foot": Color("8a4a26"), "iris": Color("8a4a1c")},
+	"hopper": {"name": "Hopper", "look": "kid_gold", "size": 1.18, "hp": 58.0, "speed": 4.4, "near": 3.6, "rest": 1.5, "foot": Color("8a4a26"), "iris": Color("8a4a1c")},
 	"spitter": {"name": "Spitter", "look": "kid_teal", "size": 1.08, "hp": 44.0, "speed": 3.8, "near": 9.5, "rest": 1.7, "foot": Color("2d4f8a"), "iris": Color("1f6fd0")},
 	"whirler": {"name": "Whirler", "look": "kid_plum", "size": 2.0, "hp": 190.0, "speed": 3.4, "near": 7.0, "rest": 2.0, "foot": Color("4a2a78"), "iris": Color("e0901c")},
 }
@@ -198,9 +198,9 @@ func step(delta: float) -> void:
 			u.want = 0.42
 			u.spin = 0.0
 			if kind == "whirler":
-				pivot.rotation.z = sin(t * 7.0) * 0.16 * maxf(0.0, 1.0 - t / 1.6)
+				pivot.rotation.z = sin(t * 7.0) * 0.16 * clampf(1.0 - t / 1.6, 0.0, 1.0)
 			if t > float(about.rest) / G.game.haste:
-				wait = randf_range(0.5, 1.6)
+				wait = randf_range(0.8, 2.2)
 				go("roam")
 		"dazed":
 			u.want = 0.30

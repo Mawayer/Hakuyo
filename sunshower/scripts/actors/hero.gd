@@ -794,7 +794,7 @@ func strike_one(m: Actor, strength: float, opts := {}) -> bool:
 	var done := m.hurt(blow)
 	if done <= 0.0:
 		return false
-	shine = minf(shine + 1.6 + strength * 1.1, 100.0)
+	shine = minf(shine + 0.8 + strength * 0.75, 100.0)
 	water = minf(water + 0.09, 3.0)
 	combo += 1
 	combo_until = age + 3.0

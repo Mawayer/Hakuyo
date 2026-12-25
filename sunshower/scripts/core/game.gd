@@ -6,6 +6,7 @@ const WAVES := [["hopper", "hopper", "hopper"], ["hopper", "spitter", "hopper", 
 const START := Vector3(0, 0, 15)
 
 var foes: Array = []          ## everyone who can be struck
+var leaving: Array = []       ## beaten, on their way up into the sky
 var boss: Boss
 var friend: Boss              ## the small cloud, afterwards
 var state := "title"
@@ -56,9 +57,10 @@ func begin(n := 0) -> void:
 	if n == 0:
 		n = int(G.saved.storm)
 	G.saved.storm = n
-	for f: Actor in foes:
+	for f: Actor in foes + leaving:
 		f.queue_free()
 	foes.clear()
+	leaving.clear()
 	if is_instance_valid(friend):
 		friend.queue_free()
 	friend = null
@@ -122,6 +124,7 @@ func my_turn(who: Actor) -> bool:
 
 func fell(f: Actor) -> void:
 	foes.erase(f)
+	leaving.append(f)
 	if f.heavy or randf() < 0.16 and G.hero.hp < G.hero.max_hp * 0.7:
 		gift(f.global_position)
 	if foes.is_empty() and state == "wave":
@@ -129,6 +132,7 @@ func fell(f: Actor) -> void:
 
 
 func left(f: Actor) -> void:
+	leaving.erase(f)
 	f.queue_free()
 
 
@@ -295,6 +299,8 @@ func _process(real: float) -> void:
 		_flow(delta)
 		G.hero.step(delta)
 		for f: Actor in foes.duplicate():
+			f.step(delta)
+		for f: Actor in leaving.duplicate():
 			f.step(delta)
 		if is_instance_valid(friend):
 			friend.step(delta)

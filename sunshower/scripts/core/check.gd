@@ -5,6 +5,7 @@ extends Node
 var out := "user://"
 var main: Node
 var bad := 0
+var reached := false          ## a check that broke off half way must not look like one that passed
 
 
 func run(m: Node) -> void:
@@ -17,8 +18,16 @@ func run(m: Node) -> void:
 	if G.args.has("shots"):
 		for id: String in String(G.args.shots).split(","):
 			await call("_shot_" + id)
-	if G.args.has("check"):
+	if G.args.has("film"):
+		await _film()
+	if G.args.get("check", "") == "rules":
+		await _rules()
+	elif G.args.get("check", "") == "keys":
+		await _keys()
+	elif G.args.has("check"):
 		await _whole()
+	if G.args.has("check") and not reached:
+		ok("the check ran to its end", false)
 	if G.args.has("bench"):
 		await _bench()
 	print("CHECK DONE, %d problem(s)" % bad)
@@ -307,6 +316,8 @@ func pilot(delta: float) -> void:
 				return
 	if near:
 		a.aim = h.flat_to(near.global_position).normalized()
+		if G.cam.fixed.is_empty():
+			G.cam.yaw = lerp_angle(G.cam.yaw, atan2(-a.aim.x, -a.aim.z) + 0.30 * sin(h.age * 0.35), 1.0 - exp(-2.6 * delta))
 	if ring and soon < 0.26 and h.grounded and _again < 0.0:
 		_again = 0.5
 		press.append("jump")
@@ -336,6 +347,367 @@ func pilot(delta: float) -> void:
 	a.press = press
 
 
+## What the hero can do, one thing at a time, each against its own promise.
+func _rules() -> void:
+	var g: Game = G.game
+	var h := fresh()
+	var south := Vector3(0, 0, 1)
+	# a hopper's leap, met by an umbrella that opens in time
+	var f := g.add_foe("hopper", Vector3(0, 0, 11))
+	f.global_position.y = 0.4
+	f.wait = 0.1
+	var t := 0.0
+	var popped := false
+	while t < 8.0 and not popped:
+		await get_tree().process_frame
+		t += minf(get_process_delta_time(), 0.05)
+		h.auto.aim = h.flat_to(f.global_position).normalized() if is_instance_valid(f) else south
+		var soon: float = f.danger(h.global_position) if is_instance_valid(f) and f.alive else INF
+		h.auto.guard = soon < 0.18 or h.guarding and h.age - h.guard_since < 0.3
+		popped = is_instance_valid(f) and f.state in ["dazed", "gone"]
+	ok("opened in time, the blow goes back", popped and h.hp == h.max_hp, "hearts %.1f" % h.hp)
+	# late: it is held off and the rain is kept
+	h = fresh()
+	h.auto.guard = true
+	h.auto.aim = -south
+	h.water = 0.0
+	await wait(0.8)
+	var before := h.water
+	var got := h.hurt({"amount": 1.0, "at": h.global_position - south * 2.0})
+	ok("held open, it takes nothing and fills", got == 0.0 and h.hp == h.max_hp and h.water > before + 0.9, "water %.1f" % h.water)
+	h.untouchable = 0.0
+	got = h.hurt({"amount": 1.0, "at": h.global_position + south * 2.0})
+	ok("from behind it gets through", got > 0.0 and h.hp < h.max_hp)
+	# folded, the rain flies
+	h = fresh()
+	f = g.add_foe("whirler", Vector3(0, 0, 8))
+	f.global_position.y = 0.3
+	await wait(0.4)
+	f.go("rest")
+	h.untouchable = 99.0
+	h.auto.aim = -south
+	h.auto.guard = true
+	await wait(0.4)
+	h.water = 3.0
+	before = f.hp
+	h.auto.guard = false
+	await wait(0.7)
+	ok("let go, the caught rain cuts", f.hp < before - 10.0 and h.water < 1.0, "took %.0f" % (before - f.hp))
+	ok("and soaks", f.soaked > 0.0)
+	# sun on the soaked
+	before = f.hp
+	h.strike_one(f, 1.0, {"sun": true, "heavy": true})
+	ok("sun on the soaked: a rainbow", f.soaked <= 0.0 and before - f.hp > 30.0, "took %.0f" % (before - f.hp))
+	# thrown back drops
+	h = fresh()
+	f = g.add_foe("spitter", Vector3(0, 0, 6))
+	f.global_position.y = 0.3
+	await wait(0.4)
+	f.go("rest")
+	f.t = -9.0
+	g.drop(f.middle(), south * 9.5, 0.34, f)
+	before = f.hp
+	h.auto.aim = -south
+	t = 0.0
+	while t < 2.5:
+		await get_tree().process_frame
+		t += minf(get_process_delta_time(), 0.05)
+		if g.drops.size() > 0 and not g.drops[0][4]:
+			h.auto.guard = g.drops[0][0].distance_to(h.middle()) < 2.0
+	ok("a drop thrown back hits its owner", not is_instance_valid(f) or f.hp < before, "hearts %.1f" % h.hp)
+	# up from Rain
+	h = fresh()
+	h.auto.aim = -south
+	h.auto.press = ["e"]
+	await wait(0.8)
+	h.global_position = h.toss.spot + Vector3(0, 1.4, 0)
+	h.grounded = false
+	h.vel.y = -4.0
+	var high := 0.0
+	t = 0.0
+	while t < 1.0:
+		await get_tree().process_frame
+		t += minf(get_process_delta_time(), 0.05)
+		high = maxf(high, h.global_position.y)
+	ok("Rain in the air throws him up", high > 4.5, "%.1f m" % high)
+	await wait(3.6)
+	ok("and comes home", h.toss.is_empty())
+	# a roof, a glide, an isle, an umbrella asleep
+	h = fresh()
+	var isle: Vector3 = G.world.sleepers[0][0]
+	var hearts := h.max_hp
+	var pad: Array = G.world.pads[0]
+	h.global_position = pad[0] + Vector3(0, 1.2, 0)
+	h.grounded = false
+	h.auto.hold = true
+	var bounced := 0
+	var was := 0.0
+	t = 0.0
+	while t < 22.0 and h.max_hp == hearts:
+		await get_tree().process_frame
+		t += minf(get_process_delta_time(), 0.05)
+		if h.vel.y > 15.0 and was < 5.0:
+			bounced += 1
+		was = h.vel.y
+		var to := h.flat_to(isle)
+		h.auto.want = to.normalized() if to.length() > 0.5 else Vector3.ZERO
+		if h.vel.y < 0.0 and h.jumps < 2 and not h.gliding and h.global_position.distance_to(pad[0]) > 6.0:
+			h.auto.press = ["jump"]
+	ok("a roof throws him up", bounced > 0)
+	ok("gliding he reaches an isle and wakes who sleeps there", h.max_hp == hearts + 1.0, "after %.1f s, %.0f m from it" % [t, h.global_position.distance_to(isle)])
+	# over the edge
+	h = fresh()
+	h.global_position = Vector3(0, -4, 58)
+	h.grounded = false
+	await wait(3.0)
+	ok("off the island, the wind brings him back", h.grounded and h.hp == h.max_hp and h.global_position.y > -2.0, str(h.global_position.snapped(Vector3.ONE * 0.1)))
+	# the drummer's ring, jumped and not jumped
+	for jumps: bool in [true, false]:
+		h = fresh()
+		g.boss = Boss.new()
+		g.add_child(g.boss)
+		g.boss.begin()
+		g.foes.append(g.boss)
+		g.boss.global_position = Vector3(0, 0, 3)
+		g.boss.grounded = true
+		g.boss.go("sulk")
+		g.boss._shock(g.boss.global_position, 13.5, 27.0, 0.5)
+		t = 0.0
+		while t < 1.5:
+			await get_tree().process_frame
+			t += minf(get_process_delta_time(), 0.05)
+			if jumps and g.boss.danger(h.global_position) < 0.22 and h.grounded:
+				h.auto.press = ["jump"]
+		ok("the ring passes under a jump" if jumps else "and hurts whoever stands", (h.hp == h.max_hp) == jumps, "hearts %.1f" % h.hp)
+	# his temper
+	h = fresh()
+	g.boss = Boss.new()
+	g.add_child(g.boss)
+	g.boss.begin()
+	g.foes.append(g.boss)
+	g.boss.global_position = Vector3(0, 0, 3)
+	g.boss.grounded = true
+	g.boss.go("rest")
+	for i in 12:
+		g.boss.hurt({"amount": 10.0, "heavy": true, "daze": 1.0, "popped": i % 3 == 0})
+	ok("his temper breaks and he sulks", g.boss.state == "sulk")
+	# falling, and getting up again
+	h.untouchable = 0.0
+	h.hurt({"amount": 99.0, "at": h.global_position + south})
+	ok("hearts run out", not h.alive and g.state == "lost")
+	await wait(3.0)
+	ok("the page for it opens", G.hud.open == "lost")
+	G.hud.press("rise")
+	await wait(0.3)
+	ok("and he gets up", h.alive and h.hp == h.max_hp and g.state == "calm" and G.hud.open == "")
+	reached = true
+
+
+func _key(k: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = k
+	e.keycode = k
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+func _tap(k: Key) -> void:
+	_key(k, true)
+	await wait(0.10)
+	_key(k, false)
+	await wait(0.05)
+
+
+func _click(b: MouseButton, down: bool, at := Vector2(800, 450)) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = b
+	e.pressed = down
+	e.position = at
+	Input.parse_input_event(e)
+
+
+## With a hand on real keys and a real mouse, from the title on.
+func _keys() -> void:
+	var g: Game = G.game
+	var h: Hero = G.hero
+	main.title()
+	await wait(0.6)
+	ok("the title is up", G.hud.open == "title" and G.hud._buttons.size() == 4)
+	await snap("keys_title")
+	var spot := func(id: String) -> Vector2:
+		for b: Array in G.hud._buttons:
+			if b[1] == id:
+				return (b[0] as Rect2).get_center() / G.hud.size * Vector2(get_window().size)
+		return Vector2.ZERO
+	_click(MOUSE_BUTTON_LEFT, true, spot.call("play"))
+	await wait(0.1)
+	_click(MOUSE_BUTTON_LEFT, false)
+	await wait(0.3)
+	ok("a click starts the storm", g.state == "calm" and G.hud.open == "" and G.cam.caught)
+	h.auto = {}
+	var from := h.global_position
+	_key(KEY_W, true)
+	await wait(1.0)
+	_key(KEY_W, false)
+	ok("W goes ahead", (from - h.global_position).z > 3.0, "%.1f m" % (from - h.global_position).z)
+	var y := G.cam.yaw
+	var m := InputEventMouseMotion.new()
+	m.relative = Vector2(200, 0)
+	Input.parse_input_event(m)
+	await wait(0.1)
+	ok("the mouse turns the view", absf(G.cam.yaw - y) > 0.2)
+	await _tap(KEY_SPACE)
+	await wait(0.1)
+	ok("Space jumps", not h.grounded)
+	await _tap(KEY_SPACE)
+	_key(KEY_SPACE, true)
+	await wait(0.9)
+	ok("again, then held: he glides", h.jumps == 2 and h.gliding)
+	await snap("keys_glide")
+	_key(KEY_SPACE, false)
+	await wait(1.6)
+	g.go("idle")
+	for f: Actor in g.foes.duplicate():
+		f.queue_free()
+	g.foes.clear()
+	var f := g.add_foe("whirler", h.global_position + G.cam.ahead() * 3.0)
+	f.global_position.y = 0.3
+	await wait(0.3)
+	f.go("rest")
+	f.t = -30.0
+	g.go("wave")
+	_click(MOUSE_BUTTON_LEFT, true)
+	await wait(0.15)
+	ok("the left button cuts", h.act.get("name", "") == "strike")
+	await wait(0.6)
+	await snap("keys_cut")
+	await wait(1.5)
+	_click(MOUSE_BUTTON_LEFT, false)
+	ok("held, it goes on through all five", h.chain >= 5 and f.hp < f.max_hp, "chain %d" % h.chain)
+	await wait(0.6)
+	_click(MOUSE_BUTTON_RIGHT, true)
+	await wait(0.4)
+	ok("the right button opens Sun", h.guarding and h.sun.open > 0.8)
+	h.water = 2.2
+	await snap("keys_guard")
+	_click(MOUSE_BUTTON_RIGHT, false)
+	await wait(0.12)
+	ok("let go, it folds and Rain fires", not h.guarding and h.act.get("name", "") == "blade")
+	await wait(0.6)
+	await _tap(KEY_E)
+	await wait(0.4)
+	ok("E throws Rain", not h.toss.is_empty())
+	await _tap(KEY_E)
+	await wait(0.6)
+	ok("E again calls it back", h.toss.is_empty())
+	await _tap(KEY_Q)
+	await wait(0.2)
+	ok("Q spins", h.act.get("name", "") == "spin")
+	await wait(1.7)
+	await _tap(KEY_SHIFT)
+	ok("Shift dashes", h.dashes == 1)
+	await wait(0.5)
+	h.shine = 100.0
+	await _tap(KEY_R)
+	ok("R calls the sunshower", h.act.get("name", "") == "shower")
+	await wait(2.4)
+	g.go("idle")
+	g.add_foe("whirler", h.global_position + G.cam.ahead() * 4.0).global_position.y = 0.3
+	await wait(0.4)
+	await _tap(KEY_TAB)
+	ok("Tab holds a foe", is_instance_valid(h.locked))
+	await _tap(KEY_ESCAPE)
+	ok("Esc stops the game", g.paused and G.hud.open == "menu" and not G.cam.caught)
+	await snap("keys_menu")
+	await _tap(KEY_ESCAPE)
+	ok("and goes on", not g.paused and G.hud.open == "")
+	reached = true
+
+
+## About a minute for someone who has not seen it.
+func _film() -> void:
+	var g: Game = G.game
+	var h: Hero = G.hero
+	main.title()
+	Snd.music("dusk_coast")
+	await wait(3.2)
+	h.auto = {"want": Vector3.ZERO}
+	h.show_off = false
+	G.hud.open = ""
+	g.begin(1)
+	var t := 0.0
+	while t < 60.0 and not (g.state == "clear" and g.wave == 1 and g.t > 0.8):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		pilot(get_process_delta_time())
+	# up from a roof and over to an isle
+	g.go("idle")
+	h.fight_until = 0.0
+	var isle: Vector3 = G.world.sleepers[0][0]
+	var pad: Array = G.world.pads[0]
+	h.global_position = pad[0] + Vector3(5.0, 3.0, 4.0)
+	h.grounded = false
+	h.vel = Vector3.ZERO
+	h.auto = {"want": h.flat_to(pad[0]).normalized() * 0.8, "hold": true}
+	G.cam.yaw = atan2(-h.flat_to(isle).x, -h.flat_to(isle).z) + 0.35
+	G.cam.pitch = -0.20
+	G.cam._pivot = h.global_position + Vector3(0, 1.5, 0)
+	var hearts := h.max_hp
+	t = 0.0
+	while t < 9.0 and h.max_hp == hearts:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var to := h.flat_to(isle)
+		G.cam.yaw = lerp_angle(G.cam.yaw, atan2(-to.x, -to.z) + 0.25, 0.02)
+		h.auto.want = to.normalized()
+		if h.vel.y < 0.0 and h.jumps < 2 and not h.gliding and h.global_position.distance_to(pad[0]) > 6.0:
+			h.auto.press = ["jump"]
+	h.auto = {"want": Vector3.ZERO}
+	await wait(2.6)
+	# the third wave, then the drummer (with a third of his strength, so it fits)
+	h.global_position = Vector3(0, 0.3, 14)
+	G.cam.yaw = 0.0
+	G.cam.pitch = -0.16
+	G.cam._pivot = h.global_position
+	G.world.bloom(Vector3.ZERO, 20.0, 0.6)
+	g.wave = 2
+	g.go("calm")
+	g.t = 1.5
+	G.world.storm_want = 0.6
+	t = 0.0
+	while t < 11.0 and g.state != "clear":
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		pilot(get_process_delta_time())
+	for f: Actor in g.foes.duplicate():
+		f.hurt({"amount": 9999.0, "heavy": true})
+	h.shine = 20.0
+	g.wave = 3
+	g.go("calm")
+	g.t = 1.0
+	t = 0.0
+	while t < 60.0 and g.state != "won":
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		h.hp = maxf(h.hp, 2.0)
+		if g.boss and g.boss.max_hp > 1000.0:
+			g.boss.max_hp = 760.0
+			g.boss.hp = 760.0
+			g.boss.temper = 60.0
+		pilot(get_process_delta_time())
+	h.auto = {"want": Vector3.ZERO}
+	await wait(3.0)
+	h.auto.want = Vector3(0.3, 0, 1)
+	await wait(1.5)
+	h.auto.want = Vector3.ZERO
+	var at := h.global_position
+	h.show_off = true
+	for i in 130:
+		await get_tree().process_frame
+		h.fight_until = 0.0
+		G.cam.fixed = {"eye": at + Vector3(1.0 + i * 0.006, 1.15, 4.4), "at": at + Vector3(0.0, 1.35, 0), "fov": 52.0}
+
+
 ## A storm from the first drop to the rainbow.
 func _whole() -> void:
 	var g: Game = G.game
@@ -348,7 +720,8 @@ func _whole() -> void:
 	var hurts := 0.0
 	var was := h.hp
 	var last := ""
-	var pops := 0
+	var every := float(G.args.get("watch", "0"))
+	var next_shot := every
 	var idle: bool = G.args.get("check") == "idle"
 	while t < limit and g.state != "won":
 		await get_tree().process_frame
@@ -356,6 +729,9 @@ func _whole() -> void:
 		t += d
 		if not idle:
 			pilot(d)
+		if every > 0.0 and t > next_shot:
+			next_shot += every
+			await snap("watch_%03d" % int(t))
 		if h.hp < was:
 			hurts += was - h.hp
 		was = h.hp
@@ -376,6 +752,7 @@ func _whole() -> void:
 		ok("the small cloud follows", is_instance_valid(g.friend) and g.friend.global_position.distance_to(h.global_position) < 6.0)
 		ok("the sky is clear", G.world.storm < 0.05)
 	ok("every sound has a file", Snd.missing().is_empty(), str(Snd.missing()))
+	reached = true
 
 
 func _bench() -> void:

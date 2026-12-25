@@ -89,7 +89,7 @@ func _draw() -> void:
 		_big_words()
 	match open:
 		"title": _title()
-		"menu": _menu("Paused", [["on", "Go on"], ["again", "Start this storm again"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave the game"]])
+		"menu": _menu("Paused", [["on", "Go on"], ["again", "Start this storm again" if G.game.state != "won" else "Call the next storm"], ["keys", "How to play"], ["settings", "Settings"], ["quit", "Leave the game"]])
 		"lost": _menu("Soaked to the bone", [["rise", "Shake it off and try again"], ["again", "Start this storm again"], ["quit", "Leave the game"]])
 		"won": _menu("The sun is out", [["next", "Call the next storm"], ["stroll", "Stay a while in the flowers"], ["quit", "Leave the game"]])
 		"keys": _keys()
@@ -216,7 +216,7 @@ func _round(at: Vector2, r: float, col: Color, key: String, ring: float, wait: f
 			p.append(at + Vector2(cos(a), sin(a)) * r)
 		for k in 24:
 			draw_primitive([p[0], p[k + 1], p[k + 2]], [Color(INK, 0.62 * _show), Color(INK, 0.62 * _show), Color(INK, 0.62 * _show)], [])
-	text(at + Vector2(0, r * 1.13 + 19 * _s), key, 16, Color(PAPER, _show), 1, 6)
+	text(at + Vector2(0, r * 1.13 + 20 * _s), key, 18, Color(PAPER, _show), 1, 6)
 
 
 func _umbrellas() -> void:
@@ -224,15 +224,15 @@ func _umbrellas() -> void:
 	var y := size.y - 82 * _s
 	var x := size.x
 	var ink := Color(INK, 0.6 * _show)
-	_round(Vector2(x - 78 * _s, y), 42 * _s, BLUE, "E  throw Rain", h.water / 3.0, h.cool.e / h.COOL.e, func(at: Vector2, r: float) -> void:
+	_round(Vector2(x - 78 * _s, y), 42 * _s, BLUE, "E", h.water / 3.0, h.cool.e / h.COOL.e, func(at: Vector2, r: float) -> void:
 		brolly(at + Vector2(0, r * 0.08), r * 0.56, Color(PAPER, _show), ink), not h.toss.is_empty())
-	_round(Vector2(x - 192 * _s, y), 42 * _s, RED, "Right button  Sun", h.shine / 100.0, 0.0, func(at: Vector2, r: float) -> void:
+	_round(Vector2(x - 192 * _s, y), 42 * _s, RED, "Right button", h.shine / 100.0, 0.0, func(at: Vector2, r: float) -> void:
 		brolly(at + Vector2(0, r * 0.08), r * 0.56, Color(PAPER, _show), ink), h.guarding)
-	_round(Vector2(x - 292 * _s, y + 12 * _s), 28 * _s, Color("ffb038"), "Q  spin", 0.0, h.cool.q / h.COOL.q, func(at: Vector2, r: float) -> void:
+	_round(Vector2(x - 292 * _s, y + 12 * _s), 28 * _s, Color("ffb038"), "Q", 0.0, h.cool.q / h.COOL.q, func(at: Vector2, r: float) -> void:
 		for k in 3:
 			var a := _t * 1.2 + TAU * k / 3.0
 			draw_arc(at, r * 0.52, a, a + 1.4, 10, Color(PAPER, _show), r * 0.17, true))
-	_round(Vector2(x - 372 * _s, y + 12 * _s), 28 * _s, Color("7fd0ff"), "Shift  dash", h.dashes / 2.0, 1.0 if h.dashes == 0 else 0.0, func(at: Vector2, r: float) -> void:
+	_round(Vector2(x - 372 * _s, y + 12 * _s), 28 * _s, Color("7fd0ff"), "Shift", h.dashes / 2.0, 1.0 if h.dashes == 0 else 0.0, func(at: Vector2, r: float) -> void:
 		for k in 3:
 			var o := at + Vector2(-0.38 + 0.32 * k, 0) * r
 			draw_polyline([o + Vector2(-0.12, -0.34) * r, o + Vector2(0.18, 0) * r, o + Vector2(-0.12, 0.34) * r], Color(PAPER, _show), r * 0.14, true))
@@ -319,7 +319,7 @@ func _hints() -> void:
 	var g: Game = G.game
 	var h: Hero = G.hero
 	var tip := ""
-	if g.state in ["wave", "calm", "boss"] and not G.automated:
+	if g.state in ["wave", "calm", "boss"] and (not G.automated or G.args.get("check", "") == "keys"):
 		var n: Dictionary = g.hints
 		if h.combo >= 5: n["cut"] = true
 		if h.water >= 1.0 and h.guarding: n["open"] = true

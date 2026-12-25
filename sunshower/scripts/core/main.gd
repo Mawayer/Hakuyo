@@ -23,14 +23,6 @@ func _ready() -> void:
 		return
 	title()
 	Snd.music("dusk_coast")
-	_ready_stamp()
-
-
-## Tells the launcher that the game is up.
-func _ready_stamp() -> void:
-	var f := FileAccess.open("user://sunshower_ready.txt", FileAccess.WRITE)
-	if f:
-		f.store_string(Time.get_datetime_string_from_system())
 
 
 func title() -> void:
@@ -51,12 +43,12 @@ func _process(delta: float) -> void:
 		var at := G.hero.global_position
 		var a := 0.20 + sin(_t * 0.16) * 0.14
 		G.cam.fixed = {"eye": at + Vector3(sin(a) * 4.7, 0.95, cos(a) * 4.7), "at": at + Vector3(-1.45, 1.35, 0), "fov": 50.0}
-	elif G.hero.show_off:
+	elif G.hero.show_off and not G.args.has("film"):
 		G.hero.show_off = false
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if G.automated or G.hud == null:
+	if G.hud == null or G.automated and G.args.get("check", "") != "keys":
 		return
 	var page: bool = G.hud.open != ""
 	if e is InputEventMouseMotion:
